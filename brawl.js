@@ -1,0 +1,523 @@
+// Bible Guessr ·「圣经大乱斗」服务器这一半：出题、计时、判命中、算伤害、放技能，全在这里
+//
+// 页面只负责把结果演出来，所以改不了血量，也提前看不到答案。一局游戏这样进行：
+//   bw:start   房主开一局（房间里填了昵称的人都上场，再加上房主要的电脑对手）
+//   bw:answer  交答案：哪一卷、哪一章、哪一节，打谁（打谁是玩家自己点的；没点就交上来的，按 defaultTarget 的规矩替他挑）
+//   bw:aim     换攻击目标（结算前随时可以换）
+//   bw:skill   放技能（每个有自己的价钱，蓝够了才能放；经文出到它规定的地方才能放）：
+//                book 书卷启示、context 上下文是给自己的；
+//                blank 没收按钮、dark 全场断电是给场上其他所有还活着、还没出拳的人的，只管这一回合
+//   bw:sync    断线重连、半路进房间的人，要一份现在的局面
+//   bw:stop    房主收场，回房间
+// 服务器发给页面的消息都走房间的 ev 通道，topic 是 bw，data.k 说明是哪一种：
+//   begin 开打 · round 新回合（带经文）· in 有人出拳了 · fx 有人放了技能 · result 这回合的结算 · stop 收场
+//
+// 数值（血量、伤害、倍率、技能耗蓝……）全部在 brawl-config.js。
+'use strict';
+
+const fs = require('fs');
+
+const TIERS = ['miss', 'graze', 'hit', 'heavy'];
+const rankOf = (tier) => TIERS.indexOf(tier);                 // 没作答是 -1，排在“打空”后面
+const LEVELS = ['easy', 'normal', 'hard'];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// 圣经的结构：66 卷，每卷每章多少节（和页面用的是同一个 data.json），以及哪些经文算简单、普通、困难（levels.json）
+function loadBible(dataFile, levelsFile, cats) {
+  const raw = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
+  const books = raw.books.map((b) => ({ ch: b.ch, cat: cats[b.g] ?? 0, nt: raw.groups[b.g].t === 1, start: 0, first: 0, n: 0 }));
+  const chapters = [];
+  let at = 0;
+  books.forEach((bk, b) => {
+    bk.start = at;
+    bk.first = chapters.length;
+    bk.ch.forEach((n, c) => { chapters.push({ b, c: c + 1, start: at, n }); at += n; });
+    bk.n = at - bk.start;
+  });
+  const total = at;
+  const refAt = (i) => {
+    let lo = 0;
+    let hi = chapters.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (chapters[mid].start <= i) lo = mid; else hi = mid - 1; }
+    const ch = chapters[lo];
+    return { b: ch.b, c: ch.c, v: i - ch.start + 1 };
+  };
+  const chapterOf = (b, c) => chapters[books[b].first + c - 1];
+  const ntStart = books[books.findIndex((bk) => bk.nt)].start;
+  let pools = [[], [[0, total]], []];
+  try {
+    const runs = JSON.parse(fs.readFileSync(levelsFile, 'utf8')).runs;
+    const out = [[], [], []];
+    let k = 0;
+    for (let j = 0; j + 1 < runs.length; j += 2) { if (out[runs[j]]) out[runs[j]].push([k, runs[j + 1]]); k += runs[j + 1]; }
+    if (k === total) pools = out;
+  } catch { /* 没有难度表：所有经文都算普通 */ }
+  return { books, chapters, total, refAt, chapterOf, ntStart, pools };
+}
+
+function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now }) {
+  const B = loadBible(dataFile, levelsFile, cfg.cats);
+  const games = new Map();      // 房间名 -> 这个房间正在打的一局
+  const rnd = (a, b) => a + random() * (b - a);
+  const pickOne = (list) => list[Math.floor(random() * list.length)];
+
+  // 发给页面的那一份数值。血量和每回合秒数是房主开局时选的（bw:start），每一局自己记着：g.hp、g.seconds
+  const pub = {
+    mp: cfg.mp, leadMs: cfg.leadMs, cap: cfg.capPerRound,
+    roundStep: cfg.roundStep, speedBonus: cfg.speedBonus, maxRounds: cfg.maxRounds,
+    tiers: cfg.tiers, skills: cfg.skills, cats: cfg.cats, anim: cfg.anim,
+  };
+  const pubOf = (g) => ({ ...pub, hp: g.hp, seconds: g.seconds, type: g.type });
+  // 一回合多少毫秒；整节经文最多用多久出完（回合短的时候跟着缩短，不然字还没出完时间就到了）
+  const msOf = (g) => g.ms || cfg.seconds * 1000;
+  const typeCap = (ms) => Math.min(cfg.type.maxMs, Math.round(ms * (cfg.type.share || 1)));
+  // 一节经文在大屏幕上打完要多久：中英文字数不一样，各算各的。
+  // typeMsOf 是慢的那个（发给页面）；typeMinOf 是快的那个：技能“经文出到多少才能放”按它把关，
+  // 这样不管玩家看的是哪种语言，页面上亮了的技能服务器都认
+  const typeEach = (i, cap) => [
+    Math.min(cfg.type.zhMs * [...text.zh[i]].length, cap),
+    Math.min(cfg.type.enMs * [...text.en[i]].length, cap),
+  ];
+  const typeMsOf = (i, cap = cfg.type.maxMs) => Math.max(...typeEach(i, cap));
+  const typeMinOf = (i, cap = cfg.type.maxMs) => Math.min(...typeEach(i, cap));
+  // “上下文”给的那几节：前后各 span 节，不出这一卷；前面或后面不够，就有多少给多少
+  function contextOf(g) {
+    const bk = B.books[g.ref.b];
+    const span = cfg.skills.context.span;
+    const verse = (i) => ({ en: text.en[i], zh: text.zh[i] });
+    const before = [];
+    const after = [];
+    for (let i = Math.max(bk.start, g.truth - span); i < g.truth; i++) before.push(verse(i));
+    for (let i = g.truth + 1; i <= Math.min(bk.start + bk.n - 1, g.truth + span); i++) after.push(verse(i));
+    return { before, after };
+  }
+
+  const send = (g, data) => io.to(`r:${g.room}`).emit('ev', { room: g.room, topic: 'bw', data, peer: null });
+  const multOf = (r) => Math.round((1 + cfg.roundStep * (r - 1)) * 100) / 100;
+  const here = (g, p) => { const room = rooms.get(g.room); return !!room && !!p.sid && room.members.has(p.sid); };
+  const rowsOf = (g) => [...g.players.values()].map((p) => [p.id, p.hp, p.mp, p.alive ? 1 : 0]);
+
+  // ---------- 出题 ----------
+  function poolFor(opts) {
+    const from = opts.s === 'nt' ? B.ntStart : 0;
+    const to = opts.s === 'ot' ? B.ntStart : B.total;
+    let pool = (B.pools[LEVELS.indexOf(opts.d)] || [])
+      .map(([a, n]) => [Math.max(a, from), Math.min(a + n, to)])
+      .filter(([a, z]) => z > a)
+      .map(([a, z]) => [a, z - a]);
+    let size = pool.reduce((sum, [, n]) => sum + n, 0);
+    if (size < 80) { pool = [[from, to - from]]; size = to - from; }
+    return { pool, size, from, to };
+  }
+  // 只出适合猜的：太短的、已经出过的不出
+  function pickVerse(g) {
+    const { pool, size, from, to } = g.pool;
+    for (let tries = 0; tries < 120; tries++) {
+      let k = Math.floor(random() * size);
+      let i = -1;
+      for (const [a, n] of pool) { if (k < n) { i = a + k; break; } k -= n; }
+      if (i < 0 || g.used.has(i)) continue;
+      if (tries < 90 && ([...text.zh[i]].length < cfg.minZh || text.en[i].length < cfg.minEn)) continue;
+      return i;
+    }
+    for (let i = from; i < to; i++) if (!g.used.has(i)) return i;
+    return from;
+  }
+
+  // ---------- 判命中 ----------
+  // ans: { b, c, v }，c 和 v 可以是 null（只猜了书卷，或者只猜到章）
+  function judge(ans, ref) {
+    const T = cfg.tiers;
+    if (!ans) return { tier: 'none', base: 0, mp: cfg.noAnswerMp };
+    if (ans.b === ref.b) {
+      if (ans.c === ref.c) {
+        // 没有暴击：同一章里离得越近，伤害越高、回的蓝也越多，正好那一节就是这一档的最高值（exact 只用来在页面上写一句“全中”、记一次数）
+        if (ans.v === null) return { tier: 'heavy', base: T.heavy.dmg, mp: T.heavy.mp };
+        const n = B.chapterOf(ref.b, ref.c).n;
+        const near = clamp(n > 1 ? 1 - Math.abs(ans.v - ref.v) / (n - 1) : 1, 0, 1);      // 正好那一节是 1，差得最远是 0
+        return { tier: 'heavy', base: T.heavy.dmg + (cfg.heavyMax - T.heavy.dmg) * near, mp: Math.round(T.heavy.mp + (cfg.heavyMpMax - T.heavy.mp) * near), exact: ans.v === ref.v };
+      }
+      return { tier: 'hit', base: T.hit.dmg, mp: T.hit.mp };
+    }
+    if (B.books[ans.b].cat === B.books[ref.b].cat) return { tier: 'graze', base: T.graze.dmg, mp: T.graze.mp };
+    return { tier: 'miss', base: T.miss.dmg, mp: T.miss.mp };
+  }
+
+  // 每个人自己点要打谁。时间到了还没点的（还有点的那个人已经不在场上的）：随机打一个还站着的对手。
+  function defaultTarget(g, a, fighters) {
+    const foes = fighters.filter((p) => p !== a);
+    return foes.length ? pickOne(foes) : null;
+  }
+  // 血最多的那个对手（不算自己）。血一样多，就是座位上排在自己后面最近的那个。电脑不随便挑人的时候打他
+  function topTarget(g, a) {
+    const seats = [...g.players.values()];
+    const at = seats.indexOf(a);
+    let best = null;
+    for (let k = 1; k < seats.length; k++) {
+      const p = seats[(at + k) % seats.length];
+      if (p === a || !p.alive) continue;
+      if (!best || p.hp > best.hp) best = p;
+    }
+    return best;
+  }
+
+  // ---------- 结算：只动数字，不碰网络。返回要发给页面的那份结果 ----------
+  function settle(g) {
+    const { ref, r } = g;
+    const mult = 1 + cfg.roundStep * (r - 1);
+    const ms = msOf(g);
+    const pl = [...g.players.values()];
+    const startHp = new Map(pl.map((p) => [p.id, p.hp]));
+    const fighters = pl.filter((p) => p.alive);
+
+    for (const p of pl) {
+      const j = judge(p.ans, ref);
+      const left = p.ans ? clamp(g.endsAt - p.ans.at, 0, ms) : 0;
+      const speed = 1 + cfg.speedBonus * (left / ms);
+      // 幽灵照样答题，但打不出伤害
+      p.round = { tier: j.tier, exact: !!j.exact, mp: j.mp, raw: p.alive ? Math.round(j.base * mult * speed) : 0, taken: 0, at: p.ans ? p.ans.at : Infinity };
+    }
+
+    // 出拳：最准的先打。大家是同时出的拳，所以这回合被打倒的人，自己那一拳照样算数
+    const order = fighters.filter((p) => p.round.raw > 0)
+      .sort((a, b) => rankOf(b.round.tier) - rankOf(a.round.tier) || b.round.raw - a.round.raw || a.round.at - b.round.at);
+    const hits = [];
+    for (const a of order) {
+      let t = a.aim ? g.players.get(a.aim) : null;
+      if (!t || t === a || !fighters.includes(t)) t = defaultTarget(g, a, fighters);
+      if (!t) continue;
+      const d = Math.min(a.round.raw, Math.max(0, cfg.capPerRound - t.round.taken));      // 一回合最多掉这么多血
+      t.round.taken += d;
+      t.hp = Math.max(0, t.hp - d);
+      a.stats.dmg += d;
+      a.stats.best = Math.max(a.stats.best, d);
+      hits.push({ f: a.id, t: t.id, d, tier: a.round.tier, hp: t.hp });
+    }
+
+    // 回蓝：答题的（答得越近越多）+ 挨打的（这回合被打掉的血越多越多；回合倍率不算在里面，所以前后期攒得一样快）。
+    // 幽灵不挨打，只有答题那一份
+    for (const p of pl) {
+      p.mp = Math.min(cfg.mp, p.mp + p.round.mp + Math.round((p.round.taken / mult) * cfg.mpPerDamage));
+      p.stats.rounds += 1;
+      if (rankOf(p.round.tier) >= 1) p.stats.hits += 1;
+      if (p.round.exact) p.stats.exact += 1;
+    }
+
+    // 倒下的人。同时倒下：这回合命中等级高的排前面，再比回合开始时的血
+    const better = (a, b) => rankOf(b.round.tier) - rankOf(a.round.tier) || startHp.get(b.id) - startHp.get(a.id) || b.round.raw - a.round.raw || a.round.at - b.round.at;
+    const fallen = fighters.filter((p) => p.hp <= 0).sort(better);
+    const standing = fighters.filter((p) => p.hp > 0);
+    let win = null;
+    if (standing.length === 1) win = standing[0];
+    else if (standing.length === 0 && fallen.length) { win = fallen.shift(); win.hp = 1; }      // 一起倒下的人里最好的那个站着，剩一滴血
+    else if (standing.length > 1 && cfg.maxRounds && r >= cfg.maxRounds) {
+      // 打满了还没分出胜负：到此为止，按血排名次（血一样多，这回合打得好的排前面）
+      standing.sort((a, b) => b.hp - a.hp || better(a, b));
+      standing.forEach((p, k) => { p.place = k + 1; });
+      win = standing[0];
+    }
+    const ahead = standing.length + (win && standing.length === 0 ? 1 : 0);
+    fallen.forEach((p, k) => { p.alive = false; p.out = r; p.place = ahead + k + 1; });
+    if (win) win.place = 1;
+
+    const A = cfg.anim;
+    const per = hits.length > 5 ? A.hitFast : A.hit;
+    const playMs = A.reveal + A.tiers + hits.length * per
+      + (fallen.length ? A.ko : 0) + (win ? A.win : A.rest);
+    return {
+      k: 'result', r, i: g.truth, ref, per,
+      tiers: pl.map((p) => [p.id, p.round.tier, p.round.exact ? 1 : 0]),
+      hits,
+      pl: rowsOf(g),
+      ko: fallen.map((p) => p.id),
+      win: win ? win.id : null,
+      playMs,
+      final: win ? pl.slice().sort((a, b) => a.place - b.place).map((p) => ({
+        id: p.id, place: p.place, out: p.out, exact: p.stats.exact, dmg: p.stats.dmg, best: p.stats.best,
+        acc: p.stats.rounds ? Math.round((p.stats.hits / p.stats.rounds) * 100) : 0,
+      })) : null,
+    };
+  }
+
+  // ---------- 一局 ----------
+  function stop(g, tell = true) {
+    if (games.get(g.room) !== g) return;
+    for (const t of g.timers) clearTimeout(t);
+    g.timers.clear();
+    games.delete(g.room);
+    if (tell) send(g, { k: 'stop' });
+  }
+  // 定时器：到点时这一局要是已经收场（或者房间没了），就什么也不做
+  function later(g, delay, fn) {
+    const t = setTimeout(() => {
+      g.timers.delete(t);
+      if (games.get(g.room) !== g) return;
+      if (!rooms.has(g.room)) { stop(g, false); return; }
+      try { fn(); } catch (e) { log('大乱斗出错：', e && e.stack ? e.stack : e); stop(g); }
+    }, delay);
+    if (t.unref) t.unref();
+    g.timers.add(t);
+    return t;
+  }
+
+  function nextRound(g) {
+    g.r += 1;
+    g.truth = pickVerse(g);
+    g.used.add(g.truth);
+    g.ref = B.refAt(g.truth);
+    g.state = 'ask';
+    const ms = msOf(g);
+    g.startAt = now() + cfg.leadMs;
+    g.endsAt = g.startAt + ms;
+    g.typeMs = typeMsOf(g.truth, typeCap(ms));
+    g.typeMin = typeMinOf(g.truth, typeCap(ms));
+    g.hex = { blank: new Set(), dark: new Set() };      // 这回合谁中了哪一招
+    g.last = null;
+    g.closing = false;
+    for (const p of g.players.values()) { p.ans = null; p.aim = null; p.round = null; p.fx = {}; }
+    send(g, { k: 'round', r: g.r, mult: multOf(g.r), en: text.en[g.truth], zh: text.zh[g.truth], ms, lead: cfg.leadMs, typed: g.typeMs, pl: rowsOf(g) });
+    g.roundTimer = later(g, cfg.leadMs + ms + cfg.graceMs, () => finish(g));
+    for (const p of g.players.values()) if (p.bot) planBot(g, p);
+  }
+
+  function finish(g) {
+    if (g.state !== 'ask') return;
+    clearTimeout(g.roundTimer);
+    g.timers.delete(g.roundTimer);
+    for (const t of g.botTimers) { clearTimeout(t); g.timers.delete(t); }
+    g.botTimers = [];
+    // 还没出拳的电脑，现在出（大家都答完了提前结算的话，它也算答得早）
+    for (const p of g.players.values()) if (p.bot && !p.ans) botAnswer(g, p, true);
+    const result = settle(g);
+    g.state = result.win ? 'over' : 'show';
+    g.last = result;
+    send(g, result);
+    if (result.win) later(g, 15 * 60 * 1000, () => stop(g, false));       // 打完了：留一刻钟给大家看结果
+    else later(g, result.playMs, () => nextRound(g));
+  }
+
+  // 在场的人都出拳了，就不用等到时间走完
+  function checkAllIn(g) {
+    if (g.state !== 'ask' || g.closing) return;
+    const waiting = [...g.players.values()].filter((p) => !p.ans && (p.bot || here(g, p)));
+    if (waiting.some((p) => !p.bot)) return;
+    g.closing = true;
+    later(g, cfg.allInMs, () => { g.closing = false; finish(g); });
+  }
+
+  function answer(g, p, a) {
+    if (g.state !== 'ask' || p.ans) return false;
+    p.ans = { b: a.b, c: a.c, v: a.v, at: now() };
+    send(g, { k: 'in', id: p.id });
+    checkAllIn(g);
+    return true;
+  }
+
+  // ---------- 技能 ----------
+  // 每个技能有自己的价钱，蓝够了才能放；还要等经文出到它规定的地方（价钱 cost 和时机 from 都在 brawl-config.js）。
+  //   book     书卷启示：告诉自己是哪一卷。经文出完才能用
+  //   context  上下文：给自己看前后各五节。经文出完才能用
+  //   blank    没收按钮：其他人选书卷、章、节的按钮没了，只剩一根没有刻度、没有颜色的滑块。第一个字出来就能用
+  //   dark     全场断电：其他人的大屏幕黑掉。经文出到一半就能用
+  // 后两个打的是场上其他所有还活着、还没出拳的人，只管这一回合。同一招一个人一回合只中一次：
+  // 两个人都放了“抹平”，各自打到对方，别人只算一次；一个放“抹平”一个放“断电”，两个都生效。
+  // 幽灵只能放后两个。被断电的人这一回合放不了前两个；按钮被没收的人照样能放。
+  function cast(g, p, kind) {
+    const def = Object.prototype.hasOwnProperty.call(cfg.skills, kind) ? cfg.skills[kind] : null;
+    if (!def || g.state !== 'ask' || now() >= g.endsAt) return { ok: false, code: 'closed' };
+    if (now() < g.startAt + g.typeMin * (def.from || 0)) return { ok: false, code: 'early' };      // 经文还没出到这个技能能用的地方
+    if (p.mp < def.cost) return { ok: false, code: 'mp' };
+    const out = { ok: true };
+    const fx = { k: 'fx', kind, f: p.id };
+    if (kind === 'context' || kind === 'book') {
+      if (!p.alive) return { ok: false, code: 'ghost' };          // 幽灵只能捣乱
+      if (p.ans) return { ok: false, code: 'answered' };
+      if (p.fx.dark) return { ok: false, code: 'dark' };          // 大屏幕被断电了：这一回合看不了上下文，也问不到书卷
+      if (p.fx[kind] !== undefined) return { ok: false, code: 'used' };
+      if (kind === 'book') { p.fx.book = g.ref.b; out.b = g.ref.b; }
+      else { p.fx.context = true; out.ctx = contextOf(g); }
+    } else {
+      const hit = [...g.players.values()].filter((t) => t !== p && t.alive && !t.ans && !g.hex[kind].has(t.id));
+      if (!hit.length) return { ok: false, code: 'target' };       // 都出拳了，或者都已经中过这一招：不白扣蓝
+      for (const t of hit) { g.hex[kind].add(t.id); t.fx[kind] = true; }
+      fx.to = hit.map((t) => t.id);
+    }
+    p.mp -= def.cost;
+    fx.mp = p.mp;
+    out.mp = p.mp;
+    send(g, fx);
+    return out;
+  }
+
+  // ---------- 电脑对手 ----------
+  function planBot(g, p) {
+    // 电脑打谁：有时随便挑一个还站着的，其余时候打血最多的
+    if (p.alive) {
+      const foes = [...g.players.values()].filter((t) => t !== p && t.alive);
+      const t = random() < cfg.bot.randomAim ? (foes.length ? pickOne(foes) : null) : topTarget(g, p);
+      if (t) p.aim = t.id;
+    }
+    const at = cfg.leadMs + msOf(g) * rnd(cfg.bot.answerFrom, cfg.bot.answerTo);
+    g.botTimers.push(later(g, at, () => { botAnswer(g, p, false); }));
+    // 蓝够了：也许放一个技能（放哪个见 botSkill）。什么时候放：这个技能能用了以后，再过一小会儿
+    const kind = botSkill(p);
+    if (kind) {
+      const def = cfg.skills[kind];
+      const when = cfg.leadMs + g.typeMin * (def.from || 0) + (def.from > 0 ? rnd(200, 2200) : rnd(600, 4200));
+      g.botTimers.push(later(g, when, () => { if (p.mp >= def.cost) cast(g, p, kind); }));
+    }
+  }
+  // 电脑这回合放不放技能、放哪个。它心里先认准一个（四个里随便挑；幽灵只挑后两个），攒够那个的价钱以后，
+  // 每回合有 bot.cast 的机会放出去，放完再认准下一个。这样便宜的不会被用个不停，贵的也攒得到
+  function botSkill(p) {
+    const can = p.alive ? ['book', 'context', 'blank', 'dark'] : ['blank', 'dark'];
+    if (!can.includes(p.want)) p.want = pickOne(can);
+    if (p.mp < cfg.skills[p.want].cost || random() >= cfg.bot.cast) return null;
+    const kind = p.want;
+    p.want = null;
+    return kind;
+  }
+  // 电脑先抽一个命中等级，再照着它编一个答案。用了“上下文”升一级，用了“书卷启示”至少猜对书卷；
+  // 滑块被抹平、屏幕被断电，各降一级
+  function botAnswer(g, p, late) {
+    if (g.state !== 'ask' || p.ans) return;
+    const odds = cfg.bot.odds;
+    let roll = random();
+    let tier = 'miss';
+    for (const name of TIERS.slice().reverse()) { if (roll < odds[name]) { tier = name; break; } roll -= odds[name]; }
+    let rank = rankOf(tier) + (p.fx.context ? 1 : 0);
+    if (p.fx.book !== undefined) rank = Math.max(rank, rankOf('hit'));
+    rank -= (p.fx.blank ? 1 : 0) + (p.fx.dark ? 1 : 0);
+    tier = TIERS[clamp(rank, 0, TIERS.length - 1)];
+    const { ref } = g;
+    const bk = B.books[ref.b];
+    const n = B.chapterOf(ref.b, ref.c).n;
+    let a = { b: ref.b, c: ref.c, v: ref.v };
+    if (tier === 'heavy') {
+      if (n < 2) a.v = ref.v;
+      else { let v = ref.v + pickOne([-1, 1]) * (1 + Math.floor(random() * 6)); v = clamp(v, 1, n); if (v === ref.v) v = ref.v > 1 ? ref.v - 1 : ref.v + 1; a.v = v; }
+    } else if (tier === 'hit') {
+      if (bk.ch.length < 2) a.v = n > 1 ? (ref.v > 1 ? ref.v - 1 : ref.v + 1) : ref.v;
+      else { let c = 1 + Math.floor(random() * bk.ch.length); if (c === ref.c) c = c > 1 ? c - 1 : c + 1; a = { b: ref.b, c, v: null }; }
+    } else if (tier === 'graze' || tier === 'miss') {
+      const others = B.books.map((x, b) => b).filter((b) => b !== ref.b && (B.books[b].cat === bk.cat) === (tier === 'graze'));
+      a = { b: pickOne(others), c: null, v: null };
+    }
+    if (late) p.ans = { ...a, at: Math.min(now(), g.endsAt) }; else answer(g, p, a);
+  }
+
+  // ---------- 谁是谁 ----------
+  // 上场的人按昵称旁的那个编号认（页面存在浏览器里的），断线重连换了连接也还是他
+  function playerOf(g, socket) {
+    for (const p of g.players.values()) if (p.sid === socket.id) return p;
+    const room = rooms.get(g.room);
+    const pr = room && room.members.get(socket.id);
+    const p = pr && typeof pr.id === 'string' ? g.players.get(pr.id.slice(0, 16)) : null;
+    if (p && !p.bot && !room.members.has(p.sid)) { p.sid = socket.id; return p; }
+    return null;
+  }
+
+  function snapshot(g, p) {
+    const t = now();
+    const asking = g.state === 'ask';
+    return {
+      k: 'snap', cfg: pubOf(g), state: g.state, r: g.r, mult: multOf(g.r), ms: msOf(g),
+      pl: [...g.players.values()].map((q) => ({ id: q.id, name: q.name, an: q.an, bot: q.bot ? 1 : 0, hp: q.hp, mp: q.mp, alive: q.alive ? 1 : 0, in: q.ans ? 1 : 0, place: q.place })),
+      en: g.truth >= 0 ? text.en[g.truth] : '', zh: g.truth >= 0 ? text.zh[g.truth] : '',
+      left: asking ? Math.max(0, g.endsAt - t) : 0,
+      since: asking ? t - g.startAt : 0,                 // 负数：大屏幕还在报回合数，经文还没开始出
+      typed: asking ? g.typeMs : 0,
+      hex: asking ? { blank: [...g.hex.blank], dark: [...g.hex.dark] } : { blank: [], dark: [] },
+      me: p ? { id: p.id, ans: p.ans ? { b: p.ans.b, c: p.ans.c, v: p.ans.v } : null, aim: p.aim, blank: !!p.fx.blank, dark: !!p.fx.dark, book: p.fx.book ?? null, ctx: asking && p.fx.context ? contextOf(g) : null } : null,
+      last: asking ? null : g.last,
+    };
+  }
+
+  // ---------- 接上一个连接 ----------
+  function attach(socket, allow) {
+    const on = (name, fn) => socket.on(name, (p, ack) => {
+      const done = typeof ack === 'function' ? ack : () => {};
+      if (!p || typeof p !== 'object' || typeof p.room !== 'string' || !/^bg-\d{4}$/.test(p.room) || !allow()) return done({ ok: false, code: 'invalid_argument' });
+      const room = rooms.get(p.room);
+      if (!room || !room.members.has(socket.id)) return done({ ok: false, code: 'not_permitted' });
+      try { done(fn(p, room) || { ok: true }); } catch (e) { log('大乱斗出错：', e && e.stack ? e.stack : e); done({ ok: false, code: 'error' }); }
+    });
+    const withGame = (fn) => (p, room) => {
+      const g = games.get(p.room);
+      if (!g) return { ok: false, code: 'no_game' };
+      return fn(g, playerOf(g, socket), p, room);
+    };
+
+    on('bw:start', (p, room) => {
+      if (room.owner !== socket.id) return { ok: false, code: 'not_permitted' };
+      if (!text) return { ok: false, code: 'no_text' };
+      const seats = [];
+      for (const [sid, pr] of room.members) {
+        if (!pr || typeof pr.id !== 'string' || typeof pr.n !== 'string' || !pr.n.trim() || pr.id.startsWith('~')) continue;
+        const id = pr.id.slice(0, 16);
+        if (seats.some((s) => s.id === id)) continue;
+        seats.push({ id, sid, name: clean(pr.n, 14), an: Number.isInteger(pr.an) ? ((pr.an % cfg.animals) + cfg.animals) % cfg.animals : -1, bot: false });
+      }
+      if (seats.length > cfg.maxPlayers) return { ok: false, code: 'too_many' };
+      const bots = Number.isInteger(p.bots) ? clamp(p.bots, 0, cfg.maxPlayers - seats.length) : 0;
+      for (let k = 0; k < bots; k++) seats.push({ id: `~b${k + 1}`, sid: null, name: `CPU ${k + 1}`, an: -1, bot: true });
+      if (seats.length < cfg.minPlayers) return { ok: false, code: 'too_few' };
+      // 没挑角色的人和电脑，先用还没人用的
+      const free = Array.from({ length: cfg.animals }, (_, n) => n).filter((n) => !seats.some((s) => s.an === n));
+      for (const s of seats) if (s.an < 0) s.an = free.length ? free.shift() : Math.floor(random() * cfg.animals);
+
+      const old = games.get(p.room);
+      if (old) stop(old, false);
+      const opts = { d: LEVELS.includes(p.d) ? p.d : 'easy', s: ['all', 'ot', 'nt'].includes(p.s) ? p.s : 'all' };
+      // 血量和每回合秒数：房主选的，只认 brawl-config.js 里列出来的那几档
+      const hp = (cfg.hpChoices || []).includes(p.hp) ? p.hp : cfg.hp;
+      const seconds = (cfg.secondsChoices || []).includes(p.sec) ? p.sec : cfg.seconds;
+      const g = {
+        hp, seconds, ms: seconds * 1000, type: { ...cfg.type, maxMs: typeCap(seconds * 1000) },
+        room: p.room, opts, pool: poolFor(opts), state: 'intro', r: 0, truth: -1, ref: null, startAt: 0, endsAt: 0,
+        players: new Map(), used: new Set(), hex: { blank: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
+      };
+      for (const s of seats) {
+        g.players.set(s.id, { ...s, hp: g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0 } });
+      }
+      games.set(p.room, g);
+      send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0 })), intro: cfg.anim.intro });
+      later(g, cfg.anim.intro, () => nextRound(g));
+      return { ok: true };
+    });
+
+    on('bw:stop', (p, room) => {
+      if (room.owner !== socket.id) return { ok: false, code: 'not_permitted' };
+      const g = games.get(p.room);
+      if (g) stop(g);
+      return { ok: true };
+    });
+
+    on('bw:sync', withGame((g, me) => ({ ok: true, snap: snapshot(g, me) })));
+
+    on('bw:answer', withGame((g, me, p) => {
+      if (!me) return { ok: false, code: 'not_playing' };
+      const b = p.b;
+      if (!Number.isInteger(b) || b < 0 || b >= B.books.length) return { ok: false, code: 'invalid_argument' };
+      const bk = B.books[b];
+      let c = Number.isInteger(p.c) && p.c >= 1 && p.c <= bk.ch.length ? p.c : null;
+      if (c === null && bk.ch.length === 1) c = 1;
+      const v = c !== null && Number.isInteger(p.v) && p.v >= 1 && p.v <= bk.ch[c - 1] ? p.v : null;
+      if (typeof p.aim === 'string') me.aim = p.aim.slice(0, 16);
+      return answer(g, me, { b, c, v }) ? { ok: true } : { ok: false, code: 'closed' };
+    }));
+
+    on('bw:aim', withGame((g, me, p) => {
+      if (!me || g.state !== 'ask') return { ok: false, code: 'closed' };
+      me.aim = typeof p.aim === 'string' ? p.aim.slice(0, 16) : null;
+      return { ok: true };
+    }));
+
+    on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind)) : { ok: false, code: 'not_playing' })));
+  }
+
+  return { attach, games, _test: { judge, settle, cast, botAnswer, botSkill, typeMsOf, typeMinOf, bible: B } };
+}
+
+module.exports = { createBrawl };

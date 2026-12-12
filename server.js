@@ -1,0 +1,582 @@
+// Clack · 网站服务器（主界面 + Outlier + Bible Guessr + Atlas + Stakes）
+// 1. 把主界面和游戏页面发给浏览器
+// 2. 管理多人房间（替代 claude.ai 的实时房间）
+// 3. 用你的 Anthropic API 密钥调用 Claude 判分（密钥只在服务器上，玩家看不到）
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const crypto = require('crypto');
+const { Server } = require('socket.io');
+const prompts = require('./prompts');
+const { createJudgedDb } = require('./judged-db.js');
+const { createStakes } = require('./stakes.js');
+const { createBrawl } = require('./brawl.js');
+
+// ---------- 设置（都可以在 Render 的环境变量里改）----------
+const PORT = Number(process.env.PORT) || 3000;
+const API_KEY = process.env.ANTHROPIC_API_KEY || '';
+const API_URL = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '') + '/v1/messages';
+const MOCK = process.env.MOCK_CLAUDE === '1';                          // 只用来本地测试：不调用 Claude，随机给分
+const JUDGE_PER_MINUTE = Number(process.env.JUDGE_PER_MINUTE) || 40;   // 每个 IP 每分钟最多判几次
+const JUDGE_PER_DAY = Number(process.env.JUDGE_PER_DAY) || 3000;       // 整个网站每天最多判几次（UTC 零点重置）
+const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 200;
+const MAX_PEERS = 30;                                                  // 每个房间最多几个人（游戏里最多 24 个玩家）
+const MAX_MSG_BYTES = 4096;
+const MODELS = {
+  // 快速：Haiku 5.5，低 effort、不先思考，一两秒出结果，最省钱
+  quick: { model: process.env.MODEL_QUICK || 'claude-haiku-5-5', effort: 'low', thinking: { type: 'disabled' }, maxTokens: 2000 },
+  // 仔细：Haiku 5.5 默认的 medium effort，会先想一想，更准但慢一些
+  default: { model: process.env.MODEL_CAREFUL || 'claude-haiku-5-5', effort: 'medium', thinking: null, maxTokens: 6000 },
+};
+
+const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8')).questions;
+const QUESTION_BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
+
+// Bible Guessr 的经文：整本圣经 31,102 节，英文（King James）和中文（和合本）各一份。
+// 文件有 7MB，所以留在服务器上，游戏要哪几节就只发哪几节（见下面的 /bible/verses）。
+let BIBLE_TEXT = null;
+try {
+  BIBLE_TEXT = JSON.parse(fs.readFileSync(path.join(__dirname, 'bible-text.json'), 'utf8'));
+  if (!Array.isArray(BIBLE_TEXT.en) || !Array.isArray(BIBLE_TEXT.zh) || BIBLE_TEXT.en.length !== BIBLE_TEXT.zh.length) BIBLE_TEXT = null;
+} catch { /* 文件不在：Bible Guessr 会提示经文没有加载出来，其他游戏不受影响 */ }
+if (!BIBLE_TEXT) console.warn('没有找到 bible-text.json，Bible Guessr 出不了题。');
+
+// Bible Guessr 揭晓答案时显示的那段解释：每一节一段，中英文各一份，全部提前写好放在 bible-notes.json 里
+// （怎么写出来的、怎么重新生成，见电脑上的 bible-tools/notes/）。网站只管照着发，不再现场问 Claude。
+// 文件有十几 MB，所以也留在服务器上，页面要哪一节就发哪一节（见下面的 /bible/context）。
+// 哪一节没有解释（文件不在，或者那一节还没写），页面会改用 context.json 里每章一句的简介。
+let BIBLE_NOTES = null;
+try {
+  const saved = JSON.parse(fs.readFileSync(path.join(__dirname, 'bible-notes.json'), 'utf8'));
+  if (saved && Array.isArray(saved.notes)) {
+    const ok = (n) => Array.isArray(n) && typeof n[0] === 'string' && typeof n[1] === 'string' && n[0] && n[1];
+    BIBLE_NOTES = { notes: saved.notes, count: saved.notes.filter(ok).length, get: (i) => (ok(saved.notes[i]) ? saved.notes[i] : null) };
+    console.log(`读到 ${BIBLE_NOTES.count} 节经文的解释`);
+  }
+} catch { /* 没有这个文件：解释功能关掉，其他不受影响 */ }
+if (!BIBLE_NOTES) console.warn('没有找到 bible-notes.json，Bible Guessr 揭晓时只显示每章一句的简介。');
+const MAX_VERSES_PER_REQUEST = 40;
+
+// ---------- 网页 ----------
+// 网址和文件的对应关系：
+//   /                Bible Guessr（2026-12-11 起；原来是选游戏的主界面 public/index.html）
+//   /outlier/        Outlier 游戏             public/outlier/index.html（题库在启动时填进去）
+//   /atlas/          Atlas 游戏               public/atlas/index.html（经文取自 /bible/verses，不需要 Claude）
+//   /stakes/         Stakes 游戏              public/stakes/index.html（题库和答案留在服务器上，见 stakes.js）
+//   /bible/          Bible Guessr 游戏        public/bible/index.html（不需要 Claude 判分；揭晓时的经文解释由 Claude 写）
+//   /bible/verses    几节经文的中英文         ?i=12,3456  数字是这一节在整本圣经里排第几（从 0 开始）
+//   /css /js /outlier /bible 下的其他文件     public/ 里的同名文件
+//   /vendor/...      从 node_modules 里拿的库（二维码）
+const PUBLIC = path.join(__dirname, 'public');
+// ---------- 2026-12-11：只开放 Bible Guessr ----------
+// Outlier、Atlas、Stakes 先下架：文件和代码都留着，只是服务器不再把它们给出去，它们的房间也进不去，
+// 判分（要花 Claude 的钱）也不再受理。首页 / 直接就是 Bible Guessr（/bible/ 也还能用，旧的房间链接不会坏）。
+// 要重新开放某个游戏：把它的名字从 OFFLINE 里删掉。
+const OFFLINE = new Set(['outlier', 'atlas', 'stakes']);
+const ROOM_GAME = { ice: 'outlier', at: 'atlas', st: 'stakes', bg: 'bible' };
+const roomOpen = (name) => name === '' || !OFFLINE.has(ROOM_GAME[String(name).split('-')[0]]);
+const pageOffline = (pathname) => [...OFFLINE].some((g) => pathname === `/${g}` || pathname.startsWith(`/${g}/`));
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp4': 'video/mp4',
+};
+const files = new Map();   // 读过的文件留在内存里，顺便压缩好
+function load(file, transform) {
+  const stat = fs.statSync(file);
+  const hit = files.get(file);
+  if (hit && hit.mtime === stat.mtimeMs) return hit;
+  let body = fs.readFileSync(file);
+  if (transform) body = Buffer.from(transform(body.toString('utf8')));
+  const type = TYPES[path.extname(file)] || 'application/octet-stream';
+  const text = /^text\/|javascript|json|svg/.test(type);
+  const entry = { mtime: stat.mtimeMs, body, type, gz: text ? zlib.gzipSync(body, { level: 9 }) : null };
+  files.set(file, entry);
+  return entry;
+}
+// 把题库填进游戏页面（"<" 换掉，免得题目里的文字把网页结构弄乱）
+const withQuestions = (html) => html.replace('__QUESTIONS__', () => JSON.stringify({ questions: QUESTIONS }).replace(/</g, '\\u003c'));
+// 测试模式下，在游戏页面上挂一条提示（正式运行时这一行什么都不显示）
+const TEST_NOTE = '<p class="test-note" role="status">测试模式：判分是模拟的，点评和“其他答案”都不是真的。</p>';
+const fillPage = (html) => withQuestions(html).replace('<!--TEST_NOTE-->', MOCK ? TEST_NOTE : '');
+const STAKES_TEST_NOTE = '<p class="test-note" role="status">测试模式：没有调用 Claude。和标准答案一样、或者以 = 开头的答案算对。</p>';
+const fillStakes = (html) => html.replace('<!--TEST_NOTE-->', MOCK ? STAKES_TEST_NOTE : '');
+
+function resolveFile(pathname) {
+  let p;
+  try { p = decodeURIComponent(pathname); } catch { return null; }
+  if (p.includes('\0') || p.includes('\\')) return null;
+  if (p === '/') return { file: path.join(PUBLIC, 'bible', 'index.html'), cache: 'no-cache' };      // 首页就是 Bible Guessr（原来选游戏的那一页是 public/index.html，还在，只是不用了）
+  if (p === '/outlier/' || p === '/outlier/index.html') return { file: path.join(PUBLIC, 'outlier', 'index.html'), cache: 'no-cache', transform: fillPage };
+  if (p === '/bible/' || p === '/bible/index.html') return { file: path.join(PUBLIC, 'bible', 'index.html'), cache: 'no-cache' };
+  if (p === '/atlas/' || p === '/atlas/index.html') return { file: path.join(PUBLIC, 'atlas', 'index.html'), cache: 'no-cache' };
+  if (p === '/stakes/' || p === '/stakes/index.html') return { file: path.join(PUBLIC, 'stakes', 'index.html'), cache: 'no-cache', transform: fillStakes };
+  if (p === '/vendor/qrcode.js') return { file: require.resolve('qrcode-generator/qrcode.js'), cache: 'public, max-age=86400' };
+  const file = path.normalize(path.join(PUBLIC, p));
+  if (!file.startsWith(PUBLIC + path.sep) || !TYPES[path.extname(file)]) return null;
+  // pictures change rarely, and are asked for with a version in their address (machine.png?v=1): the browser may keep them for a day
+  return { file, cache: /\.(png|jpg|webp)$/.test(file) ? 'public, max-age=86400' : 'no-cache' };
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const send = (status, type, body, extra = {}) => {
+    res.writeHead(status, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', ...extra });
+    res.end(req.method === 'HEAD' ? undefined : body);
+  };
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain; charset=utf-8', 'Method Not Allowed');
+  if (url.pathname === '/healthz') {
+    // 第一行永远是 ok；后面是数据库的情况，方便打开网址看一眼（不含任何密钥）
+    const st = judged.stats();
+    return send(200, 'text/plain; charset=utf-8', `ok\njudged answers: ${st.records} on record (${st.backend}); since this start: ${st.hits} reused, ${st.asked} sent to Claude${st.backend.includes('upstash') ? `; upstash: ${st.fromRemote} read back, ${st.waiting} waiting to be written, ${st.remoteErrors} errors${st.lastError ? ` (last: ${st.lastError})` : ''}` : ''}\nverse notes: ${typeof BIBLE_NOTES !== 'undefined' && BIBLE_NOTES ? BIBLE_NOTES.count : 0} written in advance\nstakes: ${stakes.count()} questions in ${stakes.cats()} categories; ${stakesJudged.stats().records} judged answers on record; ${stakes.games()} games dealt and still open\nbrawl: ${brawl ? `ready; ${brawl.games.size} games open` : 'off'}`);
+  }
+  if (url.pathname === '/outlier' || url.pathname === '/bible' || url.pathname === '/atlas' || url.pathname === '/stakes') { res.writeHead(308, { Location: url.pathname + '/' }); return res.end(); }
+  // 下架的游戏：页面和它下面的文件都不给，送回首页（302：以后重新开放时浏览器不会记着这次跳转）
+  if (pageOffline(url.pathname)) { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
+  if (url.pathname === '/bible/verses') {
+    if (!BIBLE_TEXT) return send(503, 'application/json; charset=utf-8', '{"error":"no_text"}');
+    const wanted = (url.searchParams.get('i') || '').split(',').slice(0, MAX_VERSES_PER_REQUEST + 1);
+    const ids = wanted.map((s) => (/^\d{1,5}$/.test(s) ? Number(s) : -1));
+    if (!ids.length || ids.length > MAX_VERSES_PER_REQUEST || ids.some((i) => i < 0 || i >= BIBLE_TEXT.en.length)) return send(400, 'application/json; charset=utf-8', '{"error":"bad_request"}');
+    // 经文不会变，浏览器可以放心留一天
+    return send(200, 'application/json; charset=utf-8', JSON.stringify({ v: ids.map((i) => [i, BIBLE_TEXT.en[i], BIBLE_TEXT.zh[i]]) }), { 'Cache-Control': 'public, max-age=86400' });
+  }
+  if (url.pathname === '/bible/context') {
+    const raw = url.searchParams.get('i') || '';
+    const i = /^\d{1,5}$/.test(raw) ? Number(raw) : -1;
+    if (!BIBLE_TEXT || i < 0 || i >= BIBLE_TEXT.en.length) return send(400, 'application/json; charset=utf-8', '{"error":"bad_request"}');
+    const note = BIBLE_NOTES ? BIBLE_NOTES.get(i) : null;
+    if (!note) return send(404, 'application/json; charset=utf-8', '{"error":"no_note"}', { 'Cache-Control': 'no-store' });
+    return send(200, 'application/json; charset=utf-8', JSON.stringify({ en: note[0], zh: note[1] }), { 'Cache-Control': 'public, max-age=86400' });
+  }
+  const target = resolveFile(url.pathname);
+  if (!target) return send(404, 'text/plain; charset=utf-8', 'Not Found');
+  let entry;
+  try { entry = load(target.file, target.transform); } catch { return send(404, 'text/plain; charset=utf-8', 'Not Found'); }
+  const gz = entry.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  return send(200, entry.type, gz ? entry.gz : entry.body, { 'Cache-Control': target.cache, ...(gz ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}) });
+});
+
+// ---------- 实时房间 ----------
+const io = new Server(server, {
+  maxHttpBufferSize: 32 * 1024,
+  pingInterval: 20000,
+  pingTimeout: 25000,
+  // 只接受从本网站页面发起的连接
+  allowRequest: (req, cb) => {
+    const origin = req.headers.origin;
+    if (!origin) return cb(null, true);
+    try {
+      const host = req.headers['x-forwarded-host'] || req.headers.host;
+      cb(null, new URL(origin).host === host || origin === process.env.ALLOWED_ORIGIN);
+    } catch { cb(null, false); }
+  },
+});
+
+// name -> { owner, ownerKey, members: Map(socketId -> presence) }
+const rooms = new Map();
+const ROOM_RE = /^(ice|bg|at|st)-\d{4}$/;   // ice-1234 是 Outlier 的房间，bg-1234 是 Bible Guessr 的，at-1234 是 Atlas 的，st-1234 是 Stakes 的
+const GAME_PREFIX = { outlier: 'ice', bible: 'bg', atlas: 'at', stakes: 'st' };   // 换游戏时用：游戏名 -> 房间名的前缀
+const bytes = (v) => Buffer.byteLength(JSON.stringify(v ?? null));
+const peerList = (room) => [...room.members].map(([peer, presence]) => ({ peer, presence }));
+
+function leaveRoom(socket, name) {
+  const room = rooms.get(name);
+  socket.leave(`r:${name}`);
+  socket.data.rooms.delete(name);
+  if (!room || !room.members.delete(socket.id)) return;
+  if (room.owner === socket.id) room.owner = null;
+  if (room.members.size === 0 && !room.held) rooms.delete(name);
+  else io.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, kind: 'leave' });
+}
+
+// Bible Guessr 的「圣经大乱斗」：出题、计时、判命中、算伤害都在服务器上（brawl.js），数值在 brawl-config.js
+let brawl = null;
+try {
+  if (BIBLE_TEXT) brawl = createBrawl({ io, rooms, text: BIBLE_TEXT, dataFile: path.join(PUBLIC, 'bible', 'data.json'), levelsFile: path.join(PUBLIC, 'bible', 'levels.json'), cfg: require('./brawl-config.js') });
+} catch (e) { console.warn('圣经大乱斗没有启动：', e && e.message ? e.message : e); }
+
+io.on('connection', (socket) => {
+  socket.data.rooms = new Set();
+  socket.data.ip = String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim();
+  // 每个连接每秒最多 30 条消息，防止刷屏
+  let tokens = 30;
+  const refill = setInterval(() => { tokens = Math.min(30, tokens + 30); }, 1000);
+  const allow = () => (tokens-- > 0);
+
+  socket.on('join', (p, ack) => {
+    if (typeof ack !== 'function') return;
+    const name = p && typeof p.room === 'string' ? p.room : null;
+    if (name === null || (name !== '' && !ROOM_RE.test(name)) || !roomOpen(name) || !allow()) return ack({ ok: false, code: 'invalid_argument' });
+    let room = rooms.get(name);
+    if (!room) {
+      if (rooms.size >= MAX_ROOMS) return ack({ ok: false, code: 'busy' });
+      room = { owner: null, ownerKey: null, members: new Map() };
+      rooms.set(name, room);
+    }
+    if (!room.members.has(socket.id) && room.members.size >= MAX_PEERS) return ack({ ok: false, code: 'room_full' });
+    let ownerKey;
+    if (name !== '') {
+      if (room.members.size === 0 && !room.ownerKey) {
+        // 第一个进房间的人就是房主，拿到一把“房主钥匙”，断线重连时用它拿回房主身份
+        room.ownerKey = crypto.randomBytes(16).toString('hex');
+        room.owner = socket.id;
+        ownerKey = room.ownerKey;
+      } else if (p.ownerKey && p.ownerKey === room.ownerKey) {
+        room.owner = socket.id;
+        ownerKey = room.ownerKey;
+      }
+    }
+    const isNew = !room.members.has(socket.id);
+    room.members.set(socket.id, room.members.get(socket.id) || {});
+    socket.join(`r:${name}`);
+    socket.data.rooms.add(name);
+    if (isNew) socket.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, presence: {}, kind: 'join' });
+    ack({ ok: true, me: socket.id, peers: peerList(room), ownerKey });
+  });
+
+  socket.on('leave', (p) => {
+    if (p && typeof p.room === 'string' && socket.data.rooms.has(p.room)) leaveRoom(socket, p.room);
+  });
+
+  socket.on('presence', (p) => {
+    if (!p || typeof p.room !== 'string' || !allow()) return;
+    const room = rooms.get(p.room);
+    if (!room || !room.members.has(socket.id)) return;
+    const presence = p.presence && typeof p.presence === 'object' && !Array.isArray(p.presence) ? p.presence : {};
+    if (bytes(presence) > MAX_MSG_BYTES) return;
+    room.members.set(socket.id, presence);
+    socket.to(`r:${p.room}`).emit('peer', { room: p.room, peer: socket.id, presence, kind: 'update' });
+  });
+
+  socket.on('emit', (p, ack) => {
+    const done = typeof ack === 'function' ? ack : () => {};
+    if (!p || typeof p.room !== 'string' || typeof p.topic !== 'string' || p.topic.length > 40 || !allow()) return done({ ok: false, code: 'invalid_argument' });
+    const room = rooms.get(p.room);
+    // 只有房主能广播（和 claude.ai 版一样：房主说了算）
+    if (!room || p.room === '' || room.owner !== socket.id) return done({ ok: false, code: 'not_permitted' });
+    if (bytes(p.data) > MAX_MSG_BYTES) return done({ ok: false, code: 'invalid_argument' });
+    io.to(`r:${p.room}`).emit('ev', { room: p.room, topic: p.topic, data: p.data, peer: socket.id });
+    done({ ok: true });
+  });
+
+  // 一键换游戏：房主带着整个房间去另一个游戏，大家不用退出去重新组队。
+  // 服务器在新游戏里留好一个房间（房号尽量不变），把新房间的“房主钥匙”交给房主，
+  // 再通知这个房间里的所有人跟过去（页面收到 goto 就跳到新游戏的同一个房间）。
+  // 留出来的房间 40 秒内没人进就收回。
+  socket.on('move', (p, ack) => {
+    if (typeof ack !== 'function') return;
+    if (OFFLINE.size >= 3) return ack({ ok: false, code: 'not_permitted' });      // 别的游戏都下架了：没有地方可换
+    if (!p || typeof p.room !== 'string' || !ROOM_RE.test(p.room) || !allow()) return ack({ ok: false, code: 'invalid_argument' });
+    const from = rooms.get(p.room);
+    if (!from || from.owner !== socket.id) return ack({ ok: false, code: 'not_permitted' });
+    const prefix = Object.prototype.hasOwnProperty.call(GAME_PREFIX, p.to) ? GAME_PREFIX[p.to] : null;
+    if (!prefix || p.room.startsWith(prefix + '-')) return ack({ ok: false, code: 'invalid_argument' });
+    let code = p.room.slice(-4);
+    for (let i = 0; rooms.has(`${prefix}-${code}`) && i < 40; i++) code = String(1000 + crypto.randomInt(9000));
+    const name = `${prefix}-${code}`;
+    if (rooms.has(name) || rooms.size >= MAX_ROOMS) return ack({ ok: false, code: 'busy' });
+    const room = { owner: null, ownerKey: crypto.randomBytes(16).toString('hex'), members: new Map(), held: true };
+    rooms.set(name, room);
+    setTimeout(() => { room.held = false; if (rooms.get(name) === room && room.members.size === 0) rooms.delete(name); }, 40000).unref();
+    io.to(`r:${p.room}`).emit('ev', { room: p.room, topic: 'goto', data: { game: p.to, code }, peer: socket.id });
+    ack({ ok: true, game: p.to, code, ownerKey: room.ownerKey });
+  });
+
+  let busy = 0;
+  socket.on('sample', async (p, ack) => {
+    if (typeof ack !== 'function') return;
+    if (OFFLINE.has('outlier')) return ack({ ok: false, code: 'not_permitted' });      // Outlier 下架了：不判分，不花钱
+    if (busy >= 2) return ack({ ok: false, code: 'rate_limited' });
+    busy++;
+    try {
+      ack(await judge(p, socket.data.ip));
+    } catch (e) {
+      console.error('判分出错：', e && e.message ? e.message : e);
+      ack({ ok: false, code: 'upstream_error' });
+    } finally {
+      busy--;
+    }
+  });
+
+  if (!OFFLINE.has('stakes')) stakes.attach(socket, allow);   // Stakes 的发题和判题（stakes.js）
+  if (brawl) brawl.attach(socket, allow);   // Bible Guessr 的大乱斗（brawl.js）
+
+  socket.on('disconnect', () => {
+    clearInterval(refill);
+    for (const name of [...socket.data.rooms]) leaveRoom(socket, name);
+  });
+});
+
+// ---------- 判分 ----------
+const perIp = new Map();  // ip -> [时间戳...]
+let day = new Date().toISOString().slice(0, 10);
+let usedToday = 0;
+setInterval(() => {
+  const cut = Date.now() - 60000;
+  for (const [ip, list] of perIp) {
+    const keep = list.filter((t) => t > cut);
+    if (keep.length) perIp.set(ip, keep); else perIp.delete(ip);
+  }
+}, 60000).unref();
+
+// ---------- 判过的答案：所有玩家共用，重复的答案不再花钱问 Claude ----------
+// 数据库在 judged-db.js：内存 + DATA_DIR 里的文件 +（填了环境变量时）Upstash。
+// 版本号 v3：判分标准变了就换一个，旧记录不再沿用。v3：加严了“怎样算有效”（见 prompts.js 开头）
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const judged = createJudgedDb({
+  version: 'v3',
+  dataDir: DATA_DIR,
+  restUrl: process.env.UPSTASH_REDIS_REST_URL || '',
+  restToken: process.env.UPSTASH_REDIS_REST_TOKEN || '',
+  readOnly: MOCK && process.env.MOCK_SAVE !== '1',   // 测试模式的假结果不存，免得混进正式的记录
+});
+{
+  const st = judged.stats();
+  console.log(`判过的答案：从文件读到 ${st.records} 条（${st.file}）${st.backend.includes('upstash') ? '，已接上 Upstash' : '，没有接 Upstash：这台机器的磁盘要是会被清空，记录就留不住'}`);
+}
+// 以前的记录文件（judged-cache-v3.json，一整个 JSON）：搬进数据库一次
+try {
+  const oldFile = process.env.CACHE_FILE || path.join(__dirname, 'judged-cache-v3.json');
+  const saved = JSON.parse(fs.readFileSync(oldFile, 'utf8'));
+  let moved = 0;
+  if (Array.isArray(saved) && !MOCK) for (const [k, rec] of saved) {
+    const cut = typeof k === 'string' ? k.lastIndexOf('|') : -1;
+    if (cut > 0 && !judged.get(k.slice(0, cut), k.slice(cut + 1))) { judged.put(k.slice(0, cut), k.slice(cut + 1), rec); moved += 1; }
+  }
+  if (moved) console.log(`把旧文件里的 ${moved} 条记录搬进了数据库`);
+} catch { /* 没有旧文件 */ }
+const normAns = (s) => String(s ?? '').toLowerCase().normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu, '');
+const pickOthers = (o) => (Array.isArray(o) ? o.filter((x) => x && typeof x.text === 'string' && Number.isInteger(Number(x.tier))).slice(0, 6) : []);
+// 只记格式正确的结果。g：题号|语言。带齐了另一种语言的名称和点评的记录，单人和房间都能用
+function remember(g, answer, d, others) {
+  if (!d || typeof d.valid !== 'boolean' || typeof d.name !== 'string' || !Number.isInteger(Number(d.tier))) return;
+  const v = { valid: d.valid, tier: Number(d.tier), name: d.name.slice(0, 40), reason: String(d.reason ?? '').slice(0, 80) };
+  for (const f of ['name_en', 'name_zh', 'reason_en', 'reason_zh']) if (typeof d[f] === 'string') v[f] = d[f].slice(0, 80);
+  const other = g.endsWith('|en') ? 'zh' : 'en';
+  const bilingual = typeof v[`name_${other}`] === 'string' && typeof v[`reason_${other}`] === 'string';
+  judged.put(g, normAns(answer), { v, o: pickOthers(others), b: bilingual, t: new Date().toISOString().slice(0, 10) });
+}
+
+const cleanText = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+
+async function judge(p, ip) {
+  // 页面只告诉我们“哪道题、哪些答案”，提示词由服务器自己拼，所以密钥只能用来给这个游戏判分
+  if (!p || typeof p !== 'object') return { ok: false, code: 'invalid_json' };
+  const zh = QUESTION_BY_ID.get(String(p.qid));
+  const mode = p.mode === 'default' ? 'default' : 'quick';
+  if (!zh) return { ok: false, code: 'refused' };
+  // 英文模式：用这道题的英文版本和英文提示词
+  const q = p.lang === 'en' && zh.en ? { ...zh, prompt: zh.en, examples: {}, lang: 'en' } : zh;
+  const lang = q.lang === 'en' ? 'en' : 'zh';
+  const g = `${zh.id}|${lang}`;
+  const known = (a) => judged.get(g, normAns(a));
+  await judged.load(g);      // 接了 Upstash 时：这道题第一次被答到，先把以前判过的读回来
+  let prompt;
+  let single = '';
+  let list = [];
+  let misses = [];
+  if (p.kind === 'one') {
+    single = cleanText(p.answer, 40);
+    if (!single) return { ok: false, code: 'refused' };
+    const hit = known(single);
+    if (hit) { judged.countHits(1); return { ok: true, data: { ...hit.v, others: hit.o } }; }
+    prompt = prompts.buildPrompt(q, single);
+  } else if (p.kind === 'batch') {
+    list = Array.isArray(p.answers) ? p.answers.map((a) => cleanText(a, 20)).filter(Boolean).slice(0, 24) : [];
+    if (!list.length) return { ok: false, code: 'refused' };
+    // 多人要用带中英双语的记录
+    misses = list.filter((a) => !(known(a) || {}).b);
+    if (!misses.length) {
+      judged.countHits(list.length);
+      let others = [];
+      const results = list.map((a, n) => { const h = known(a); if (!others.length && h.o.length) others = h.o; return { i: n + 1, ...h.v }; });
+      return { ok: true, data: { results, others } };
+    }
+    judged.countHits(list.length - misses.length);
+    prompt = prompts.buildBatchPrompt(q, misses);
+  } else return { ok: false, code: 'refused' };
+  // 问完 Claude 以后：记下来，多人的话再和记录里已有的拼回原来的顺序
+  const finish = (parsed) => {
+    if (p.kind === 'one') {
+      remember(g, single, parsed, parsed.others);
+      return { ok: true, data: parsed };
+    }
+    const got = Array.isArray(parsed.results) ? parsed.results : [];
+    misses.forEach((a, k) => remember(g, a, got.find((r) => r && Number(r.i) === k + 1), parsed.others));
+    let others = pickOthers(parsed.others);
+    const results = list.map((a, n) => {
+      const k = misses.indexOf(a);
+      if (k >= 0) { const d = got.find((r) => r && Number(r.i) === k + 1); return d ? { ...d, i: n + 1 } : null; }
+      const h = known(a);
+      if (!others.length && h && h.o.length) others = h.o;
+      return h ? { i: n + 1, ...h.v } : null;
+    }).filter(Boolean);
+    return { ok: true, data: { results, others } };
+  };
+
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== day) { day = today; usedToday = 0; }
+  if (usedToday >= JUDGE_PER_DAY) return { ok: false, code: 'rate_limited' };
+  const now = Date.now();
+  const recent = (perIp.get(ip) || []).filter((t) => t > now - 60000);
+  if (recent.length >= JUDGE_PER_MINUTE) return { ok: false, code: 'rate_limited' };
+  recent.push(now);
+  perIp.set(ip, recent);
+  usedToday++;
+  judged.countAsked(p.kind === 'batch' ? misses.length : 1);
+
+  if (MOCK) return finish(mockJudge(p.kind === 'batch' ? { ...p, answers: misses } : p));
+  if (!API_KEY) return { ok: false, code: 'sampling_disabled' };
+  const cfg = MODELS[mode];
+  const body = {
+    model: cfg.model,
+    max_tokens: cfg.maxTokens,
+    system: '你是答题游戏的裁判。只输出一个 JSON 对象，不要输出任何其他文字，也不要用代码块包起来。',
+    messages: [{ role: 'user', content: prompt }],
+    output_config: { effort: cfg.effort },
+  };
+  if (cfg.thinking) body.thinking = cfg.thinking;
+  let res;
+  try {
+    res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(50000),
+    });
+  } catch (e) {
+    console.error('连不上 Claude API：', e.message);
+    return { ok: false, code: 'upstream_error' };
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    console.error(`Claude API 返回 ${res.status}：${text.slice(0, 300)}`);
+    if (res.status === 429) return { ok: false, code: 'rate_limited' };
+    if (res.status === 401 || res.status === 403) return { ok: false, code: 'sampling_disabled' };
+    return { ok: false, code: 'upstream_error' };
+  }
+  const data = await res.json().catch(() => null);
+  if (!data) return { ok: false, code: 'invalid_json' };
+  if (data.stop_reason === 'refusal') return { ok: false, code: 'refused' };
+  const text = (data.content || []).filter((b) => b && b.type === 'text').map((b) => b.text).join('').trim();
+  if (!text) return { ok: false, code: 'empty_completion' };
+  const parsed = parseJSON(text);
+  if (!parsed) return { ok: false, code: 'invalid_json' };
+  strict(parsed);
+  if (Array.isArray(parsed.results)) parsed.results.forEach(strict);
+  if (data.usage) console.log(`判分 ${p.kind} · ${cfg.model}/${cfg.effort} · 输入 ${data.usage.input_tokens} · 输出 ${data.usage.output_tokens} · 今天第 ${usedToday} 次 · 数据库里已有 ${judged.stats().records} 条，这次启动以来省下 ${judged.stats().hits} 次`);
+  return finish(parsed);
+}
+
+// ---------- Stakes：题库留在服务器上，答案对不对由 Claude 判 ----------
+// 判过的答案另存一份（文件 judged-stakes1.jsonl；接了 Upstash 时也写到那里），和 Outlier 的分开。
+const stakesJudged = createJudgedDb({
+  version: 'stakes1',
+  dataDir: DATA_DIR,
+  restUrl: process.env.UPSTASH_REDIS_REST_URL || '',
+  restToken: process.env.UPSTASH_REDIS_REST_TOKEN || '',
+  readOnly: MOCK && process.env.MOCK_SAVE !== '1',
+  log: () => {},
+});
+// 问 Claude 一次（快速那一档），要它只回一个 JSON。和 Outlier 共用每分钟、每天的次数上限。
+async function askClaude(prompt, ip) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== day) { day = today; usedToday = 0; }
+  if (usedToday >= JUDGE_PER_DAY) return { ok: false, code: 'rate_limited' };
+  const now = Date.now();
+  const recent = (perIp.get(ip) || []).filter((t) => t > now - 60000);
+  if (recent.length >= JUDGE_PER_MINUTE) return { ok: false, code: 'rate_limited' };
+  if (!API_KEY) return { ok: false, code: 'sampling_disabled' };
+  recent.push(now);
+  perIp.set(ip, recent);
+  usedToday++;
+  const cfg = MODELS.quick;
+  const body = {
+    model: cfg.model,
+    max_tokens: cfg.maxTokens,
+    system: 'You are the judge of a trivia game. Output only one JSON object: no other text, no code fence.',
+    messages: [{ role: 'user', content: prompt }],
+    output_config: { effort: cfg.effort },
+  };
+  if (cfg.thinking) body.thinking = cfg.thinking;
+  let res;
+  try {
+    res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25000),
+    });
+  } catch (e) {
+    console.error('连不上 Claude API：', e.message);
+    return { ok: false, code: 'upstream_error' };
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    console.error(`Claude API 返回 ${res.status}：${text.slice(0, 300)}`);
+    return { ok: false, code: res.status === 429 ? 'rate_limited' : res.status === 401 || res.status === 403 ? 'sampling_disabled' : 'upstream_error' };
+  }
+  const data = await res.json().catch(() => null);
+  if (!data || data.stop_reason === 'refusal') return { ok: false, code: 'refused' };
+  const text = (data.content || []).filter((b) => b && b.type === 'text').map((b) => b.text).join('').trim();
+  const parsed = text ? parseJSON(text) : null;
+  if (!parsed) return { ok: false, code: 'invalid_json' };
+  if (data.usage) console.log(`Stakes 判题 · ${cfg.model}/${cfg.effort} · 输入 ${data.usage.input_tokens} · 输出 ${data.usage.output_tokens} · 今天第 ${usedToday} 次`);
+  return { ok: true, data: parsed };
+}
+const stakes = createStakes({ bankFile: path.join(__dirname, 'stakes-questions.json'), judged: stakesJudged, askClaude, mock: MOCK });
+
+// 裁判自己写了“认不出这是什么”，却还判了有效：按无效算。无效的答案一律 0 分。
+const UNKNOWN = /认不出|不认识|不知道是什么|无法识别|看不出|^\s*(unknown|unclear|not sure|no idea|unrecogni[sz]ed)\b/i;
+function strict(d) {
+  if (!d || typeof d !== 'object') return d;
+  if (d.valid === true && typeof d.is === 'string' && UNKNOWN.test(d.is)) d.valid = false;
+  if (d.valid === false) d.tier = 0;
+  return d;
+}
+
+function parseJSON(text) {
+  const t = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  for (const s of [t, t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)]) {
+    try {
+      const v = JSON.parse(s);
+      if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+    } catch { /* 试下一个 */ }
+  }
+  return null;
+}
+
+// 本地测试用：答案末尾的数字就是冷门等级，带“错”字的算无效
+function mockJudge(p) {
+  // 假结果写得一眼能看出是假的，免得被当成 Claude 的真点评
+  const en = p.lang === 'en';
+  const T = {
+    en: { ok: '(Test mode: not a real comment)', bad: '(Test mode: counted as invalid)', others: ['Sample answer A', 'Sample answer B', 'Sample answer C'] },
+    zh: { ok: '（测试模式：这不是真的点评）', bad: '（测试模式：按“不算”处理）', others: ['示例答案甲', '示例答案乙', '示例答案丙'] },
+  };
+  const mine = en ? T.en : T.zh;
+  const alt = en ? T.zh : T.en;
+  const one = (x) => {
+    const t = Number((x.match(/(\d)$/) || [])[1]) || 3;
+    const valid = !x.includes('错');
+    const name = x.replace(/\d$/, '');
+    const d = { valid, name, tier: valid ? Math.min(6, t) : 0, reason: valid ? mine.ok : mine.bad };
+    // 多人房间里另一种语言的玩家看到的版本
+    d[en ? 'name_zh' : 'name_en'] = name;
+    d[en ? 'reason_zh' : 'reason_en'] = valid ? alt.ok : alt.bad;
+    return d;
+  };
+  const others = mine.others.map((text, k) => ({ text, [en ? 'text_zh' : 'text_en']: alt.others[k], tier: k < 2 ? 6 : 5 }));
+  if (p.kind === 'batch') return { results: p.answers.map((x, i) => ({ i: i + 1, ...one(cleanText(x, 20)) })), others };
+  return { ...one(cleanText(p.answer, 40)), others };
+}
+
+server.listen(PORT, () => {
+  console.log(`网站已经启动：http://localhost:${PORT}`);
+  if (MOCK) console.log('现在是测试模式：不会调用 Claude，答案随机给分。');
+  else if (!API_KEY) console.log('注意：没有设置 ANTHROPIC_API_KEY，判分会失败。');
+});

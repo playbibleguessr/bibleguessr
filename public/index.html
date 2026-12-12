@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-game="bible">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05061A">
+<title>Clack</title>
+<script src="/js/theme.js"></script>
+<!-- English or Chinese, as chosen here or in any game. Set before anything is drawn. -->
+<script>try { if (localStorage.getItem('clack-language') === 'zh') document.documentElement.lang = 'zh-Hans'; } catch (e) {}</script>
+<!-- Two pixel faces: Jersey 10 for the logo, names and numbers; Fusion Pixel for everything else, Chinese included
+     (it arrives in small slices, only the ones a page's characters need) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@vp-tw/cjk-web-fonts-fusion-pixel-font@0.0.1/dist/12px/proportional/zh_hans/Fusion-Pixel-12px-Proportional-Simplified-Chinese.css" rel="stylesheet">
+<link rel="preload" as="image" href="/img/console.png?v=1">
+<link rel="stylesheet" href="/css/arcade.css">
+<link rel="stylesheet" href="/css/hub.css">
+</head>
+<body class="hub">
+
+<!-- The world behind the console: the scene of the game under the cursor fills the whole page. -->
+<div class="world" id="world" aria-hidden="true">
+  <i class="w w-bible" data-w="bible"></i>
+  <i class="w w-stakes" data-w="stakes"></i>
+  <i class="w w-outlier" data-w="outlier"></i>
+  <i class="w w-atlas" data-w="atlas"></i>
+  <i class="w w-soon" data-w="soon"></i>
+</div>
+
+<div class="tools">
+  <div class="seg" role="radiogroup" aria-label="Language">
+    <button type="button" role="radio" data-lang="en" aria-checked="true">EN</button>
+    <button type="button" role="radio" data-lang="zh" aria-checked="false" lang="zh-Hans">中文</button>
+  </div>
+  <button class="icon-btn" id="tb-sound" type="button"></button>
+</div>
+
+<main class="deck">
+  <!-- The console: a picture (img/console.png) with the live parts laid over it by percentages of its size.
+       The screen is the Start link; the keys are buttons; the cartridge of the game under the cursor sits in the slot. -->
+  <section class="console" id="console">
+    <img class="cart-in" id="cart-in" src="/img/cart-bible.png?v=1" alt="" draggable="false">
+    <img class="shell" src="/img/console.png?v=1" alt="" width="968" height="1400" draggable="false">
+    <a class="scr" id="start" href="/bible/">
+      <canvas class="px" id="diorama" aria-hidden="true"></canvas>
+      <span class="hero" id="hero" aria-hidden="true"></span>
+      <span class="say">
+        <span class="say-name" id="say-name" translate="no">Bible Guessr</span>
+        <span class="say-line" id="say-line" aria-live="polite"></span>
+      </span>
+      <span class="scr-a"><b aria-hidden="true">A</b><span class="en">Start</span><span class="zh">开始</span></span>
+    </a>
+    <div class="dpad" aria-hidden="true">
+      <button class="pad" type="button" tabindex="-1" data-pad="-1" data-dir="up" data-blip></button>
+      <button class="pad" type="button" tabindex="-1" data-pad="-1" data-dir="left" data-blip></button>
+      <button class="pad" type="button" tabindex="-1" data-pad="1" data-dir="right" data-blip></button>
+      <button class="pad" type="button" tabindex="-1" data-pad="1" data-dir="down" data-blip></button>
+    </div>
+    <button class="cbtn cbtn-a" id="key-a" type="button" tabindex="-1" aria-hidden="true">A</button>
+    <button class="cbtn cbtn-b" id="key-b" type="button" tabindex="-1" aria-hidden="true" data-blip>B</button>
+    <button class="pill pill-l" id="pill-l" type="button" tabindex="-1" aria-hidden="true" data-blip></button>
+    <button class="pill pill-r" id="pill-r" type="button" tabindex="-1" aria-hidden="true"></button>
+  </section>
+
+  <div class="side">
+    <p class="logo" translate="no">Clack</p>
+    <nav class="list" id="list" aria-label="Games">
+      <h1 class="list-h"><span class="en">Select a game</span><span class="zh">选个游戏</span></h1>
+      <a class="slot" href="/bible/" data-game="bible"><img class="cart-img" src="/img/cart-bible.png?v=1" alt="" width="333" height="400" draggable="false"><span class="nm" translate="no">Bible Guessr</span></a>
+      <a class="slot" href="/stakes/" data-game="stakes"><img class="cart-img" src="/img/cart-stakes.png?v=1" alt="" width="333" height="400" draggable="false"><span class="nm" translate="no">Stakes</span></a>
+      <a class="slot" href="/outlier/" data-game="outlier"><img class="cart-img" src="/img/cart-outlier.png?v=1" alt="" width="333" height="400" draggable="false"><span class="nm" translate="no">Deep Cut</span></a>
+      <a class="slot" href="/atlas/" data-game="atlas"><img class="cart-img" src="/img/cart-atlas.png?v=1" alt="" width="333" height="400" draggable="false"><span class="nm" translate="no">Atlas</span></a>
+      <div class="slot soon" data-game="soon" tabindex="0" role="link" aria-disabled="true"><img class="cart-img" src="/img/cart-soon.png?v=1" alt="" width="333" height="400" draggable="false"><span class="nm" translate="no">??????</span></div>
+    </nav>
+    <p class="keys" aria-hidden="true">
+      <span><kbd class="key">↑</kbd><kbd class="key">↓</kbd><span class="en">choose</span><span class="zh">选择</span></span>
+      <span><kbd class="key">Enter</kbd><span class="en">start</span><span class="zh">开始</span></span>
+    </p>
+  </div>
+</main>
+
+<script type="module" src="/js/hub.js"></script>
+</body>
+</html>

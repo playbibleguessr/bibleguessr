@@ -1,0 +1,718 @@
+/* Outlier: where things go on each screen, and the few pieces only this game has (the six tier colours, the
+   energy bar, the arena and its creatures, the board of answers). The shared look is /css/arcade.css. */
+
+/* the sea, where a creature is shown outside the arena (the arena's own water is drawn by art.js) */
+:root { --sea: #9BE7F7; --sea-2: #4FB4EA; }
+:is(:root[data-theme="dark"], .night) { --sea: #1D2F7A; --sea-2: #0F1746; }
+
+/* ---------- the six tiers ----------
+   The colours a loot game uses for how rare a thing is: grey, green, blue, violet, gold, pink.
+   An element with class t1 ... t6 gets --tier (fill), --tier-lo (its shaded edge) and --tier-ink (text on it);
+   t0 is an answer that did not count. */
+.t0 { --tier: var(--paper-2); --tier-lo: var(--ink-2); --tier-ink: var(--ink-2); }
+.t1 { --tier: color-mix(in srgb, var(--ink-2) 42%, var(--paper)); --tier-lo: var(--ink-2); --tier-ink: var(--ink); }
+.t2 { --tier: var(--go); --tier-lo: var(--go-lo); --tier-ink: #17172B; }
+.t3 { --tier: var(--sky); --tier-lo: var(--sky-lo); --tier-ink: #17172B; }
+.t4 { --tier: var(--violet); --tier-lo: var(--violet-lo); --tier-ink: #17172B; }
+.t5 { --tier: var(--gold); --tier-lo: var(--gold-lo); --tier-ink: #17172B; }
+.t6 { --tier: var(--pink); --tier-lo: var(--pink-lo); --tier-ink: #17172B; }
+
+/* the frame of a pixel box, for things that are not .box: --f is the line, --d the shadow */
+.m-stage, .ebar, .arena, .crit-card, .talk, .form-tile, .said-chip, .pcard, .gain, .note-box, .tally-bar, .trail, .ladder li i {
+  --f: var(--line);
+  --d: transparent;
+  box-shadow:
+    0 calc(-1 * var(--ln)) 0 0 var(--f), 0 var(--ln) 0 0 var(--f), calc(-1 * var(--ln)) 0 0 0 var(--f), var(--ln) 0 0 0 var(--f),
+    var(--ln) calc(var(--ln) * 2) 0 0 var(--d), calc(var(--ln) * 2) var(--ln) 0 0 var(--d), var(--ln) var(--ln) 0 0 var(--d);
+}
+
+/* ---------- the page ---------- */
+body { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.shell { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 1180px; min-height: 0; margin: 0 auto; padding: 28px 32px 36px; }
+#app { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#app > * { flex: 1; min-height: 0; }
+body:has(> .test-note) .shell { padding-bottom: 44px; }
+.bar-home svg { flex: none; }
+/* on a phone the bar squeezes EN | 中文 until 中文 hangs out of its box: keep it whole */
+.bar .seg { flex: none; min-width: max-content; }
+@media (max-width: 599px) {
+  .shell { padding: 14px 12px 20px; }
+  body:has(> .test-note) .shell { padding-bottom: 32px; }
+}
+/* the line to the room has dropped */
+.net { position: fixed; left: 0; right: 0; top: calc(var(--bar-h) + env(safe-area-inset-top, 0px)); z-index: 45; display: flex; justify-content: center; align-items: center; gap: calc(var(--px) * 2); margin: 0; padding: var(--px) calc(var(--px) * 3) calc(var(--px) * 1.5); background: var(--warn); color: #17172B; font-size: var(--t-s); line-height: 1.2; }
+.net svg { animation: blink 0.8s steps(1, end) infinite; }
+
+/* three dots that take turns: something is being waited for */
+.dots { display: inline-flex; align-items: flex-end; gap: var(--px); margin-left: calc(var(--px) * 2); height: 0.6em; }
+.dots i { width: var(--px); height: var(--px); background: currentColor; animation: blink 0.9s steps(1, end) infinite; }
+.dots i:nth-child(2) { animation-delay: 0.3s; }
+.dots i:nth-child(3) { animation-delay: 0.6s; }
+
+/* a chip in a tier's colour; .tn is the tier's name on it */
+.chip { max-width: calc(100% - var(--px) * 2); }
+.chip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-shadow: none; }
+.chip.tier { --fill: var(--tier); color: var(--tier-ink); gap: calc(var(--px) * 2); }
+.chip .tn, .said-chip .tn { flex: none; align-self: stretch; display: inline-flex; align-items: center; margin-right: calc(var(--px) * -2); padding: 0 calc(var(--px) * 2) calc(var(--px) * 0.5); background: var(--tier-lo); color: var(--tier-ink); font-size: var(--t-xs); line-height: 1; white-space: nowrap; }
+.chip.tier .tn { box-shadow: calc(-1 * var(--ln)) 0 0 0 var(--line); background: color-mix(in srgb, var(--tier) 70%, #fff); }
+.chip.t1 .tn { background: var(--paper); }
+.chip.t0 { --fill: var(--paper-2); color: var(--ink-2); gap: calc(var(--px) * 2); }
+.chip.t0 .tn { background: none; padding-left: 0; }
+.chip.t0.struck b { text-decoration: line-through; }
+.chip.big { min-height: calc(var(--px) * 12); padding: 0 calc(var(--px) * 3) calc(var(--px) * 0.5); font-size: var(--t-m); --lift: var(--ln); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); }
+.chip.big .tn { margin-right: 0; font-size: var(--t-s); }
+.chip.big .num { margin-right: calc(var(--px) * -1); font-size: 40px; line-height: 0.8; }
+.chip.wait { --fill: var(--paper); }
+.chip.ghost { --edge: var(--ink-2); }
+@keyframes land { 0% { transform: translateY(calc(var(--px) * -4)); } 60% { transform: translateY(var(--ln)); } 100% { transform: none; } }
+.land, .said-chip.new { animation: land 200ms steps(4, end), flash 180ms steps(2, end) 200ms; }
+@keyframes nudge { 50% { transform: translateX(var(--px)); } }
+
+.note-box { --f: #17172B; display: inline-flex; align-items: center; gap: calc(var(--px) * 2); align-self: flex-start; margin: var(--px); padding: calc(var(--px) * 1.5) calc(var(--px) * 3) calc(var(--px) * 2); background: var(--gold); color: #17172B; font-size: var(--t-s); line-height: 1.3; }
+.note-box svg { flex: none; }
+
+/* ---------- menu, setting up, getting into a room: a stage on the left, the controls on the right ---------- */
+.menu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); gap: 36px; align-items: stretch; }
+.m-stage { --d: var(--shadow); position: relative; display: grid; place-items: center; min-height: min(560px, calc(100dvh - 190px)); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); background: var(--game); overflow: hidden; }
+/* the sea on the menu: the picture of the arena, and the five forms swimming in it, small to big */
+.m-stage.sea { background: #2A5C93 url("/img/arena-tall.webp?v=1") center bottom / cover; }
+.swim { position: absolute; z-index: 1; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 1; }
+.swim .sprite { padding: 0 !important; }
+.swim.s1 { --w: 15%; --x: 9%; --y: 60%; }
+.swim.s2 { --w: 20%; --x: 30%; --y: 41%; }
+.swim.s3 { --w: 25%; --x: 58%; --y: 52%; }
+.swim.s4 { --w: 30%; --x: 6%; --y: 12%; }
+.swim.s5 { --w: 38%; --x: 52%; --y: 9%; }
+.swim:nth-child(2n) .bob { animation-delay: -0.4s; }
+.swim:nth-child(3n) .bob { animation-delay: -0.8s; }
+.m-side { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--px) * 5); min-width: 0; }
+.m-side .lead { min-height: 2.7em; }
+.p-head { display: flex; align-items: center; gap: calc(var(--px) * 4); min-height: calc(var(--px) * 12); }
+.p-head .title { margin-left: auto; }
+.back svg, .quiet svg { flex: none; }
+.back.armed, .quiet.armed { color: var(--warn); }
+:root:not([data-theme="dark"]) .back.armed, :root:not([data-theme="dark"]) .quiet.armed { color: var(--warn-lo); }
+
+/* the six tiers as steps: what an answer is worth */
+.ladder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: calc(var(--px) * 2); padding: var(--px); }
+.ladder li { display: grid; justify-items: center; gap: calc(var(--px) * 1.5); min-width: 0; font-size: var(--t-xs); line-height: 1.2; text-align: center; white-space: nowrap; }
+.ladder li b { font-size: 30px; line-height: 0.7; text-shadow: none; }
+.ladder li i { width: 100%; background: var(--tier); background-image: linear-gradient(to bottom, color-mix(in srgb, var(--tier) 55%, #fff) 0 var(--px), transparent 0); }
+.ladder .t1 i { height: calc(var(--px) * 3); }
+.ladder .t2 i { height: calc(var(--px) * 5); }
+.ladder .t3 i { height: calc(var(--px) * 8); }
+.ladder .t4 i { height: calc(var(--px) * 11); }
+.ladder .t5 i { height: calc(var(--px) * 15); }
+.ladder .t6 i { height: calc(var(--px) * 19); }
+.mode-card svg { margin-bottom: var(--px); }
+.mode-card .m-sub { color: var(--ink-2); line-height: 1.3; }
+@media (hover: hover) and (pointer: fine) { .mode-card:hover .m-sub { color: #17172B; } }
+.mode-card:focus-visible { --fill: var(--game); color: #17172B; }
+.mode-card:focus-visible .m-sub { color: #17172B; }
+.bests { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--px) * 2) calc(var(--px) * 6); color: var(--ink-2); font-size: var(--t-s); line-height: 1; }
+.bests span { display: inline-flex; align-items: center; gap: calc(var(--px) * 2); }
+.bests b { color: var(--ink); font-size: 30px; line-height: 0.8; text-shadow: none; }
+
+/* options: the name and the value on one line, the slider under them */
+.opt-range { grid-template-columns: minmax(0, 1fr) auto; row-gap: calc(var(--px) * 2); }
+.opt-range .range { grid-column: 1 / -1; }
+.opt-val { display: inline-flex; align-items: center; justify-content: flex-end; min-height: calc(var(--px) * 7); }
+.opt-val { gap: calc(var(--px) * 1.5); }
+.opt-val svg { color: var(--warn); }
+.opt-val .num { font-size: 30px; line-height: 0.7; text-shadow: none; }
+.opt-set { grid-template-columns: minmax(0, 1fr); row-gap: calc(var(--px) * 2); }
+.choice button:disabled[aria-checked="true"] { opacity: 1; }
+.e-box { display: grid; gap: calc(var(--px) * 3); }
+.entry .error:empty { display: none; }
+.join-row .btn { flex: none; }
+
+@media (max-width: 860px) {
+  .menu { grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+  .m-stage { min-height: 0; height: clamp(132px, 22dvh, 240px); }
+  /* a short strip: the five in a row */
+  .m-stage.sea { display: flex; align-items: center; justify-content: center; gap: 2%; background-position: center 78%; }
+  .swim { position: relative; left: auto; top: auto; width: auto; height: var(--h); }
+  .swim.s1 { --h: 26%; } .swim.s2 { --h: 34%; } .swim.s3 { --h: 44%; } .swim.s4 { --h: 54%; } .swim.s5 { --h: 68%; }
+  body[data-view="setup"] .m-stage, body[data-view="entry"] .m-stage { display: none; }
+  .m-side { justify-content: flex-start; }
+}
+@media (max-width: 599px) {
+  /* the two ways to play, each a row: both on the first screen of a phone */
+  .menu .modes { gap: calc(var(--px) * 3); }
+  .menu .mode-card { grid-template-columns: auto minmax(0, 1fr); column-gap: calc(var(--px) * 4); align-items: center; padding: calc(var(--px) * 3) calc(var(--px) * 4); }
+  .menu .mode-card svg { grid-row: 1 / 3; margin: 0; }
+  .m-side { gap: calc(var(--px) * 4); }
+  .m-side .lead { min-height: 0; }
+}
+
+/* ---------- a game on screen ---------- */
+/* it fits what can be seen: nothing that matters is below the fold, or under a phone's keyboard */
+body[data-view="solo"], body[data-view="mp"] { height: var(--vvh, 100dvh); overflow: hidden; }
+body[data-view="solo"] .shell, body[data-view="mp"] .shell { padding-top: 16px; padding-bottom: 24px; }
+body[data-view="solo"]:has(> .test-note) .shell, body[data-view="mp"]:has(> .test-note) .shell { padding-bottom: 36px; }
+.play { display: grid; gap: calc(var(--px) * 3) calc(var(--px) * 6); min-height: 0; }
+/* on a tall screen the game keeps the shape of a screen, in the middle of the page */
+#app > .play { flex: 0 1 820px; margin-block: auto; }
+.hud { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(var(--px) * 3); min-height: calc(var(--px) * 10); }
+.hud-q { display: flex; align-items: center; gap: calc(var(--px) * 2); font-size: var(--t-m); line-height: 1; white-space: nowrap; }
+.hud-room { color: var(--ink-2); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.hud-room b { color: var(--ink); font-size: 30px; line-height: 0.8; text-shadow: none; vertical-align: -2px; }
+.hud-q { gap: calc(var(--px) * 4); }
+.hud-mid { display: flex; justify-content: center; min-width: 0; }
+/* what is going on when nobody's clock is running: whose attack it is, or that the game is waiting */
+.hud-say { display: flex; align-items: center; gap: calc(var(--px) * 2); min-width: 0; font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.hud-say .who { flex: 0 1 auto; min-width: 0; }
+.hud-say .face { width: calc(var(--px) * 6); height: calc(var(--px) * 6); }
+.hud-say b { flex: none; }
+.hud .quiet { justify-self: end; grid-column: 3; white-space: nowrap; }
+.hud .clock { display: flex; align-items: center; gap: calc(var(--px) * 2); }
+.hud .clock .num { min-width: 1.1em; text-align: right; text-shadow: none; }
+.hud .clock .meter { width: clamp(96px, 22vw, 240px); }
+.clock .num { text-shadow: none; }
+.meter.paused > i { animation: blink 0.8s steps(1, end) infinite; }
+.q-box { display: grid; align-items: center; margin-top: calc(var(--px) * 4); min-height: calc(var(--px) * 22); }
+.q-box .who { --lift: 0px; }
+.q-text { text-wrap: balance; }
+.deck { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--px) * 2); }
+.deck input { flex: 1 1 160px; width: auto; min-width: 0; }
+.deck .btn { flex: none; }
+.deck .btn.wide { flex: 1 1 auto; width: auto; }
+.deck .quiet { flex: 1 0 100%; justify-content: center; }
+.deck .key { --fill: transparent; --edge: currentColor; box-shadow: 0 calc(-1 * var(--ln)) 0 0 currentColor, 0 var(--ln) 0 0 currentColor, calc(-1 * var(--ln)) 0 0 0 currentColor, var(--ln) 0 0 0 currentColor; background: none; font-size: var(--t-s); }
+.deck-note { flex: 1 0 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--px) * 2); min-height: calc(var(--px) * 12); color: var(--ink-2); font-size: var(--t-s); text-align: center; }
+
+/* ---------- solo ---------- */
+.play.solo { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); }
+.solo .main { display: flex; flex-direction: column; gap: calc(var(--px) * 3); min-width: 0; min-height: 0; }
+.solo .deck { margin-top: auto; }
+/* the score, and the bar it pours into */
+.power { display: grid; gap: calc(var(--px) * 1); }
+.score-row { display: flex; align-items: flex-end; gap: calc(var(--px) * 3); min-height: 64px; min-width: 0; }
+.score, .gain-slot { flex: none; }
+.score { font-size: 96px; line-height: 0.68; text-shadow: var(--px) var(--px) 0 var(--game); }
+.gain-slot { display: inline-flex; min-width: 0; }
+.gain { --f: #17172B; display: inline-flex; align-items: center; gap: calc(var(--px) * 2); margin: var(--px); padding: var(--px) calc(var(--px) * 2) calc(var(--px) * 1.5); background: var(--tier); color: var(--tier-ink); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.gain b { font-size: 40px; line-height: 0.7; text-shadow: none; }
+.gain small { font-size: var(--t-s); }
+.rank { display: inline-flex; align-items: center; gap: calc(var(--px) * 2); min-width: 0; margin-left: auto; padding-bottom: var(--px); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.rank span { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-bottom: 2px; }
+.rank svg { flex: none; color: var(--gold-lo); }
+:is(:root[data-theme="dark"], .night) .rank svg { color: var(--gold); }
+.rank.none { color: var(--ink-2); }
+.rank.none svg { color: var(--ink-2); }
+.ebar { --d: var(--shadow); position: relative; height: calc(var(--px) * 13); margin: calc(var(--px) * 4) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); background: var(--paper-2); }
+.ebar-fill { position: absolute; inset: 0; display: flex; overflow: hidden; }
+.ebar-fill i { flex: none; min-width: var(--px); background: var(--tier); box-shadow: inset calc(-1 * var(--ln)) 0 0 0 var(--line), inset 0 calc(-1 * var(--ln)) 0 0 var(--tier-lo), inset 0 var(--ln) 0 0 color-mix(in srgb, var(--tier) 55%, #fff); }
+@keyframes pour { from { width: 0; min-width: 0; } }
+.ebar-fill i.pour { animation: pour 360ms steps(6, end) backwards, flash 220ms steps(2, end) 360ms; }
+/* the bar is made of cells */
+.ebar::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to right, transparent 0 calc(var(--px) * 5), color-mix(in srgb, var(--line) 26%, transparent) 0 calc(var(--px) * 6)); }
+/* where each rank begins, and the best score so far */
+.ebar-tick { position: absolute; top: calc(var(--px) * -3); width: calc(var(--px) * 2); height: calc(var(--px) * 2); margin-left: calc(var(--px) * -1); background: var(--ink-2); }
+.ebar-tick::after { content: ""; position: absolute; left: calc(var(--px) * 0.5); top: calc(var(--px) * 2); width: var(--px); height: var(--px); background: inherit; }
+.ebar-tick.on { background: var(--gold-lo); }
+:is(:root[data-theme="dark"], .night) .ebar-tick.on { background: var(--gold); }
+.ebar-best { position: absolute; z-index: 1; top: 0; bottom: 0; width: var(--px); margin-left: calc(var(--px) * -0.5); background: var(--ink); }
+.ebar-best::after { content: ""; position: absolute; left: calc(var(--px) * -1); bottom: calc(var(--px) * -3); width: calc(var(--px) * 3); height: calc(var(--px) * 2); background: var(--ink); clip-path: polygon(33% 0, 66% 0, 66% 50%, 100% 50%, 100% 100%, 0 100%, 0 50%, 33% 50%); }
+.ebar-foot { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--px) * 3); min-height: calc(var(--px) * 7); color: var(--ink-2); font-size: var(--t-s); line-height: 1; }
+.ebar-foot span { display: inline-flex; align-items: center; gap: calc(var(--px) * 2); }
+.ebar-foot b { color: var(--ink); font-size: 24px; line-height: 0.8; text-shadow: none; }
+/* my answer: being judged, then the verdict on it */
+.mine { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(var(--px) * 3); min-height: calc(var(--px) * 15); }
+.mine:empty, .others:empty { display: none; }
+.mine-say { display: inline-flex; align-items: center; gap: calc(var(--px) * 2); color: var(--ink-2); font-size: var(--t-s); line-height: 1.3; }
+.mine-say.bad { color: var(--warn); }
+:root:not([data-theme="dark"]) .mine-say.bad { color: var(--warn-lo); }
+.others { display: grid; gap: var(--px); }
+.others .chips { display: flex; flex-wrap: wrap; }
+.others .chip { min-height: calc(var(--px) * 9); font-size: var(--t-m); }
+/* this game's answers, down the side */
+.trail { --f: var(--line); display: flex; flex-direction: column; gap: calc(var(--px) * 3); margin: var(--px); padding: calc(var(--px) * 4); background: var(--paper); min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.trail ol { display: grid; gap: var(--px); }
+.trail li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) auto; align-items: center; gap: calc(var(--px) * 2); min-height: calc(var(--px) * 9); }
+.trail .chip { justify-self: start; }
+.tr-n { color: var(--ink-2); font-size: 24px; line-height: 0.8; text-align: right; }
+.tr-p { font-size: 30px; line-height: 0.8; text-shadow: none; }
+.trail li.todo i { height: calc(var(--px) * 5); margin: var(--px); background: var(--paper-2); }
+@media (max-width: 860px) {
+  .play.solo { grid-template-columns: minmax(0, 1fr); }
+  .trail { display: none; }
+}
+@media (max-width: 599px) {
+  .score { font-size: 72px; }
+  .score-row { min-height: 48px; }
+  .hud-q { font-size: var(--t-s); }
+  .q-box { font-size: var(--t-m); padding: calc(var(--px) * 5) calc(var(--px) * 5); min-height: calc(var(--px) * 26); }
+  .mine { min-height: calc(var(--px) * 16); }
+  .gain .gn, .gain small { display: none; }
+}
+
+/* ---------- solo: the end ---------- */
+.final { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 36px; align-items: start; align-content: start; }
+.f-head { display: grid; gap: calc(var(--px) * 3); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); }
+.f-label { color: var(--ink-2); font-size: var(--t-s); line-height: 1; }
+.f-score { display: flex; align-items: flex-end; gap: calc(var(--px) * 3); }
+.f-score b { font-size: 140px; line-height: 0.68; text-shadow: var(--px) var(--px) 0 var(--game); }
+.f-max { color: var(--ink-2); font-size: 40px; line-height: 0.8; }
+.f-best { display: flex; align-items: center; gap: calc(var(--px) * 2); min-height: calc(var(--px) * 9); color: var(--ink-2); font-size: var(--t-s); line-height: 1; }
+.f-best b { color: var(--ink); font-size: 30px; line-height: 0.8; text-shadow: none; }
+.f-head .ebar { margin-left: var(--px); }
+.f-rank { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 calc(var(--px) * 3); }
+.f-rank-ico { grid-row: 1 / 3; display: grid; place-items: center; width: calc(var(--px) * 12); height: calc(var(--px) * 12); background: var(--gold); color: #17172B; box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); margin: var(--px); }
+.f-rank b { font-size: var(--t-m); line-height: 1.2; }
+.f-rank .muted { font-size: var(--t-s); line-height: 1.3; }
+.f-side { display: grid; gap: calc(var(--px) * 6); min-width: 0; align-content: start; }
+.tally { display: grid; gap: calc(var(--px) * 2); padding: var(--px); }
+.tally li { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 1.2em; align-items: center; gap: calc(var(--px) * 3); font-size: var(--t-s); line-height: 1; }
+.tally-n { white-space: nowrap; }
+.tally-bar { height: calc(var(--px) * 5); background: var(--paper-2); }
+.tally-bar i { display: block; height: 100%; background: var(--tier); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--tier-lo); }
+.tally b { font-size: 30px; line-height: 0.8; text-align: right; text-shadow: none; }
+.tally .t0 { color: var(--ink-2); }
+.tally .t0 i { background: var(--ink-2); box-shadow: none; }
+.f-list { display: grid; }
+.f-list li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(46%) 2.6em; align-items: center; gap: calc(var(--px) * 2); padding: calc(var(--px) * 1.5) 0; box-shadow: 0 var(--ln) 0 0 var(--paper-2); font-size: var(--t-s); line-height: 1.3; }
+:is(:root[data-theme="dark"], .night) .f-list li { box-shadow: 0 var(--ln) 0 0 var(--bg-2); }
+.f-list .chip { max-width: calc(100% - var(--px) * 3); justify-self: end; }
+.f-list li > b { font-size: 30px; line-height: 0.8; text-align: right; text-shadow: none; }
+@media (max-width: 860px) {
+  .final { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .f-score b { font-size: 112px; }
+}
+
+/* ---------- rooms: the lobby ---------- */
+.lobby { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 36px; align-items: start; align-content: start; }
+.l-invite { display: grid; justify-items: center; gap: calc(var(--px) * 3); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); text-align: center; }
+.l-main { display: grid; gap: calc(var(--px) * 5); min-width: 0; }
+.l-players { display: grid; gap: calc(var(--px) * 2); }
+.l-players h3 .num { color: var(--ink); font-size: 24px; line-height: 0.8; }
+.pcard { position: relative; display: inline-flex; align-items: center; gap: calc(var(--px) * 2); max-width: 100%; margin: var(--px); padding: var(--px) calc(var(--px) * 3) var(--px) var(--px); background: var(--paper); font-size: var(--t-s); line-height: 1; }
+.pcard .face { flex: none; width: calc(var(--px) * 9); height: calc(var(--px) * 9); }
+.pcard .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard.away { opacity: 0.55; }
+.ptag { flex: none; display: inline-flex; align-items: center; color: var(--gold-lo); }
+:is(:root[data-theme="dark"], .night) .ptag { color: var(--gold); }
+.ptag.you, :is(:root[data-theme="dark"], .night) .ptag.you { padding: var(--px) calc(var(--px) * 1.5) calc(var(--px) * 1.5); background: var(--ink); color: var(--paper); font-size: var(--t-xs); }
+.pcard.empty { --f: var(--ink-2); background: none; padding: var(--px); }
+.pcard.empty i { width: calc(var(--px) * 28); height: calc(var(--px) * 9); background: var(--paper-2); animation: blink 1.2s steps(1, end) infinite; }
+.wait-line { display: flex; align-items: center; min-height: calc(var(--px) * 12); color: var(--ink-2); font-size: var(--t-m); }
+#l-actions, #f-actions { align-items: center; }
+#l-actions .btn.wide { max-width: 420px; }
+.wait-screen { display: grid; place-content: center; justify-items: center; gap: calc(var(--px) * 6); text-align: center; }
+.broken-ico { color: var(--ink-2); }
+@media (max-width: 860px) {
+  .lobby { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .l-invite { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; column-gap: calc(var(--px) * 4); }
+  .l-invite h3, .l-invite .digits { grid-column: 1 / -1; }
+  .l-invite .qr { grid-row: 3 / 5; }
+  .l-invite .qr svg { width: 96px; height: 96px; }
+  .l-invite .link { align-self: end; }
+  .l-invite .btn { align-self: start; }
+}
+
+/* ---------- the arena: the sea the creatures are in ----------
+   art.js puts the water behind everything (a canvas, or the picture named in its ART list). --s is how many
+   screen pixels one pixel of a creature takes: always a whole number (app.js picks it in a room). */
+.arena { --d: var(--shadow); --s: 2; --ko: 2; position: relative; display: grid; min-width: 0; min-height: 0; margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); background: var(--sea-2); overflow: hidden; }
+.arena.has-img { background-size: cover; background-position: center bottom; }
+.arena-bg { position: absolute; left: 0; top: 0; z-index: 0; }
+/* a creature's picture: a square box, the picture whole inside it. One drawn in code (a data: address) is a few
+   pixels across and must not be smoothed; one from a file is large, and is. The small creatures take less of
+   the box, so growing shows. */
+.sprite { display: block; box-sizing: border-box; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; }
+.sprite[src^="data:"] { image-rendering: pixelated; }
+.sprite:not([src^="data:"]) { image-rendering: auto; }
+.sprite[data-lv="1"]:not([src^="data:"]) { padding: 20%; }
+.sprite[data-lv="2"]:not([src^="data:"]) { padding: 13%; }
+.sprite[data-lv="3"]:not([src^="data:"]) { padding: 7%; }
+.sprite[data-lv="4"]:not([src^="data:"]) { padding: 3%; }
+.crit-body { position: relative; flex: none; width: calc(24px * var(--s)); height: calc(24px * var(--s)); }
+.bob { width: 100%; height: 100%; animation: swim 1.2s steps(2, jump-none) infinite; }
+@keyframes swim { 50% { transform: translateY(calc(var(--px) * -1)); } }
+.ko-mark { display: block; width: calc(11px * var(--ko, 2)); height: calc(9px * var(--ko, 2)); object-fit: contain; image-rendering: pixelated; }
+/* the two bars: HP is warm, mana is blue */
+.bar-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--px) * 1.5); min-width: 0; line-height: 1; }
+.bar-ico { display: inline-flex; }
+.bar-ico svg { width: calc(var(--px) * 3); height: calc(var(--px) * 3); }
+.bar-row .meter { height: calc(var(--px) * 3); margin: var(--px) 0; }
+.bar-row .meter::after { opacity: 0.3; }
+.bar-row.hp .meter { --bar: var(--warn); --bar-lo: var(--warn-lo); }
+.bar-row.hp .bar-ico { color: var(--warn); }
+.bar-row.mp .meter { --bar: var(--sky); --bar-lo: var(--sky-lo); }
+.bar-row.mp .bar-ico { color: var(--sky-lo); }
+:root[data-theme="dark"] .bar-row.mp .bar-ico { color: var(--sky); }
+.bar-row .num { min-width: 1.7em; font-size: 24px; line-height: 0.75; text-align: right; text-shadow: none; white-space: nowrap; }
+/* what pops up over a creature, and what flies between them: decoration, in a layer of its own */
+.fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.pop { position: absolute; left: 0; top: 0; white-space: nowrap; animation: pop-in 240ms steps(4, end); }
+@keyframes pop-in { from { transform: translateY(calc(var(--px) * 3)); } }
+.pop .chip { margin: var(--px) var(--px) calc(var(--px) * 2); }
+.pop .chip .num { font-size: 30px; line-height: 0.7; }
+.chip.mana { --fill: var(--sky); gap: calc(var(--px) * 1.5); color: #17172B; }
+.evo-chip { gap: calc(var(--px) * 2); min-height: calc(var(--px) * 8); }
+.evo-chip span { padding-bottom: 1px; }
+.pop.dmg { padding: var(--px) calc(var(--px) * 2); color: #FF4D5E; text-shadow: var(--px) 0 0 #17172B, calc(-1 * var(--px)) 0 0 #17172B, 0 var(--px) 0 0 #17172B, 0 calc(-1 * var(--px)) 0 0 #17172B; }
+.pop.dmg .num { font-size: 48px; line-height: 0.7; }
+.pop.dmg.quiet { animation: none; }
+.blt { position: absolute; width: calc(8px * var(--ko, 2)); height: calc(8px * var(--ko, 2)); object-fit: contain; }
+/* a creature changing form: it flashes white, three times */
+.crit-body.evo .sprite { animation: evo 640ms steps(1, end); }
+@keyframes evo { 0%, 30%, 60% { filter: brightness(0) invert(1); } 15%, 45%, 75%, 100% { filter: none; } }
+/* a creature shown outside the arena (the final screens): a tile of sea */
+.form-tile { --s: 2; flex: none; display: grid; place-items: center; width: calc(24px * var(--s) + var(--px) * 2); height: calc(24px * var(--s) + var(--px) * 2); margin: var(--px); background: var(--sea); overflow: hidden; }
+.form-tile .sprite, .form-tile .bob { width: calc(24px * var(--s)); height: calc(24px * var(--s)); }
+@media (min-width: 600px) { .arena { --ko: 3; } }
+
+/* ---------- solo: the creature in its tank, with its form and its mana on a strip under it ---------- */
+.s-stage { display: grid; gap: calc(var(--px) * 3); min-width: 0; }
+.tank { --s: 3; grid-template-rows: minmax(0, 1fr) auto; }
+.pet { position: relative; z-index: 1; display: grid; place-items: end center; min-height: 0; padding: calc(var(--px) * 11) 0 calc(var(--px) * 2); }
+.pet-card { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--px) calc(var(--px) * 2); min-width: 0; padding: calc(var(--px) * 1.5) calc(var(--px) * 2) calc(var(--px) * 1.5); background: var(--paper); box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.pet-lv { padding: 0 calc(var(--px) * 1.5); background: var(--ink); color: var(--paper); font-size: 24px; line-height: calc(var(--px) * 6); text-shadow: none; }
+.pet-name { min-width: 0; padding-bottom: 1px; overflow: hidden; text-overflow: ellipsis; }
+/* the name and the count on one line, the bar under them from edge to edge */
+.pet-card .bar-row { display: contents; }
+.pet-card .bar-row .num { grid-row: 1; grid-column: 3; min-width: 0; }
+.pet-card .bar-ico { grid-row: 2; grid-column: 1; justify-self: center; }
+.pet-card .bar-row .meter { grid-row: 2; grid-column: 2 / -1; height: calc(var(--px) * 4); }
+@media (min-width: 861px) {
+  .s-stage { grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: calc(var(--px) * 5); align-items: stretch; }
+  .s-stage .power { align-content: center; }
+  .tank { --s: 4; }
+}
+@media (max-width: 599px) {
+  /* a phone: the tank is a strip, the creature at its left end and its level and mana beside it */
+  .tank { --s: 2; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto; }
+  .pet { place-items: center; padding: var(--px) calc(var(--px) * 3); }
+  .pet-card { align-content: center; box-shadow: calc(-1 * var(--ln)) 0 0 0 var(--line); }
+  /* and the rest of the column closes up to make the room for it */
+  .solo .main, .s-stage { gap: calc(var(--px) * 2); }
+  .solo .score { font-size: 60px; }
+  .solo .score-row { min-height: 42px; }
+  .solo .ebar { height: calc(var(--px) * 10); margin-top: calc(var(--px) * 3); }
+  .solo .ebar-foot { min-height: calc(var(--px) * 5); }
+}
+.f-form .form-tile { grid-row: 1 / 3; }
+.f-form .muted .num { font-size: 24px; line-height: 0.7; }
+
+/* ---------- rooms: playing ---------- */
+.play.mp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "hud hud" "arena arena" "q said" "deck said"; }
+.mp .hud { grid-area: hud; grid-template-columns: auto minmax(0, 1fr) auto; }
+.mp .arena { grid-area: arena; }
+.mp .q-box { grid-area: q; min-height: calc(var(--px) * 30); }
+.said { grid-area: said; }
+.mp .deck { grid-area: deck; align-self: end; }
+/* the creatures: in rows, each with room over its head (for what it says) and its card under it */
+.crits { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(var(--px) * 2) 0; min-width: 0; padding: var(--px) calc(var(--px) * 2) calc(var(--px) * 3); }
+.crit { position: relative; flex: 0 0 calc(100% / var(--cols, 4)); max-width: calc(var(--px) * 56); min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 0 var(--px); }
+.crit-top { flex: none; height: calc(var(--px) * 12); }
+.crit.left .sprite { transform: scaleX(-1); }
+.crit:nth-child(2n) .bob { animation-delay: -0.4s; }
+.crit:nth-child(3n) .bob { animation-delay: -0.8s; }
+/* the card: a plate with the player's face and name in their colour, then HP, then mana and the level */
+.crit-card { --f: var(--line); align-self: stretch; display: grid; gap: 0; min-width: 0; margin: calc(var(--px) * 2) var(--px) var(--px); padding-bottom: var(--px); background: var(--paper); }
+.crit-plate { display: flex; align-items: center; gap: calc(var(--px) * 1.5); min-width: 0; height: calc(var(--px) * 6); margin-bottom: calc(var(--px) * 1.5); padding-right: var(--px); background: var(--c); color: #17172B; font-size: var(--t-s); line-height: 1; box-shadow: 0 var(--ln) 0 0 var(--line); }
+.crit-plate .face { flex: none; width: calc(var(--px) * 6); height: calc(var(--px) * 6); }
+.crit-plate .nm { flex: 1 1 auto; min-width: 0; padding-bottom: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crit.me .nm { text-shadow: calc(1em / 12) 0 0 currentColor; }
+.you-tag { flex: none; padding: 0 var(--px) 1px; background: #17172B; color: #FBFBFF; font-size: var(--t-xs); line-height: calc(var(--px) * 4); }
+.you-tag:empty { display: none; }
+.crit-card .bar-row { padding: 0 calc(var(--px) * 1.5); }
+.crit-card .bar-row.max .num { font-size: 18px; line-height: 1; color: var(--gold-lo); }
+:is(:root[data-theme="dark"], .night) .crit-card .bar-row.max .num { color: var(--gold); }
+/* many creatures on a narrow screen: the bars keep their colours and lose their icons, to be longer */
+.crits.tight .bar-ico { display: none; }
+.crits.tight .crit-card .bar-row { grid-template-columns: minmax(0, 1fr) auto; }
+/* whose turn it is: corners round the creature that pulse, a card that stands out */
+.crit-cur { position: absolute; inset: calc(var(--px) * -1); display: none; --k: var(--ink);
+  background:
+    linear-gradient(var(--k), var(--k)) left top / calc(var(--px) * 3) var(--px) no-repeat, linear-gradient(var(--k), var(--k)) left top / var(--px) calc(var(--px) * 3) no-repeat,
+    linear-gradient(var(--k), var(--k)) right top / calc(var(--px) * 3) var(--px) no-repeat, linear-gradient(var(--k), var(--k)) right top / var(--px) calc(var(--px) * 3) no-repeat,
+    linear-gradient(var(--k), var(--k)) left bottom / calc(var(--px) * 3) var(--px) no-repeat, linear-gradient(var(--k), var(--k)) left bottom / var(--px) calc(var(--px) * 3) no-repeat,
+    linear-gradient(var(--k), var(--k)) right bottom / calc(var(--px) * 3) var(--px) no-repeat, linear-gradient(var(--k), var(--k)) right bottom / var(--px) calc(var(--px) * 3) no-repeat; }
+@keyframes cur { 50% { inset: calc(var(--px) * -2); } }
+.crit.on-turn .crit-cur { display: block; animation: cur 0.6s steps(2, jump-none) infinite; }
+.crit.on-turn .crit-card { --d: var(--shadow); }
+.crit.on-turn .bob { animation-duration: 0.6s; }
+/* out for this question: belly-up and grey */
+.crit.down .sprite { transform: scaleY(-1); filter: grayscale(1); }
+.crit.left.down .sprite { transform: scale(-1, -1); }
+.crit.down .bob { animation: none; }
+.crit.down .crit-plate { background: color-mix(in srgb, var(--c) 45%, var(--paper-2)); }
+/* out of the game: sunk and faded, with the mark on it; still there */
+.crit.dead .sprite { transform: scaleY(-1); filter: grayscale(1); opacity: 0.45; }
+.crit.left.dead .sprite { transform: scale(-1, -1); }
+.crit.dead .bob { animation: none; transform: translateY(calc(var(--px) * 2)); }
+.crit.dead .crit-card { opacity: 0.6; }
+.crit.dead .crit-plate { background: var(--paper-2); color: var(--ink-2); }
+.crit-body .ko-mark { position: absolute; left: 50%; top: 50%; display: none; margin: calc(-4.5px * var(--ko)) 0 0 calc(-5.5px * var(--ko)); }
+.crit.dead .ko-mark { display: block; }
+.crit.away .bob { opacity: 0.5; }
+.crit.away .nm { opacity: 0.55; }
+/* the winner of a question, while its attack is on */
+.crit.win .crit-cur { display: block; --k: var(--gold); }
+.crit.win .crit-card { --d: var(--shadow); }
+/* things that happen once: going out for the question, being hit, sinking, puffing up to shoot */
+.crit.fainting .crit-body { animation: shake 280ms steps(5, end); }
+.crit.hit .crit-body { animation: shake 280ms steps(5, end), flash 160ms steps(2, end); }
+.crit.sinking .bob { animation: sink 640ms steps(6, end) both; }
+@keyframes sink { from { transform: translateY(calc(var(--px) * -4)); } }
+.crit.puff .bob { animation: puff 420ms steps(4, end); }
+@keyframes puff { 40% { transform: scale(1.3); } }
+/* what the one whose turn it is is typing: a speech bubble at their creature, with the seconds left */
+.talk { --f: #17172B; --d: #17172B; position: absolute; z-index: 3; left: 0; top: 0; display: inline-flex; align-items: center; gap: calc(var(--px) * 2); max-width: calc(100% - var(--px) * 3); height: calc(var(--px) * 9); padding: var(--px) var(--px) var(--px) calc(var(--px) * 2); background: #FBFBFF; color: #17172B; font-size: var(--t-s); line-height: 1.2; white-space: nowrap; }
+.talk-txt { flex: 0 1 auto; display: flex; justify-content: flex-end; min-width: 0; overflow: hidden; }
+.talk-txt > span { flex: none; padding-bottom: 1px; }
+.talk.typing .talk-txt > span::after { content: ""; display: inline-block; width: 0.5em; height: 1em; margin-left: 0.1em; vertical-align: -0.12em; background: currentColor; animation: blink 0.8s steps(1, end) infinite; }
+.talk.struck .talk-txt { text-decoration: line-through; color: #5B5B7A; }
+.talk-tag { flex: none; display: inline-flex; align-items: center; gap: var(--px); padding-bottom: 1px; color: #5B5B7A; }
+.talk-tag.bad { color: #C52A44; }
+.talk-tag .dots { margin-left: 0; }
+.talk-sec { flex: none; align-self: stretch; display: grid; place-items: center; min-width: calc(var(--px) * 8); padding: 0 var(--px); background: #17172B; color: #FBFBFF; font-size: 30px; line-height: 0.7; text-shadow: none; }
+.talk-sec.low { background: var(--warn); color: #17172B; }
+.talk-sec.paused { color: #9EA4D6; }
+/* its tail: a white step with an ink edge, opening the frame under the bubble */
+.talk-tail { --u: var(--px); position: absolute; left: var(--tail, 50%); top: 100%; width: calc(var(--u) * 5); height: calc(var(--u) * 3); margin-left: calc(var(--u) * -2.5); }
+.talk-tail::before, .talk-tail::after { content: ""; position: absolute; left: 0; top: 0; }
+.talk-tail::before { width: 100%; height: 100%; background: #17172B; clip-path: polygon(0 0, 100% 0, 100% var(--u), calc(var(--u) * 4) var(--u), calc(var(--u) * 4) calc(var(--u) * 2), calc(var(--u) * 3) calc(var(--u) * 2), calc(var(--u) * 3) 100%, calc(var(--u) * 2) 100%, calc(var(--u) * 2) calc(var(--u) * 2), var(--u) calc(var(--u) * 2), var(--u) var(--u), 0 var(--u)); }
+.talk-tail::after { left: var(--u); width: calc(var(--u) * 3); height: calc(var(--u) * 2); background: #FBFBFF; clip-path: polygon(0 0, 100% 0, 100% var(--u), calc(var(--u) * 2) var(--u), calc(var(--u) * 2) 100%, var(--u) 100%, var(--u) var(--u), 0 var(--u)); }
+/* the speech bubble as a picture: its body in nine pieces behind the words, its tail on the lower edge. --bs is
+   how big one pixel of the picture is drawn (its own pixels are 8 wide, so 0.5 makes them 4) */
+:root[data-fx~="talk"] .talk { --bs: 0.5; gap: calc(var(--px) * 1.5); height: calc(88px * var(--bs)); padding: 0 calc(30px * var(--bs)) calc(4px * var(--bs)) calc(36px * var(--bs)); background: none; box-shadow: none; }
+:root[data-fx~="talk"] .talk::before { content: ""; position: absolute; inset: 0; z-index: -1; border-style: solid; border-color: transparent; border-width: calc(40px * var(--bs)) calc(32px * var(--bs)) calc(44px * var(--bs)) calc(36px * var(--bs)); border-image: var(--art-talk) 40 32 44 36 fill / calc(40px * var(--bs)) calc(32px * var(--bs)) calc(44px * var(--bs)) calc(36px * var(--bs)) stretch; image-rendering: pixelated; }
+:root[data-fx~="talk"] .talk-sec { align-self: center; height: calc(52px * var(--bs)); min-width: calc(var(--px) * 7); }
+:root[data-fx~="talk"] .talk-tail { left: clamp(calc(36px * var(--bs)), calc(var(--tail, 50%) - 8px * var(--bs)), calc(100% - 68px * var(--bs))); top: calc(100% - 16px * var(--bs)); width: calc(36px * var(--bs)); height: calc(39px * var(--bs)); margin: 0; background: var(--art-talk-tail) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+:root[data-fx~="talk"] .talk-tail::before, :root[data-fx~="talk"] .talk-tail::after { content: none; }
+@media (max-width: 599px) { :root[data-fx~="talk"] .talk { --bs: 0.375; } }
+/* the mark on one that is out, as a picture: stars going round over its head */
+:root[data-fx~="ko"] .ko-mark { width: calc(13px * var(--ko, 2)); height: calc(13px * var(--ko, 2)); image-rendering: auto; }
+:root[data-fx~="ko"] .crit-body .ko-mark { left: 16%; top: -6%; width: 68%; height: auto; aspect-ratio: 172 / 169; margin: 0; animation: ko-turn 2.4s steps(8, end) infinite; }
+@keyframes ko-turn { to { transform: rotate(360deg); } }
+/* a hit: water bursts on the creature. A change of form: sparkles on it */
+.crit-body::before, .crit-body::after { content: ""; position: absolute; z-index: 2; pointer-events: none; opacity: 0; background: center / contain no-repeat; }
+.crit-body::after { inset: -22%; background-image: var(--art-splash, none); }
+.crit-body::before { inset: -30%; background-image: var(--art-spark, none); }
+.crit.hit .crit-body::after { animation: fx-splash 320ms steps(4, end) both; }
+.crit-body.evo::before { animation: fx-spark 640ms steps(6, end) both; }
+@keyframes fx-splash { from { opacity: 1; transform: scale(0.55); } 70% { opacity: 1; } to { opacity: 0; transform: scale(1.12); } }
+@keyframes fx-spark { from { opacity: 1; transform: scale(0.6) rotate(-8deg); } 75% { opacity: 1; } to { opacity: 0; transform: scale(1.15) rotate(8deg); } }
+/* the answers given so far */
+.said { --f: var(--line); contain: size; min-height: calc(var(--px) * 14); margin: calc(var(--px) * 5) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); padding: calc(var(--px) * 3) calc(var(--px) * 3) 0; background: var(--paper-2); box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--f), 0 var(--ln) 0 0 var(--f), calc(-1 * var(--ln)) 0 0 0 var(--f), var(--ln) 0 0 0 var(--f); overflow-y: auto; scrollbar-width: none; }
+.said::-webkit-scrollbar, .trail::-webkit-scrollbar { display: none; }
+.said-list { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: calc(var(--px) * 3); padding-bottom: calc(var(--px) * 2); }
+.said-chip { --d: var(--shadow); display: inline-flex; align-items: center; gap: calc(var(--px) * 2); max-width: 100%; min-height: calc(var(--px) * 10); margin: 0 var(--px) var(--px) 0; background: var(--paper); font-size: var(--t-m); line-height: 1; }
+.said-chip .face { flex: none; width: calc(var(--px) * 10); height: calc(var(--px) * 10); }
+.said-chip b { min-width: 0; padding-bottom: calc(var(--px) * 0.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: none; }
+.said-chip .tn { margin-right: 0; background: var(--tier); box-shadow: calc(-1 * var(--ln)) 0 0 0 var(--line); font-size: var(--t-s); }
+.said-note { flex: 1 0 100%; color: var(--ink-2); font-size: var(--t-s); line-height: 1.3; }
+.said-h { flex: 1 0 100%; margin-top: calc(var(--px) * 2); color: var(--ink-2); font-size: var(--t-s); line-height: 1; }
+.said-list .chip { margin: 0; min-height: calc(var(--px) * 9); font-size: var(--t-m); }
+.mp .deck .btn.warn { min-height: calc(var(--px) * 12); padding-inline: calc(var(--px) * 3); font-size: var(--t-s); }
+.mp.my-turn .deck input { outline: var(--ln) solid var(--go); outline-offset: var(--ln); }
+:root:not([data-theme="dark"]) .mp.my-turn .deck input { outline-color: var(--violet); }
+/* out of the game, or waiting to come in: the note sits where the field was, so nothing on the page moves */
+.mp .deck-note { flex: 1 1 160px; justify-content: flex-start; min-height: calc(var(--px) * 14); padding-inline: calc(var(--px) * 2); text-align: left; line-height: 1.3; }
+.deck-note .ko-mark { --ko: 2; flex: none; }
+
+@media (max-width: 860px) {
+  /* a narrow screen: one column. The arena takes what its creatures need; the answers get the rest */
+  .play.mp { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, auto) auto minmax(calc(var(--px) * 12), 1fr) auto; grid-template-areas: "hud" "arena" "q" "said" "deck"; }
+  .mp .q-box { min-height: calc(var(--px) * 16); }
+  .said { margin: 0; padding: var(--px) var(--px) 0; background: none; box-shadow: none; }
+}
+@media (max-width: 599px) {
+  .hud-room { font-size: var(--t-xs); }
+  .hud-room > span { display: none; }
+  .hud-room b { font-size: 24px; }
+  .hud-q { gap: calc(var(--px) * 3); }
+  .mp .hud { gap: calc(var(--px) * 2); }
+  .mp .hud .clock .meter { width: clamp(48px, 16vw, 96px); }
+  .mp .q-box { padding: calc(var(--px) * 4) calc(var(--px) * 4); font-size: var(--t-s); line-height: 1.45; }
+  .crits { padding: var(--px) var(--px) calc(var(--px) * 2); }
+  .crit { padding: 0; }
+  .crit-top { height: calc(var(--px) * 11); }
+  .crit-plate { font-size: var(--t-xs); }
+  .bar-row .num { font-size: 18px; }
+  .crit-card .bar-row.max .num { font-size: 12px; }
+  .crit-card .bar-row { padding: 0 var(--px); gap: var(--px); }
+  .pet-lv { font-size: 18px; }
+  .said-chip { min-height: calc(var(--px) * 9); font-size: var(--t-s); }
+  .said-chip .face { width: calc(var(--px) * 9); height: calc(var(--px) * 9); }
+  .said-chip .tn { font-size: var(--t-xs); }
+  .said-list .chip { font-size: var(--t-s); }
+  .mp .deck .btn { padding-inline: calc(var(--px) * 3); }
+  .pop .chip .num { font-size: 24px; }
+  .pop.dmg .num { font-size: 40px; }
+  .talk-sec { font-size: 24px; }
+}
+
+/* ---------- rooms: the end ---------- */
+.champ { --fill: var(--c); display: grid; justify-items: center; gap: calc(var(--px) * 4); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); padding-block: calc(var(--px) * 8); color: #17172B; text-align: center; }
+:is(:root[data-theme="dark"], .night) .champ { --fill: var(--c); }
+.champ .f-label { color: #17172B; }
+.champ-face { display: grid; justify-items: center; gap: calc(var(--px) * 2); }
+.champ-crown { width: 72px; height: auto; margin-bottom: calc(var(--px) * -1); animation: bob 0.8s steps(2, jump-none) infinite; }
+.champ-face .form-tile { --s: 5; --f: #17172B; --d: #17172B; margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); }
+.champ-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--t-l); line-height: 1.2; text-shadow: calc(1em / 12) 0 0 currentColor; }
+.champ-form { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--px) calc(var(--px) * 3); max-width: 100%; font-size: var(--t-s); line-height: 1; }
+.champ-form .chip { gap: calc(var(--px) * 1.5); }
+.champ-form .chip .num { font-size: 24px; line-height: 0.7; }
+.champ .wait-line { color: #17172B; font-size: var(--t-s); }
+.champ .actions { justify-content: center; }
+/* everyone's place: the form they ended in, who they are, and what was left of them */
+.mpfinal .board li { grid-template-columns: auto minmax(0, 1fr) auto auto; padding-block: var(--px); }
+.mpfinal .board .who { gap: calc(var(--px) * 2); }
+.b-form { display: inline-flex; align-items: center; gap: calc(var(--px) * 1.5); white-space: nowrap; }
+.b-form .num { font-size: 24px; line-height: 0.7; }
+.b-hp { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--px); min-width: calc(var(--px) * 12); }
+.b-hp svg { color: var(--warn); }
+.b-hp .num { font-size: 30px; line-height: 0.7; text-shadow: none; }
+.mpfinal .board li.me .b-hp svg { color: #17172B; }
+.mpfinal .quiet { justify-self: start; }
+@media (max-width: 599px) {
+  .champ-face .form-tile { --s: 4; }
+  .b-form > span:last-child { display: none; }
+}
+
+/* ---------- when there is little height: a phone with its keyboard up ----------
+   app.js sets body.compact when less than 520px can be seen, and body.kb when that is because of a keyboard
+   (the page is then pinned to the part of the screen that is left). */
+body.kb .shell { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); }
+body.compact .bar, body.compact .test-note { display: none; }
+body.compact .shell { padding: 6px 10px 8px; }
+body.compact .play { gap: 6px; }
+body.compact .hud { min-height: 0; }
+body.compact .hud-room { display: none; }
+body.compact .hud-q { font-size: var(--t-s); }
+body.compact .hud .quiet span { display: none; }
+body.compact .hud .clock .num { font-size: 24px; line-height: 0.8; }
+body.compact .solo .main, body.compact .s-stage { gap: 6px; }
+body.compact .score-row { min-height: 0; }
+body.compact .score { font-size: 48px; text-shadow: none; }
+body.compact .gain b { font-size: 24px; }
+body.compact .rank, body.compact .ebar-foot, body.compact .ebar-tick, body.compact .others h3 { display: none; }
+body.compact .ebar { height: calc(var(--px) * 5); margin-top: var(--px); }
+/* the tank becomes a strip: the creature small at its left end, then the level and the mana */
+body.compact .tank { --s: 1; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto; align-items: center; background: var(--paper); }
+body.compact .tank .arena-bg { display: none; }
+body.compact .pet { padding: 2px 6px; }
+body.compact .pet-card { box-shadow: none; padding: 2px 6px 3px 0; }
+body.compact .q-box { min-height: 0; margin-top: calc(var(--px) * 3); padding: calc(var(--px) * 3) calc(var(--px) * 3) calc(var(--px) * 2); font-size: var(--t-s); line-height: 1.35; }
+body.compact .q-box .who { display: none; }
+body.compact .mine { min-height: 0; }
+body.compact .chip.big { min-height: calc(var(--px) * 9); font-size: var(--t-s); }
+body.compact .chip.big .num { font-size: 30px; }
+body.compact .others .chips { flex-wrap: nowrap; overflow: hidden; }
+body.compact .others .chip { font-size: var(--t-s); min-height: calc(var(--px) * 7); }
+/* the creatures in a room: small, with their two bars and no names */
+body.compact .crits { gap: 2px 0; padding: 2px 2px 4px; }
+body.compact .crit-top { height: 26px; }
+body.compact .crit-card { margin: 4px 2px 2px; padding: 0 0 1px; }
+body.compact .crit-plate { height: 3px; margin-bottom: 2px; box-shadow: none; }
+body.compact .crit-plate > *, body.compact .bar-ico, body.compact .crit-card .bar-row .num { display: none; }
+body.compact .crit-card .bar-row { grid-template-columns: minmax(0, 1fr); padding: 0 2px; }
+body.compact .crit-card .bar-row .meter { height: 5px; margin: 2px 0; }
+body.compact .talk { height: 22px; padding: 2px 2px 2px 6px; font-size: var(--t-xs); }
+body.compact .talk-sec { min-width: 20px; font-size: 18px; }
+:root[data-fx~="talk"] body.compact .talk { --bs: 0.25; height: 22px; padding: 0 7px 1px 9px; }
+:root[data-fx~="talk"] body.compact .talk-sec { height: 13px; min-width: 18px; font-size: 16px; }
+body.compact .said { min-height: 0; }
+body.compact .said-list { gap: 6px; }
+body.compact .said-chip { min-height: 24px; font-size: var(--t-s); }
+body.compact .said-chip .face { width: 24px; height: 24px; }
+body.compact .deck input { min-height: 40px; padding-block: 4px; font-size: 18px; }
+body.compact .deck .btn { min-height: 36px; font-size: var(--t-s); padding: 4px 10px 8px; }
+@media (max-width: 860px) { body.compact .play.mp { grid-template-rows: auto minmax(0, auto) auto minmax(26px, 1fr) auto; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .land, .said-chip.new, .ebar-fill i.pour, .pop { animation: none; }
+  .dots i, .champ-crown, .pcard.empty i, .net svg, .meter.paused > i { animation: none; }
+  .bob, .crit.on-turn .crit-cur, .crit.fainting .crit-body, .crit.hit .crit-body, .crit.sinking .bob, .crit.puff .bob, .crit-body.evo .sprite, .crit-body .ko-mark, .crit.hit .crit-body::after, .crit-body.evo::before { animation: none; }
+  .talk.typing .talk-txt > span::after { animation-duration: 2s; }
+}
+
+/* ---------- the sea is the page ----------
+   The picture of the sea fills the whole window, behind everything. The menu's stage, the tank on a wide screen
+   and the arena of a room are clear windows onto it, so the creatures swim in the page itself; whatever is to be
+   read stands on a panel. (Nothing here changes what a screen holds, only where it sits and what is behind it.) */
+body { background: #23507F; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(rgba(14, 20, 60, 0.14), rgba(14, 20, 60, 0.14)), #2A5C93 url("/img/arena-wide.webp?v=1") center bottom / cover no-repeat;
+}
+:root[data-theme="dark"] body::before { background: linear-gradient(rgba(8, 10, 40, 0.5), rgba(8, 10, 40, 0.5)), #2A5C93 url("/img/arena-wide.webp?v=1") center bottom / cover no-repeat; }
+@media (max-aspect-ratio: 1/1) {
+  body::before { background: linear-gradient(rgba(14, 20, 60, 0.14), rgba(14, 20, 60, 0.14)), #2A5C93 url("/img/arena-tall.webp?v=1") center bottom / cover no-repeat; }
+  :root[data-theme="dark"] body::before { background: linear-gradient(rgba(8, 10, 40, 0.5), rgba(8, 10, 40, 0.5)), #2A5C93 url("/img/arena-tall.webp?v=1") center bottom / cover no-repeat; }
+}
+.shell { max-width: 1680px; }
+
+/* a panel for what used to lie on the bare page */
+.m-side, .solo .main, .final .f-side, .l-main, .wait-screen, .mp .hud, .mp .deck-note {
+  background: var(--glass, var(--paper));
+  box-shadow:
+    0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line),
+    var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow), var(--ln) var(--ln) 0 0 var(--shadow);
+}
+.m-side, .final .f-side, .l-main { padding: calc(var(--px) * 6); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); }
+.solo .main { padding: calc(var(--px) * 4) calc(var(--px) * 5) calc(var(--px) * 5); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); }
+.wait-screen { flex: 0 0 auto !important; align-self: center; margin-block: auto; padding: calc(var(--px) * 10) calc(var(--px) * 12); }
+.mp .hud { padding: 0 calc(var(--px) * 3); margin: var(--px) calc(var(--px) * 2) 0 var(--px); }
+.mp .deck-note { padding-block: var(--px); }
+
+/* the menu: the five swim in the open sea, the panel stands beside them */
+.m-stage, .m-stage.sea { --f: transparent; --d: transparent; margin: 0; background: none; overflow: visible; }
+.m-side { justify-content: flex-start; }
+@media (min-width: 861px) {
+  .menu { align-items: center; grid-template-columns: minmax(0, 1fr) minmax(340px, 480px); }
+  .m-stage, .m-stage.sea { align-self: stretch; min-height: min(820px, calc(100dvh - 170px)); }
+  .swim.s1 { --w: 13%; --x: 12%; --y: 62%; }
+  .swim.s2 { --w: 17%; --x: 36%; --y: 44%; }
+  .swim.s3 { --w: 22%; --x: 62%; --y: 55%; }
+  .swim.s4 { --w: 27%; --x: 8%; --y: 14%; }
+  .swim.s5 { --w: 34%; --x: 54%; --y: 8%; }
+}
+
+/* a room: the arena is the sea itself */
+.mp .arena { --f: transparent; --d: transparent; margin: 0; background: none !important; overflow: visible; }
+@media (min-width: 861px) { #app > .play.mp { flex: 1 1 auto; margin-block: 0; } }
+
+/* solo on a wide screen: the creature has the open sea to itself on the left; the game is on a panel beside it */
+@media (min-width: 1180px) {
+  .play.solo { --mid: clamp(500px, 40vw, 640px); --side: 260px; --gap: calc(var(--px) * 6); position: relative; grid-template-columns: minmax(0, 1fr) var(--mid) var(--side); column-gap: var(--gap); }
+  #app > .play.solo { flex: 1 1 auto; margin-block: 0; }
+  .solo .main { grid-column: 2; align-self: center; height: min(100% - var(--px) * 3, 800px); }
+  .solo .trail { grid-column: 3; align-self: center; height: min(100% - var(--px) * 2, 800px); }
+  .solo .s-stage { grid-template-columns: minmax(0, 1fr); }
+  .solo .hud .clock .meter { width: clamp(72px, 10vw, 180px); }
+  .solo .arena.tank {
+    --f: transparent; --d: transparent; --s: 8;
+    position: absolute; left: 0; top: 0; bottom: 0; right: calc(var(--mid) + var(--side) + var(--gap) * 2);
+    margin: 0; background: none !important; overflow: visible;
+    grid-template-rows: auto auto; align-content: center; justify-items: center;
+  }
+  .solo .tank .pet { padding-bottom: calc(var(--px) * 4); }
+  .solo .tank .pet-card { width: min(360px, 86%); }
+}
+@media (min-width: 1400px) { .play.solo { --side: 300px; } }
+@media (min-width: 1180px) and (min-height: 860px) { .solo .arena.tank { --s: 10; } }
+@media (min-width: 1500px) and (min-height: 980px) { .solo .arena.tank { --s: 12; } }
+
+@media (max-width: 860px) {
+  .m-side, .final .f-side, .l-main { padding: calc(var(--px) * 4); }
+}
+@media (max-width: 599px) {
+  /* a phone: the panel costs as little room as it can, because a question's screen has none to spare */
+  body[data-view="solo"] .shell { padding: 6px 6px 8px; }
+  .solo .main { padding: 8px 10px 10px; margin: var(--ln) calc(var(--ln) * 3) calc(var(--ln) * 3) var(--ln); gap: 6px; }
+  /* and when a long question and a long list still do not fit, the panel scrolls: nothing is squeezed onto anything
+     else, and the button stays in reach at the foot */
+  .solo .main { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .solo .main::-webkit-scrollbar { display: none; }
+  .solo .main > * { flex-shrink: 0; }
+  .solo .main > .deck { position: sticky; bottom: -10px; z-index: 3; margin-bottom: -10px; padding-bottom: 10px; background: var(--paper); }
+  .m-side, .final .f-side, .l-main { padding: calc(var(--px) * 4) calc(var(--px) * 3); }
+}
+body.compact .solo .main { padding: 4px 6px 6px; }
+@media (min-width: 861px) { .final, .lobby { align-content: center; } }

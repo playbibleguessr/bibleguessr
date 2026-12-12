@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-game="outlier">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05061A">
+<title>Deep Cut</title>
+<script src="/js/theme.js"></script>
+<!-- English or Chinese, as chosen here or in any game. Set before anything is drawn. -->
+<script>try { if (localStorage.getItem('clack-language') === 'zh') document.documentElement.lang = 'zh-Hans'; } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@vp-tw/cjk-web-fonts-fusion-pixel-font@0.0.1/dist/12px/proportional/zh_hans/Fusion-Pixel-12px-Proportional-Simplified-Chinese.css" rel="stylesheet">
+<link rel="stylesheet" href="/css/arcade.css">
+<link rel="stylesheet" href="/outlier/outlier.css">
+</head>
+<body>
+
+<header class="bar" id="bar">
+  <a class="bar-home" id="bar-home" href="/"><span class="en">All games</span><span class="zh">全部游戏</span></a>
+  <p class="bar-name" translate="no">Deep Cut</p>
+  <div class="bar-tools">
+    <div class="seg" role="radiogroup" aria-label="Language">
+      <button type="button" role="radio" data-lang="en" aria-checked="true">EN</button>
+      <button type="button" role="radio" data-lang="zh" aria-checked="false" lang="zh-Hans">中文</button>
+    </div>
+    <button class="tb-btn" id="tb-sound" type="button"></button>
+  </div>
+</header>
+
+<!-- the connection to a room has dropped (app.js shows and hides it) -->
+<p class="net" id="net" role="status" hidden></p>
+
+<div class="shell night">
+  <!-- whatever screen the game is on; app.js fills this in -->
+  <main id="app"></main>
+</div>
+
+<!-- the last seconds of your own clock: the edges of the screen flash -->
+<div class="rim" id="rim" aria-hidden="true"></div>
+
+<!--TEST_NOTE-->
+
+<!-- the question bank: the server writes it in when it sends the page (see fillPage in server.js) -->
+<script type="application/json" id="bank">__QUESTIONS__</script>
+<script type="module" src="/outlier/app.js"></script>
+</body>
+</html>
