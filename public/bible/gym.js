@@ -55,16 +55,16 @@ export function createGym(env) {
         <div class="jumbo-spot"><i class="jumbo-rig"></i><div class="jumbo" id="jumbo" data-state="off">
           <div class="jumbo-glass"><div class="jumbo-pic" id="glass">
             <div class="say" id="say" tabindex="0"><p class="line"><span id="typed"></span><span class="unwritten" id="untyped"></span></p></div>
-            <div class="jumbo-ans"><p class="ans-ref"><small id="ans-label"></small><b id="jumbo-ref"></b></p><p class="ans-verse" id="ans-verse"></p></div>
+            <div class="jumbo-ans" id="jumbo-ans"><p class="ans-ref"><b id="jumbo-ref"></b></p><p class="ans-verse" id="ans-verse"></p></div>
             <div class="jumbo-card" id="jumbo-card"></div>
           </div></div>
         </div></div>
         <div class="ring-box" id="field">
-          <img class="ring-art" src="/img/ring.png?v=1" alt="" draggable="false">
+          <img class="ring-art" src="/img/ring.png?v=3" alt="" draggable="false">
           <div class="ring" id="ring">
             <i class="bag-shadow" aria-hidden="true"></i>
             <i class="bag-pile" id="bag-pile" aria-hidden="true"></i>
-            <div class="gym-bag" id="bag" data-grade="0" aria-hidden="true"><div class="bag-swing" id="bag-swing"><i class="bag-chain"></i><span class="bag-art" id="bag-art">${[0, 1, 2, 3, 4].map((k) => `<img data-g="${k}" src="/img/bag-${k}.png?v=1" alt="" draggable="false">`).join('')}</span><i class="bag-sand"></i></div></div>
+            <div class="gym-bag" id="bag" data-grade="0" aria-hidden="true"><div class="bag-swing" id="bag-swing"><i class="bag-chain"></i><span class="bag-art" id="bag-art">${[0, 1, 2, 3, 4].map((k) => `<img data-g="${k}" src="/img/bag-${k}.png?v=3" alt="" draggable="false">`).join('')}</span><i class="bag-sand"></i></div></div>
             <span class="ft-pop gym-pop" id="bag-pop"></span>
             <div class="ft me" id="gym-me" data-side="l" data-row="f" style="left:31%;--k:0"><div class="ft-body">${fighterHTML(env.fighter(), '', true)}</div></div>
           </div>
@@ -80,7 +80,7 @@ export function createGym(env) {
     }
     // the verse is set as large as the glass allows, and again whenever the glass changes size
     if (fitter) fitter.disconnect();
-    fitter = new ResizeObserver(() => { if (G && G.text !== null) fitSay($('#say', host)); });
+    fitter = new ResizeObserver(() => { if (G && G.text !== null) fitSay($('#say', host)); if (G && G.phase === 'show') fitAns(); });
     fitter.observe($('#say', host));
   }
 
@@ -89,6 +89,7 @@ export function createGym(env) {
     const el = $('#jumbo', host);
     if (!el || el.dataset.state === state) return;
     el.dataset.state = state;
+    if (state !== 'ans') { el.parentElement.classList.remove('roomy'); el.parentElement.style.height = ''; }      // let down for a long verse's answer: drawn up again
     const glass = $('#glass', host);
     if (glass && !reduced) { glass.classList.remove('tune'); void glass.offsetWidth; glass.classList.add('tune'); }
   }
@@ -194,22 +195,49 @@ export function createGym(env) {
   }
 
   // ---------- it has been answered ----------
-  // ref: where the verse is from · text: its words · label: the word over the reference · score: what this punch
+  // ref: where the verse is from · text: its words · score: what this punch
   // won, and the word for how near it was · punched: false when no guess was made at all (time ran out) · total: the
   // score with this punch in it · max: the game's full marks
-  function show({ key, ref, text, label, score, verdict, punched, total = score, max = env.top }) {
+  // The answer on the big screen: where the verse is from, and under it the whole verse, never cut short. The verse
+  // is set as large as the glass allows. A long one that will not fit the screen as it hangs has the screen let
+  // down over the far side of the ring (.roomy) for as long as the answer is up, no further than the verse needs
+  // (ANS_DROPS, in hundredths of the hall's height: the last of them reaches the fighter's head). A verse too long
+  // even for that (the longest ones, on a phone) has the reference over it set smaller (.tight) and the screen let
+  // down over the ring itself (ANS_FAR): the punch has landed by then. Only if all of that fails does it scroll.
+  const ANS_SIZES = [24, 21, 18, 16, 14];
+  const ANS_DROPS = [46, 52, 58, 64];
+  const ANS_FAR = [76, 88, 98];
+  function fitAns() {
+    const box = $('#jumbo-ans', host), v = $('#ans-verse', host), spot = $('.jumbo-spot', host);
+    if (!box || !v || !spot) return;
+    const fits = (sizes) => sizes.some((px) => { v.style.fontSize = `${px}px`; return v.scrollHeight <= v.clientHeight + 1; });
+    const drops = (list, sizes) => sizes.some((px) => list.some((drop) => { spot.style.height = `${drop}cqh`; return fits([px]); }));
+    v.style.overflowY = 'hidden';
+    spot.classList.remove('roomy');
+    spot.style.height = '';
+    box.classList.remove('tight');
+    if (!box.clientHeight || fits(ANS_SIZES)) return;
+    spot.classList.add('roomy');
+    if (drops(ANS_DROPS.slice(0, 2), [18, 16])) return;      // clear of the fighter's head, at a size easy to read
+    if (drops(ANS_DROPS, [18, 16, 14])) return;
+    box.classList.add('tight');
+    if (drops([ANS_DROPS[ANS_DROPS.length - 1], ...ANS_FAR], [14, 13, 12])) return;
+    v.style.overflowY = 'auto';
+  }
+  function show({ key, ref, text, score, verdict, punched, total = score, max = env.top }) {
     if (!arena()) build();
     const fresh = !!G && G.key === key && G.phase === 'ask';
     if (!G || G.key !== key) G = { key, phase: 'show', text, t0: 0, shown: -1, done: null, max };
     cancelAnimationFrame(typing);
     G.phase = 'show';
     G.max = max;
-    $('#ans-label', host).textContent = label;
     $('#jumbo-ref', host).textContent = ref;
     const v = $('#ans-verse', host);
     v.textContent = text;
     v.lang = lang() === 'zh' ? 'zh-Hans' : 'en';
+    v.scrollTop = 0;
     screen('ans');
+    fitAns();
     const grade = punched ? gradeOf(score, env.top) : 0;
     const wear = wearOf(total, max);
     if (!fresh || reduced) {
@@ -270,7 +298,7 @@ export function createGym(env) {
   // what flies out of a bag that bursts
   function burst(a, r) {
     const ring = $('#ring', host);
-    const FILLS = ['#E9C46A', '#E9C46A', '#C99A3C', '#E5404A', '#F6E7C6', '#B4283A'];
+    const FILLS = ['#DCB264', '#DCB264', '#B88B44', '#C8523E', '#F0D9AA', '#90453C'];
     for (let i = 0; i < 18; i++) {
       const bit = document.createElement('i');
       bit.className = 'gym-bit';

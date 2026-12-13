@@ -12,6 +12,7 @@
 // ring.png, hall.webp, jumbo.png); what moves in the hall is drawn by js/life.js.
 import { createRod } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
+import { createTape } from '/bible/tape.js';
 import { sound, haptic, icon, toast, medal } from '/js/arcade.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,23 +32,23 @@ const buzz = (kind) => { if (!navigator.userActivation || navigator.userActivati
 // To add an animal: its two pictures, one more entry here, and `animals` in site/brawl-config.js to match. The
 // first eight keep their places: a browser remembers its player's animal by number.
 export const FIGHTERS = [
-  { key: 'corgi', w: 212, h: 256, cx: 0.458, pw: 236, ph: 256, pcx: 0.431 }, { key: 'cat', w: 241, h: 241, cx: 0.501, pw: 261, ph: 241, pcx: 0.463 },
-  { key: 'rabbit', w: 206, h: 286, cx: 0.442, pw: 231, ph: 286, pcx: 0.394 }, { key: 'hamster', w: 202, h: 232, cx: 0.416, pw: 231, ph: 231, pcx: 0.384 },
-  { key: 'penguin', w: 226, h: 241, cx: 0.44, pw: 245, ph: 241, pcx: 0.406 }, { key: 'panda', w: 211, h: 246, cx: 0.44, pw: 236, ph: 247, pcx: 0.393 },
-  { key: 'frog', w: 211, h: 226, cx: 0.423, pw: 251, ph: 227, pcx: 0.415 }, { key: 'duck', w: 212, h: 251, cx: 0.454, pw: 232, ph: 251, pcx: 0.415 },
-  { key: 'lion', w: 246, h: 301, cx: 0.49, pw: 261, ph: 301, pcx: 0.462 }, { key: 'lamb', w: 226, h: 286, cx: 0.449, pw: 251, ph: 286, pcx: 0.404 },
-  { key: 'fox', w: 262, h: 291, cx: 0.486, pw: 277, ph: 291, pcx: 0.46 }, { key: 'raccoon', w: 261, h: 281, cx: 0.484, pw: 276, ph: 281, pcx: 0.458 },
-  { key: 'koala', w: 231, h: 281, cx: 0.444, pw: 246, ph: 281, pcx: 0.417 }, { key: 'pig', w: 236, h: 277, cx: 0.474, pw: 250, ph: 277, pcx: 0.449 },
-  { key: 'otter', w: 296, h: 281, cx: 0.56, pw: 311, ph: 281, pcx: 0.53 }, { key: 'hedgehog', w: 261, h: 271, cx: 0.436, pw: 266, ph: 272, pcx: 0.408 },
+  { key: 'corgi', w: 201, h: 264, cx: 0.474, pw: 225, ph: 263, pcx: 0.438 }, { key: 'cat', w: 222, h: 243, cx: 0.499, pw: 229, ph: 246, pcx: 0.448 },
+  { key: 'rabbit', w: 201, h: 272, cx: 0.459, pw: 229, ph: 263, pcx: 0.436 }, { key: 'hamster', w: 197, h: 230, cx: 0.449, pw: 213, ph: 234, pcx: 0.421 },
+  { key: 'penguin', w: 209, h: 234, cx: 0.455, pw: 229, ph: 238, pcx: 0.426 }, { key: 'panda', w: 210, h: 251, cx: 0.461, pw: 232, ph: 254, pcx: 0.425 },
+  { key: 'frog', w: 205, h: 217, cx: 0.432, pw: 223, ph: 221, pcx: 0.403 }, { key: 'duck', w: 210, h: 234, cx: 0.477, pw: 220, ph: 238, pcx: 0.457 },
+  { key: 'lion', w: 221, h: 260, cx: 0.49, pw: 279, ph: 258, pcx: 0.503 }, { key: 'lamb', w: 199, h: 247, cx: 0.46, pw: 211, ph: 245, pcx: 0.437 },
+  { key: 'fox', w: 225, h: 255, cx: 0.483, pw: 246, ph: 254, pcx: 0.448 }, { key: 'raccoon', w: 221, h: 235, cx: 0.485, pw: 235, ph: 237, pcx: 0.463 },
+  { key: 'koala', w: 204, h: 252, cx: 0.446, pw: 228, ph: 250, pcx: 0.404 }, { key: 'pig', w: 216, h: 244, cx: 0.484, pw: 241, ph: 242, pcx: 0.445 },
+  { key: 'otter', w: 225, h: 235, cx: 0.475, pw: 242, ph: 233, pcx: 0.44 }, { key: 'hedgehog', w: 221, h: 239, cx: 0.444, pw: 233, ph: 238, pcx: 0.421 },
 ];
 const F_UNIT = 12;      // picture pixels to one --f, the length a fighter is sized by (brawl.css)
 // `punch`: also hang the punch picture (only where the animal will throw one: in the ring)
 export function fighterHTML(an, cls = '', punch = false) {
   const n = FIGHTERS.length;
   const f = FIGHTERS[((Number(an) % n) + n) % n];
-  const hit = punch ? `<img class="hit" src="/img/punch-${f.key}.png?v=1" alt="" width="${f.pw}" height="${f.ph}" draggable="false">` : '';
+  const hit = punch ? `<img class="hit" src="/img/punch-${f.key}.png?v=3" alt="" width="${f.pw}" height="${f.ph}" draggable="false">` : '';
   const vars = punch ? `;--pw:${(f.pw / f.w).toFixed(4)};--ph:${(f.ph / f.h).toFixed(4)};--pcx:${f.pcx}` : '';
-  return `<span class="fighter${cls ? ' ' + cls : ''}" style="--w:${(f.w / F_UNIT).toFixed(2)};--h:${(f.h / F_UNIT).toFixed(2)};--cx:${f.cx}${vars}"><img src="/img/boxer-${f.key}.png?v=1" alt="" width="${f.w}" height="${f.h}" draggable="false">${hit}</span>`;
+  return `<span class="fighter${cls ? ' ' + cls : ''}" style="--w:${(f.w / F_UNIT).toFixed(2)};--h:${(f.h / F_UNIT).toFixed(2)};--cx:${f.cx}${vars}"><img src="/img/boxer-${f.key}.png?v=3" alt="" width="${f.w}" height="${f.h}" draggable="false">${hit}</span>`;
 }
 
 // The verse on the big screen is set as large as its glass allows: a short one in big letters, a long one smaller,
@@ -64,15 +65,20 @@ export function fitSay(box) {
   box.style.overflowY = '';      // too long even at the smallest size: this one scrolls
 }
 
-// the four skills' icons, 12 x 12 like the site's others
+// the skills' icons, 12 x 12 like the site's others
 const PIX = {
-  context: ['............', '..########..', '............', '............', '.##########.', '.##########.', '.##########.', '............', '............', '..########..', '............', '............'],
+  fist: ['............', '....#####...', '...#######..', '..#########.', '.##########.', '.###.######.', '.###.######.', '..##.#####..', '...#######..', '............', '...#######..', '...#######..'],
+  babel: ['............', '........#...', '.........#..', '.##########.', '.........#..', '........#...', '...#........', '..#.........', '.##########.', '..#.........', '...#........', '............'],
   book: ['............', '.####..####.', '#....##....#', '#.##.##.##.#', '#....##....#', '#.##.##.##.#', '#....##....#', '#.##.##.##.#', '#....##....#', '.####..####.', '.....##.....', '............'],
   blank: ['............', '............', '....####....', '....#..#....', '#####..#####', '#...#..#...#', '#...#..#...#', '#####..#####', '....#..#....', '....####....', '............', '............'],
   dark: ['............', '..##....##..', '..##....##..', '.##########.', '.##########.', '.##########.', '..########..', '...######...', '....####....', '.....##.....', '.....##.....', '.....##.....'],
   left: ['............', '........##..', '......####..', '....######..', '..########..', '##########..', '##########..', '..########..', '....######..', '......####..', '........##..', '............'],
 };
+// Three of the skills have a drawn picture (img/sk-*.png). The two newest, the Iron Fist and Babel, are squares
+// until theirs are drawn (then name the files here: fist: 'fist', babel: 'babel'), and so is the arrow.
+const PIX_ART = { book: 'book', blank: 'lock', dark: 'plug' };
 function pix(name, size = 0) {
+  if (PIX_ART[name]) return `<img class="pix-art" src="/img/sk-${PIX_ART[name]}.png?v=1" alt="" width="${size || 24}" height="${size || 24}" draggable="false">`;
   let out = '';
   PIX[name].forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
@@ -93,14 +99,15 @@ const T = {
     punch: 'Punch!', answer: 'Answer', punched: 'Punched', answered: 'Answered', noPunch: 'No punch', waitAll: 'Waiting for the others…',
     book: 'Book', chapter: 'Chapter', verse: 'Verse', close: 'Close', ot: 'OT', nt: 'NT', ntLine: 'New Testament', rod: 'Where in the Bible',
     t_exact: 'Spot on!', t_heavy: 'Heavy hit', t_hit: 'Hit', t_graze: 'Graze', t_miss: 'Miss', t_none: 'No punch',
-    s_book: 'Book', s_context: 'Context', s_blank: 'Disarm', s_dark: 'Blackout',
-    pickAim: 'Pick a rival', aimFirst: 'Tap the rival your punch is for', e_mp: 'Needs {n} MP', e_early: 'A moment more of the verse', e_target: 'Nobody left to catch',
-    e_wait0: 'Wait for the verse to start', e_waitHalf: 'Not until half the verse is up', e_waitPart: 'Not until {n}% of the verse is up', e_waitAll: 'Not until the whole verse is up', cost: '{n} MP',
+    s_book: 'Oracle', s_fist: 'Ironfist', s_blank: 'Disarm', s_babel: 'Babel', s_dark: 'Eclipse', punchFist: 'Ironfist!',
+    anyone: 'Random', e_cd: 'Cooling down: {n} more round', e_cds: 'Cooling down: {n} more rounds', cdLeft: '{n} to go', e_mp: 'Needs {n} MP', e_early: 'A moment more of the verse', e_target: 'Nobody left to catch',
+    e_wait0: 'Wait for the verse to start', e_waitHalf: 'Not until half the verse is up', e_waitPart: 'Not until {n}% of the verse is up', e_waitAll: 'Not until the whole verse is up', e_waitSecs: 'Not until {n}s into the verse', cost: '{n} MP',
+    awayBooks: '{n} books off', awayBook: '1 book off', awayChaps: '{n} chapters off', awayChap: '1 chapter off', awayVerses: '{n} verses off', awayVerse: '1 verse off', sameBook: 'Right book', sameChap: 'Right chapter', tapeFirst: 'Genesis', tapeLast: 'Revelation',
     e_closed: 'Too late', e_net: 'Lost the server for a moment', e_answered: 'You have already punched', e_ghost: 'Ghosts can only spoil it for others', e_used: 'Already used this round',
-    e_dark: 'Your screen is cut: not this round',
-    blanked: 'Your keys are gone: only a bare slider is left!', darked: 'Your screen has been cut off!', full: 'Enough MP: a lit skill is ready', fold: 'Shrink', unfold: 'Expand',
+    e_dark: 'Your screen is dark: not this round',
+    blanked: 'Disarmed: only a bare slider is left!', darked: 'Your screen is eclipsed!', babeled: 'Your verse is back to front!', fisted: 'Only the book. Right book, full marks', full: 'Enough MP: a lit skill is ready',
     ghost: 'You are a ghost. Keep answering for MP, and spoil it for the living.',
-    target: 'Target', truth: 'It was', youHit: 'You hit {x}: {n}', took: 'You took {n}', gained: '+{n} MP',
+    target: 'Target', truth: 'It was',
     watching: 'Watching', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
     again: 'Back to the room', waitHost: 'Waiting for the host…', leave: 'Leave room',
     f_exact: 'Spot on', f_dmg: 'Damage', f_acc: 'Hit rate', f_best: 'Best punch', rounds: '{n} rounds',
@@ -111,32 +118,41 @@ const T = {
     punch: '出拳！', answer: '作答', punched: '已出拳', answered: '已作答', noPunch: '没出拳', waitAll: '等其他人…',
     book: '书卷', chapter: '章', verse: '节', close: '关闭', ot: '旧约', nt: '新约', ntLine: '新约', rod: '出自哪里',
     t_exact: '全中！', t_heavy: '重击', t_hit: '普攻', t_graze: '擦伤', t_miss: '打空', t_none: '没出拳',
-    s_book: '书卷启示', s_context: '上下文', s_blank: '没收按钮', s_dark: '全场断电',
-    pickAim: '先选对手', aimFirst: '先点一个你要打的对手', e_mp: '蓝不够，要 {n}', e_early: '经文再出一点才能用', e_target: '现在没人会中招',
-    e_wait0: '经文出来才能用', e_waitHalf: '经文出到一半才能用', e_waitPart: '经文出到 {n}% 才能用', e_waitAll: '经文出完才能用', cost: '{n} 蓝',
+    s_book: '天启', s_fist: '铁拳', s_blank: '缴械', s_babel: '巴别', s_dark: '熄灯', punchFist: '铁拳！',
+    anyone: '随机', e_cd: '冷却中，还要 {n} 回合', e_cds: '冷却中，还要 {n} 回合', cdLeft: '还要 {n} 回合', e_mp: '蓝不够，要 {n}', e_early: '经文再出一点才能用', e_target: '现在没人会中招',
+    e_wait0: '经文出来才能用', e_waitHalf: '经文出到一半才能用', e_waitPart: '经文出到 {n}% 才能用', e_waitAll: '经文出完才能用', e_waitSecs: '经文出现 {n} 秒后才能用', cost: '{n} 蓝',
+    awayBooks: '差 {n} 卷', awayBook: '差 1 卷', awayChaps: '差 {n} 章', awayChap: '差 1 章', awayVerses: '差 {n} 节', awayVerse: '差 1 节', sameBook: '书卷对了', sameChap: '章对了', tapeFirst: '创世记', tapeLast: '启示录',
     e_closed: '来不及了', e_net: '网络卡了一下', e_answered: '你已经出拳了', e_ghost: '幽灵只能捣乱', e_used: '这回合用过了',
-    e_dark: '屏幕断电了，这回合用不了',
-    blanked: '按钮被没收了，只剩一根滑块！', darked: '你的大屏幕被断电了！', full: '蓝够了，亮着的技能可以用', fold: '收起', unfold: '展开',
+    e_dark: '大屏幕熄灯了，这回合用不了',
+    blanked: '被缴械了，只剩一根滑块！', darked: '你的大屏幕熄灯了！', babeled: '你的经文被倒过来了！', fisted: '只猜书卷，猜对就是满分', full: '蓝够了，亮着的技能可以用',
     ghost: '你变成幽灵了：接着答题攒蓝，放技能捣乱',
-    target: '目标', truth: '出自', youHit: '打中 {x}：{n}', took: '挨了 {n}', gained: '回蓝 +{n}',
+    target: '目标', truth: '出自',
     watching: '观战中', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
     again: '再来一局', waitHost: '等房主…', leave: '退出房间',
     f_exact: '全中', f_dmg: '总伤害', f_acc: '命中率', f_best: '最强一击', rounds: '打了 {n} 回合',
     cpu: '电脑 {n}', me: '我', hp: '血', mp: '蓝',
   },
 };
-const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', target: 'e_target', dark: 'e_dark', unavailable: 'e_net' };
-// The four skills, in the order they stand on the deck. Each has its price in mana and its moment: how much of the
-// verse must be up before it can be used (cost and from, in site/brawl-config.js). The first two are for me; the
-// other two fall on every rival still in the fight who has not punched yet, for this round only.
-const SKILLS = ['book', 'context', 'blank', 'dark'];
-const SELF = new Set(['book', 'context']);
+const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', target: 'e_target', dark: 'e_dark', cd: 'e_cd', unavailable: 'e_net' };
+// The five skills, in the order they stand on the deck (what each is called is in T: s_book and so on). Each has its
+// price in mana and its moment: how much of the verse must be up before it can be used (cost and from, in
+// site/brawl-config.js). The first two are for me; the other three fall on every rival still in the fight who has not
+// punched yet, for this round only.
+//   book   Oracle: I am told the book          fist   Ironfist: the book alone is my answer, and the right book is full marks
+//   blank  Disarm: their three keys are gone   babel  Babel: their verse is turned back to front   dark  Eclipse: their screen is dead
+const SKILLS = ['book', 'fist', 'blank', 'babel', 'dark'];
+const SELF = new Set(['book', 'fist']);
+const FOE = SKILLS.filter((k) => !SELF.has(k));
+// A verse turned back to front, letter by letter (Babel). Brackets and quotation marks are swapped for their partners,
+// so they still open and close the right way round.
+const PAIRS = { '(': ')', ')': '(', '（': '）', '）': '（', '“': '”', '”': '“', '‘': '’', '’': '‘', '「': '」', '」': '「', '『': '』', '』': '『', '《': '》', '》': '《', '[': ']', ']': '[' };
+const backwards = (text) => Array.from(text).reverse().map((c) => PAIRS[c] || c).join('');
 // how a skill looks and sounds when it is used (fx(), further down): how long the caster gathers itself before it
 // lets go, the colours of the two families (blue for one's own, violet for one thrown at the others), each one's voice
 const CAST_MS = 220;
-const FAMILY = { self: ['#49B6FF', '#FFFFFF', '#BFE6FF'], foe: ['#C99BFF', '#FFFFFF', '#E7D2FF'] };
-const GOLD = ['#FFD84A', '#FFFFFF', '#FFF1A8'];
-const VOICE = { book: 'skillBook', context: 'skillContext', blank: 'skillBlank', dark: 'skillDark' };
+const FAMILY = { self: ['#61BAC6', '#FFF9E1', '#B3DBD2'], foe: ['#C5B2D8', '#FFF9E1', '#E4D5DE'] };
+const GOLD = ['#F0C04A', '#FFF9E1', '#F6DD93'];
+const VOICE = { book: 'skillBook', fist: 'skillFist', blank: 'skillBlank', babel: 'skillBabel', dark: 'skillDark' };
 
 // The ring the fighters stand in is a picture (img/ring.png): seen from the front and a little above, the red corner
 // on the left and the blue one on the right. Where the fighters are stood on it is spots(), further down.
@@ -166,7 +182,7 @@ export function createBrawl(env) {
   let lastWarn = 0;
   let syncing = false;
   let deckH = 0;       // how tall the deck is while a verse is asked: it keeps that height, so the arena over it never jumps
-  window.addEventListener('resize', () => { deckH = 0; });
+  window.addEventListener('resize', () => { deckH = 0; layTape(); });
   const timers = new Set();
   const after = (ms, fn) => { const id = setTimeout(() => { timers.delete(id); if (G) fn(); }, Math.max(0, ms)); timers.add(id); return id; };
   const clearTimers = () => { for (const id of timers) clearTimeout(id); timers.clear(); };
@@ -179,10 +195,10 @@ export function createBrawl(env) {
       cfg, pl: new Map(list.map((p) => [p.id, { id: p.id, name: p.name, an: p.an, bot: !!p.bot, hp: p.hp ?? cfg.hp, mp: p.mp ?? 0, alive: p.alive === undefined ? true : !!p.alive, in: !!p.in }])),
       ids: list.map((p) => p.id), r: 0, mult: 1, phase: 'intro', text: null, t0: 0, ends: 0, ms: cfg.seconds * 1000,
       sel: { b: null, c: null, v: null }, bare: false, tt: 0, aim: null, locked: null, blind: false,
-      // fx: what has been done to me this round · hex: who is under which of the two · ctx: the verses round the one
-      // asked (how far I have scrolled them, and whether the screen is let down over the ring to read them) · gift:
-      // the book I was told · at: where my thumb is on a wiped bar
-      fx: { blank: false, dark: false }, hex: { blank: new Set(), dark: new Set() }, ctx: null, ctxMid: null, ctxOpen: false, gift: null, used: {}, at: null, busy: false, toldFull: false,
+      // fx: what has been done to me this round · hex: who is under which of the three · back: my verse is shown back
+      // to front · fist: I have armed the Iron Fist (the book alone is my answer) · gift: the book I was told · at:
+      // where my thumb is on a wiped bar
+      fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, gift: null, used: {}, cd: {}, at: null, busy: false, toldFull: false,
       result: null, final: null, shown: -1, sum: [], card: '',
     };
   }
@@ -195,7 +211,7 @@ export function createBrawl(env) {
     els.stageIn.innerHTML = `
       <div class="arena" id="arena">
         <div class="jumbo-spot"><i class="jumbo-rig"></i><div class="jumbo" id="jumbo" data-state="off"></div></div>
-        <div class="ring-box" id="field"><img class="ring-art" id="ring-art" src="/img/ring.png?v=1" alt="" draggable="false"><div class="ring" id="ring"></div></div>
+        <div class="ring-box" id="field"><img class="ring-art" id="ring-art" src="/img/ring.png?v=3" alt="" draggable="false"><div class="ring" id="ring"></div></div>
         <div class="arena-fx" id="fx" aria-hidden="true"></div>
       </div>`;
     paintRing();
@@ -241,6 +257,7 @@ export function createBrawl(env) {
     G = fresh(s.cfg, s.pl);
     G.r = s.r;
     G.mult = s.mult;
+    if (s.me && s.me.cd) G.cd = { ...s.me.cd };
     open();
     if (s.state === 'ask') {
       round({ r: s.r, mult: s.mult, en: s.en, zh: s.zh, ms: s.ms, lead: Math.max(0, -s.since), typed: s.typed, pl: s.pl.map((p) => [p.id, p.hp, p.mp, p.alive]) }, s);
@@ -276,17 +293,18 @@ export function createBrawl(env) {
       r: d.r, mult: d.mult, text: { en: d.en, zh: d.zh }, ms: d.ms, phase: 'ask',
       t0: snap ? Date.now() - snap.since : Date.now() + d.lead, ends: snap ? Date.now() + snap.left : Date.now() + d.lead + d.ms,
       sel: { b: null, c: null, v: null }, bare: false, aim: null, locked: null, blind: false,
-      fx: { blank: false, dark: false }, hex: { blank: new Set(), dark: new Set() }, ctx: null, ctxMid: null, ctxOpen: false, gift: null, used: {}, at: null, busy: false,
+      fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, gift: null, used: {}, at: null, busy: false,
       result: null, shown: -1, sum: [],
     });
     lastWarn = 0;
     if (snap) {
       for (const p of snap.pl) { const q = G.pl.get(p.id); if (q) q.in = !!p.in; }
-      for (const kind of ['blank', 'dark']) for (const id of (snap.hex && snap.hex[kind]) || []) G.hex[kind].add(id);
+      for (const kind of FOE) for (const id of (snap.hex && snap.hex[kind]) || []) G.hex[kind].add(id);
       if (snap.me) {
         G.aim = snap.me.aim || null;
-        G.fx = { blank: !!snap.me.blank, dark: !!snap.me.dark };
-        if (snap.me.ctx) { G.ctx = snap.me.ctx; G.used.context = true; }
+        G.fx = { blank: !!snap.me.blank, babel: !!snap.me.babel, dark: !!snap.me.dark };
+        G.back = G.fx.babel;
+        if (snap.me.fist) { G.fist = true; G.used.fist = true; }
         if (snap.me.book !== null && snap.me.book !== undefined) { G.gift = snap.me.book; G.used.book = true; if (!G.fx.blank) G.sel.b = snap.me.book; }
         if (G.fx.blank) G.bare = true;
         if (snap.me.ans) { G.locked = { ...snap.me.ans }; G.sel = { ...snap.me.ans }; G.blind = G.fx.blank; G.phase = 'wait'; }
@@ -334,7 +352,7 @@ export function createBrawl(env) {
     paintSkills();
     if (leftMs <= 0 && G.phase === 'ask') {
       // time is up: what I have chosen goes as it is, with or without a rival tapped
-      if (mine() && G.sel.b !== null) punch(true);
+      if (mine() && G.sel.b !== null) punch();
       else { G.phase = 'wait'; G.locked = null; els.rim.classList.remove('on'); paintDeck(); markAll(); }
     }
   }
@@ -379,7 +397,7 @@ export function createBrawl(env) {
         <div class="ft${id === me.id ? ' me' : ''}" data-id="${esc(id)}" data-side="${side}" data-row="${row}" style="left:${x.toFixed(2)}%;--k:${k}">
           <i class="ft-pick"></i>
           <p class="ft-name">${id === me.id ? `<i class="chip go">${t('me')}</i>` : ''}<span>${esc(nameOf(p))}</span></p>
-          <div class="ft-bars"><i class="hpb"><u></u><b></b></i><i class="mpb"><b></b>${notches()}</i><i class="ft-hex"></i></div>
+          <div class="ft-bars"><i class="hpb"><u></u><b></b></i><i class="mpb"><b></b></i><i class="ft-hex"></i><i class="ft-up num"></i></div>
           <i class="ft-shock"></i>
           <button class="ft-body" type="button" aria-label="${esc(nameOf(p))}">${fighterHTML(p.an, '', true)}</button>
           <span class="ft-pop"></span>
@@ -389,8 +407,8 @@ export function createBrawl(env) {
     G.ids.forEach((id) => markFighter(G.pl.get(id)));
   }
   // Whom my punch is for: the rival I tapped. Nobody until I tap one (with a single rival left there is nothing to
-  // choose). A punch sent with nobody chosen, because time ran out, goes to a rival the server picks at random
-  // (defaultTarget in site/brawl.js).
+  // choose). Choosing is not needed: a punch sent with nobody chosen goes to a rival the server picks at random
+  // (defaultTarget in site/brawl.js), and a rival can still be tapped after the punch, until the round is settled.
   function aimId() {
     const p = mine();
     if (!G || !p || !p.alive) return null;
@@ -398,24 +416,41 @@ export function createBrawl(env) {
     if (foes.length === 1) return foes[0].id;
     return G.aim && foes.some((q) => q.id === G.aim) ? G.aim : null;
   }
-  // am I still to choose one?
+  // have I chosen nobody yet? (the arrows over the rivals say one can be tapped; the punch does not wait for it)
   const needAim = () => { const p = mine(); return !!G && G.phase === 'ask' && !!p && p.alive && !aimId(); };
   // whom one of the two skills for the others would catch now: every rival still in the fight who has not punched
   // yet and is not under it already
   const caught = (kind) => living().filter((q) => q.id !== me.id && !q.in && !G.hex[kind].has(q.id));
+  // A punch is harder the further behind its thrower is: by how much mine would be, thrown at this rival now (the
+  // server's own sum, upOf in site/brawl.js, on the health everyone has at the start of the round)
+  const upOf = (mineHp, theirs) => 1 + (G.cfg.behindBonus || 0) * clamp((theirs - mineHp) / G.cfg.hp, 0, 1);
+  // ...and it is written beside the health of every rival who has more of it than I have, while a verse is asked
+  function markUp(p) {
+    const el = p ? ftEl(p.id) : null;
+    const tag = el && $('.ft-up', el);
+    if (!tag) return;
+    const my = mine();
+    const asking = G.phase === 'ask' || G.phase === 'wait';
+    const pct = asking && my && my.alive && p.alive && p.id !== me.id ? Math.round((upOf(my.hp, p.hp) - 1) * 100) : 0;
+    const text = pct >= 5 ? `+${pct}%` : '';
+    if (tag.textContent !== text) tag.textContent = text;
+  }
   function markFighter(p) {
     const el = p ? ftEl(p.id) : null;
     if (!el) return;
     const asking = G.phase === 'ask' || G.phase === 'wait';
     el.classList.toggle('ghost', !p.alive);
-    el.classList.toggle('charged', p.mp >= Math.min(G.cfg.skills.blank.cost, G.cfg.skills.dark.cost));      // the price of something to throw at the others
+    el.classList.toggle('charged', p.mp >= Math.min(...FOE.map((k) => G.cfg.skills[k].cost)));      // the price of something to throw at the others
     el.classList.toggle('in', !!p.in && asking);
     el.classList.toggle('aim', asking && aimId() === p.id);
     el.classList.toggle('pickme', p.alive && p.id !== me.id && needAim());      // an arrow over it: tap one
-    el.dataset.hex = asking ? `${G.hex.blank.has(p.id) ? 'b' : ''}${G.hex.dark.has(p.id) ? 'd' : ''}` : '';      // under a skill this round
+    // under a skill this round: a small plate beside its bars for each (b: disarmed, r: its verse turned round, d: its
+    // screen dead). They are only written again when they change, so each comes up once.
+    const hex = asking ? `${G.hex.blank.has(p.id) ? 'b' : ''}${G.hex.babel.has(p.id) ? 'r' : ''}${G.hex.dark.has(p.id) ? 'd' : ''}` : '';
+    if (el.dataset.hex !== hex) { el.dataset.hex = hex; $('.ft-hex', el).innerHTML = [...hex].map((c) => `<b class="hx-${c}"></b>`).join(''); }
     el.style.setProperty('--hp', `${clamp(p.hp / G.cfg.hp, 0, 1) * 100}%`);
     el.style.setProperty('--mp', `${clamp(p.mp / G.cfg.mp, 0, 1) * 100}%`);
-    if (p.id === me.id) paintBars();
+    if (p.id === me.id) { paintBars(); G.ids.forEach((id) => markUp(G.pl.get(id))); } else markUp(p);
   }
   const markAll = () => { if (G) G.ids.forEach((id) => markFighter(G.pl.get(id))); };
   function tapFighter(id) {
@@ -445,23 +480,9 @@ export function createBrawl(env) {
   // ---------- the big screen over the ring ----------
   // What is on it: nothing yet (off) · a card: FIGHT!, which round this is, the winner (card) · the verse, written a
   // letter at a time (on) · where the verse is from (ref). Everyone looks at the same screen, but two skills change
-  // it for some: whoever asked for the context has the verses round it too, in a list that scrolls; and whoever is
-  // caught in a blackout has nothing at all, for the rest of the round.
-  // The list needs room, so with it the screen is let down over the ring, as tall as the hall. A key on the glass
-  // draws it up again (the ring is behind it, and a rival is chosen there), and lets it down again.
-  const reading = () => !!G && !!G.ctx && !G.fx.dark && (G.phase === 'ask' || G.phase === 'wait');
-  function sizeScreen() {
-    const spot = $('.jumbo-spot', els.stageIn);
-    if (spot) spot.classList.toggle('tall', reading() && G.ctxOpen && G.phase === 'ask');
-  }
-  function foldCtx(open) {
-    if (!reading() || G.ctxOpen === open) return;
-    G.ctxOpen = open;
-    sound.play('tick');
-    paintScreen();
-    const spot = $('.jumbo-spot', els.stageIn);
-    if (spot && open && !reduced) { spot.classList.remove('drop'); void spot.offsetWidth; spot.classList.add('drop'); }
-  }
+  // it for some: whoever is under Babel reads the verse back to front, and whoever is caught in a blackout has
+  // nothing at all, both for the rest of the round.
+  const shownText = () => { const text = (G.text && G.text[lang()]) || ''; return G.back && (G.phase === 'ask' || G.phase === 'wait') ? backwards(text) : text; };
   function cardHTML() {
     if (G.card === 'fight') return `<b class="big latin">${t('fight')}</b>`;
     if (G.card === 'round') return `<b class="big">${roundName()}</b><span class="chip game">${t('dmg')}<b class="num">×${G.mult.toFixed(1)}</b></span>`;
@@ -472,49 +493,31 @@ export function createBrawl(env) {
     const el = $('#jumbo');
     if (!el || !G) return;
     const zh = lang() === 'zh';
-    const side = (list) => (list || []).map((v) => `<p class="ctx">${esc(v[lang()])}</p>`).join('');
     const dark = G.fx.dark && (G.phase === 'ask' || G.phase === 'wait');
-    const fold = reading() && G.phase === 'ask';
-    sizeScreen();
     el.innerHTML = `
       <div class="jumbo-glass"><div class="jumbo-pic" id="glass">
-        <div class="say${G.ctx ? ' with-ctx' : ''}" id="say" lang="${zh ? 'zh-Hans' : 'en'}" tabindex="0">
-          ${G.ctx ? side(G.ctx.before) : ''}
+        <div class="say" id="say" lang="${zh ? 'zh-Hans' : 'en'}" tabindex="0">
           <p class="line" id="line"><span id="typed"></span><span class="unwritten" id="untyped"></span></p>
-          ${G.ctx ? side(G.ctx.after) : ''}
         </div>
-        <div class="jumbo-ref"><small>${t('truth')}</small><b id="jumbo-ref">${G.result ? esc(refText(G.result.ref)) : ''}</b></div>
+        <div class="jumbo-ref"><b id="jumbo-ref">${G.result ? esc(refText(G.result.ref)) : ''}</b></div>
         <div class="jumbo-card" id="jumbo-card">${cardHTML()}</div>
         ${dark ? `<div class="power-cut">${pix('dark', 36)}</div>` : ''}
-        ${fold ? `<button class="ctx-fold" id="ctx-fold" type="button" aria-expanded="${G.ctxOpen}">${icon('back', 12)}<span>${t(G.ctxOpen ? 'fold' : 'unfold')}</span></button>` : ''}
       </div></div>`;
     G.shown = -1;
     typeTo();
+    // the verse is set as large as will fit the glass
     const box = $('#say');
     if (fitter) fitter.disconnect();
-    if (G.ctx) {
-      // The list opens with the verse that is asked in the middle of the glass. From then on whatever the reader has
-      // scrolled to the middle stays there, whether the screen is let down or drawn up.
-      const line = $('#line');
-      const mid = G.ctxMid ?? line.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop + line.offsetHeight / 2;
-      box.scrollTop = Math.max(0, mid - box.clientHeight / 2);
-      box.addEventListener('scroll', () => { if (G) G.ctxMid = box.scrollTop + box.clientHeight / 2; }, { passive: true });
-      const key = $('#ctx-fold');
-      if (key) key.addEventListener('click', () => foldCtx(!G.ctxOpen));
-      fitter = null;
-    } else {
-      // alone on the glass, the verse is set as large as will fit
-      fitSay(box);
-      fitter = new ResizeObserver(() => { if (G && !G.ctx && box.isConnected) fitSay(box); });
-      fitter.observe(box);
-    }
+    fitSay(box);
+    fitter = new ResizeObserver(() => { if (G && box.isConnected) fitSay(box); });
+    fitter.observe(box);
   }
   // the words come one at a time; how far they have got is a matter of the clock alone
   function typeTo() {
     const typed = $('#typed');
     const rest = $('#untyped');
     if (!typed || !G || !G.text) return true;
-    const chars = Array.from(G.text[lang()]);
+    const chars = Array.from(shownText());
     const per = Math.min(lang() === 'zh' ? G.cfg.type.zhMs : G.cfg.type.enMs, G.cfg.type.maxMs / (chars.length || 1));
     const all = G.phase === 'show' || G.phase === 'over' || reduced;
     const n = all ? chars.length : clamp(Math.floor((Date.now() - G.t0) / per), 0, chars.length);
@@ -523,9 +526,9 @@ export function createBrawl(env) {
       G.shown = n;
       typed.textContent = chars.slice(0, n).join('');
       rest.textContent = chars.slice(n).join('');
-      // keep the line being written in sight (not in the list of verses: that is the reader's to scroll)
+      // keep the line being written in sight
       const box = $('#say');
-      if (box && !G.ctx && box.scrollHeight > box.clientHeight + 2 && n < chars.length) {
+      if (box && box.scrollHeight > box.clientHeight + 2 && n < chars.length) {
         const lh = parseFloat(getComputedStyle(box).lineHeight) || 24;
         const first = rest.getClientRects()[0];
         const want = first ? first.top - box.getBoundingClientRect().top + box.scrollTop : 0;
@@ -545,7 +548,6 @@ export function createBrawl(env) {
     if (!el || !G) return;
     if (card) { G.card = card; const c = $('#jumbo-card'); if (c) c.innerHTML = cardHTML(); }
     el.dataset.state = state;
-    sizeScreen();
     const glass = $('#glass');
     if (glass && !reduced) { glass.classList.remove('tune'); void glass.offsetWidth; glass.classList.add('tune'); }
   }
@@ -562,7 +564,7 @@ export function createBrawl(env) {
   function barsHTML() {
     const p = mine();
     const at = p ? ` style="--hp:${clamp(p.hp / G.cfg.hp, 0, 1) * 100}%;--mp:${clamp(p.mp / G.cfg.mp, 0, 1) * 100}%"` : '';
-    return `<div class="bw-bars" id="bw-bars"${at}><p class="bw-bar hp"><small>${t('hp')}</small><i><u></u><b></b></i><span class="num" id="my-hp"></span></p><p class="bw-bar mp"><small>${t('mp')}</small><i><b></b>${notches()}</i><span class="num" id="my-mp"></span></p></div>`;
+    return `<div class="bw-bars" id="bw-bars"${at}><p class="bw-bar hp"><small>${t('hp')}</small><i><u></u><b></b></i><span class="num" id="my-hp"></span></p><p class="bw-bar mp"><small>${t('mp')}</small><i><b></b></i><span class="num" id="my-mp"></span></p></div>`;
   }
   function paintBars() {
     const p = mine();
@@ -575,12 +577,10 @@ export function createBrawl(env) {
     $('#my-hp').textContent = String(p.hp);
     $('#my-mp').textContent = String(p.mp);
   }
-  // the mana bars (mine on the deck, everyone's in the ring) are notched at each skill's price
-  const notches = () => [...new Set(SKILLS.map((k) => G.cfg.skills[k].cost))].filter((c) => c > 0 && c < G.cfg.mp).map((c) => `<s style="left:${(c / G.cfg.mp) * 100}%"></s>`).join('');
   // a skill's key: its icon, its name, and its price in the corner
   const skillsHTML = () => `<div class="skills" id="skills">${SKILLS.map((k) => {
     const cost = G.cfg.skills[k].cost;
-    return `<button class="skill${SELF.has(k) ? '' : ' foe'}" type="button" data-kind="${k}" aria-label="${esc(`${t('s_' + k)}, ${t('cost', { n: cost })}`)}">${pix(k, 24)}<span>${t('s_' + k)}</span><i class="cost num">${cost}</i></button>`;
+    return `<button class="skill${SELF.has(k) ? '' : ' foe'}" type="button" data-kind="${k}" aria-label="${esc(`${t('s_' + k)}, ${t('cost', { n: cost })}`)}">${pix(k, 24)}<span>${t('s_' + k)}</span><i class="cost num">${cost}</i>${SELF.has(k) ? '' : '<b class="cd num" aria-hidden="true"></b>'}</button>`;
   }).join('')}</div>`;
   // How the verse comes up in the language I read it in: how long one letter takes, and the whole of it (typeTo()
   // writes it at this pace).
@@ -592,14 +592,28 @@ export function createBrawl(env) {
   // When a skill may first be used this round: once that much of the verse is up (`from` in the server's numbers: 0 is
   // the first letter, 0.5 half of the verse, 1 all of it). The server holds the same line by whichever of the two
   // languages is written faster, so a key that is lit here is never refused there for being early.
+  // (A skill with `after` goes by the clock alone: that many milliseconds from the verse's first letter.)
   function opensAt(k) {
+    const def = G.cfg.skills[k];
+    if (Number.isFinite(def.after)) return G.t0 + def.after;
     const { per, all } = pace();
-    return G.t0 + Math.max(per, all * (G.cfg.skills[k].from || 0));
+    return G.t0 + Math.max(per, all * (def.from || 0));
   }
   const early = (k) => {
+    if (Number.isFinite(G.cfg.skills[k].after)) return { why: 'e_waitSecs', vars: { n: Math.round(G.cfg.skills[k].after / 100) / 10 } };
     const from = G.cfg.skills[k].from || 0;
     return from <= 0 ? { why: 'e_wait0' } : from >= 1 ? { why: 'e_waitAll' } : from === 0.5 ? { why: 'e_waitHalf' } : { why: 'e_waitPart', vars: { n: Math.round(from * 100) } };
   };
+  // The two skills for the others cool down after I throw one (`cd` rounds, in the server's numbers): how many rounds
+  // until it can be thrown again, 0 when it can. A fighter who is down has no cooling at all. The round it was
+  // thrown in counts as cooling too, so the key shows the number from the moment it is used.
+  function cooling(k) {
+    const p = mine();
+    const def = G.cfg.skills[k];
+    if (!p || !p.alive || !def || !(def.cd > 0)) return 0;
+    const until = G.cd[k] || 0;
+    return G.r <= until ? Math.min(def.cd, until - G.r + 1) : 0;
+  }
   // can I use this skill now? If not, why not (the words a tap on it will say)
   function skillState(k) {
     const p = mine();
@@ -608,10 +622,12 @@ export function createBrawl(env) {
     const self = SELF.has(k);
     if (self && !p.alive) return { ok: false, why: 'e_ghost' };
     if (self && G.phase !== 'ask') return { ok: false, why: 'e_answered' };
-    // my screen has been cut off: nothing to read the context on, and the book is not told either, however much mana
-    // I have. (Keys taken away do not stop either of them.)
+    // my screen is dead: my own two skills are dead with it for the round, however much mana I have. (Keys taken
+    // away do not stop either of them, and the three for the others can be thrown in the dark.)
     if (self && G.fx.dark) return { ok: false, why: 'e_dark' };
     if (self && G.used[k]) return { ok: false, why: 'e_used' };
+    const cool = self ? 0 : cooling(k);
+    if (cool > 0) return { ok: false, why: cool > 1 ? 'e_cds' : 'e_cd', vars: { n: cool } };
     if (p.mp < def.cost) return { ok: false, why: 'e_mp', vars: { n: def.cost } };
     if (Date.now() < opensAt(k)) return { ok: false, ...early(k) };      // not enough of the verse is up yet
     if (!self && !caught(k).length) return { ok: false, why: 'e_target' };
@@ -629,6 +645,15 @@ export function createBrawl(env) {
       b.classList.toggle('ready', st.ok && !G.busy);
       b.classList.toggle('poor', !p || !def || p.mp < def.cost);      // I have not got its price: the price in its corner is dull
       b.classList.toggle('cut', asking && SELF.has(k) && !!G.fx.dark);      // dead with the screen, for this round
+      // Cooling: the key is dark. In the round it was thrown that is all; in the rounds after, the number of rounds
+      // it is still shut for (this one counted) stands where its icon was: 2, then 1 for a skill that cools two.
+      const cool = SELF.has(k) ? 0 : cooling(k);
+      const count = cool > 0 && def && (G.cd[k] || 0) - G.r < def.cd ? String(cool) : '';
+      b.classList.toggle('cooling', cool > 0);
+      b.classList.toggle('counting', count !== '');
+      const cdEl = $('.cd', b);
+      if (cdEl && cdEl.textContent !== count) cdEl.textContent = count;
+      b.title = cool > 0 ? t('cdLeft', { n: cool }) : '';
       // Its moment has not come: a line along its foot fills as the verse comes up, and is full when it opens.
       const opens = asking && def ? opensAt(k) : 0;
       const shut = asking && now < opens;
@@ -652,12 +677,14 @@ export function createBrawl(env) {
     if (G.r !== r) { paintSkills(); return; }
     if (!res.ok) {
       if (self) G.used[k] = false;
-      const no = res.code === 'early' ? early(k) : res.code === 'mp' ? { why: 'e_mp', vars: { n: G.cfg.skills[k].cost } } : { why: ERR[res.code] || 'e_net' };
+      if (res.code === 'cd' && res.n > 0) G.cd[k] = G.r + res.n - 1;      // the server's count is the one that holds
+      const no = res.code === 'early' ? early(k) : res.code === 'mp' ? { why: 'e_mp', vars: { n: G.cfg.skills[k].cost } } : res.code === 'cd' ? { why: res.n > 1 ? 'e_cds' : 'e_cd', vars: { n: res.n || 1 } } : { why: ERR[res.code] || 'e_net' };
       sound.play('wrong');
       toast(t(no.why, no.vars));
       paintSkills();
       return;
     }
+    if (res.cd) G.cd[k] = res.cd;      // thrown at the others: it cools until that round is over
     if (k === 'book') {
       // the book is given. It is chosen for me, and only the chapter and the verse are left; on the bare bar its
       // name is all I get, and where it lies is still mine to find
@@ -667,11 +694,18 @@ export function createBrawl(env) {
         paintDeck();
         pulse($('.pick[data-level="book"], .well-gift', els.app), 'stamped', 700);      // struck into its key, as the light comes down in the ring
       }
-    } else if (k === 'context') {
-      G.ctx = res.ctx;
-      G.ctxMid = null;
-      G.ctxOpen = false;
-      if (G.phase === 'ask') foldCtx(true); else paintScreen();
+    } else if (k === 'fist') {
+      // Armed: from now on the book alone is my answer (the server takes no chapter or verse from me this round).
+      // What I had chosen of a chapter and a verse is dropped, their two keys are shut (pick.js: only), and the
+      // punch key takes the skill's name.
+      G.fist = true;
+      if (G.phase === 'ask') {
+        if (!G.bare) { G.sel.c = null; G.sel.v = null; }
+        paintDeck();
+        toast(t('fisted'));
+        const go = $('#go');
+        if (go && !go.disabled) go.focus({ preventScroll: true });
+      }
     }
     paintSkills();
     // on my own deck: the key answers the press, and the price goes up off my mana bar
@@ -687,7 +721,7 @@ export function createBrawl(env) {
   }
 
   // ---------- a skill is used: what everyone sees ----------
-  // Three beats. The first two are the same for all four skills, so they read as one family; the third is each
+  // Three beats. The first two are the same for every skill, so they read as one family; the third is each
   // skill's own.
   //   0 ms      The price leaves the caster's mana bar: motes drop out of the very part of the bar that is about to
   //             go, into the fighter (the dearer the skill, the more of them), and the fighter gathers itself. They
@@ -696,11 +730,12 @@ export function createBrawl(env) {
   //             family's colour, a ring opens on the canvas under its feet, sparks fly out to the eight points of a
   //             compass, and the skill's plate (icon, name, what it cost) stands over its head.
   //   then      book: a shaft of gold light comes down on the caster from the big screen, dust going up it
-  //             context: lines of text open out above and below the one in the middle
+  //             fist: bars shoot out of the caster the way it faces, and a star cracks where they end
   //             wipe: a wiper goes out from the caster to both ropes, and whoever it passes loses their colour as it
   //                   goes by (so the nearest is caught first)
   //             blackout: the lamps over the ring stutter, a fuse blows in the truss, and the dark runs out from the
   //                   caster to those it catches
+  //             babel: a gold wiper goes out from the caster to both ropes, and whoever it passes is spun round
   // What it does to me (my slider wiped, my screen dead) happens when it reaches my fighter, not before.
   // Nothing here stops play: it is all drawn over the ring, the clock runs on, and the verse stays as it is for anyone
   // the skill has not caught. With motion turned down nothing flies: the plate shows, and what the skill does is
@@ -745,7 +780,7 @@ export function createBrawl(env) {
     return {
       x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top, top: r.top - box.top, foot: r.bottom - box.top, w: r.width, h: r.height,
       head: el.getBoundingClientRect().top - box.top, bar: { x: m.left - box.left, y: m.top - box.top, w: m.width },
-      roof: scr ? scr.getBoundingClientRect().bottom - box.top : 0, W: box.width,
+      roof: scr ? scr.getBoundingClientRect().bottom - box.top : 0, W: box.width, side: el.dataset.side || 'l',
     };
   }
   function fieldBox() {
@@ -856,17 +891,20 @@ export function createBrawl(env) {
           { duration: 440 + (k % 3) * 70, delay: wait, easing: 'steps(7, end)' });
       });
     },
-    // the verses round it: lines of text open out above and below the one in the middle
-    context(at) {
-      const u = Math.max(2, Math.round(at.w / 22));      // how thick a line is
-      const line = (w, dy, col, wait) => fly(bit('fx-line', { width: `${Math.round(w)}px`, height: `${u}px`, background: col, left: `${Math.round(at.x - w / 2)}px`, top: `${Math.round(at.y - u / 2)}px` }), [
-        { transform: 'translateY(0)', opacity: dy ? 0 : 1 },
-        { transform: `translateY(${dy}px)`, opacity: 1, offset: 0.3 },
-        { transform: `translateY(${dy}px)`, opacity: 1, offset: 0.82 },
-        { transform: `translateY(${dy}px)`, opacity: 0 },
-      ], { duration: 640 - wait, delay: wait, easing: 'steps(10, end)' });
-      line(at.w * 1.15, 0, '#FFD84A', 0);
-      [0, 50, 85].forEach((wait, j) => { for (const side of [-1, 1]) line(at.w * (0.92 - j * 0.17), side * (j + 1) * u * 3, j === 2 ? '#8CCBFF' : '#FFFFFF', wait); });
+    // the glove is cocked: three bars shoot out of the caster the way it faces, and a star cracks where they end
+    fist(at) {
+      const dir = at.side === 'r' ? -1 : 1;
+      const u = Math.max(2, Math.round(at.w / 20));      // how thick a bar is
+      [0, 40, 80].forEach((wait, j) => {
+        const w = Math.round(at.w * (0.75 - j * 0.16));
+        const x0 = dir > 0 ? at.x + at.w * 0.15 : at.x - at.w * 0.15 - w;
+        const y = at.y + [0, -1, 1][j] * u * 3.5;
+        const go = (far, o) => ({ transform: `translateX(${Math.round(dir * at.w * far)}px)`, opacity: o });
+        fly(bit('fx-line', { width: `${w}px`, height: `${u}px`, background: j ? '#FFF9E1' : '#F0C04A', left: `${Math.round(x0)}px`, top: `${Math.round(y - u / 2)}px` }),
+          [go(0, 0), { ...go(0.25, 1), offset: 0.3 }, { ...go(0.6, 1), offset: 0.8 }, go(0.75, 0)],
+          { duration: 420 - wait, delay: wait, easing: 'steps(8, end)' });
+      });
+      after(200, () => pow(at.x + dir * at.w * 1.05, at.y, false));
     },
     // a wiper goes out from the caster to both ropes; whoever it passes loses their colour as it goes by
     blank(at, to) {
@@ -888,6 +926,25 @@ export function createBrawl(env) {
       }
       for (const id of to) { const p = placeOf(ftEl(id)); after(p ? Math.abs(p.x - at.x) / speed : 0, () => landOn(id, 'blank')); }
     },
+    // a gold wiper goes out from the caster to both ropes; whoever it passes is spun round, as their verse is
+    babel(at, to) {
+      const f = fieldBox();
+      const speed = f.w / 440;      // pixels a millisecond
+      const all = $$('.ft', els.stageIn).map(placeOf).filter(Boolean);
+      const top = Math.min(at.head, ...all.map((p) => p.head)) - 4;
+      const foot = Math.max(at.foot, ...all.map((p) => p.foot)) + 6;
+      for (const dir of [-1, 1]) {
+        const end = dir < 0 ? f.x : f.x + f.w;
+        const far = Math.abs(end - at.x);
+        if (far < 12) continue;
+        fly(bit(`fx-sweep turn${dir < 0 ? ' back' : ''}`, { top: `${Math.round(top)}px`, height: `${Math.round(foot - top)}px` }), [
+          { transform: `translateX(${at.x}px)`, opacity: 1 },
+          { transform: `translateX(${end}px)`, opacity: 1, offset: 0.92 },
+          { transform: `translateX(${end}px)`, opacity: 0 },
+        ], { duration: far / speed, easing: `steps(${Math.max(4, Math.round(far / 12))}, end)` });
+      }
+      for (const id of to) { const p = placeOf(ftEl(id)); after(p ? Math.abs(p.x - at.x) / speed : 0, () => landOn(id, 'babel')); }
+    },
     // the lamps over the ring stutter, a fuse blows up in the truss, and the dark runs out from the caster
     dark(at, to) {
       const arena = $('#arena');
@@ -899,20 +956,21 @@ export function createBrawl(env) {
     },
   };
   // It reaches someone: the plate for it comes up beside their bars, and they show it (the colour goes out of them
-  // and falls as dust, or the light goes off them). If it is me, it now does to me what it does.
+  // and falls as dust, or they are spun round, or the light goes off them). If it is me, it now does to me what it
+  // does.
   function landOn(id, kind) {
     const p = G.pl.get(id);
     const el = ftEl(id);
     if (p) markFighter(p);
     if (el && !reduced) {
-      pulse(el, kind === 'dark' ? 'dimmed' : 'wiped', kind === 'dark' ? 660 : 560);
+      pulse(el, kind === 'dark' ? 'dimmed' : kind === 'babel' ? 'turned' : 'wiped', kind === 'dark' ? 660 : 560);
       const at = kind === 'blank' ? placeOf(el) : null;
       if (at) {
         const size = Math.max(3, Math.round(at.w / 13));
         [0, 30, 50, 90, 100, 150].forEach((wait, k) => {
           const x = at.x + ((k + 0.5) / 6 - 0.5) * at.w * 0.8;
           const lean = k % 2 ? 3 : -3;
-          fly(bit('mote', { width: `${size}px`, height: `${size}px`, background: ['#D5D7F0', '#8C93D4', '#FFFFFF'][k % 3] }), [
+          fly(bit('mote', { width: `${size}px`, height: `${size}px`, background: ['#EEE1BA', '#B0B4A6', '#FFF9E1'][k % 3] }), [
             { transform: `translate(${x}px, ${at.top + at.h * (0.25 + ((k * 53) % 50) / 100)}px)`, opacity: 1 },
             { transform: `translate(${x + lean}px, ${at.foot - size}px)`, opacity: 1, offset: 0.85 },
             { transform: `translate(${x + lean * 2}px, ${at.foot - size}px)`, opacity: 0 },
@@ -930,12 +988,21 @@ export function createBrawl(env) {
       const dx = (Math.random() - 0.5) * 46;
       const fall = 60 + Math.random() * 80;
       const size = k % 3 ? 4 : 6;
-      fly(bit('mote', { width: `${size}px`, height: `${size}px`, background: ['#FFD84A', '#FFFFFF', '#FF9A3D'][k % 3] }), [
+      fly(bit('mote', { width: `${size}px`, height: `${size}px`, background: ['#F0C04A', '#FFF9E1', '#EA8B3C'][k % 3] }), [
         { transform: `translate(${x}px, ${y}px)`, opacity: 1 },
         { transform: `translate(${x + dx * 0.6}px, ${y + fall * 0.3}px)`, opacity: 1, offset: 0.4 },
         { transform: `translate(${x + dx}px, ${y + fall}px)`, opacity: 0 },
       ], { duration: 380 + Math.random() * 300, delay: Math.random() * 120, easing: 'steps(6, end)' });
     }
+  }
+  // My verse turns back to front: the glass flips over on its middle, and the words on its other face run the other
+  // way. (They are swapped while it is edge-on.)
+  function turnText() {
+    const swap = () => { if (!G) return; G.back = true; G.shown = -1; typeTo(); };
+    const box = $('#say');
+    if (!box || reduced) { swap(); return; }
+    pulse(box, 'turn', 340);
+    after(160, swap);
   }
   // it has caught me
   function suffer(kind) {
@@ -943,7 +1010,8 @@ export function createBrawl(env) {
     G.fx[kind] = true;
     sound.play('hurt');
     buzz('bad');
-    toast(t(kind === 'blank' ? 'blanked' : 'darked'));
+    toast(t(kind === 'blank' ? 'blanked' : kind === 'babel' ? 'babeled' : 'darked'));
+    if (kind === 'babel') { turnText(); return; }
     if (kind === 'dark') {
       paintScreen();
       paintSkills();      // my own two skills go dead with the screen
@@ -1001,7 +1069,7 @@ export function createBrawl(env) {
   function onPick(sel) {
     if (!G || G.phase !== 'ask') return;
     paintKeys();
-    if (sel.v !== null) { const go = $('#go'); if (go && !go.disabled) go.focus({ preventScroll: true }); }      // nothing left to choose: the punch is next
+    if (sel.v !== null || G.fist) { const go = $('#go'); if (go && !go.disabled) go.focus({ preventScroll: true }); }      // nothing left to choose: the punch is next
   }
   // My keys were taken: k is how far along the bare bar the thumb stands, and the verse that far through the Bible
   // is my answer
@@ -1040,7 +1108,7 @@ export function createBrawl(env) {
         rod.pick({ level: 'blank', sel: { at: G.at } });
       } else {
         picker = createPicker({ root: $('#picks'), bible, lang, t, sets: G.cfg.cats, onChange: onPick });
-        picker.set({ sel: G.sel, gift: G.gift });
+        picker.set({ sel: G.sel, gift: G.gift, only: G.fist });
       }
       $('#go').addEventListener('click', () => punch());
       paintKeys();
@@ -1060,6 +1128,7 @@ export function createBrawl(env) {
           <div class="bw-top">${barsHTML()}</div>
           <div class="bw-sum well" id="bw-sum"></div>
         </section>`;
+      paintBars();      // the bars first: the lane is fitted to the height they leave the well
       paintSum();
     }
     $$('.skill', els.app).forEach((b) => b.addEventListener('click', () => useSkill(b.dataset.kind)));
@@ -1075,51 +1144,76 @@ export function createBrawl(env) {
     const pending = G.ids.map((id) => G.pl.get(id)).filter((q) => !q.in).length;
     el.innerHTML = `
       <p class="said-ref"><span class="chip ${G.locked ? 'go' : 'warn'}">${icon(G.locked ? 'check' : 'cross', 18)}${t(G.locked ? (p.alive ? 'punched' : 'answered') : 'noPunch')}</span>${G.locked ? `<b>${G.blind ? '??' : esc(selText(G.locked))}</b>` : ''}</p>
-      ${p.alive && G.locked && target ? `<p class="said-aim"><small>${t('target')}</small>${fighterHTML(target.an, 'mini')}<b>${esc(nameOf(target))}</b></p>` : ''}
+      ${p.alive && G.locked ? `<p class="said-aim"><small>${t('target')}</small>${target ? `${fighterHTML(target.an, 'mini')}<b>${esc(nameOf(target))}</b>` : `<b>${t('anyone')}</b>`}</p>` : ''}
       <p class="said-wait">${pending > 0 ? `<span class="blink">${t('waitAll')}</span>` : ''}</p>`;
   }
-  // while the round is settled: the answer, and what it did for me
+  // ---------- while the round is settled: the lane ----------
+  // Where the verse is and where everyone guessed, on one plain bar that is the whole Bible (tape.js): the verse a
+  // gold post, my own fighter over the bar with how far off I was, the rivals under it with their names, a crown on
+  // whoever was nearest.
+  const given = (x) => x !== null && x !== undefined;
+  const tape = createTape({ books: bible.books, bookName, t, fighterHTML });
+  // the round as the lane wants it: the verse, and everyone who answered (a ghost's answer too)
+  function tapeData() {
+    const d = G.result;
+    const tierOf = new Map(d.tiers.map(([id, tier, exact]) => [id, exact ? 'exact' : tier]));
+    const who = (d.ans || []).filter(([id, b]) => G.pl.has(id) && bible.books[b]).map(([id, b, c, v]) => {
+      const q = G.pl.get(id);
+      const a = { b, c: given(c) ? c : null, v: given(v) ? v : null };
+      return { id, name: nameOf(q), an: q.an, ...a, tier: tierOf.get(id) || 'miss', me: id === me.id, out: !q.alive, said: selText(a) };
+    });
+    return { ref: d.ref, truth: t('truth'), who };
+  }
+  // The lane is as big as the well lets it be: what is left of the well's height once a row of lines is under it.
+  function layTape() {
+    const el = $('#bw-sum');
+    const root = el && $('#tape', el);
+    if (!root || !G || !G.result) return;
+    root.style.height = '0px';
+    const cs = getComputedStyle(el);
+    const lines = $('#sum-lines', el);
+    // (on a phone the lines under it run to two rows, so two are kept free)
+    const ls = getComputedStyle(lines);
+    const lh = parseFloat(ls.lineHeight) || parseFloat(ls.fontSize) * 1.2;
+    const row = Math.max(lines.offsetHeight, Math.round(lh * (el.clientWidth < 560 ? 2 : 1)) + 2);
+    tape.lay(root, tapeData(), { h: el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (parseFloat(cs.rowGap) || 0) - row });
+  }
+  // while the round is settled: the lane, and under it what my own answer was and what it got
   function paintSum() {
     const el = $('#bw-sum');
     if (!el || !G || !G.result) return;
-    el.innerHTML = `<p class="sum-ref"><small>${t('truth')}</small><b>${esc(refText(G.result.ref))}</b></p><ul class="sum-lines">${G.sum.map((s) => `<li class="${s.cls}">${s.html}</li>`).join('')}</ul>`;
+    if (!$('#tape', el)) {
+      el.classList.add('has-tape');
+      el.innerHTML = `${tape.html(tapeData())}<ul class="sum-lines" id="sum-lines"></ul>`;
+      layTape();
+    }
+    $('#sum-lines', el).innerHTML = G.sum.map((s) => `<li class="${s.cls}">${s.html}</li>`).join('');
   }
   const say = (cls, html) => { G.sum.push({ cls, html }); paintSum(); };
 
   // The punch goes with whatever has been chosen: the server counts a book alone as "the same book" at best, a
-  // chapter as "the same chapter". The key says what is still missing: a rival, if I have not tapped one.
+  // chapter as "the same chapter". It never waits for a rival to be chosen.
   function paintKeys() {
     const go = $('#go');
     const p = mine();
     if (!go || !G || !p) return;
-    const wait = needAim();
-    const word = t(!p.alive ? 'answer' : wait ? 'pickAim' : 'punch');
+    const word = t(!p.alive ? 'answer' : G.fist ? 'punchFist' : 'punch');
     if (go.dataset.act !== word) {
       go.dataset.act = word;
       go.innerHTML = `<span>${esc(word)}</span><b class="num speed">${speedText}</b>`;
     }
-    go.classList.toggle('need-aim', wait);
     go.disabled = G.sel.b === null;
   }
-  function nudgeAim() {
-    foldCtx(false);      // the ring is behind the screen, if that is let down
-    sound.play('wrong');
-    toast(t('aimFirst'));
-    if (reduced) return;
-    for (const el of $$('.ft.pickme', els.stageIn)) { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); }
-  }
-  // `anyway`: time is up, so it goes with or without a rival chosen (the server then picks one for me)
-  async function punch(anyway = false) {
+  // With or without a rival chosen: with none, the server picks one of those still standing at random.
+  async function punch() {
     const p = mine();
     if (!G || G.phase !== 'ask' || !p || G.sel.b === null) return;
-    if (!anyway && needAim()) { nudgeAim(); return; }
     const room = env.room();
     const r = G.r;
     const aim = aimId();
     G.phase = 'wait';
-    G.locked = { ...G.sel };
+    G.locked = G.fist ? { b: G.sel.b, c: null, v: null } : { ...G.sel };      // the Iron Fist: the book alone
     G.blind = G.bare;      // punched off the bare bar: I am not told where it fell until the round is settled
-    if (G.ctx) { G.ctxOpen = false; paintScreen(); }      // nothing more to read: the ring is the thing to watch
     els.rim.classList.remove('on');
     sound.play('land');
     buzz('tap');
@@ -1144,7 +1238,7 @@ export function createBrawl(env) {
     markAll();
     paintHud();
   }
-  function burst(x, y, n = 10, colors = ['#FFD84A', '#FF4D5E', '#FFFFFF']) {
+  function burst(x, y, n = 10, colors = ['#F0C04A', '#E45841', '#FFF9E1']) {
     const host = $('#fx');
     if (!host || reduced) return;
     for (let k = 0; k < n; k++) {
@@ -1161,6 +1255,17 @@ export function createBrawl(env) {
       fly.onfinish = () => s.remove();
     }
   }
+  // the drawn star where a punch lands (a bigger burst for a heavy one): it is there for a moment, over the sparks
+  function pow(x, y, big) {
+    const host = $('#fx');
+    if (!host || reduced) return;
+    const s = document.createElement('i');
+    s.className = big ? 'pow big' : 'pow';
+    s.style.left = `${x}px`;
+    s.style.top = `${y}px`;
+    host.append(s);
+    setTimeout(() => s.remove(), 320);
+  }
   const spotOf = (el) => {
     const host = $('#fx');
     if (!el || !host) return null;
@@ -1175,13 +1280,9 @@ export function createBrawl(env) {
     cancelAnimationFrame(typing);
     els.rim.classList.remove('on');
     const A = G.cfg.anim;
-    const my = mine();
     G.phase = 'show';
     G.result = d;
     G.sum = [];
-    sizeScreen();
-    const fold = $('#ctx-fold');
-    if (fold) fold.remove();
     paintHud();
     markAll();
     paintDeck();
@@ -1209,13 +1310,9 @@ export function createBrawl(env) {
       after(when, () => playHit(h, d.per));
       at += d.per;
     }
-    const before = my ? my.mp : 0;
 
     // the mana everyone earned
-    after(at - 200, () => {
-      for (const [id, , mp] of d.pl) { const p = G.pl.get(id); if (p) { p.mp = mp; markFighter(p); } }
-      if (my && my.mp > before) say('mp', `<span class="num">${t('gained', { n: my.mp - before })}</span>`);
-    });
+    after(at - 200, () => { for (const [id, , mp] of d.pl) { const p = G.pl.get(id); if (p) { p.mp = mp; markFighter(p); } } });
 
     // whoever is out of health goes down, and comes back as a ghost
     if (d.ko.length) {
@@ -1243,7 +1340,7 @@ export function createBrawl(env) {
         const host = $('#fx');
         if (host && !reduced) {
           const box = host.getBoundingClientRect();
-          for (let k = 0; k < 9; k++) after(k * 380, () => { burst(box.width * (0.12 + Math.random() * 0.76), box.height * (0.1 + Math.random() * 0.45), 12, ['#FFD84A', '#FF8AD0', '#49B6FF', '#B9F03F', '#FFFFFF']); if (k % 2 === 0) sound.play('coin'); });
+          for (let k = 0; k < 9; k++) after(k * 380, () => { burst(box.width * (0.12 + Math.random() * 0.76), box.height * (0.1 + Math.random() * 0.45), 12, ['#F0C04A', '#E68C9E', '#61BAC6', '#BAC94F', '#FFF9E1']); if (k % 2 === 0) sound.play('coin'); });
         }
       });
       after(at + A.win - 500, () => { G.phase = 'over'; G.final = d.final; renderFinal(); });
@@ -1281,9 +1378,8 @@ export function createBrawl(env) {
       if (b && !reduced) { b.style.setProperty('--kx', String(dir)); b.classList.remove('hurt'); void b.offsetWidth; b.classList.add('hurt'); }
       sound.play('hurt');
       const spot = spotOf(b);
-      if (spot) burst(spot.x, spot.y, h.d >= 20 ? 12 : 6);
-      if (h.t === me.id) { buzz('bad'); flashHit(h.d); say('took', `<span>${t('took', { n: h.d })}</span>`); }
-      if (h.f === me.id && target) say('gave', `<span>${t('youHit', { x: esc(nameOf(target)), n: h.d })}</span>`);
+      if (spot) { burst(spot.x, spot.y, h.d >= 20 ? 12 : 6); pow(spot.x, spot.y, h.d >= 20); }
+      if (h.t === me.id) { buzz('bad'); flashHit(h.d); }
     });
   }
   // I have been hit: the edges of the whole screen glow red and fade, redder for a harder punch
@@ -1330,17 +1426,16 @@ export function createBrawl(env) {
 
   // ---------- the keyboard ----------
   // B, C and V open the choosers of books, chapters and verses (pick.js: in one, the arrows walk the buttons, a number
-  // typed goes to it, Enter chooses, Esc shuts it); Enter punches (once a rival has been tapped); 1 to 4 are the
-  // skills. On the bare bar the arrows move the thumb.
+  // typed goes to it, Enter chooses, Esc shuts it); Enter punches; 1 to 5 are the skills. On the bare bar the arrows
+  // move the thumb.
   function key(e) {
     if (!G || !mine()) return false;
     const k = e.key;
     // the chooser first, while it is up: a number typed there is a chapter or a verse
     if (G.phase === 'ask' && picker && picker.isOpen && picker.key(e)) return true;
-    // 1 to 4 are the skills. The two for the others can still be thrown after my own punch is in.
-    if (/^[1-4]$/.test(k) && (G.phase === 'ask' || G.phase === 'wait')) { useSkill(SKILLS[Number(k) - 1]); return true; }
+    // 1 to 5 are the skills. The three for the others can still be thrown after my own punch is in.
+    if (/^[1-5]$/.test(k) && (G.phase === 'ask' || G.phase === 'wait')) { useSkill(SKILLS[Number(k) - 1]); return true; }
     if (G.phase !== 'ask') return false;
-    if (k === 'Escape' && G.ctx && G.ctxOpen) { foldCtx(false); return true; }
     if (k === 'Enter') { const b = $('#go'); if (b && !b.disabled) b.click(); return true; }
     if (picker && picker.key(e)) return true;
     if ((k === 'ArrowLeft' || k === 'ArrowRight') && rod) { rod.step((k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1)); return true; }

@@ -15,43 +15,43 @@
   --ln: 2px;                /* the thickness of a line: borders, notches, bevels, the throw of a shadow */
 
   /* day */
-  --bg: #E9E9F4;            /* the page */
-  --bg-2: #DADAEE;          /* the page's dither partner */
-  --paper: #FBFBFF;         /* panels */
-  --paper-2: #EEEEF8;       /* a panel inside a panel, a pressed key, a track */
-  --ink: #17172B;           /* text and lines */
-  --ink-2: #5B5B7A;         /* quieter text */
-  --line: #17172B;          /* box borders */
-  --shadow: #17172B;        /* hard shadows */
-  --go: #B9F03F;            /* the "do it" colour: start, next, right */
-  --go-lo: #7CC21C;
-  --go-ink: #17172B;
-  --warn: #FF4D5E;          /* wrong, danger, the last seconds, hearts */
-  --warn-lo: #C52A44;
-  --gold: #FFC531;          /* points */
-  --gold-lo: #D9930B;
-  --sky: #49B6FF;
-  --sky-lo: #1F82D1;
-  --violet: #8C84FF;
-  --violet-lo: #5A51D6;
-  --pink: #FF5F93;
-  --pink-lo: #CC3168;
+  --bg: #F3E9C9;            /* the page */
+  --bg-2: #EDE1BD;          /* the page's dither partner */
+  --paper: #FDF5D9;         /* panels */
+  --paper-2: #F6EDCE;       /* a panel inside a panel, a pressed key, a track */
+  --ink: #212E3D;           /* text and lines */
+  --ink-2: #616F7C;         /* quieter text */
+  --line: #212E3D;          /* box borders */
+  --shadow: #212E3D;        /* hard shadows */
+  --go: #BAC94F;            /* the "do it" colour: start, next, right */
+  --go-lo: #849C3A;
+  --go-ink: #212E3D;
+  --warn: #E45841;          /* wrong, danger, the last seconds, hearts */
+  --warn-lo: #9D4840;
+  --gold: #EDAD35;          /* points */
+  --gold-lo: #BF801F;
+  --sky: #61BAC6;
+  --sky-lo: #468C9E;
+  --violet: #D2C99F;
+  --violet-lo: #7393B5;
+  --pink: #E4615D;
+  --pink-lo: #A7484A;
 
   /* each game's cartridge colour: a page sets --game / --game-lo / --game-2 on <html> */
   --game: var(--violet);
   --game-lo: var(--violet-lo);
-  --game-2: #B4BEFF;
-  --game-ink: #17172B;
+  --game-2: #EFDDA9;
+  --game-ink: #212E3D;
 
   /* players, in the order they join; the darker one is for lines and shadows */
-  --p-0: #FF4D5E; --p-0-lo: #B8203A;
-  --p-1: #49B6FF; --p-1-lo: #1B6FBF;
-  --p-2: #B9F03F; --p-2-lo: #6FAE14;
-  --p-3: #FFC531; --p-3-lo: #C98609;
-  --p-4: #B58CFF; --p-4-lo: #7446D6;
-  --p-5: #FF9A3D; --p-5-lo: #C7600C;
-  --p-6: #3FE0C5; --p-6-lo: #129A86;
-  --p-7: #FF8AD0; --p-7-lo: #C9479A;
+  --p-0: #E45841; --p-0-lo: #934038;
+  --p-1: #61BAC6; --p-1-lo: #417F93;
+  --p-2: #BAC94F; --p-2-lo: #768D32;
+  --p-3: #EDAD35; --p-3-lo: #B1761D;
+  --p-4: #CDC0AE; --p-4-lo: #6C7AB6;
+  --p-5: #EA8B3C; --p-5-lo: #A85D23;
+  --p-6: #58BEA5; --p-6-lo: #2D8073;
+  --p-7: #E68C9E; --p-7-lo: #AF5974;
 
   --pix: "Fusion Pixel 12px Proportional Simplified Chinese", "Jersey 10", ui-monospace, "PingFang SC", "Microsoft YaHei", monospace;
   --disp: "Jersey 10", "Fusion Pixel 12px Proportional Simplified Chinese", ui-monospace, "PingFang SC", monospace;
@@ -68,31 +68,31 @@
 }
 /* night: the dark theme, and (in either theme) everything inside a .night box: a game's screens, which lie over its scene */
 :root[data-theme="dark"], .night {
-  --bg: #0E1128;
-  --bg-2: #161A3C;
-  --paper: #1B2050;
-  --paper-2: #262C66;
-  --ink: #F1F2FF;
-  --ink-2: #9EA4D6;
-  --line: #F1F2FF;
-  --shadow: #05061A;
-  --go: #B9F03F;
-  --go-lo: #6FAE14;
-  --warn: #FF5C6C;
-  --game-ink: #F1F2FF;
+  --bg: #1A2A3B;
+  --bg-2: #233648;
+  --paper: #2C4154;
+  --paper-2: #3B4F61;
+  --ink: #FBF1D2;
+  --ink-2: #C3BEA3;
+  --line: #FBF1D2;
+  --shadow: #112031;
+  --go: #BAC94F;
+  --go-lo: #768D32;
+  --warn: #E5614B;
+  --game-ink: #FBF1D2;
   --glass: color-mix(in srgb, var(--paper) 86%, transparent);      /* a big panel over a scene: the scene shows through a little */
   color-scheme: dark;
 }
 .night { color: var(--ink); }
 /* cartridge colours */
-:root[data-game="bible"]   { --game: #8C84FF; --game-lo: #5A51D6; --game-2: #B4BEFF; }
-:root[data-game="stakes"]  { --game: #FFB52E; --game-lo: #D9820B; --game-2: #FFD66B; }
-:root[data-game="outlier"] { --game: #FF5F93; --game-lo: #CC3168; --game-2: #FF9DB5; }
-:root[data-game="atlas"]   { --game: #49B6FF; --game-lo: #1F82D1; --game-2: #8FD6FF; }
-:root[data-theme="dark"][data-game="bible"], :root[data-game="bible"] .night   { --game: #5C53D9; --game-lo: #3B33A6; --game-2: #4245B8; }
-:root[data-theme="dark"][data-game="stakes"], :root[data-game="stakes"] .night  { --game: #C97A12; --game-lo: #8F5206; --game-2: #A8610C; }
-:root[data-theme="dark"][data-game="outlier"], :root[data-game="outlier"] .night { --game: #C43468; --game-lo: #8C1E46; --game-2: #A32A58; }
-:root[data-theme="dark"][data-game="atlas"], :root[data-game="atlas"] .night   { --game: #1F78C8; --game-lo: #12528F; --game-2: #1A66AD; }
+:root[data-game="bible"]   { --game: #D2C99F; --game-lo: #7393B5; --game-2: #EFDDA9; }
+:root[data-game="stakes"]  { --game: #EBA032; --game-lo: #BC7421; --game-2: #F1C163; }
+:root[data-game="outlier"] { --game: #E4615D; --game-lo: #A7484A; --game-2: #EB8B80; }
+:root[data-game="atlas"]   { --game: #61BAC6; --game-lo: #468C9E; --game-2: #92CFCD; }
+:root[data-theme="dark"][data-game="bible"], :root[data-game="bible"] .night   { --game: #7695B7; --game-lo: #526F8F; --game-2: #61809F; }
+:root[data-theme="dark"][data-game="stakes"], :root[data-game="stakes"] .night  { --game: #AF6E26; --game-lo: #7E4E1C; --game-2: #925A21; }
+:root[data-theme="dark"][data-game="outlier"], :root[data-game="outlier"] .night { --game: #A1494B; --game-lo: #753438; --game-2: #883F43; }
+:root[data-theme="dark"][data-game="atlas"], :root[data-game="atlas"] .night   { --game: #458699; --game-lo: #316273; --game-2: #3D7587; }
 
 @media (max-width: 599px) { :root { --px: 3px; --bar-h: 48px; } }
 
@@ -176,7 +176,7 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
 .btn {
   --fill: var(--go);
   --lo: var(--go-lo);
-  --hi: color-mix(in srgb, var(--fill) 55%, #fff);
+  --hi: color-mix(in srgb, var(--fill) 55%, #FFF9E1);
   --lift: var(--ln);
   position: relative;
   display: inline-flex;
@@ -209,17 +209,17 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
 .btn:active:not(:disabled), .btn.down { --lift: 0px; transform: translate(var(--ln), var(--ln)); }
 .btn:disabled { --fill: var(--paper-2); --lo: var(--paper-2); --hi: var(--paper-2); color: var(--ink-2); --lift: 0px; transform: translate(var(--ln), var(--ln)); }
 .btn.alt { --fill: var(--paper); --lo: var(--paper-2); --hi: var(--paper); color: var(--ink); }
-.btn.game { --fill: var(--game); --lo: var(--game-lo); color: #17172B; }
-.btn.warn { --fill: var(--warn); --lo: var(--warn-lo); color: #17172B; }
-.btn.gold { --fill: var(--gold); --lo: var(--gold-lo); color: #17172B; }
+.btn.game { --fill: var(--game); --lo: var(--game-lo); color: #212E3D; }
+.btn.warn { --fill: var(--warn); --lo: var(--warn-lo); color: #212E3D; }
+.btn.gold { --fill: var(--gold); --lo: var(--gold-lo); color: #212E3D; }
 .btn.small { min-height: calc(var(--px) * 9); padding: var(--px) calc(var(--px) * 3) calc(var(--px) * 2); font-size: var(--t-s); }
 .btn.wide { display: flex; width: calc(100% - var(--px) * 3); }
 .btn svg { flex: none; }
 /* the cursor that points at whatever is in focus or under the pointer */
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled) { --hi: #fff; }
+  .btn:hover:not(:disabled) { --hi: #FFF9E1; }
 }
-:is(:root[data-theme="dark"], .night) .btn.alt { --fill: var(--paper-2); --lo: var(--paper); --hi: #3A4190; }
+:is(:root[data-theme="dark"], .night) .btn.alt { --fill: var(--paper-2); --lo: var(--paper); --hi: #526B81; }
 
 /* a plain text link: back, cancel, leave */
 .quiet, .back {
@@ -242,7 +242,7 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
   background: var(--ink);
   color: var(--paper);
 }
-:root[data-theme="dark"] .bar { background: #05061A; color: var(--ink); }
+:root[data-theme="dark"] .bar { background: #112031; color: var(--ink); }
 .bar-home { justify-self: start; display: inline-flex; align-items: center; gap: calc(var(--px) * 2); color: inherit; text-decoration: none; font-size: var(--t-s); line-height: 1; background: none; border: 0; padding: calc(var(--px) * 2) 0; }
 .bar-home:active { transform: translate(calc(-1 * var(--px)), 0); }
 .bar-name { display: inline-flex; align-items: center; gap: calc(var(--px) * 2); font-family: var(--disp); font-size: 30px; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
@@ -259,7 +259,7 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
 .seg { --lift: 0px; --edge: currentColor; --fill: transparent; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: var(--px); }
 .seg button { position: relative; z-index: 1; min-width: calc(var(--px) * 11); background: none; border: 0; padding: var(--px) calc(var(--px) * 2) calc(var(--px) * 1.5); font-size: var(--t-s); line-height: 1.1; white-space: nowrap; color: inherit; }
 .seg button[aria-checked="true"] { color: var(--ink); }
-.bar .seg button[aria-checked="true"] { color: #17172B; }
+.bar .seg button[aria-checked="true"] { color: #212E3D; }
 .seg::before { content: ""; position: absolute; inset: 0 50% 0 0; background: var(--paper); transition: transform 120ms steps(3, end); }
 .bar .seg::before { background: var(--go); }
 .seg:has(button:nth-child(2)[aria-checked="true"])::before { transform: translateX(100%); }
@@ -280,10 +280,10 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
   font-size: var(--t-s); line-height: 1; white-space: nowrap;
 }
 .chip.ink, .tag.ink { --fill: var(--ink); color: var(--paper); }
-.chip.game { --fill: var(--game); color: #17172B; }
-.chip.go { --fill: var(--go); color: #17172B; }
-.chip.warn { --fill: var(--warn); color: #17172B; }
-.chip.gold { --fill: var(--gold); color: #17172B; }
+.chip.game { --fill: var(--game); color: #212E3D; }
+.chip.go { --fill: var(--go); color: #212E3D; }
+.chip.warn { --fill: var(--warn); color: #212E3D; }
+.chip.gold { --fill: var(--gold); color: #212E3D; }
 /* a key cap, for "press Enter" hints */
 .key { --lift: 0px; display: inline-grid; place-items: center; min-width: calc(var(--px) * 7); height: calc(var(--px) * 7); margin: 0 var(--px); padding: 0 calc(var(--px) * 1.5) calc(var(--px) * 0.5); font-size: var(--t-s); line-height: 1; box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--paper-2), 0 calc(-1 * var(--ln)) 0 0 var(--edge), 0 var(--ln) 0 0 var(--edge), calc(-1 * var(--ln)) 0 0 0 var(--edge), var(--ln) 0 0 0 var(--edge); }
 
@@ -361,7 +361,7 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
 .hearts .pop { animation: heart-pop 420ms steps(6, end); }
 /* a bar made of cells: energy, progress, time. Set --cells and --on (how many are lit). */
 .meter { --lift: 0px; position: relative; height: calc(var(--px) * 6); margin: var(--px); background: var(--paper-2); box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); overflow: hidden; }
-.meter > i { position: absolute; inset: 0 auto 0 0; width: var(--at, 0%); background: var(--bar, var(--go)); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--bar-lo, var(--go-lo)), inset 0 var(--ln) 0 0 color-mix(in srgb, var(--bar, var(--go)) 55%, #fff); transition: width 320ms steps(8, end); }
+.meter > i { position: absolute; inset: 0 auto 0 0; width: var(--at, 0%); background: var(--bar, var(--go)); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--bar-lo, var(--go-lo)), inset 0 var(--ln) 0 0 color-mix(in srgb, var(--bar, var(--go)) 55%, #FFF9E1); transition: width 320ms steps(8, end); }
 .meter::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to right, transparent 0 calc(var(--px) * 4 - var(--ln)), var(--line) 0 calc(var(--px) * 4)); opacity: 0.9; pointer-events: none; }
 .meter.low > i { --bar: var(--warn); --bar-lo: var(--warn-lo); }
 /* a clock's bar: one long bar with no cells, and it drains evenly (the games repaint it ten times a second) */
@@ -382,7 +382,7 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
 .who .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board { display: grid; gap: calc(var(--px) * 2); }
 .board li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--px) * 3); padding: calc(var(--px) * 2) calc(var(--px) * 3); background: var(--paper); box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); margin: var(--px); font-size: var(--t-s); }
-.board li.me { background: var(--go); color: #17172B; }
+.board li.me { background: var(--go); color: #212E3D; }
 .board li.away { opacity: 0.55; }
 .board .rank { font-family: var(--disp); font-size: 30px; line-height: 0.8; min-width: 1.2em; text-align: center; }
 .medal { width: 32px; height: 32px; object-fit: contain; margin: 0 auto; }
@@ -397,14 +397,14 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
 .mode-card { --lift: var(--ln); position: relative; display: grid; gap: calc(var(--px) * 2); align-content: start; text-align: left; padding: calc(var(--px) * 4); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); color: var(--ink); font-size: var(--t-s); transition: transform 60ms steps(2, end); }
 .mode-card .m-name { font-size: var(--t-m); }
 .mode-card:active { --lift: 0px; transform: translate(var(--ln), var(--ln)); }
-@media (hover: hover) and (pointer: fine) { .mode-card:hover { --fill: var(--game); color: #17172B; } }
+@media (hover: hover) and (pointer: fine) { .mode-card:hover { --fill: var(--game); color: #212E3D; } }
 @media (max-width: 599px) { .modes { grid-template-columns: 1fr; gap: calc(var(--px) * 4); } }
 
 /* ---------- rooms ---------- */
 .digits { display: inline-flex; gap: calc(var(--px) * 3); padding: var(--px); }
 .digits b { display: grid; place-items: center; width: calc(var(--px) * 13); height: calc(var(--px) * 16); background: var(--ink); color: var(--paper); font-family: var(--disp); font-size: 60px; line-height: 1; text-shadow: none; box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line), var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow); }
-:is(:root[data-theme="dark"], .night) .digits b { background: var(--go); color: #17172B; }
-.qr { --lift: 0px; padding: calc(var(--px) * 2); background: #fff; box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); margin: var(--px); width: fit-content; }
+:is(:root[data-theme="dark"], .night) .digits b { background: var(--go); color: #212E3D; }
+.qr { --lift: 0px; padding: calc(var(--px) * 2); background: #FFF9E1; box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); margin: var(--px); width: fit-content; }
 .qr svg { display: block; width: 132px; height: 132px; shape-rendering: crispEdges; }
 .link { font-size: var(--t-xs); color: var(--ink-2); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 
@@ -415,15 +415,15 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
   --c: var(--violet); --c-lo: var(--violet-lo);
   position: relative; display: inline-flex; align-items: center; gap: calc(var(--px) * 2);
   padding: calc(var(--px) * 2) calc(var(--px) * 3) calc(var(--px) * 3); border: 0;
-  background: var(--c); color: #17172B; font-size: var(--t-s); line-height: 1; white-space: nowrap;
+  background: var(--c); color: #212E3D; font-size: var(--t-s); line-height: 1; white-space: nowrap;
   box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--c-lo), 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line), var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow), var(--ln) var(--ln) 0 0 var(--shadow);
   transition: transform 60ms steps(2, end);
 }
 .cart:active:not(:disabled) { transform: translate(var(--ln), var(--ln)); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--c-lo), 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
-.cart[data-game="bible"] { --c: #8C84FF; --c-lo: #5A51D6; }
-.cart[data-game="stakes"] { --c: #FFB52E; --c-lo: #D9820B; }
-.cart[data-game="outlier"] { --c: #FF5F93; --c-lo: #CC3168; }
-.cart[data-game="atlas"] { --c: #49B6FF; --c-lo: #1F82D1; }
+.cart[data-game="bible"] { --c: #D2C99F; --c-lo: #7393B5; }
+.cart[data-game="stakes"] { --c: #EBA032; --c-lo: #BC7421; }
+.cart[data-game="outlier"] { --c: #E4615D; --c-lo: #A7484A; }
+.cart[data-game="atlas"] { --c: #61BAC6; --c-lo: #468C9E; }
 .cart[aria-current="true"] { background: var(--paper-2); color: var(--ink-2); box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--ink-2), 0 var(--ln) 0 0 var(--ink-2), calc(-1 * var(--ln)) 0 0 0 var(--ink-2), var(--ln) 0 0 0 var(--ink-2); transform: translate(var(--ln), var(--ln)); cursor: default; }
 
 /* ---------- messages ---------- */
@@ -434,7 +434,7 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
 .toast { padding: calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 2.5); background: var(--ink); color: var(--paper); font-size: var(--t-s); line-height: 1.3; text-align: center; box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--ink), 0 var(--ln) 0 0 var(--ink), calc(-1 * var(--ln)) 0 0 0 var(--ink), var(--ln) 0 0 0 var(--ink), var(--ln) calc(var(--ln) * 2) 0 0 var(--go), calc(var(--ln) * 2) var(--ln) 0 0 var(--go), var(--ln) var(--ln) 0 0 var(--go); transition: transform 160ms steps(4, end), opacity 160ms steps(4, end); }
 .toast.in { transform: translateY(calc(var(--px) * 4)); opacity: 0; }
 .toast.out { transform: translateY(calc(var(--px) * -2)); opacity: 0; }
-.test-note { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; padding: var(--px) calc(var(--px) * 3); background: var(--gold); color: #17172B; font-size: var(--t-xs); text-align: center; }
+.test-note { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; padding: var(--px) calc(var(--px) * 3); background: var(--gold); color: #212E3D; font-size: var(--t-xs); text-align: center; }
 
 /* ---------- moving between pages ----------
    Leaving a page: the screen closes in rows, the way an old console clears it. The page you arrive on opens the

@@ -2,7 +2,8 @@
 // draws it: the ring, the big screen, the fighters), and this file puts on what happens there meanwhile.
 //
 // attract()  the menu and solo's settings: a title screen that can be played with. The big screen carries the
-//            game's name. In the ring stand the player's animal and a challenger: the pointer leads the player's
+//            game's name. On the menu the two ways in (solo, a brawl) are two lit signs that stand in the hall at
+//            the ring's sides (in front of it on a narrow screen): attract({ signs }) puts them up. In the ring stand the player's animal and a challenger: the pointer leads the player's
 //            animal about the ring and a click throws its punch; the challenger is the computer's, and it comes at
 //            you. Whoever is knocked down, the bell rings, and the next animal in line walks in. Along the ring's
 //            apron a band of lamps carries today's verse, and a tap on it says where the verse is from.
@@ -11,7 +12,7 @@
 //
 // It only shows things: app.js says who is in the room. The verses of the day are /daily.json
 // (bible-tools/build_daily.py writes it): one a day, the same for everyone whose calendar shows the same date.
-import { icon } from '/js/arcade.js';
+import { icon, typeOut } from '/js/arcade.js';
 import { fighterHTML, FIGHTERS } from '/bible/brawl.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,6 +86,8 @@ export function createHall(env) {
   const { host } = env;
   const lang = () => env.lang();
   const t = (key) => (T[lang()] || T.en)[key] ?? key;
+  let rest = 'name';        // what the title screen's big screen shows between knockouts: the game's name, or (while solo is being set) an example verse
+  let typing = null;        // the example verse, while it is being typed out
   let mode = '';           // '' | 'show' | 'lineup'
   let run = 0;             // every start has a number: whatever an older start still has waiting gives up
   let shown = '';          // what the arena on screen was built for
@@ -113,7 +116,7 @@ export function createHall(env) {
         <div class="jumbo-glass"><div class="jumbo-pic" id="hall-glass">${glass}</div></div>
       </div></div>
       <div class="ring-box">
-        <img class="ring-art" src="/img/ring.png?v=1" alt="" draggable="false">
+        <img class="ring-art" src="/img/ring.png?v=3" alt="" draggable="false">
         <div class="ring" id="hall-ring">${ring}</div>
       </div>
     </div>`;
@@ -143,23 +146,57 @@ export function createHall(env) {
       ${more}<div class="ft-bars"><i class="hpb"><u></u><b></b></i></div>
       <div class="ft-body">${fighterHTML(an, '', true)}</div><span class="ft-pop"></span>
     </div>`;
-  function attract() {
+  // The menu's ways in: each a small screen in the big one's steel case and bulbs, on a post, with the player's
+  // animal on it (and the bag, or a rival). signs: [{ id, name, sub, with: 'bag' | 'rival' }], or null for none
+  // (solo's settings are in the same hall without them). app.js gives each its click.
+  const signHTML = (s, k) => `
+      <button class="hall-sign" id="${esc(s.id)}" type="button" data-side="${k ? 'r' : 'l'}">
+        <span class="hs-case"><span class="hs-glass">
+          <span class="hs-pair">${fighterHTML(env.fighter())}${s.with === 'rival' ? fighterHTML(rival()) : '<i class="mini-bag"></i>'}</span>
+          <b class="hs-name">${esc(s.name)}</b>
+          <small class="hs-sub">${esc(s.sub)}</small>
+        </span></span>
+        <i class="hs-post" aria-hidden="true"></i>
+      </button>`;
+  function putSigns(signs) {
+    const arena = $('#hall-arena', host);
+    if (!arena) return;
+    const want = signs && signs.length ? JSON.stringify(signs) : '';
+    const box = $('.hall-signs', arena);
+    arena.classList.toggle('signed', !!want);
+    if (box && box.dataset.for === want) return;
+    if (box) box.remove();
+    if (!want) return;
+    arena.insertAdjacentHTML('beforeend', `<nav class="hall-signs">${signs.map(signHTML).join('')}</nav>`);
+    $('.hall-signs', arena).dataset.for = want;
+  }
+  // prep: solo is being set under the hall, so the big screen is the example verse's (sample, card)
+  function attract({ signs = null, prep = false } = {}) {
     const key = `show/${lang()}/${env.fighter()}`;
-    if (mode === 'show' && shown === key && $('#hall-arena', host)) return;
+    rest = prep ? 'sample' : 'name';
+    if (mode === 'show' && shown === key && $('#hall-arena', host)) {
+      putSigns(signs);
+      $('#hall-arena', host).classList.toggle('prep', prep);
+      if ($('#hall-jumbo', host).dataset.state !== 'ko') screen(rest);
+      return;
+    }
     stop();
     mode = 'show';
     shown = key;
     const known = !!env.store.get('clack-bible-sparred', false);
     host.innerHTML = frame(`hall-title${known ? ' known' : ''}`, `
-        <div class="hall-name"><img class="hn-emblem" src="/img/emblem.png?v=1" alt="" width="295" height="378" draggable="false"><div class="hn-words"><h1 class="hn-mark" translate="no">Bible Guessr</h1><p class="hn-tag">${esc(env.tag())}</p></div></div>
-        <div class="hall-ko" aria-hidden="true"><b>K.O.</b></div>`, `
+        <div class="hall-name"><img class="hn-emblem" src="/img/emblem.png?v=3" alt="" width="381" height="373" draggable="false"><div class="hn-words"><h1 class="hn-mark" translate="no">Bible Guessr</h1><p class="hn-tag">${esc(env.tag())}</p></div></div>
+        <div class="hall-ko" aria-hidden="true"><b>K.O.</b></div>
+        <div class="hall-sample"><p class="smp-verse" id="smp-verse"><i class="smp-tag" id="smp-tag"></i><span id="smp-text"></span></p><div class="smp-foot"><ol class="smp-pips" id="smp-pips" aria-hidden="true"></ol><b class="smp-time" id="smp-time"></b></div></div>`, `
         ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`)}
         <b class="hall-mark" id="hall-mark" aria-hidden="true">VS</b>
         ${ft('hall-b', rival(), 'r', SPAR.home[1], 1)}
         <button class="hall-ribbon" id="hall-ribbon" type="button" hidden></button>
-        <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=1" alt="" width="225" height="221" draggable="false"><img class="rung" src="/img/bell-ring.png?v=1" alt="" width="241" height="221" draggable="false"></button>`);
+        <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false"><img class="rung" src="/img/bell-ring.png?v=3" alt="" width="418" height="350" draggable="false"></button>`);
     $('#hall-arena', host).style.setProperty('--crowd', '1.3');
-    $('#hall-jumbo', host).dataset.state = 'name';
+    $('#hall-jumbo', host).dataset.state = rest;
+    $('#hall-arena', host).classList.toggle('prep', prep);
+    putSigns(signs);
     today(run);
     spar(run);
   }
@@ -331,7 +368,7 @@ export function createHall(env) {
       down = false;
       aim = null;            // both go back to their corners, wherever the pointer was left: it leads again once it moves
       arena.classList.remove('bout');
-      screen('name');
+      screen(rest);
       for (const X of [A, B]) X.el.classList.remove('ko', 'win', 'hurt', 'jab', 'wind', 'go');
       streak = won ? streak + 1 : 0;
       B.most = Math.min(SPAR.tougher[1], SPAR.hp + streak * SPAR.tougher[0]);
@@ -472,7 +509,7 @@ export function createHall(env) {
   // { id, name, an, me, host, bot }. Returns true when the screen was built anew, so the caller can fill in the
   // code to scan (#qr) and wire the button that copies the link (#copy).
   // plain: only the number (the door of a room, before I am in it: nothing there to scan or copy)
-  function lineup({ code, people: list, plain = false }) {
+  function lineup({ code, people: list, plain = false, hp = 0 }) {
     const key = `${plain ? 'door' : 'room'}/${code}/${lang()}`;
     const fresh = mode !== 'lineup' || shown !== key || !$('#hall-arena', host);
     if (fresh) {
@@ -500,16 +537,45 @@ export function createHall(env) {
         return `
           <div class="ft${p.me ? ' me' : ''}${p.bot ? ' bot' : ''}${walk ? ' walk-in' : ''}" data-side="${side}" data-row="${row}" style="left:${x.toFixed(2)}%;--k:${k}">
             <p class="ft-name">${p.host ? `<i class="chip gold">${esc(t('host'))}</i>` : ''}${p.me ? `<i class="chip go">${esc(t('me'))}</i>` : ''}<span>${esc(p.name)}</span></p>
+            <div class="ft-bars">${hp ? '<i class="hpb"><u></u><b></b></i>' : ''}</div>
             <div class="ft-body">${fighterHTML(p.an)}</div>
           </div>`;
       }).join('');
       seen = new Set(list.map((p) => p.id));
     }
+    health(hp);
     return fresh;
+  }
+  // Everyone's health in a room that is filling: a bar over each fighter, as long as the host has made it (a cell
+  // for every fifty). The host's slider calls this as it moves.
+  function health(hp) {
+    const el = $('#hall-arena', host);
+    if (el && mode === 'lineup' && hp > 0) el.style.setProperty('--cells', String(hp / 50));
+  }
+  // Solo's settings, on the title screen's big screen. sample: an example of the verses that will be asked, typed
+  // out as a verse of the game is. card: a lamp for each verse of the game (n of max), and the time for each.
+  function sample(text, tag) {
+    const el = $('#smp-text', host);
+    if (!el) return;
+    if (typing) typing.skip();
+    const zh = lang() === 'zh';
+    const n = [...text].length;
+    $('#smp-tag', host).textContent = tag;
+    el.lang = zh ? 'zh-Hans' : 'en';
+    // a short verse is set large, a long one small (hall.css), so the screen is neither empty nor crowded
+    el.parentElement.dataset.len = n <= (zh ? 26 : 70) ? 's' : n <= (zh ? 62 : 170) ? 'm' : 'l';
+    typing = typeOut(el, text, { cps: zh ? 30 : 90, blip: false });
+  }
+  function card({ n, max, time }) {
+    const pips = $('#smp-pips', host);
+    if (!pips) return;
+    if (pips.children.length !== max) pips.innerHTML = '<li></li>'.repeat(max);
+    [...pips.children].forEach((li, k) => li.classList.toggle('on', k < n));
+    $('#smp-time', host).textContent = time;
   }
 
   return {
-    attract, lineup,
+    attract, lineup, health, sample, card,
     // a game is starting, or its results are up: the stage is somebody else's now
     close() { stop(); mode = ''; shown = ''; people = ''; },
   };

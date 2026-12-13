@@ -3,15 +3,19 @@
 // Three keys stand in the deck: the book, the chapter and the verse, each saying what has been chosen for it ("--"
 // until something has). Pressing one opens a chooser over the deck, a tray of buttons: the sixty-six books in the
 // colours of their eight sets (deck.css; the same colours the rod's track has), or the numbers of the chapters or the
-// verses. Pressing a button there is the choice, and the chooser shuts again, so the ring is in view whenever nothing
-// is being looked for. To change a choice, press its key once more.
+// verses. Pressing a button there is the choice, and the chooser goes straight on to what is still to be chosen: the
+// book's chapters come up once a book is pressed, the chapter's verses once a chapter is, with no key to press in
+// between. It shuts when the verse is chosen (or its cross is pressed, or anywhere outside it), so the ring is in
+// view whenever nothing is being looked for. To change a choice, press its key once more.
 // The chooser never reaches over the big screen: the verse stays in view while a place for it is looked for. Where it
 // holds more than it can show (a phone, the Psalms) it scrolls up and down, and an arrow at its foot says so; the
 // books then have two keys at the chooser's head that go straight to the Old Testament and to the New.
 //
 //   const picker = createPicker({ root, bible, lang, t, sets, onChange });
-//   picker.set({ sel, gift })    paint the three keys. sel is { b, c, v } and is changed in place when something is
-//                                chosen; gift is a book that was given (the brawl's skill): its key is then locked
+//   picker.set({ sel, gift, only })   paint the three keys. sel is { b, c, v } and is changed in place when something
+//                                is chosen; gift is a book that was given (the brawl's Oracle): its key is then
+//                                locked; only: the book alone is asked for (the brawl's Iron Fist): the chapter's
+//                                key and the verse's are shut, and nothing comes up after a book is chosen
 //   picker.open(level)           'book' | 'chapter' | 'verse'
 //   picker.close()
 //   picker.isOpen
@@ -38,6 +42,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
   const firstNew = Math.max(0, books.findIndex((bk) => bible.groups[bk.g] && bible.groups[bk.g].t === 1));      // Matthew
   let sel = { b: null, c: null, v: null };
   let gift = null;
+  let only = false;       // the book alone is asked for: the other two keys are shut
   let open = null;        // the level whose chooser is up
   let sheet = null;
   let typed = '';         // the digits typed so far in a chooser of numbers
@@ -52,10 +57,10 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
   });
 
   // what there is to choose from at each level, as things stand
-  const can = (lv) => (lv === 'book' ? gift === null : lv === 'chapter' ? sel.b !== null && !oneChapter(sel.b) : sel.c !== null);
-  const valueOf = (lv) => (lv === 'book' ? (sel.b === null ? null : nameOf(sel.b)) : lv === 'chapter' ? (sel.c === null ? null : String(sel.c)) : (sel.v === null ? null : String(sel.v)));
+  const can = (lv) => (lv === 'book' ? gift === null : only ? false : lv === 'chapter' ? sel.b !== null && !oneChapter(sel.b) : sel.c !== null);
+  const valueOf = (lv) => (lv === 'book' ? (sel.b === null ? null : nameOf(sel.b)) : only ? null : lv === 'chapter' ? (sel.c === null ? null : String(sel.c)) : (sel.v === null ? null : String(sel.v)));
   // the key to press next: the first thing not chosen yet
-  const nextOf = () => (sel.b === null ? 'book' : sel.c === null ? 'chapter' : sel.v === null ? 'verse' : null);
+  const nextOf = () => (sel.b === null ? 'book' : only ? null : sel.c === null ? 'chapter' : sel.v === null ? 'verse' : null);
 
   function paint(popped = null) {
     const next = nextOf();
@@ -72,6 +77,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
       el.classList.toggle('empty', val === null);
       el.classList.toggle('next', lv === next && can(lv));
       el.classList.toggle('gift', lv === 'book' && gift !== null);
+      el.classList.toggle('off', only && lv !== 'book');
       el.disabled = !can(lv);
       el.setAttribute('aria-expanded', String(open === lv));
       el.setAttribute('aria-label', val === null ? t(lv) : `${t(lv)} ${val}`);
@@ -142,13 +148,15 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     jump.children[0].setAttribute('aria-pressed', String(!inNew));
     jump.children[1].setAttribute('aria-pressed', String(inNew));
   };
-  function show(lv) {
+  // `follow`: it comes up by itself after a choice in the one before it, in the same place, so it does not step in
+  // again and makes no sound of its own
+  function show(lv, follow = false) {
     if (!can(lv)) return false;
     shut();
     open = lv;
     typed = '';
     sheet = document.createElement('section');
-    sheet.className = 'chooser console';
+    sheet.className = follow ? 'chooser console follow' : 'chooser console';
     sheet.dataset.level = lv;
     sheet.setAttribute('role', 'dialog');
     sheet.setAttribute('aria-label', t(lv));
@@ -184,8 +192,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     more();
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('resize', shutNow);
-    sound.play('zoomIn');
-    buzz('tap');
+    if (!follow) { sound.play('zoomIn'); buzz('tap'); }
     paint();
     return true;
   }
@@ -215,7 +222,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     const lv = open;
     if (!lv) return;
     if (lv === 'book') {
-      if (sel.b !== k) { sel.b = k; sel.c = oneChapter(k) ? 1 : null; sel.v = null; }
+      if (sel.b !== k) { sel.b = k; sel.c = oneChapter(k) && !only ? 1 : null; sel.v = null; }
     } else if (lv === 'chapter') {
       if (sel.c !== k + 1) { sel.c = k + 1; sel.v = null; }
     } else sel.v = k + 1;
@@ -223,9 +230,12 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     sound.play('select');
     buzz('tap');
     paint(lv);
-    // the focus goes on to what is to be pressed next (the caller gives it to the punch, once nothing is left)
+    // What is still to be chosen comes up by itself: the chapters after a book, the verses after a chapter (or after
+    // a book of one chapter). With nothing left, the caller gives the focus to the punch.
     const next = nextOf();
-    if (next && root.isConnected) keyOf(next).focus({ preventScroll: true });
+    const on = lv !== 'verse' && next && next !== 'book' && root.isConnected && can(next);
+    if (on) show(next, true);
+    else if (next && root.isConnected) keyOf(next).focus({ preventScroll: true });
     onChange(sel, lv);
   }
 
@@ -269,7 +279,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
 
   paint();
   return {
-    set(to) { sel = to.sel; gift = to.gift ?? null; if (open && !can(open)) shut(); paint(); },
+    set(to) { sel = to.sel; gift = to.gift ?? null; only = !!to.only; if (open && !can(open)) shut(); paint(); },
     open: show,
     close,
     key,

@@ -27,7 +27,7 @@ body > .shell { position: relative; z-index: 1; }
   min-height: min(560px, calc(100dvh - var(--bar-h) - 96px));
   margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px);
   /* a study at night: the picture fills the stage, cropped at the edges, the window kept in the middle */
-  background: #1D1E45 url("/img/room.webp?v=1") center 70% / cover;
+  background: #2A3C4F url("/img/street.png?v=3") center 70% / cover;
   overflow: hidden;
   box-shadow:
     0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line),
@@ -76,7 +76,7 @@ body > .shell { position: relative; z-index: 1; }
 .notice-box {
   display: flex; align-items: center; gap: calc(var(--px) * 2);
   margin: var(--px); padding: calc(var(--px) * 2) calc(var(--px) * 3);
-  background: var(--warn); color: #17172B; font-size: var(--t-s); line-height: 1.3;
+  background: var(--warn); color: #212E3D; font-size: var(--t-s); line-height: 1.3;
   box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line);
 }
 .notice-box svg { flex: none; }
@@ -85,10 +85,23 @@ body > .shell { position: relative; z-index: 1; }
 .opt label, .opt > span:first-child { color: var(--ink-2); }
 .opt .val { min-width: 4.4em; text-align: right; white-space: nowrap; }
 .opt-pick .choice { justify-self: end; flex-wrap: nowrap; }
-/* a row of five or six choices (a brawl's health and seconds): closer together, so the row's name stays on one line */
 .opt label, .opt > span:first-child { white-space: nowrap; }
-.opt-many .choice { gap: calc(var(--px) * 1.5); }
-.opt-many .choice button { min-width: calc(var(--px) * 10); padding-inline: calc(var(--px) * 1.5); }
+/* the game's name in the bar goes back to the menu: a press asks (this sign, hung under the name), a second goes */
+.bar-name { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+body[data-view="menu"] .bar-name { cursor: default; }
+.bar-name:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--px); }
+.home-ask {
+  position: absolute; left: 50%; top: calc(100% + var(--px)); z-index: 70; translate: -50% 0;
+  display: inline-flex; align-items: center; gap: calc(var(--px) * 2); min-height: 44px; margin: 0; padding: 0 calc(var(--px) * 4) 2px calc(var(--px) * 3);
+  border: 0; font: inherit; font-size: var(--t-s); line-height: 1; white-space: nowrap; color: #212E3D; background: #F0C04A; cursor: pointer;
+  box-shadow: 0 0 0 var(--ln) #212E3D, 0 var(--px) 0 var(--ln) #6E4816;
+  animation: home-ask-in 120ms steps(3, end);
+}
+.home-ask::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 12px; height: 6px; margin-left: -6px; background: #F0C04A; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.home-ask:active { translate: -50% var(--ln); }
+.home-ask:focus-visible { outline: var(--ln) solid #FFF9E1; outline-offset: var(--ln); }
+@keyframes home-ask-in { from { opacity: 0; translate: -50% calc(var(--px) * -2); } to { opacity: 1; translate: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .home-ask { animation: none; } }
 .status { display: flex; align-items: center; gap: calc(var(--px) * 2); min-height: 27px; font-size: var(--t-s); line-height: 1.3; color: var(--ink-2); }
 .status.error { color: var(--warn); }
 :root:not([data-theme="dark"]) .status.error { color: var(--warn-lo); }
@@ -201,9 +214,9 @@ body[data-view="play"] .stage-in { display: flex; flex-direction: column; max-he
 .verse-text::-webkit-scrollbar, .stage-in::-webkit-scrollbar { width: calc(var(--px) * 2); }
 .verse-text::-webkit-scrollbar-track { background: var(--paper-2); }
 .verse-text::-webkit-scrollbar-thumb { background: var(--ink); }
-.stage-in { scrollbar-width: thin; scrollbar-color: #17172B transparent; }
+.stage-in { scrollbar-width: thin; scrollbar-color: #212E3D transparent; }
 .stage-in::-webkit-scrollbar-track { background: transparent; }
-.stage-in::-webkit-scrollbar-thumb { background: #17172B; }
+.stage-in::-webkit-scrollbar-thumb { background: #212E3D; }
 .verse-text:lang(zh-Hans) { line-break: strict; }
 .verse.oops { gap: calc(var(--px) * 3); align-items: flex-start; }
 .verse.oops .verse-text { display: flex; align-items: center; gap: calc(var(--px) * 2); color: var(--warn); overflow: visible; }
@@ -222,8 +235,8 @@ body[data-view="play"] .stage-in { display: flex; flex-direction: column; max-he
     0 calc(-1 * var(--ln)) 0 0 var(--edge), 0 var(--ln) 0 0 var(--edge), calc(-1 * var(--ln)) 0 0 0 var(--edge), var(--ln) 0 0 0 var(--edge),
     var(--lift) calc(var(--ln) + var(--lift)) 0 0 var(--drop), calc(var(--ln) + var(--lift)) var(--lift) 0 0 var(--drop), var(--lift) var(--lift) 0 0 var(--drop);
 }
-.result.t-hi { --fill: var(--go); color: #17172B; }
-.result.t-mid { --fill: var(--gold); color: #17172B; }
+.result.t-hi { --fill: var(--go); color: #212E3D; }
+.result.t-mid { --fill: var(--gold); color: #212E3D; }
 .result .verdict { font-size: var(--t-m); line-height: 1.1; text-shadow: calc(1em / 12) 0 0 currentColor; }
 html:not([lang="en"]) .result .verdict { text-shadow: none; }
 .result.t-lo .verdict { color: var(--warn); }
@@ -258,7 +271,7 @@ html:not([lang="en"]) .result .ref[data-len="m"], html:not([lang="en"]) .result 
 .rod-end { position: absolute; font-size: var(--t-xs); line-height: 1; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
 .rod-track { position: relative; height: calc(var(--px) * 8); margin: var(--px) 0;
   box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
-.rod-nums span { position: absolute; top: 0; display: grid; place-items: center; height: 100%; font-size: var(--t-xs); line-height: 1; color: #17172B; pointer-events: none; }
+.rod-nums span { position: absolute; top: 0; display: grid; place-items: center; height: 100%; font-size: var(--t-xs); line-height: 1; color: #212E3D; pointer-events: none; }
 .rod-nums span.on { text-shadow: calc(1em / 12) 0 0 currentColor; }
 .rod-bot { position: relative; height: calc(var(--px) * 9); }
 /* While a place is being chosen the track lies in a rail as tall as the two keys at its ends. Under it: a few marks
@@ -266,21 +279,21 @@ html:not([lang="en"]) .result .ref[data-len="m"], html:not([lang="en"]) .result 
 .rod:is([data-mode="pick"], [data-mode="hold"]) .rod-track { margin: var(--rail-m) 0; }
 .rod:is([data-mode="pick"], [data-mode="hold"]) .rod-bot { height: calc(var(--px) * 3 + 18px - var(--rail-m)); }
 .rod:is([data-mode="pick"], [data-mode="hold"]) .rod-ruler { position: absolute; left: 0; right: 0; top: calc(var(--rail-m) * -1); }
-.rod-tick { position: absolute; top: calc(var(--px) + 4px); width: 2px; height: var(--px); background: #4A52A6; pointer-events: none; }
-.rod-tick.long { background: #8C93D4; }
-.rod-mark { position: absolute; top: calc(var(--px) * 2 + 6px); font-size: 12px; line-height: 12px; color: #8C93D4; white-space: nowrap; pointer-events: none; }
+.rod-tick { position: absolute; top: calc(var(--px) + 4px); width: 2px; height: var(--px); background: #637C94; pointer-events: none; }
+.rod-tick.long { background: #B0B4A6; }
+.rod-mark { position: absolute; top: calc(var(--px) * 2 + 6px); font-size: 12px; line-height: 12px; color: #B0B4A6; white-space: nowrap; pointer-events: none; }
 /* the two ends of the bare bar (a rival wiped the slider: brawl.js): all there is to go by, so a shade brighter */
-.rod-mark.edge { color: #D5D7F0; }
+.rod-mark.edge { color: #EEE1BA; }
 /* the thumb: a square frame that stands on the track, the chosen cell in the middle of it */
 .rod-thumb {
   position: absolute; left: 0; top: calc(var(--px) * -1 - 2px); bottom: calc(var(--px) * -1 - 2px); z-index: 2;
-  box-sizing: border-box; border: var(--px) solid #FBFBFF; cursor: grab;
-  box-shadow: 0 0 0 2px #17172B, inset 0 0 0 2px #17172B, 0 calc(var(--px) + 2px) 0 0 rgba(4, 5, 15, 0.5);
+  box-sizing: border-box; border: var(--px) solid #FDF5D9; cursor: grab;
+  box-shadow: 0 0 0 2px #212E3D, inset 0 0 0 2px #212E3D, 0 calc(var(--px) + 2px) 0 0 rgba(16, 28, 41,  0.5);
 }
-.rod-thumb.ghost { border-color: #8C93D4; animation: blink 1s steps(1, end) infinite; }      /* nothing chosen yet: it waits in the middle */
+.rod-thumb.ghost { border-color: #B0B4A6; animation: blink 1s steps(1, end) infinite; }      /* nothing chosen yet: it waits in the middle */
 .rod.dragging .rod-thumb, .rod:focus-visible .rod-thumb { border-color: var(--gold); }
 .rod.dragging .rod-thumb { cursor: grabbing; }
-.rod[data-mode="hold"] .rod-thumb { border-color: #8C93D4; cursor: default; animation: none; }
+.rod[data-mode="hold"] .rod-thumb { border-color: #B0B4A6; cursor: default; animation: none; }
 /* the keys at the two ends of the track: one cell at a time */
 .rod-nudge { display: none; }
 .rod[data-mode="pick"] .rod-nudge { position: absolute; top: 0; display: inline-flex; width: var(--nudge); height: var(--rail); min-height: 0; margin: 0; padding: 0 0 var(--ln); -webkit-touch-callout: none; }
@@ -290,15 +303,15 @@ html:not([lang="en"]) .result .ref[data-len="m"], html:not([lang="en"]) .result 
 /* the bubble over the thumb while it moves: where it is, in large letters, on the colour of that set of books */
 .rod-bubble {
   position: absolute; left: 0; bottom: calc(100% + var(--px) * 3 + 6px); z-index: 6; margin: 0; padding: calc(var(--px) * 1.5) calc(var(--px) * 3);
-  background: var(--c, #FBFBFF); color: #17172B; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(var(--px));
-  box-shadow: inset 0 var(--ln) 0 0 rgba(255, 255, 255, 0.5), 0 -2px 0 0 #17172B, 0 2px 0 0 #17172B, -2px 0 0 0 #17172B, 2px 0 0 0 #17172B, 0 calc(var(--px) + 2px) 0 0 rgba(4, 5, 15, 0.5);
+  background: var(--c, #FDF5D9); color: #212E3D; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(var(--px));
+  box-shadow: inset 0 var(--ln) 0 0 rgba(255, 249, 225,  0.5), 0 -2px 0 0 #212E3D, 0 2px 0 0 #212E3D, -2px 0 0 0 #212E3D, 2px 0 0 0 #212E3D, 0 calc(var(--px) + 2px) 0 0 rgba(16, 28, 41,  0.5);
   transition: opacity 80ms steps(2, end), transform 80ms steps(2, end);
 }
 .rod-bubble.on { opacity: 1; transform: none; }
 .rod-bubble b { display: block; font-family: var(--pix); font-size: 24px; line-height: 24px; font-weight: 400; }
 html[lang="en"] .rod-bubble b { font-family: var(--disp); font-size: 34px; text-transform: uppercase; }
 /* its point: two steps down to the thumb */
-.rod-bubble i, .rod-bubble i::after { position: absolute; top: 100%; height: var(--px); background: inherit; box-shadow: -2px 0 0 0 #17172B, 2px 0 0 0 #17172B, 0 2px 0 0 #17172B, -2px 2px 0 0 #17172B, 2px 2px 0 0 #17172B; }
+.rod-bubble i, .rod-bubble i::after { position: absolute; top: 100%; height: var(--px); background: inherit; box-shadow: -2px 0 0 0 #212E3D, 2px 0 0 0 #212E3D, 0 2px 0 0 #212E3D, -2px 2px 0 0 #212E3D, 2px 2px 0 0 #212E3D; }
 .rod-bubble i { left: 0; width: calc(var(--px) * 3); }
 .rod-bubble i::after { content: ""; left: var(--px); width: var(--px); }
 /* a mouse over the track: what is under it */
@@ -311,7 +324,7 @@ html[lang="en"] .rod-bubble b { font-family: var(--disp); font-size: 34px; text-
 @keyframes pin-drop { from { transform: translateY(calc(var(--px) * -3)); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pin-rise { from { transform: translateY(calc(var(--px) * 3)); opacity: 0; } to { transform: none; opacity: 1; } }
 .rod-pin { position: absolute; width: calc(var(--px) * 8); height: calc(var(--px) * 8); animation: pin-drop 160ms steps(3, end) both;
-  box-shadow: 0 calc(-1 * var(--ln)) 0 0 #17172B, 0 var(--ln) 0 0 #17172B, calc(-1 * var(--ln)) 0 0 0 #17172B, var(--ln) 0 0 0 #17172B; }
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 #212E3D, 0 var(--ln) 0 0 #212E3D, calc(-1 * var(--ln)) 0 0 0 #212E3D, var(--ln) 0 0 0 #212E3D; }
 .rod-pin.me { box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line),
   var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow), var(--ln) var(--ln) 0 0 var(--shadow); }
 .rod-pin .face { width: 100%; height: 100%; }
@@ -319,7 +332,7 @@ html[lang="en"] .rod-bubble b { font-family: var(--disp); font-size: 34px; text-
 .rod-stem.t { top: 0; bottom: auto; height: calc(var(--px) * 2); background: var(--line); }
 .rod-dot { position: absolute; bottom: 0; width: calc(var(--px) * 2); height: calc(var(--px) * 2); background: var(--c); }
 .rod[data-mode="show"] .rod-bot { height: calc(var(--px) * 11); }
-.rod-truth { position: absolute; top: calc(var(--px) * 2); z-index: 2; display: grid; place-items: center; width: calc(var(--px) * 8); height: calc(var(--px) * 8); background: var(--go); color: #17172B; animation: pin-rise 160ms steps(3, end) both;
+.rod-truth { position: absolute; top: calc(var(--px) * 2); z-index: 2; display: grid; place-items: center; width: calc(var(--px) * 8); height: calc(var(--px) * 8); background: var(--go); color: #212E3D; animation: pin-rise 160ms steps(3, end) both;
   box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
 .rod-truth svg { width: calc(var(--px) * 6); height: calc(var(--px) * 6); }
 .rod-truth.exact { background: var(--gold); }
@@ -331,7 +344,7 @@ html[lang="en"] .rod-bubble b { font-family: var(--disp); font-size: 34px; text-
 .rod-end.r { right: 0; }
 
 /* the connection has dropped */
-.net-flag { position: fixed; left: 50%; top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + var(--px) * 3); z-index: 45; transform: translateX(-50%); margin: 0; padding: var(--px) calc(var(--px) * 3) calc(var(--px) * 1.5); background: var(--warn); color: #17172B; font-size: var(--t-s); line-height: 1.3; white-space: nowrap;
+.net-flag { position: fixed; left: 50%; top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + var(--px) * 3); z-index: 45; transform: translateX(-50%); margin: 0; padding: var(--px) calc(var(--px) * 3) calc(var(--px) * 1.5); background: var(--warn); color: #212E3D; font-size: var(--t-s); line-height: 1.3; white-space: nowrap;
   box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line), var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow); }
 
 /* ---------- a wide screen during a round: the readout and the buttons share a row ---------- */
@@ -413,12 +426,12 @@ html[lang="en"] .rod-bubble b { font-family: var(--disp); font-size: 34px; text-
 /* ---------- the study is the page ----------
    The picture of the study fills the whole window, behind everything. The stage is a clear window onto it (the
    book floats in the room itself, the verse's window at its foot), and whatever is to be read stands on a panel. */
-body { background: #1D1E45; }
+body { background: #2A3C4F; }
 body::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: linear-gradient(rgba(16, 14, 50, 0.1), rgba(16, 14, 50, 0.1)), #1D1E45 url("/img/room.webp?v=1") center 62% / cover no-repeat;
+  background: linear-gradient(rgba(28, 45, 65,  0.1), rgba(28, 45, 65,  0.1)), #2A3C4F url("/img/street.png?v=3") center 62% / cover no-repeat;
 }
-:root[data-theme="dark"] body::before { background: linear-gradient(rgba(8, 8, 34, 0.45), rgba(8, 8, 34, 0.45)), #1D1E45 url("/img/room.webp?v=1") center 62% / cover no-repeat; }
+:root[data-theme="dark"] body::before { background: linear-gradient(rgba(21, 37, 54,  0.45), rgba(21, 37, 54,  0.45)), #2A3C4F url("/img/street.png?v=3") center 62% / cover no-repeat; }
 .shell { max-width: 1680px; }
 .stage { margin: 0; background: none; box-shadow: none; }
 @media (min-width: 900px) {
@@ -455,10 +468,10 @@ body[data-view="play"] .hud {
    the left one mirrored). --u is one pixel of that picture on the screen. A new verse unrolls from the middle (the
    rods part, the parchment shows between them) and then its words are written on (app.js). */
 .dialog.scroll {
-  --sc-paper: #FAEACB; --sc-edge: #ECC599; --sc-line: #481E23; --sc-ink: #3A2817; --u: 2px; --rod: calc(var(--u) * 14);
+  --sc-paper: #F5DBAC; --sc-edge: #DEB385; --sc-line: #462F30; --sc-ink: #3D3229; --u: 2px; --rod: calc(var(--u) * 14);
   margin: calc(var(--u) * 19) calc(var(--u) * 16) calc(var(--u) * 20);
   border: calc(var(--u) * 2) solid transparent;
-  border-image: url("/img/scroll-paper.png?v=1") 16 fill / calc(var(--u) * 2) stretch;
+  border-image: url("/img/scroll-paper.png?v=2") 16 fill / calc(var(--u) * 2) stretch;
   background: var(--sc-paper) padding-box;
   box-shadow: none;
   color: var(--sc-ink);
@@ -474,17 +487,17 @@ body[data-view="play"] .hud {
   position: absolute; z-index: 1; box-sizing: border-box; width: var(--rod);
   top: calc(var(--u) * -17); bottom: calc(var(--u) * -18);
   border-style: solid; border-color: transparent; border-width: calc(var(--u) * 15) 0 calc(var(--u) * 16);
-  border-image: url("/img/scroll-rod.png?v=1") 120 0 128 0 fill / calc(var(--u) * 15) 0 calc(var(--u) * 16) stretch;
+  border-image: url("/img/scroll-rod.png?v=2") 120 0 128 0 fill / calc(var(--u) * 15) 0 calc(var(--u) * 16) stretch;
   pointer-events: none;
 }
 .scroll .rod.l { left: calc(var(--u) * -15.5); }
 .scroll .rod.r { right: calc(var(--u) * -15.5); transform: scaleX(-1); }
 .scroll .verse-text, .dialog.sample.scroll .verse-text { color: var(--sc-ink); scrollbar-color: var(--sc-line) var(--sc-edge); }
-.scroll .verse-text.muted { color: #7C6442; }
+.scroll .verse-text.muted { color: #74614B; }
 .scroll .verse-text::-webkit-scrollbar-track { background: var(--sc-edge); }
 .scroll .verse-text::-webkit-scrollbar-thumb { background: var(--sc-line); }
 .scroll .more { background: var(--sc-ink); }
-.scroll.oops .verse-text, :root .scroll.oops .verse-text { color: #A52A3C; }
+.scroll.oops .verse-text, :root .scroll.oops .verse-text { color: #85443D; }
 .unwritten { visibility: hidden; }
 @keyframes scroll-open {
   from { clip-path: inset(calc(var(--u) * -22) calc(50% - var(--rod))); }

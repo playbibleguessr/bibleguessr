@@ -78,17 +78,17 @@ export const slotColor = (slot) => `var(--p-${((slot % SLOT_COUNT) + SLOT_COUNT)
 const FACES = [8, 4, 3, 2, 5, 7, 6, 1];
 export function avatar(id, slot = 0, cls = '') {
   const n = ((slot % SLOT_COUNT) + SLOT_COUNT) % SLOT_COUNT;
-  return `<img class="face${cls ? ' ' + cls : ''}" src="/img/avatar-${FACES[n]}.png?v=1" alt="" draggable="false">`;
+  return `<img class="face${cls ? ' ' + cls : ''}" src="/img/avatar-${FACES[n]}.png?v=2" alt="" draggable="false">`;
 }
 
 // ---------- places ----------
 // On a final board the first three places are a crown and two medals (pictures in /img); the rest are numbers.
 export function medal(place) {
   const src = place === 1 ? 'crown' : place === 2 ? 'medal-2' : place === 3 ? 'medal-3' : '';
-  return src ? `<img class="medal" src="/img/${src}.png?v=1" alt="${place}" draggable="false">` : String(place);
+  return src ? `<img class="medal" src="/img/${src}.png?v=3" alt="${place}" draggable="false">` : String(place);
 }
 // the cup, for whoever won
-export const trophy = (cls = '') => `<img class="trophy${cls ? ' ' + cls : ''}" src="/img/trophy.png?v=1" alt="" draggable="false">`;
+export const trophy = (cls = '') => `<img class="trophy${cls ? ' ' + cls : ''}" src="/img/trophy.png?v=3" alt="" draggable="false">`;
 
 // ---------- dithered fills ----------
 // Fill `canvas` (w x h art pixels) with one colour giving way to another in an ordered dither: the 8-bit

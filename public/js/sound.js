@@ -143,8 +143,10 @@ const FX = {
   charge: () => { tone('sine', 300, 760, 0.2, 0.1); tone('triangle', 600, 1500, 0.18, 0.05, 0.03); },
   // ...then each has a voice of its own. The book is named: three bright notes and a high one ringing over them
   skillBook: () => { run([N.E5, N.A5, N.C6], 0.3, 0.1, 0.07); tone('sine', N.C6 * 1.5, 0, 0.5, 0.05, 0.2); },
-  // the verses round it unfold: two leaves turned, two notes a fifth apart
-  skillContext: () => { hiss(0.1, 0.3, 0, 1.5); hiss(0.1, 0.26, 0.1, 1.2); bar(N.G4, 0.22, 0.1, 0.02); bar(N.D5, 0.34, 0.1, 0.12); },
+  // the Iron Fist is cocked: a low thump, and iron ringing over it
+  skillFist: () => { tone('triangle', 150, 52, 0.22, 0.24); tone('sine', 96, 40, 0.3, 0.18, 0.02); bar(N.E5, 0.3, 0.07, 0.05); bar(N.A5, 0.4, 0.05, 0.09); },
+  // Babel, the words turn round: three notes up, and the same three back down
+  skillBabel: () => { [N.C5, N.E5, N.G5, N.G5, N.E5, N.C5].forEach((f, k) => bar(f, 0.13, 0.09, k * 0.07 + (k > 2 ? 0.05 : 0))); hiss(0.2, 0.2, 0.2, 1.3); },
   // the marks are rubbed off the slider: a long stroke that falls away
   skillBlank: () => { hiss(0.34, 0.42, 0, 1.4); tone('triangle', 880, 190, 0.34, 0.1); tone('sine', 190, 0, 0.14, 0.08, 0.3); },
   // the power goes: the hum runs down, and the breaker drops

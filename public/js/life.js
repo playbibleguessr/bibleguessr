@@ -461,84 +461,90 @@ function night(e, def) {
   };
 }
 
-// ---------- the hall a fight is fought in (Bible Guessr) ----------
-// Its picture (img/hall.webp) has the roof's truss and its rows of lamps, the stands full of people behind a rail,
-// and the lit floor. Over it: the lamps along the truss flare in turn, three beams swing slowly down from them across
-// the stands, a keen few in the back row jump up with their arms in the air, and a camera goes off somewhere in the
-// crowd every moment or so.
+// ---------- the square a fight is fought in (Bible Guessr) ----------
+// Its picture (img/square.png, and img/square-tall.png on a phone held upright) is a small square in front of an old
+// boxing hall at the end of the afternoon: shops with paper lanterns, a string of bulbs, seats full of animals, open
+// ground. Over it: the lanterns' light breathes, the bulbs on the string wink, dry leaves blow across the ground, and
+// now and then a few birds cross over the roofs. The picture does not simply cover the window (bible/scene.js hangs
+// it by its ground line), so this layer is given where it lies (`frame`), and which of the two pictures it is.
+// Spots are in the wide picture's own coordinates, 0..1 across and down; the tall picture has its own.
+const SQUARE = {
+  wide: {
+    lanterns: [[0.0146, 0.117], [0.0417, 0.117], [0.0677, 0.117], [0.0943, 0.117], [0.8141, 0.151], [0.6818, 0.412], [0.8016, 0.412], [0.8667, 0.357]],
+    bulbs: [[0.8078, 0.0196], [0.8168, 0.0303], [0.8271, 0.0392], [0.8374, 0.0448], [0.8483, 0.0474], [0.8083, 0.3035], [0.8189, 0.319], [0.8327, 0.3277], [0.8477, 0.3301], [0.8601, 0.3275], [0.8711, 0.319], [0.1549, 0.1643], [0.1659, 0.1667], [0.1776, 0.1643]],
+    sky: 0.2, ground: 0.742,
+  },
+  tall: {
+    lanterns: [[0.8746, 0.281]],
+    bulbs: [],
+    sky: 0.06, ground: 0.517,
+  },
+};
+const LEAVES = ['#C9A24A', '#B5653A', '#8E9A5B', '#D9B66A'];
 function arena(e, def) {
   const { g } = e;
-  let lamps = [];
-  patches(def.src, { y0: 0, y1: 0.2, max: 18, test: (r, gr, b) => r > 150 && gr > 160 && b > 150 })
-    .then((list) => { lamps = list.map((s) => ({ cx: s.x + s.w / 2, cy: s.y + s.h / 2 })).sort((a, b) => a.cx - b.cx); })
-    .catch(() => {});
-  const beams = [{ x: 0.295, ph: 0, sp: 0.31 }, { x: 0.5, ph: 2.1, sp: 0.23 }, { x: 0.705, ph: 4.2, sp: 0.37 }];
-  const TOP = 0.18, END = 0.655;                 // from under the lamps down to the rail
-  const BACK = 0.414;                            // the tops of the heads in the back row
-  const fans = Array.from({ length: 16 }, () => ({ x: rand(0.09, 0.91), ph: rand(0, 6.28), sp: rand(2.4, 5) }));
-  const flashes = [];
-  let next = 0.4;
+  const leaves = Array.from({ length: 12 }, () => ({ x: Math.random(), y: Math.random(), sp: rand(0.025, 0.06), ph: rand(0, 6.28), sw: rand(0.6, 1.4), c: pick(LEAVES) }));
+  const flock = { on: false, next: rand(4, 9), x: 0, y: 0, dir: 1, n: 3 };
+  const lamp = new Map();
   return (dt, t) => {
-    const { u, d } = e;
-    // the beams: each a fan of rows that widens as it comes down, fainter the further it has come
-    const y0 = e.Y(TOP), y1 = e.Y(END);
-    const step = u * 2;
-    const rows = Math.max(1, Math.ceil((y1 - y0) / step));
-    g.fillStyle = '#C9D4FF';
-    for (const b of beams) {
-      const lean = Math.sin(t * b.sp + b.ph) * 0.36;
-      const cx0 = e.X(b.x);
-      for (let r = 0; r < rows; r++) {
-        const y = r * step;
-        const half = e.dw * 0.018 + y * 0.2;
-        const cx = cx0 + lean * y;
-        g.globalAlpha = 0.075 * (1 - r / rows) + 0.012;
-        g.fillRect(Math.round((cx - half) / u) * u, Math.round(y0 + y), Math.max(u, Math.round((half * 2) / u) * u), step);
+    const { W, H, u, d } = e;
+    const sq = SQUARE[e.pic] || SQUARE.wide;
+    const street = document.body.dataset.view === 'final';      // the results are read in the back street: another picture
+    if (!street) {
+      // the lanterns: a warm light that breathes, each in its own time
+      sq.lanterns.forEach(([x, y], i) => {
+        let l = lamp.get(i);
+        if (!l) { l = { a: 0.1, to: 0.1, next: 0 }; lamp.set(i, l); }
+        if (t > l.next) { l.next = t + rand(0.25, 0.7); l.to = rand(0.07, 0.16); }
+        l.a += (l.to - l.a) * Math.min(1, dt * 5);
+        glow(g, e.X(x), e.Y(y), e.dw * 0.017, u, '#FFC15A', l.a);
+      });
+      // the string of bulbs: one or another winks bright for a moment
+      g.fillStyle = '#FFF6D2';
+      sq.bulbs.forEach(([x, y], i) => {
+        const k = Math.sin(t * 1.7 + i * 2.4);
+        if (k < 0.7) return;
+        g.globalAlpha = (k - 0.7) * 3;
+        g.fillRect(Math.round(e.X(x) - u / 2), Math.round(e.Y(y) - u / 2), u, u);
+      });
+      g.globalAlpha = 1;
+    }
+    // dry leaves over the ground: they go with the wind, dip and lift, and turn (one square, then two)
+    const top = street ? H * 0.55 : e.Y(sq.ground) - u * 6;
+    for (const l of leaves) {
+      l.x += l.sp * dt;
+      if (l.x > 1.04) { l.x = -0.04; l.y = Math.random(); l.c = pick(LEAVES); }
+      const x = Math.round((l.x * W) / u) * u;
+      const y = Math.round((top + l.y * (H - top) + Math.sin(t * l.sw + l.ph) * u * 3) / u) * u;
+      if (y < top - u * 4) continue;
+      g.fillStyle = l.c;
+      g.globalAlpha = 0.9;
+      const flat = Math.sin(t * l.sw * 2.2 + l.ph) > 0;
+      g.fillRect(x, y, flat ? u * 2 : u, u);
+      g.fillStyle = 'rgba(40, 44, 78, 0.28)';
+      g.fillRect(x + u, y + u * 3, flat ? u * 2 : u, d);
+    }
+    g.globalAlpha = 1;
+    // a few birds over the roofs, now and then
+    if (!flock.on && t > flock.next) { flock.on = true; flock.dir = Math.random() < 0.5 ? 1 : -1; flock.x = flock.dir > 0 ? -0.05 : 1.05; flock.y = rand(0.02, Math.max(0.04, sq.sky)); flock.n = 2 + Math.floor(Math.random() * 3); }
+    if (flock.on && !street) {
+      flock.x += flock.dir * 0.085 * dt;
+      g.fillStyle = '#3A3F5C';
+      for (let i = 0; i < flock.n; i++) {
+        const x = Math.round((flock.x - flock.dir * i * 0.022) * W / u) * u;
+        const y = Math.round((e.Y(flock.y) + (i % 2 ? u * 4 : 0) + Math.sin(t * 2 + i) * u) / u) * u;
+        const up = Math.floor(t * 5 + i) % 2;
+        g.fillRect(x, y, u, u);
+        g.fillRect(x - u, y + (up ? -u : u), u, u);
+        g.fillRect(x + u, y + (up ? -u : u), u, u);
       }
-    }
-    g.globalAlpha = 1;
-    // the lamps: a flare runs along them
-    const side = Math.max(u, Math.round(e.dw * 0.008));
-    g.fillStyle = '#FFFFFF';
-    lamps.forEach((l, i) => {
-      const k = Math.sin(t * 2.6 - i * 0.5);
-      if (k < 0.55) return;
-      const x = Math.round(e.X(l.cx) - side / 2), y = Math.round(e.Y(l.cy) - side / 2);
-      g.globalAlpha = (k - 0.55) * 2;
-      g.fillRect(x, y, side, side);
-      g.globalAlpha = (k - 0.55) * 0.7;
-      g.fillRect(x - d, y - d, side + d * 2, side + d * 2);
-    });
-    g.globalAlpha = 1;
-    // the keen ones in the back row: up on their feet, arms in the air, and down again
-    g.fillStyle = '#020204';
-    const base = e.Y(BACK);
-    for (const f of fans) {
-      if (Math.sin(t * f.sp + f.ph) < 0.45) continue;
-      const x = Math.round(e.X(f.x) / u) * u, top = Math.round(base - u * 3);
-      g.fillRect(x, top, u * 2, u * 4);                      // head and shoulders, standing
-      g.fillRect(x - u, top - u, d, u * 3);                  // one arm
-      g.fillRect(x + u * 2 + (u - d), top - u, d, u * 3);    // the other
-    }
-    // a camera goes off: a white square with a cross of light, then only the square, then nothing
-    next -= dt;
-    if (next <= 0) { flashes.push({ x: rand(0.07, 0.93), y: rand(0.44, 0.64), age: 0 }); next = rand(0.15, 0.8); }
-    g.fillStyle = '#FFFFFF';
-    for (let i = flashes.length - 1; i >= 0; i--) {
-      const f = flashes[i];
-      f.age += dt;
-      if (f.age > 0.3) { flashes.splice(i, 1); continue; }
-      const x = Math.round(e.X(f.x) / u) * u, y = Math.round(e.Y(f.y) / u) * u;
-      g.globalAlpha = f.age < 0.12 ? 1 : 0.45;
-      g.fillRect(x, y, u, u);
-      if (f.age < 0.12) { g.fillRect(x - u * 2, y + (u - d) / 2, u * 5, d); g.fillRect(x + (u - d) / 2, y - u * 2, d, u * 5); }
-    }
-    g.globalAlpha = 1;
+      if (flock.x < -0.12 || flock.x > 1.12) { flock.on = false; flock.next = t + rand(14, 30); }
+    } else if (flock.on) { flock.on = false; flock.next = t + rand(14, 30); }
   };
 }
 
 const SCENES = {
-  arena: { src: '/img/hall.webp?v=1', pos: [0.5, 0.5], art: 6, make: arena },
+  arena: { src: '/img/square.png?v=3', pos: [0.5, 1], art: 3.2, make: arena },
   sea: { pos: [0.5, 1], art: 6, make: sea },
   study: { src: '/img/room.webp?v=1', pos: [0.5, 0.62], art: 6, make: study },
   dusk: { src: '/img/stakes-scene.webp?v=1', pos: [0.5, 1], art: 6, make: dusk },
@@ -559,7 +565,9 @@ function tick(now) {
 
 // Lay the moving things of scene `kind` over `host`'s backdrop (the host is the element whose background the picture
 // is, or the page's body for a backdrop fixed to the window). `on` says whether this layer is the one being shown.
-export function lifeBehind(host, kind, { on = () => true, cls = '' } = {}) {
+// `frame`, for a picture that is not simply laid to cover: a function that says where it lies now ({ ox, oy, dw, dh,
+// pic, key }: its top left corner and its size on the page, which picture, and a word that changes when any of it does).
+export function lifeBehind(host, kind, { on = () => true, cls = '', frame = null } = {}) {
   const def = SCENES[kind];
   if (!def || !host || reduced) return null;
   const canvas = document.createElement('canvas');
@@ -570,23 +578,31 @@ export function lifeBehind(host, kind, { on = () => true, cls = '' } = {}) {
   const e = { g, W: 0, H: 0, u: 4, d: 2, ox: 0, oy: 0, dw: 1, dh: 1 };
   e.X = (nx) => e.ox + nx * e.dw;
   e.Y = (ny) => e.oy + ny * e.dh;
+  let placed = '';
   const measure = () => {
     const W = canvas.clientWidth, H = canvas.clientHeight;
-    if (!W || !H || (W === e.W && H === e.H)) return;
-    canvas.width = W;
-    canvas.height = H;
-    const s = Math.max(W / IW, H / IH);           // the picture covers the window
+    const f = frame ? frame() : null;
+    const key = f && f.dw ? f.key : '';
+    if (!W || !H || (W === e.W && H === e.H && key === placed)) return;
+    if (W !== e.W || H !== e.H) { canvas.width = W; canvas.height = H; }
     e.W = W; e.H = H;
-    e.dw = IW * s; e.dh = IH * s;
-    e.ox = (W - e.dw) * def.pos[0];
-    e.oy = (H - e.dh) * def.pos[1];
-    e.u = Math.max(2, Math.round(def.art * s));
+    placed = key;
+    if (key) {                                    // the picture lies where its page has put it
+      e.dw = f.dw; e.dh = f.dh; e.ox = f.ox; e.oy = f.oy; e.pic = f.pic;
+      e.u = Math.max(2, Math.round(def.art * (f.pic === 'tall' ? f.dh : f.dw) / IW));
+    } else {
+      const s = Math.max(W / IW, H / IH);         // the picture covers the window
+      e.dw = IW * s; e.dh = IH * s;
+      e.ox = (W - e.dw) * def.pos[0];
+      e.oy = (H - e.dh) * def.pos[1];
+      e.u = Math.max(2, Math.round(def.art * s));
+    }
     e.d = Math.max(1, Math.round(e.u / 2));
   };
   new ResizeObserver(measure).observe(canvas);
   measure();
   const draw = def.make(e, def);
-  layers.add({ on: () => e.W > 0 && on(), frame(dt, t) { g.clearRect(0, 0, e.W, e.H); draw(dt, t); } });
+  layers.add({ on: () => e.W > 0 && on(), frame(dt, t) { if (frame) measure(); g.clearRect(0, 0, e.W, e.H); draw(dt, t); } });
   if (!running) { running = true; requestAnimationFrame(tick); }
   return canvas;
 }

@@ -36,7 +36,7 @@ export const SETS = [0, 1, 2, 3, 4, 5, 5, 6, 7, 7];
 const WAYS = [0, 18, 39, 65];          // the books named under the track: Genesis, Psalms, Matthew, Revelation
 const DEPTH = { book: 0, chapter: 1, verse: 2 };
 const ZOOM_MS = 300;
-const INK = '#17172B';
+const INK = '#212E3D';
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function mix(a, b, t) {
   const x = parseInt(a.slice(1), 16);
@@ -137,8 +137,8 @@ export function createRod({ root, bible, lang, onChange = () => {}, sets = SETS 
 
   function readColors() {
     const v = (name) => cssHex(`var(${name})`, root);
-    const tone = (base) => { const lo = mix(base, INK, 0.36); return { base, lo, alt: mix(base, lo, 0.34), hi: mix(base, '#FFFFFF', 0.5) }; };
-    colors = { sets: [0, 1, 2, 3, 4, 5, 6, 7].map((n) => tone(v(`--set-${n}`))), bare: tone('#5F6599'), go: v('--go'), white: '#FBFBFF' };
+    const tone = (base) => { const lo = mix(base, INK, 0.36); return { base, lo, alt: mix(base, lo, 0.34), hi: mix(base, '#FFF9E1', 0.5) }; };
+    colors = { sets: [0, 1, 2, 3, 4, 5, 6, 7].map((n) => tone(v(`--set-${n}`))), bare: tone('#6E8090'), go: v('--go'), white: '#FDF5D9' };
   }
 
   function layout() {
@@ -163,10 +163,18 @@ export function createRod({ root, bible, lang, onChange = () => {}, sets = SETS 
   // the cells of one cut of the track, laid between x0 and x1 (the whole track, or part of it while it zooms)
   function cellsInto(c, x0, x1) {
     if (c.flat) {
-      const tone = colors.bare;
-      ctx.fillStyle = tone.base; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = tone.hi; ctx.fillRect(0, 0, W, 2);
-      ctx.fillStyle = tone.lo; ctx.fillRect(0, H - 2, W, 2);
+      // The bare bar: a blank strip sunk in the desk, hatched the way a locked key is (its marks were taken, it is
+      // not broken), shaded under its top edge, with a lamp at each end: the two ends are all there is to go by.
+      ctx.fillStyle = '#2E4256'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#3E556A';
+      for (let r = 0; r * U < H; r++) for (let cx = -(r % 4); cx * U < W; cx += 4) ctx.fillRect(cx * U, r * U, U * 2, U);
+      ctx.fillStyle = '#1C3044'; ctx.fillRect(0, 0, W, U);
+      // the groove the knob rides in, from one lamp to the other
+      const gy = Math.round(H / 2 - U / 2);
+      ctx.fillStyle = '#101C29'; ctx.fillRect(U * 3, gy, W - U * 6, U);
+      ctx.fillStyle = '#556F86'; ctx.fillRect(U * 3, gy + U, W - U * 6, 1);
+      ctx.fillStyle = '#F0C04A'; ctx.fillRect(0, 0, U, H); ctx.fillRect(W - U, 0, U, H);
+      ctx.fillStyle = '#B5872B'; ctx.fillRect(0, H - 2, U, 2); ctx.fillRect(W - U, H - 2, U, 2);
       return;
     }
     const n = c.n;

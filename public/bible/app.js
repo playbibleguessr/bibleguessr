@@ -16,6 +16,7 @@ import { createRod } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
 import { openRoom } from '/bible/net.js';
 import { lifeBehind } from '/js/life.js';
+import { sceneFrame, watchScene } from '/bible/scene.js';
 import { createBrawl, FIGHTERS, fighterHTML } from '/bible/brawl.js';
 import { createGym } from '/bible/gym.js';
 import { createHall } from '/bible/hall.js';
@@ -144,7 +145,7 @@ const noteOf = (place) => { const n = notes.get(place); return n && typeof n.en 
 // ---------- words ----------
 const T = {
   en: {
-    home: 'All games', quit: 'Quit', back: 'Back', leaveAgain: 'Tap again to quit',
+    home: 'All games', quit: 'Quit', back: 'Back', leaveAgain: 'Tap again to quit', homeAsk: 'Back to the menu?',
     title: 'Where is it written?',
     tag: 'Closer guess, harder punch', soloSub: 'Hit the bag',
     why_hit: 'Right book', why_heavy: 'Right chapter', why_best: 'Right verse', p_hit: 'Hit', p_heavy: 'Heavy hit', p_best: 'Spot on!',
@@ -152,7 +153,7 @@ const T = {
     scaleH: 'Verses off → points', exact: 'Exact',
     source: '{t} · {n} verses',
     level: 'Difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard',
-    verses: 'Verses', nVerses: '{n} verses', time: 'Time per verse', t_0: 'No limit', secs: '{n}s',
+    verses: 'Verses', nVerses: '{n} verses', time: 'Time per verse', t_0: 'No limit', secs: '{n}s', sampleTag: 'Sample',
     scope: 'Testament', s_all: 'Both', s_ot: 'Old', s_nt: 'New',
     sc_all: 'Whole Bible', sc_ot: 'Old Testament', sc_nt: 'New Testament',
     start: 'Start', fetching: 'Loading…', e_verses: 'The verses did not load.', retry: 'Try again',
@@ -169,29 +170,29 @@ const T = {
     name: 'Name', namePh: 'Up to 14 characters', create: 'Create room', join: 'Join', code: 'Room number',
     room: 'Room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
-    startGame: 'Fight!', whenReady: 'Start when everyone is in', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs a player',
+    startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs a player',
     team0: 'Red', team1: 'Blue', joinTeam: 'Join {x}', wins: '{x} wins', tie: 'A tie',
     e_name: 'Enter a name first', e_code: 'A room number has 4 digits', e_none: 'No such room', e_full: 'That room is full', e_net: 'Cannot reach the server. Try again.',
     connecting: 'Connecting…', hostGone: 'The host left. The room is closed.', leave: 'Leave room',
     reconnecting: 'Connection lost. Reconnecting…',
     sample: 'In the beginning God created the heaven and the earth.', sampleRef: 'Genesis 1:1',
     bookBtn: 'Open the book at another verse',
-    hpOpt: 'Health', secOpt: 'Seconds', hpChip: '{n} HP', enter: 'Enter room', toMenu: 'Main menu',
+    hpOpt: 'Health', secOpt: 'Round time', hpChip: '{n} HP', enter: 'Enter room', toMenu: 'Main menu',
     brawl: 'Brawl', brawlSub: '2 to 8 fighters', m_brawl: 'Brawl', fighter: 'Your fighter', bots: 'CPU fighters', cpu: 'CPU {n}', cpus: 'CPU ×{n}',
     needTwo: 'It takes 2 to 8 fighters: add CPU fighters, or share the room', e_brawl: 'The brawl did not start. Try again.',
     an_corgi: 'Corgi', an_cat: 'Cat', an_rabbit: 'Rabbit', an_hamster: 'Hamster', an_penguin: 'Penguin', an_panda: 'Panda', an_frog: 'Frog', an_duck: 'Duck',
     an_lion: 'Lion', an_lamb: 'Lamb', an_fox: 'Fox', an_raccoon: 'Raccoon', an_koala: 'Koala', an_pig: 'Pig', an_otter: 'Otter', an_hedgehog: 'Hedgehog',
   },
   zh: {
-    home: '全部游戏', quit: '退出', back: '返回', leaveAgain: '再点一次退出',
+    home: '全部游戏', quit: '退出', back: '返回', leaveAgain: '再点一次退出', homeAsk: '回主菜单？',
     title: '看经文，猜出处',
-    tag: '猜得越准，拳头越重', soloSub: '打沙袋',
+    tag: '猜得越准，拳头越狠', soloSub: '打沙袋',
     why_hit: '卷对了', why_heavy: '章对了', why_best: '节也对', p_hit: '普攻', p_heavy: '重击', p_best: '全中！',
     solo: '单人', multi: '联机', best: '最高分 {n}', seats: '2–24 人',
     scaleH: '差几节，得几分', exact: '猜中',
     source: '{t} · 全本 {n} 节',
     level: '难度', d_easy: '简单', d_normal: '普通', d_hard: '困难',
-    verses: '题数', nVerses: '{n} 题', time: '每题时间', t_0: '不限时', secs: '{n} 秒',
+    verses: '题数', nVerses: '{n} 题', time: '每题时间', t_0: '不限时', secs: '{n} 秒', sampleTag: '例题',
     scope: '范围', s_all: '全本', s_ot: '旧约', s_nt: '新约',
     sc_all: '全本', sc_ot: '旧约', sc_nt: '新约',
     start: '开始', fetching: '取经文…', e_verses: '经文没取到', retry: '再试一次',
@@ -208,14 +209,14 @@ const T = {
     name: '昵称', namePh: '最多 14 个字', create: '创建房间', join: '加入', code: '房间号',
     room: '房间号', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
-    startGame: '开打', whenReady: '人齐了就开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
+    startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
     team0: '红队', team1: '蓝队', joinTeam: '去{x}', wins: '{x}胜', tie: '平局',
     e_name: '先填昵称', e_code: '房间号是 4 位数字', e_none: '没有这个房间', e_full: '房间满了', e_net: '连不上服务器，再试一次',
     connecting: '连接中…', hostGone: '房主走了，房间已解散', leave: '退出房间',
     reconnecting: '断线了，重连中…',
     sample: '起初，神创造天地。', sampleRef: '创世记 1:1',
     bookBtn: '翻到另一节',
-    hpOpt: '血量', secOpt: '回合秒数', hpChip: '{n} 血', enter: '进入房间', toMenu: '回主菜单',
+    hpOpt: '血量', secOpt: '每回合时间', hpChip: '{n} 血', enter: '进入房间', toMenu: '回主菜单',
     brawl: '大乱斗', brawlSub: '2–8 人对战', m_brawl: '大乱斗', fighter: '你的拳手', bots: '电脑对手', cpu: '电脑 {n}', cpus: '电脑 ×{n}',
     needTwo: '要 2–8 个拳手：加电脑对手，或者叫人进来', e_brawl: '没开起来，再试一次',
     an_corgi: '柯基', an_cat: '猫', an_rabbit: '兔子', an_hamster: '仓鼠', an_penguin: '企鹅', an_panda: '熊猫', an_frog: '青蛙', an_duck: '鸭子',
@@ -294,24 +295,25 @@ const narrow = matchMedia('(max-width: 599px)');
 const backdrop = { paint() {} };
 const pageBack = { paint() {} };      // the page's backdrop is the picture of the study (bible.css)
 lifeBehind(document.body, 'study', { on: () => !('hall' in document.body.dataset) });      // and this is what moves in it
-lifeBehind(document.body, 'arena', { on: () => 'hall' in document.body.dataset, cls: 'life-hall' });   // a fight is fought in a hall: the lamps, the crowd, the flashes
+watchScene();      // the square's picture is hung by its ground line, under the ring (scene.js)
+lifeBehind(document.body, 'arena', { on: () => 'hall' in document.body.dataset, cls: 'life-hall', frame: sceneFrame });   // a fight is fought in the square: lanterns, leaves, birds
 
 // The book is a picture too: shut on the menus, open while a verse is being asked. It takes whatever room the
 // stage has left over (bible.css sizes it), and steps aside when there is none.
 const scene = (() => {
   const box = $('#scene-box');
-  box.innerHTML = '<button class="book-btn" id="book-btn" type="button"><img class="book" id="book" src="/img/book-closed.png?v=1" alt="" draggable="false"></button>';
+  box.innerHTML = '<button class="book-btn" id="book-btn" type="button"><img class="book" id="book" src="/img/book-closed.png?v=2" alt="" draggable="false"></button>';
   const img = $('#book');
   $('#book-btn').addEventListener('click', () => onBook());
   let model = 'shut';
   box.dataset.model = model;
-  new Image().src = '/img/book-open.png?v=1';      // have it ready before the first verse
+  new Image().src = '/img/book-open.png?v=2';      // have it ready before the first verse
   return {
     set(next) {
       if (next === model) return;
       model = next;
       box.dataset.model = next;
-      img.src = `/img/book-${next === 'open' ? 'open' : 'closed'}.png?v=1`;
+      img.src = `/img/book-${next === 'open' ? 'open' : 'closed'}.png?v=2`;
     },
     draw() {},
   };
@@ -343,15 +345,51 @@ barHome.addEventListener('click', (e) => {
   e.preventDefault();
   askLeave();
 });
-const paintBar = barTools({ onLang: (next) => { lang = next; paintHome(); render(); } });
+// The game's name in the bar is the way back to the menu from anywhere: a press on it asks (a small sign drops
+// from the bar), and a second press, on the name or on the sign, goes. The sign leaves by itself after a few
+// seconds, or at a press anywhere else. On the menu itself the name does nothing.
+const barName = $('.bar-name');
+barName.setAttribute('role', 'button');
+barName.tabIndex = 0;
+let homeAsk = null;
+let homeAskTimer = 0;
+function dropHomeAsk() {
+  clearTimeout(homeAskTimer);
+  if (homeAsk) { homeAsk.remove(); homeAsk = null; }
+  barName.setAttribute('aria-expanded', 'false');
+}
+function goHome() {
+  dropHomeAsk();
+  sound.play('back');
+  if (location.hash) history.replaceState(null, '', location.pathname);      // a room's link, at its door
+  leaveGame();
+}
+function askHome() {
+  if (S.view === 'menu') return;
+  if (homeAsk) { goHome(); return; }
+  homeAsk = document.createElement('button');
+  homeAsk.type = 'button';
+  homeAsk.className = 'home-ask';
+  homeAsk.innerHTML = `${icon('back', 18)}<span>${esc(t('homeAsk'))}</span>`;
+  homeAsk.addEventListener('click', goHome);
+  $('#bar').append(homeAsk);
+  barName.setAttribute('aria-expanded', 'true');
+  sound.play('select');
+  buzz('tap');
+  homeAskTimer = setTimeout(dropHomeAsk, 4000);
+}
+barName.addEventListener('click', askHome);
+barName.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); askHome(); } });
+document.addEventListener('pointerdown', (e) => { if (homeAsk && e.target instanceof Node && !homeAsk.contains(e.target) && !barName.contains(e.target)) dropHomeAsk(); }, true);
+const paintBar = barTools({ onLang: (next) => { lang = next; dropHomeAsk(); paintHome(); render(); } });
 window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(); scene.draw(); if (rod) rod.refresh(); brawl.refresh(); });
 
 // ---------- state ----------
 // n: how many verses, s: which part of the Bible, t: seconds per verse (0 = no limit), d: how well known the verses are
 // A brawl's two own settings: how much health everyone starts with, and how many seconds a round lasts. The choices
 // are the server's (hpChoices and secondsChoices in site/brawl-config.js): keep the two lists the same.
-const HP_CHOICES = [50, 100, 150, 200, 300];
-const SEC_CHOICES = [10, 15, 20, 30, 45, 60];
+const HP_MIN = 50, HP_MAX = 300, HP_STEP = 50;
+const SEC_MIN = 10, SEC_MAX = 60, SEC_STEP = 5;
 const DEFAULT_CFG = { n: 5, s: 'all', t: 0, d: 'easy', hp: 150, sec: 20 };
 const N_MIN = 3, N_MAX = 20, T_MIN = 10, T_MAX = 120, T_STEP = 5;
 function tidyCfg(c) {
@@ -359,8 +397,8 @@ function tidyCfg(c) {
   const n = Number.isFinite(src.n) ? Math.min(N_MAX, Math.max(N_MIN, Math.round(src.n))) : DEFAULT_CFG.n;
   const s = ['all', 'ot', 'nt'].includes(src.s) ? src.s : 'all';
   const t0 = Number.isFinite(src.t) && src.t > 0 ? Math.min(T_MAX, Math.max(T_MIN, Math.round(src.t / T_STEP) * T_STEP)) : 0;
-  const one = (list, v, or) => (list.includes(Number(v)) ? Number(v) : or);
-  return { n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: one(HP_CHOICES, src.hp, DEFAULT_CFG.hp), sec: one(SEC_CHOICES, src.sec, DEFAULT_CFG.sec) };
+  const stepped = (v, min, max, step, or) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.min(max, Math.max(min, Math.round(Number(v) / step) * step)) : or);
+  return { n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: stepped(src.hp, HP_MIN, HP_MAX, HP_STEP, DEFAULT_CFG.hp), sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec) };
 }
 const S = {
   view: '',              // menu | setup | entry | lobby | play | final | brawl
@@ -397,7 +435,7 @@ function setView(v, css = v) {
   $('#book-btn').setAttribute('aria-label', t('bookBtn'));
   if (css !== 'play') { rimOff(); rod = null; dropPicker(); delete stageIn.dataset.phase; scene.set('shut'); }
   paintHome();
-  if (fresh) window.scrollTo(0, 0);
+  if (fresh) { dropHomeAsk(); window.scrollTo(0, 0); }
   return fresh;
 }
 function stepIn(...els) {
@@ -405,9 +443,9 @@ function stepIn(...els) {
   for (const el of els) { if (!el) continue; el.classList.remove('step-in'); void el.offsetWidth; el.classList.add('step-in'); }
 }
 function render() {
-  if (S.view === 'menu') renderMenu($('#code') ? $('#code').value : '');
+  if (S.view === 'menu') renderMenu();
   else if (S.view === 'setup') renderSetup();
-  else if (S.view === 'entry') { const nick = $('#nick') ? $('#nick').value : null; renderEntry($('#code') ? $('#code').value : ''); if (nick !== null) $('#nick').value = nick; }
+  else if (S.view === 'entry') { const nick = $('#nick') ? $('#nick').value : null; renderEntry(doorCode); if (nick !== null) $('#nick').value = nick; }
   else if (S.view === 'door') { const typed = $('#nick') ? $('#nick').value : null; renderDoor(doorCode); if (typed !== null && $('#nick')) $('#nick').value = typed; }
   else if (S.view === 'lobby') { if (S.st) renderLobby(); else renderHolding(); }
   else if (S.view === 'final') renderFinal(true);
@@ -549,28 +587,29 @@ function scaleHTML() {
   const steps = [0, 100, 350, 700, 1400, 2800];
   return `<ol class="scale">${steps.map((d) => `<li><b class="num">${fmt(scoreFor(d))}</b><i style="--h:${Math.max(1, Math.round((scoreFor(d) / TOP) * 14))}"></i><span>${d === 0 ? t('exact') : fmt(d)}</span></li>`).join('')}</ol>`;
 }
-function renderMenu(prefill = '') {
+// The menu is the hall itself. The two ways in (solo, a brawl) are two lit signs standing beside the ring, which
+// hall.js draws; under the hall there is only a line of small print, and what went wrong if something did. A room is
+// joined by its link or its code to scan (renderDoor), so there is no box for a room's number here (2026-12-12).
+function renderMenu() {
   const fresh = setView('menu');
   const best = store.get('clack-bible-best', null);
-  const code = typeof prefill === 'string' ? prefill : '';
-  hallway.attract();
+  hallway.attract({ signs: [
+    { id: 'solo', name: t('solo'), sub: best ? t('best', { n: fmt(best.total) }) : t('soloSub'), with: 'bag' },
+    { id: 'create', name: t('brawl'), sub: t('brawlSub'), with: 'rival' },
+  ] });
   app.innerHTML = `
     <div class="col menu">
       ${S.notice ? `<p class="notice-box" role="status">${icon('cross', 18)}<span>${esc(S.notice)}</span></p>` : ''}
-      <nav class="modes">
-        <button class="mode-card solo" type="button" id="solo"><span class="pair">${fighterHTML(fighter)}<i class="mini-bag"></i></span><span class="m-name">${t('solo')}</span><span class="m-sub">${best ? t('best', { n: fmt(best.total) }) : t('soloSub')}</span></button>
-        <button class="mode-card brawl" type="button" id="create"><span class="pair">${fighterHTML(fighter)}${fighterHTML((fighter + 3) % FIGHTERS.length)}</span><span class="m-name">${t('brawl')}</span><span class="m-sub">${t('brawlSub')}</span></button>
-      </nav>
-      <label class="field join-box"><span>${t('code')}</span>
-        <span class="join-row"><input id="code" class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" enterkeyhint="go" placeholder="0000" value="${esc(code)}"><button class="btn game" id="join" type="button">${t('join')}</button></span>
-      </label>
       <p class="status${S.error ? ' error' : ''}" id="error" role="alert">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : ''}</p>
       <p class="source muted">${t('source', { t: bible.translations[lang], n: fmt(bible.total) })}</p>
     </div>`;
   S.notice = '';
   S.error = '';
-  $('#solo').addEventListener('click', () => { attempt += 1; S.mode = 'solo'; renderSetup(); });
-  const busy = (on) => $$('#create, #join').forEach((b) => { b.disabled = on; });
+  const solo = $('#solo'), create = $('#create');
+  // the signs outlive this screen being painted again (the hall is only built anew when it must be): one handler each
+  if (solo) solo.onclick = () => { attempt += 1; S.mode = 'solo'; renderSetup(); };
+  const busy = (on) => { if (create) create.disabled = on; };
+  busy(false);
   const say = (key, bad = true) => {
     const el = $('#error');
     if (!el) return;
@@ -579,72 +618,71 @@ function renderMenu(prefill = '') {
     if (bad) { sound.play('wrong'); busy(false); }
   };
   // Nobody is asked for a name at the door: a new player goes in under their animal's, and can change it in the room.
-  const go = async (enter) => {
+  if (create) create.onclick = async () => {
     if (!me.name) setName(t('an_' + FIGHTERS[fighter].key));
     S.mode = 'brawl';
     busy(true);
     say('connecting', false);
-    const err = await enter();
+    const err = await createRoom();
     if (err) say(err);
   };
-  $('#create').addEventListener('click', () => go(createRoom));
-  const doJoin = () => {
-    const num = $('#code').value.trim();
-    if (!/^\d{4}$/.test(num)) { say('e_code'); $('#code').focus(); return; }
-    go(() => (hostKey && hostKey.code === num ? hostRoom(num, hostKey.key) : joinRoom(num)));
-  };
-  $('#join').addEventListener('click', doJoin);
-  $('#code').addEventListener('input', () => { const el = $('#code'); el.value = el.value.replace(/\D/g, '').slice(0, 4); });
-  $('#code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doJoin(); } });
-  if (fresh) {
-    stepIn(app, stageIn);
-    if (code && !narrow.matches) $('#join').focus({ preventScroll: true });
-  }
+  if (fresh) stepIn(app, stageIn);
 }
 
 // the time slider runs from 10 seconds to 2 minutes, and one step past the end means "no limit"
 const T_OFF = T_MAX + T_STEP;
 const timeText = (v) => (v > T_MAX ? t('t_0') : t('secs', { n: v }));
+// how many books each of the eight sets has, Genesis to Revelation (the first five sets are the Old Testament)
+const SET_BOOKS = [5, 12, 5, 5, 12, 5, 13, 9];
+// What a game is set by, as it stands on the desk under the hall (hall.css, .rig): each a word, what it stands at,
+// and a slider or a row of keys. Not editable: a guest's view of what the host has set.
 function optionsHTML(cfg, editable = true, fight = null) {
   const pct = (v, min, max) => `${((v - min) / (max - min)) * 100}%`;
   const slider = (key, label, min, max, step, value, text) => `
-    <div class="opt opt-range"><label for="opt-${key}">${label}</label>
+    <div class="cell cell-range"><label for="opt-${key}">${label}</label><b class="val" id="val-${key}">${text}</b>
       <input class="range" type="range" id="opt-${key}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}" aria-valuetext="${esc(text)}" style="--fill-to:${pct(value, min, max)}" ${editable ? '' : 'disabled'}>
-      <b class="val" id="val-${key}">${text}</b>
     </div>`;
-  const row = (key, label, choices) => `
-    <div class="opt opt-pick${choices.length > 4 ? ' opt-many' : ''}"><span id="lab-${key}">${label}</span>
-      <div class="choice" role="radiogroup" aria-labelledby="lab-${key}">${choices.map(([val, text]) => `<button type="button" role="radio" data-key="${key}" data-val="${val}" aria-checked="${String(cfg[key]) === String(val)}" ${editable ? '' : 'disabled'}>${text}</button>`).join('')}</div>
+  const row = (key, label, choices, more = '') => `
+    <div class="cell cell-pick"><span id="lab-${key}">${label}</span>
+      <div class="choice" role="radiogroup" aria-labelledby="lab-${key}">${choices.map(([val, text]) => `<button type="button" role="radio" data-key="${key}" data-val="${val}" aria-checked="${String(cfg[key]) === String(val)}" ${editable ? '' : 'disabled'}>${text}</button>`).join('')}</div>${more}
     </div>`;
   const tv = cfg.t || T_OFF;
+  // which Testament: under its keys, the sixty-six books in the colours of their sets, lit where the verses come from
+  const scopeRow = row('s', t('scope'), [['all', t('s_all')], ['ot', t('s_ot')], ['nt', t('s_nt')]],
+    `<i class="span-rod" data-s="${cfg.s}" aria-hidden="true">${SET_BOOKS.map((n, k) => `<s style="flex:${n};background:var(--set-${k})"></s>`).join('')}</i>`);
   // a brawl: how well known the verses are, which Testament, everyone's health (how long a game is), the seconds
   // in a round, and how many fighters the computer plays
   if (fight) {
     return row('d', t('level'), LEVELS.map((d) => [d, t('d_' + d)]))
-      + row('s', t('scope'), [['all', t('s_all')], ['ot', t('s_ot')], ['nt', t('s_nt')]])
-      + row('hp', t('hpOpt'), HP_CHOICES.map((n) => [n, String(n)]))
-      + row('sec', t('secOpt'), SEC_CHOICES.map((n) => [n, String(n)]))
+      + scopeRow
+      + slider('hp', t('hpOpt'), HP_MIN, HP_MAX, HP_STEP, cfg.hp, String(cfg.hp))
+      + slider('sec', t('secOpt'), SEC_MIN, SEC_MAX, SEC_STEP, cfg.sec, t('secs', { n: cfg.sec }))
       + (fight.max > 0 ? slider('bots', t('bots'), 0, fight.max, 1, Math.min(fight.n, fight.max), String(Math.min(fight.n, fight.max))) : '');
   }
   return row('d', t('level'), LEVELS.map((d) => [d, t('d_' + d)]))
     + slider('n', t('verses'), N_MIN, N_MAX, 1, cfg.n, String(cfg.n))
     + slider('t', t('time'), T_MIN, T_OFF, T_STEP, tv, timeText(tv))
-    + row('s', t('scope'), [['all', t('s_all')], ['ot', t('s_ot')], ['nt', t('s_nt')]]);
+    + scopeRow;
 }
-// onChange runs when a choice is settled: a button pressed, or a slider let go
-function wireOptions(onChange) {
+// onChange runs when a choice is settled: a button pressed, or a slider let go.
+// onLive(key, value) runs at every step on the way (a slider as it moves), for the hall to show it at once.
+function wireOptions(onChange, onLive) {
   $$('.choice button[data-key]').forEach((b) => b.addEventListener('click', () => {
     const key = b.dataset.key;
     S.cfg[key] = b.dataset.val;
     store.set('clack-bible-cfg', S.cfg);
     $$(`.choice button[data-key="${key}"]`).forEach((o) => o.setAttribute('aria-checked', String(o === b)));
+    if (key === 's') { const lit = $('.span-rod'); if (lit) lit.dataset.s = b.dataset.val; }
+    sound.play('select');
+    buzz('tap');
+    if (onLive) onLive(key, b.dataset.val);
     if (onChange) onChange();
   }));
   $$('.range').forEach((el) => {
     const key = el.dataset.key;
     const read = () => {
       const v = Number(el.value);
-      const text = key === 't' ? timeText(v) : String(v);
+      const text = key === 't' ? timeText(v) : key === 'sec' ? t('secs', { n: v }) : String(v);
       const changed = $(`#val-${key}`).textContent !== text;
       S.cfg[key] = key === 't' ? (v > T_MAX ? 0 : v) : v;
       $(`#val-${key}`).textContent = text;
@@ -652,25 +690,40 @@ function wireOptions(onChange) {
       el.style.setProperty('--fill-to', `${((v - Number(el.min)) / (Number(el.max) - Number(el.min))) * 100}%`);
       return changed;
     };
-    el.addEventListener('input', () => { if (read()) { sound.note(((Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))) * 10, 0.6); buzz('tap'); } });
+    el.addEventListener('input', () => { if (read()) { sound.note(((Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))) * 10, 0.6); buzz('tap'); if (onLive) onLive(key, Number(el.value)); } });
     el.addEventListener('change', () => { read(); store.set('clack-bible-cfg', S.cfg); if (onChange) onChange(); });
   });
 }
 const backHTML = (label) => `<button class="back" id="back" type="button">${icon('back', 18)}${label}</button>`;
 
+// Solo's settings: the hall with an example verse on its big screen, and the desk under it.
+// The example is a verse of the level and the Testament chosen, a new one whenever either changes.
+let sampleRun = 0;
+async function showSample() {
+  const mine = ++sampleRun;
+  const [id] = chooseVerses({ ...S.cfg, n: 1 });
+  const ok = await loadVerses([id]);
+  if (mine !== sampleRun || S.view !== 'setup' || !ok || !texts.has(id)) return;
+  hallway.sample(texts.get(id)[lang] || texts.get(id).en, t('sampleTag'));
+}
+const paintCard = () => hallway.card({ n: S.cfg.n, max: N_MAX, time: S.cfg.t ? t('secs', { n: S.cfg.t }) : t('t_0') });
 function renderSetup() {
   const fresh = setView('setup');
-  hallway.attract();
+  hallway.attract({ signs: null, prep: true });
   app.innerHTML = `
-    <div class="col setup">
-      <div class="col-head">${backHTML(t('back'))}<h1 class="title small">${t('solo')}</h1></div>
-      <section class="panel"><div class="opts">${optionsHTML(S.cfg)}</div></section>
-      <button class="btn wide" id="start" type="button">${icon('play', 24)}${t('start')}</button>
-      <p class="status" id="setup-note" role="status"></p>
+    <div class="rig console" data-rig="solo">
+      <button class="rig-back" id="back" type="button">${icon('back', 18)}<span>${t('back')}</span></button>
+      <div class="rig-cells">${optionsHTML(S.cfg)}</div>
+      <div class="rig-go">
+        <button class="btn rig-start" id="start" type="button">${icon('play', 24)}${t('start')}</button>
+        <p class="status" id="setup-note" role="status"></p>
+      </div>
     </div>`;
   $('#back').addEventListener('click', renderMenu);
-  wireOptions();
+  wireOptions(null, (key) => { if (key === 'd' || key === 's') showSample(); else paintCard(); });
   $('#start').addEventListener('click', startSolo);
+  paintCard();
+  showSample();
   if (fresh) stepIn(app, stageIn);
 }
 
@@ -850,7 +903,7 @@ function paintGym() {
   const text = texts.has(p.q) ? texts.get(p.q)[lang] : null;
   if (p.phase === 'show') {
     const { truth, mine } = p.result;
-    gym.show({ key: p.r, ref: refText(truth), text: text || '', label: t('g_from'), score: mine ? mine.s : 0, verdict: t('v_' + verdictOf(truth, mine)), punched: !!mine, total: S.total, max: p.n * TOP });
+    gym.show({ key: p.r, ref: refText(truth), text: text || '', score: mine ? mine.s : 0, verdict: t('v_' + verdictOf(truth, mine)), punched: !!mine, total: S.total, max: p.n * TOP });
     wireShow();
     return;
   }
@@ -1234,7 +1287,7 @@ const loadIo = () => (ioLoading ||= new Promise((resolve) => {
 let hostKey = null;   // { code, key }
 // (There used to be a screen here that asked for a name before a room could be made or joined. The menu does both
 // now, and the name is changed in the room: renderMenu, renderLobby.)
-function renderEntry(prefill = '') { S.mode = 'brawl'; if (/^\d{4}$/.test(prefill)) renderDoor(prefill); else renderMenu(prefill); }
+function renderEntry(prefill = '') { S.mode = 'brawl'; if (/^\d{4}$/.test(prefill)) renderDoor(prefill); else renderMenu(); }
 
 // The door of a room, for someone who came by its link or its code to scan: a name and one way in, and nothing
 // else. The menu's two cards are not here, so nobody opens a room of their own by mistake (2026-12-12). The big
@@ -1454,7 +1507,7 @@ function qrSVG(text) {
   const n = qr.getModuleCount();
   let d = '';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
-  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#17172B"/></svg>`;
+  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="${n + 4}" height="${n + 4}" fill="#FFF9E1"/><path d="${d}" fill="#212E3D"/></svg>`;
 }
 // the room's number, its code to scan and its link: what the stage shows while people gather
 const roomLink = () => `${location.origin}/#room-${S.code}`;
@@ -1489,7 +1542,7 @@ function lineupOf() {
 }
 // the hall for a room: the number on the big screen, the people in the ring
 function paintLineup() {
-  if (hallway.lineup({ code: S.code, people: lineupOf() })) wireRoomCard();
+  if (hallway.lineup({ code: S.code, people: lineupOf(), hp: S.st && S.st.mode === 'brawl' ? tidyCfg(S.st.cfg).hp : 0 })) wireRoomCard();
 }
 
 // A slider being dragged must not be rebuilt under the finger, so the lobby waits for it to be let go.
@@ -1531,11 +1584,26 @@ function renderLobby() {
   const cfg = tidyCfg(st.cfg);
   // who I am in this room: a name, and one of the sixteen animals
   const pickerHTML = fight ? `
-      <section class="panel tight me-card"><h3 id="lab-fighter">${t('fighter')}</h3>
-        <label class="field"><input id="nick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(t('name'))}" placeholder="${esc(t('namePh'))}" value="${esc(me.name)}"></label>
-        <div class="fighters" role="radiogroup" aria-labelledby="lab-fighter">${FIGHTERS.map((f, k) => `<button type="button" role="radio" data-an="${k}" aria-checked="${fighter === k}" aria-label="${esc(t('an_' + f.key))}">${fighterHTML(k)}</button>`).join('')}</div></section>` : '';
+      <div class="rig-me">
+        <label class="rig-name" for="nick"><span>${t('fighter')}</span><input class="well" id="nick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(t('name'))}" placeholder="${esc(t('namePh'))}" value="${esc(me.name)}"></label>
+        <div class="fighters" role="radiogroup" aria-label="${esc(t('fighter'))}">${FIGHTERS.map((f, k) => `<button type="button" role="radio" data-an="${k}" aria-checked="${fighter === k}" aria-label="${esc(t('an_' + f.key))}">${fighterHTML(k)}</button>`).join('')}</div>
+      </div>` : '';
+  const noteHTML = `<p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : S.isHost && !teamsOk ? t(fight ? 'needTwo' : 'needTeams') : ''}</p>`;
   paintLineup();
-  app.innerHTML = `
+  // A brawl's room: who I am, what the host has set (a guest sees it and cannot move it), and the bell.
+  // (The rooms with a score are no longer offered: their markup is the other branch, as it was.)
+  app.innerHTML = fight ? `
+    <div class="rig console" data-rig="room">
+      <button class="rig-back" id="back" type="button">${icon('back', 18)}<span>${t('leave')}</span></button>
+      ${pickerHTML}
+      <div class="rig-cells">${optionsHTML(cfg, S.isHost, { n: bots, max: maxBots })}</div>
+      <div class="rig-go">
+        ${S.isHost
+    ? `<button class="btn rig-start" id="start" type="button" ${teamsOk && !host.starting ? '' : 'disabled'}><img class="btn-bell" src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false">${t('startGame')}</button>`
+    : `<p class="waiting"><span class="blink">${t('waitStart')}</span></p>`}
+        ${noteHTML}
+      </div>
+    </div>` : `
     <div class="col lobby">
       <div class="col-head">${backHTML(t('leave'))}</div>
       ${teams
@@ -1546,8 +1614,8 @@ function renderLobby() {
       <section class="panel"><div class="opts">
         ${optionsHTML(cfg, true, fight ? { n: bots, max: maxBots } : null)}
       </div></section>
-      <button class="btn wide" id="start" type="button" ${teamsOk && !host.starting ? '' : 'disabled'}>${fight ? '<img class="btn-bell" src="/img/bell.png?v=1" alt="" width="225" height="221" draggable="false">' : icon('play', 24)}${t('startGame')}</button>
-      <p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : teamsOk ? t('whenReady') : t(fight ? 'needTwo' : 'needTeams')}</p>`
+      <button class="btn wide" id="start" type="button" ${teamsOk && !host.starting ? '' : 'disabled'}>${fight ? '<img class="btn-bell" src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false">' : icon('play', 24)}${t('startGame')}</button>
+      <p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : teamsOk ? '' : t(fight ? 'needTwo' : 'needTeams')}</p>`
     : `
       <section class="panel sunk rules"><span class="chip">${t('m_' + st.mode)}</span><span class="chip">${t('d_' + cfg.d)}</span>${fight ? `${bots ? `<span class="chip">${t('cpus', { n: bots })}</span>` : ''}<span class="chip">${t('hpChip', { n: cfg.hp })}</span><span class="chip">${icon('clock', 18)}${t('secs', { n: cfg.sec })}</span>` : `<span class="chip">${t('nVerses', { n: cfg.n })}</span><span class="chip">${icon('clock', 18)}${cfg.t ? t('secs', { n: cfg.t }) : t('t_0')}</span>`}<span class="chip">${t('sc_' + cfg.s)}</span></section>
       <p class="waiting"><span class="blink">${t('waitStart')}</span></p>`}
@@ -1580,7 +1648,7 @@ function renderLobby() {
     nick.addEventListener('blur', () => setTimeout(() => { if (lobbyStale && S.view === 'lobby' && S.st) renderLobby(); }, 80));
   }
   if (S.isHost) {
-    wireOptions(() => { if (Number.isInteger(S.cfg.bots)) host.bots = S.cfg.bots; host.cfg = tidyCfg(S.cfg); hostSend(); });
+    wireOptions(() => { if (Number.isInteger(S.cfg.bots)) host.bots = S.cfg.bots; host.cfg = tidyCfg(S.cfg); hostSend(); }, (key, v) => { if (key === 'hp') hallway.health(v); });
     $('#start').addEventListener('click', hostStart);
   }
   if (focused) { const el = document.getElementById(focused); if (el) el.focus({ preventScroll: true }); }
