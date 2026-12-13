@@ -5,8 +5,8 @@
 //   bw:answer  交答案：哪一卷、哪一章、哪一节，打谁（打谁是玩家自己点的；没点就交上来的，按 defaultTarget 的规矩替他挑）
 //   bw:aim     换攻击目标（结算前随时可以换）
 //   bw:skill   放技能（每个有自己的价钱，蓝够了才能放；经文出到它规定的地方才能放）：
-//                book 书卷启示、context 上下文是给自己的；
-//                blank 没收按钮、dark 全场断电是给场上其他所有还活着、还没出拳的人的，只管这一回合
+//                book 天启、fist 铁拳是给自己的；
+//                blank 缴械、babel 巴别、dark 熄灯是给场上其他所有还活着、还没出拳的人的，只管这一回合
 //   bw:sync    断线重连、半路进房间的人，要一份现在的局面
 //   bw:stop    房主收场，回房间
 // 服务器发给页面的消息都走房间的 ev 通道，topic 是 bw，data.k 说明是哪一种：
@@ -20,6 +20,8 @@ const fs = require('fs');
 const TIERS = ['miss', 'graze', 'hit', 'heavy'];
 const rankOf = (tier) => TIERS.indexOf(tier);                 // 没作答是 -1，排在“打空”后面
 const LEVELS = ['easy', 'normal', 'hard'];
+const SELF = ['book', 'fist'];                    // 给自己用的技能
+const FOE = ['blank', 'babel', 'dark'];           // 打别人的技能
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -65,7 +67,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // 发给页面的那一份数值。血量和每回合秒数是房主开局时选的（bw:start），每一局自己记着：g.hp、g.seconds
   const pub = {
     mp: cfg.mp, leadMs: cfg.leadMs, cap: cfg.capPerRound,
-    roundStep: cfg.roundStep, speedBonus: cfg.speedBonus, maxRounds: cfg.maxRounds,
+    roundStep: cfg.roundStep, speedBonus: cfg.speedBonus, behindBonus: cfg.behindBonus || 0, maxRounds: cfg.maxRounds,
     tiers: cfg.tiers, skills: cfg.skills, cats: cfg.cats, anim: cfg.anim,
   };
   const pubOf = (g) => ({ ...pub, hp: g.hp, seconds: g.seconds, type: g.type });
@@ -81,18 +83,6 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   ];
   const typeMsOf = (i, cap = cfg.type.maxMs) => Math.max(...typeEach(i, cap));
   const typeMinOf = (i, cap = cfg.type.maxMs) => Math.min(...typeEach(i, cap));
-  // “上下文”给的那几节：前后各 span 节，不出这一卷；前面或后面不够，就有多少给多少
-  function contextOf(g) {
-    const bk = B.books[g.ref.b];
-    const span = cfg.skills.context.span;
-    const verse = (i) => ({ en: text.en[i], zh: text.zh[i] });
-    const before = [];
-    const after = [];
-    for (let i = Math.max(bk.start, g.truth - span); i < g.truth; i++) before.push(verse(i));
-    for (let i = g.truth + 1; i <= Math.min(bk.start + bk.n - 1, g.truth + span); i++) after.push(verse(i));
-    return { before, after };
-  }
-
   const send = (g, data) => io.to(`r:${g.room}`).emit('ev', { room: g.room, topic: 'bw', data, peer: null });
   const multOf = (r) => Math.round((1 + cfg.roundStep * (r - 1)) * 100) / 100;
   const here = (g, p) => { const room = rooms.get(g.room); return !!room && !!p.sid && room.members.has(p.sid); };
@@ -126,11 +116,13 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   }
 
   // ---------- 判命中 ----------
-  // ans: { b, c, v }，c 和 v 可以是 null（只猜了书卷，或者只猜到章）
+  // ans: { b, c, v }，c 和 v 可以是 null（只猜了书卷，或者只猜到章）。fist: 这一拳是用了“铁拳”打的（章和节不算）
   function judge(ans, ref) {
     const T = cfg.tiers;
     if (!ans) return { tier: 'none', base: 0, mp: cfg.noAnswerMp };
     if (ans.b === ref.b) {
+      // 铁拳：这一拳只看书卷，书卷对了就是满分，和正好猜中那一节一样（伤害、回蓝、“全中”都一样）
+      if (ans.fist) return { tier: 'heavy', base: cfg.heavyMax, mp: cfg.heavyMpMax, exact: true };
       if (ans.c === ref.c) {
         // 没有暴击：同一章里离得越近，伤害越高、回的蓝也越多，正好那一节就是这一档的最高值（exact 只用来在页面上写一句“全中”、记一次数）
         if (ans.v === null) return { tier: 'heavy', base: T.heavy.dmg, mp: T.heavy.mp };
@@ -163,6 +155,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   }
 
   // ---------- 结算：只动数字，不碰网络。返回要发给页面的那份结果 ----------
+  // 落后加成：打的人的血比挨打的人少多少。页面上对手头顶的“+32%”是同一条算式（public/bible/brawl.js 的 upOf）
+  const upOf = (g, mine, theirs) => 1 + (cfg.behindBonus || 0) * clamp((theirs - mine) / (g.hp || cfg.hp), 0, 1);
   function settle(g) {
     const { ref, r } = g;
     const mult = 1 + cfg.roundStep * (r - 1);
@@ -175,8 +169,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const j = judge(p.ans, ref);
       const left = p.ans ? clamp(g.endsAt - p.ans.at, 0, ms) : 0;
       const speed = 1 + cfg.speedBonus * (left / ms);
-      // 幽灵照样答题，但打不出伤害
-      p.round = { tier: j.tier, exact: !!j.exact, mp: j.mp, raw: p.alive ? Math.round(j.base * mult * speed) : 0, taken: 0, at: p.ans ? p.ans.at : Infinity };
+      // 幽灵照样答题，但打不出伤害。pow 是没取整的力道（准 × 回合 × 快），打谁定了以后再乘落后加成
+      const pow = p.alive ? j.base * mult * speed : 0;
+      p.round = { tier: j.tier, exact: !!j.exact, mp: j.mp, raw: Math.round(pow), pow, taken: 0, at: p.ans ? p.ans.at : Infinity };
     }
 
     // 出拳：最准的先打。大家是同时出的拳，所以这回合被打倒的人，自己那一拳照样算数
@@ -187,12 +182,14 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       let t = a.aim ? g.players.get(a.aim) : null;
       if (!t || t === a || !fighters.includes(t)) t = defaultTarget(g, a, fighters);
       if (!t) continue;
-      const d = Math.min(a.round.raw, Math.max(0, cfg.capPerRound - t.round.taken));      // 一回合最多掉这么多血
+      // 落后加成：回合开始时自己的血比对方少多少（占开局满血的几成），这一拳就重几成。大家同时出拳，所以都按回合开始时的血算
+      const up = upOf(g, startHp.get(a.id), startHp.get(t.id));
+      const d = Math.min(Math.round(a.round.pow * up), Math.max(0, cfg.capPerRound - t.round.taken));      // 一回合最多掉这么多血
       t.round.taken += d;
       t.hp = Math.max(0, t.hp - d);
       a.stats.dmg += d;
       a.stats.best = Math.max(a.stats.best, d);
-      hits.push({ f: a.id, t: t.id, d, tier: a.round.tier, hp: t.hp });
+      hits.push({ f: a.id, t: t.id, d, tier: a.round.tier, hp: t.hp, up: Math.round(up * 100) / 100 });
     }
 
     // 回蓝：答题的（答得越近越多）+ 挨打的（这回合被打掉的血越多越多；回合倍率不算在里面，所以前后期攒得一样快）。
@@ -228,6 +225,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     return {
       k: 'result', r, i: g.truth, ref, per,
       tiers: pl.map((p) => [p.id, p.round.tier, p.round.exact ? 1 : 0]),
+      // 每个人答的是哪：[谁, 卷, 章, 节]（章、节没选就是 null；没作答的人不在里面）。页面拿它在结算的横轴上摆位置
+      ans: pl.filter((p) => p.ans).map((p) => [p.id, p.ans.b, p.ans.c, p.ans.v]),
       hits,
       pl: rowsOf(g),
       ko: fallen.map((p) => p.id),
@@ -272,7 +271,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     g.endsAt = g.startAt + ms;
     g.typeMs = typeMsOf(g.truth, typeCap(ms));
     g.typeMin = typeMinOf(g.truth, typeCap(ms));
-    g.hex = { blank: new Set(), dark: new Set() };      // 这回合谁中了哪一招
+    g.hex = { blank: new Set(), babel: new Set(), dark: new Set() };      // 这回合谁中了哪一招
     g.last = null;
     g.closing = false;
     for (const p of g.players.values()) { p.ans = null; p.aim = null; p.round = null; p.fx = {}; }
@@ -306,9 +305,11 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     later(g, cfg.allInMs, () => { g.closing = false; finish(g); });
   }
 
+  // 记下一个答案。用了“铁拳”的人只记书卷：章和节交上来也不算
+  const noted = (p, a, at) => (p.fx.fist ? { b: a.b, c: null, v: null, fist: true, at } : { b: a.b, c: a.c, v: a.v, at });
   function answer(g, p, a) {
     if (g.state !== 'ask' || p.ans) return false;
-    p.ans = { b: a.b, c: a.c, v: a.v, at: now() };
+    p.ans = noted(p, a, now());
     send(g, { k: 'in', id: p.id });
     checkAllIn(g);
     return true;
@@ -316,32 +317,47 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
   // ---------- 技能 ----------
   // 每个技能有自己的价钱，蓝够了才能放；还要等经文出到它规定的地方（价钱 cost 和时机 from 都在 brawl-config.js）。
-  //   book     书卷启示：告诉自己是哪一卷。经文出完才能用
-  //   context  上下文：给自己看前后各五节。经文出完才能用
-  //   blank    没收按钮：其他人选书卷、章、节的按钮没了，只剩一根没有刻度、没有颜色的滑块。第一个字出来就能用
-  //   dark     全场断电：其他人的大屏幕黑掉。经文出到一半就能用
-  // 后两个打的是场上其他所有还活着、还没出拳的人，只管这一回合。同一招一个人一回合只中一次：
-  // 两个人都放了“抹平”，各自打到对方，别人只算一次；一个放“抹平”一个放“断电”，两个都生效。
-  // 幽灵只能放后两个。被断电的人这一回合放不了前两个；按钮被没收的人照样能放。
+  //   book     天启：告诉自己是哪一卷。经文出完才能用
+  //   fist     铁拳：这一回合自己只猜书卷，书卷对了就是满分；书卷不对照常算。第一个字出来就能用
+  //   blank    缴械：其他人选书卷、章、节的按钮没了，只剩一根没有刻度、没有颜色的滑块。第一个字出来就能用
+  //   babel    巴别：其他人大屏幕上的经文整节倒过来。经文出完才能用
+  //   dark     熄灯：其他人的大屏幕黑掉。经文第一个字出现 3 秒以后才能用（skills.dark.after）
+  // 后三个打的是场上其他所有还活着、还没出拳的人，只管这一回合。同一招一个人一回合只中一次：
+  // 两个人都放了“缴械”，各自打到对方，别人只算一次；一个放“缴械”一个放“熄灯”，两个都生效。
+  // 幽灵只能放后三个。被熄灯的人这一回合放不了前两个（后三个照样能放，所以能拿“巴别”还手）；被缴械的人什么都照样能放。
+  // 后三个有冷却（cd，见 brawl-config.js）：活着的人放了一次，要再等 cd 回合才能再放；幽灵没有冷却。
+  // p.cd[kind] 记的是“到第几回合为止还不能放”。
+  // 这个技能还要等几回合（0 = 现在就能放）。放的那一回合剩下的时间也算在冷却里
+  function cdLeft(g, p, kind) {
+    const def = cfg.skills[kind];
+    if (!def || !(def.cd > 0) || !p.alive || !p.cd) return 0;
+    const until = p.cd[kind] || 0;
+    return g.r <= until ? Math.min(def.cd, until - g.r + 1) : 0;
+  }
+  // 一个技能这回合几时能放：经文第一个字出现以后多少毫秒（after 是写死的毫秒数，from 是经文出到几成）
+  const opensAfter = (g, def) => (Number.isFinite(def.after) ? def.after : g.typeMin * (def.from || 0));
   function cast(g, p, kind) {
     const def = Object.prototype.hasOwnProperty.call(cfg.skills, kind) ? cfg.skills[kind] : null;
     if (!def || g.state !== 'ask' || now() >= g.endsAt) return { ok: false, code: 'closed' };
-    if (now() < g.startAt + g.typeMin * (def.from || 0)) return { ok: false, code: 'early' };      // 经文还没出到这个技能能用的地方
+    if (now() < g.startAt + opensAfter(g, def)) return { ok: false, code: 'early' };      // 这个技能这回合还没到能用的时候
+    const cool = cdLeft(g, p, kind);
+    if (cool > 0) return { ok: false, code: 'cd', n: cool };          // 还在冷却（只有活着的人、打别人的技能才有）
     if (p.mp < def.cost) return { ok: false, code: 'mp' };
     const out = { ok: true };
     const fx = { k: 'fx', kind, f: p.id };
-    if (kind === 'context' || kind === 'book') {
+    if (SELF.includes(kind)) {
       if (!p.alive) return { ok: false, code: 'ghost' };          // 幽灵只能捣乱
       if (p.ans) return { ok: false, code: 'answered' };
-      if (p.fx.dark) return { ok: false, code: 'dark' };          // 大屏幕被断电了：这一回合看不了上下文，也问不到书卷
+      if (p.fx.dark) return { ok: false, code: 'dark' };          // 大屏幕被熄灯了：这一回合给自己的两个都用不了
       if (p.fx[kind] !== undefined) return { ok: false, code: 'used' };
       if (kind === 'book') { p.fx.book = g.ref.b; out.b = g.ref.b; }
-      else { p.fx.context = true; out.ctx = contextOf(g); }
+      else p.fx.fist = true;                                      // 从现在起这一回合他只交书卷（answer 里的 noted）
     } else {
       const hit = [...g.players.values()].filter((t) => t !== p && t.alive && !t.ans && !g.hex[kind].has(t.id));
       if (!hit.length) return { ok: false, code: 'target' };       // 都出拳了，或者都已经中过这一招：不白扣蓝
       for (const t of hit) { g.hex[kind].add(t.id); t.fx[kind] = true; }
       fx.to = hit.map((t) => t.id);
+      if (p.alive && def.cd > 0) { p.cd[kind] = g.r + def.cd; out.cd = p.cd[kind]; }      // 冷却：到这一回合为止不能再放
     }
     p.mp -= def.cost;
     fx.mp = p.mp;
@@ -361,34 +377,37 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const at = cfg.leadMs + msOf(g) * rnd(cfg.bot.answerFrom, cfg.bot.answerTo);
     g.botTimers.push(later(g, at, () => { botAnswer(g, p, false); }));
     // 蓝够了：也许放一个技能（放哪个见 botSkill）。什么时候放：这个技能能用了以后，再过一小会儿
-    const kind = botSkill(p);
+    const kind = botSkill(p, g);
     if (kind) {
       const def = cfg.skills[kind];
-      const when = cfg.leadMs + g.typeMin * (def.from || 0) + (def.from > 0 ? rnd(200, 2200) : rnd(600, 4200));
+      const opens = opensAfter(g, def);
+      const when = cfg.leadMs + opens + (opens > 0 ? rnd(200, 2200) : rnd(600, 4200));
       g.botTimers.push(later(g, when, () => { if (p.mp >= def.cost) cast(g, p, kind); }));
     }
   }
-  // 电脑这回合放不放技能、放哪个。它心里先认准一个（四个里随便挑；幽灵只挑后两个），攒够那个的价钱以后，
+  // 电脑这回合放不放技能、放哪个。它心里先认准一个（五个里随便挑；幽灵只挑打别人的三个），攒够那个的价钱以后，
   // 每回合有 bot.cast 的机会放出去，放完再认准下一个。这样便宜的不会被用个不停，贵的也攒得到
-  function botSkill(p) {
-    const can = p.alive ? ['book', 'context', 'blank', 'dark'] : ['blank', 'dark'];
+  function botSkill(p, g = null) {
+    // 还在冷却的不挑
+    const can = (p.alive ? [...SELF, ...FOE] : FOE).filter((k) => !g || cdLeft(g, p, k) === 0);
+    if (!can.length) return null;
     if (!can.includes(p.want)) p.want = pickOne(can);
     if (p.mp < cfg.skills[p.want].cost || random() >= cfg.bot.cast) return null;
     const kind = p.want;
     p.want = null;
     return kind;
   }
-  // 电脑先抽一个命中等级，再照着它编一个答案。用了“上下文”升一级，用了“书卷启示”至少猜对书卷；
-  // 滑块被抹平、屏幕被断电，各降一级
+  // 电脑先抽一个命中等级，再照着它编一个答案。用了“天启”至少猜对书卷；被缴械、被熄灯、经文被倒过来，各降一级。
+  // 用了“铁拳”的只交书卷：抽到书卷对的（普攻或重击），就是满分
   function botAnswer(g, p, late) {
     if (g.state !== 'ask' || p.ans) return;
     const odds = cfg.bot.odds;
     let roll = random();
     let tier = 'miss';
     for (const name of TIERS.slice().reverse()) { if (roll < odds[name]) { tier = name; break; } roll -= odds[name]; }
-    let rank = rankOf(tier) + (p.fx.context ? 1 : 0);
+    let rank = rankOf(tier);
     if (p.fx.book !== undefined) rank = Math.max(rank, rankOf('hit'));
-    rank -= (p.fx.blank ? 1 : 0) + (p.fx.dark ? 1 : 0);
+    rank -= (p.fx.blank ? 1 : 0) + (p.fx.dark ? 1 : 0) + (p.fx.babel ? 1 : 0);
     tier = TIERS[clamp(rank, 0, TIERS.length - 1)];
     const { ref } = g;
     const bk = B.books[ref.b];
@@ -404,7 +423,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const others = B.books.map((x, b) => b).filter((b) => b !== ref.b && (B.books[b].cat === bk.cat) === (tier === 'graze'));
       a = { b: pickOne(others), c: null, v: null };
     }
-    if (late) p.ans = { ...a, at: Math.min(now(), g.endsAt) }; else answer(g, p, a);
+    if (late) p.ans = noted(p, a, Math.min(now(), g.endsAt)); else answer(g, p, a);
   }
 
   // ---------- 谁是谁 ----------
@@ -428,8 +447,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       left: asking ? Math.max(0, g.endsAt - t) : 0,
       since: asking ? t - g.startAt : 0,                 // 负数：大屏幕还在报回合数，经文还没开始出
       typed: asking ? g.typeMs : 0,
-      hex: asking ? { blank: [...g.hex.blank], dark: [...g.hex.dark] } : { blank: [], dark: [] },
-      me: p ? { id: p.id, ans: p.ans ? { b: p.ans.b, c: p.ans.c, v: p.ans.v } : null, aim: p.aim, blank: !!p.fx.blank, dark: !!p.fx.dark, book: p.fx.book ?? null, ctx: asking && p.fx.context ? contextOf(g) : null } : null,
+      hex: asking ? { blank: [...g.hex.blank], babel: [...g.hex.babel], dark: [...g.hex.dark] } : { blank: [], babel: [], dark: [] },
+      me: p ? { id: p.id, ans: p.ans ? { b: p.ans.b, c: p.ans.c, v: p.ans.v } : null, aim: p.aim, blank: !!p.fx.blank, babel: !!p.fx.babel, dark: !!p.fx.dark, fist: !!p.fx.fist, cd: { ...p.cd }, book: p.fx.book ?? null } : null,
       last: asking ? null : g.last,
     };
   }
@@ -470,16 +489,16 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const old = games.get(p.room);
       if (old) stop(old, false);
       const opts = { d: LEVELS.includes(p.d) ? p.d : 'easy', s: ['all', 'ot', 'nt'].includes(p.s) ? p.s : 'all' };
-      // 血量和每回合秒数：房主选的，只认 brawl-config.js 里列出来的那几档
+      // 血量和每回合秒数：房主用滑块选的，只认 brawl-config.js 里列出来的那几档
       const hp = (cfg.hpChoices || []).includes(p.hp) ? p.hp : cfg.hp;
       const seconds = (cfg.secondsChoices || []).includes(p.sec) ? p.sec : cfg.seconds;
       const g = {
         hp, seconds, ms: seconds * 1000, type: { ...cfg.type, maxMs: typeCap(seconds * 1000) },
         room: p.room, opts, pool: poolFor(opts), state: 'intro', r: 0, truth: -1, ref: null, startAt: 0, endsAt: 0,
-        players: new Map(), used: new Set(), hex: { blank: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
+        players: new Map(), used: new Set(), hex: { blank: new Set(), babel: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
       };
       for (const s of seats) {
-        g.players.set(s.id, { ...s, hp: g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0 } });
+        g.players.set(s.id, { ...s, hp: g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0 } });
       }
       games.set(p.room, g);
       send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0 })), intro: cfg.anim.intro });
@@ -517,7 +536,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind)) : { ok: false, code: 'not_playing' })));
   }
 
-  return { attach, games, _test: { judge, settle, cast, botAnswer, botSkill, typeMsOf, typeMinOf, bible: B } };
+  return { attach, games, _test: { judge, settle, cast, cdLeft, botAnswer, botSkill, typeMsOf, typeMinOf, bible: B } };
 }
 
 module.exports = { createBrawl };
