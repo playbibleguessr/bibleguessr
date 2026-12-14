@@ -51,18 +51,40 @@ export function fighterHTML(an, cls = '', punch = false) {
   return `<span class="fighter${cls ? ' ' + cls : ''}" style="--w:${(f.w / F_UNIT).toFixed(2)};--h:${(f.h / F_UNIT).toFixed(2)};--cx:${f.cx}${vars}"><img src="/img/boxer-${f.key}.png?v=3" alt="" width="${f.w}" height="${f.h}" draggable="false">${hit}</span>`;
 }
 
-// The verse on the big screen is set as large as its glass allows: a short one in big letters, a long one smaller,
-// and only one that will not fit even at the smallest size scrolls. `box` is the .say, with the whole verse laid out
-// in it (what is not yet written is only unseen), so the size is settled once and does not change as it is typed.
-const SAY_SIZES = [48, 42, 36, 30, 24, 21, 18, 16];
+// The verse on the big screen is never cut by the screen's frame. It is set as large as the glass allows: a short
+// one in big letters, a long one smaller (SAY_SIZES). One that will not go in even at the smallest of those has the
+// screen let down for it: the spot is marked .deep and told how tall to be (--say-h), and the stylesheet makes it
+// so for as long as the verse is up. It is let down only as far as the fighters' heads at first, in letters no
+// smaller than 12 (SAY_DEEP), and over the ring itself, as little as will do, only for a verse too long even for
+// that (the longest ones, on a low screen: SAY_LAST, down to 10 on the smallest phone). What will not go in even so
+// scrolls. `box` is the .say, with the whole
+// verse laid out in it (what is not yet written is only unseen), so the size is settled once and does not change
+// as it is typed.
+const SAY_SIZES = [48, 42, 36, 30, 24, 21, 18, 16, 14];
+const SAY_DEEP = [16, 14, 12];
+const SAY_LAST = [12, 11, 10];
 export function fitSay(box) {
   if (!box || !box.clientHeight) return;
+  const spot = box.closest('.jumbo-spot');
+  if (spot) { spot.classList.remove('deep'); spot.style.removeProperty('--say-h'); }
   box.style.overflowY = 'hidden';      // measured without a scroll bar, and one that fits to within a pixel gets none
-  for (const px of SAY_SIZES) {
-    box.style.fontSize = `${px}px`;
-    if (box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1) return;
+  // how much taller the glass would have to be for the verse at this size: 0 when it fits as it is
+  const lack = (px) => { box.style.fontSize = `${px}px`; return box.scrollWidth > box.clientWidth + 1 ? Infinity : Math.max(0, box.scrollHeight - box.clientHeight - 1); };
+  if (SAY_SIZES.some((px) => !lack(px))) return;
+  const hall = spot && spot.parentElement;
+  if (hall) {
+    const at = spot.getBoundingClientRect(), foot = hall.getBoundingClientRect().bottom;
+    const heads = Math.min(foot, ...[...hall.querySelectorAll('.ft')].map((f) => f.getBoundingClientRect().top));
+    const drop = (px, room) => {
+      const need = lack(px);
+      if (need && need > room) return false;
+      if (need) { spot.style.setProperty('--say-h', `${Math.ceil(at.height + need + 1)}px`); spot.classList.add('deep'); }
+      return true;
+    };
+    if (SAY_DEEP.some((px) => drop(px, heads - 3 - at.bottom)) || SAY_LAST.some((px) => drop(px, foot - 3 - at.bottom))) return;
   }
-  box.style.overflowY = '';      // too long even at the smallest size: this one scrolls
+  box.style.fontSize = '10px';
+  box.style.overflowY = '';      // too long even so: this one scrolls
 }
 
 // the skills' icons, 12 x 12 like the site's others
@@ -74,9 +96,9 @@ const PIX = {
   dark: ['............', '..##....##..', '..##....##..', '.##########.', '.##########.', '.##########.', '..########..', '...######...', '....####....', '.....##.....', '.....##.....', '.....##.....'],
   left: ['............', '........##..', '......####..', '....######..', '..########..', '##########..', '##########..', '..########..', '....######..', '......####..', '........##..', '............'],
 };
-// Three of the skills have a drawn picture (img/sk-*.png). The two newest, the Iron Fist and Babel, are squares
-// until theirs are drawn (then name the files here: fist: 'fist', babel: 'babel'), and so is the arrow.
-const PIX_ART = { book: 'book', blank: 'lock', dark: 'plug' };
+// All five skills have a drawn picture (img/sk-*.png; the Iron Fist's glove and Babel's tower came on 2026-12-13).
+// The squares above are what is shown for a name with no picture: today only the arrow.
+const PIX_ART = { book: 'book', blank: 'lock', dark: 'plug', fist: 'fist', babel: 'babel' };
 function pix(name, size = 0) {
   if (PIX_ART[name]) return `<img class="pix-art" src="/img/sk-${PIX_ART[name]}.png?v=1" alt="" width="${size || 24}" height="${size || 24}" draggable="false">`;
   let out = '';
@@ -100,17 +122,17 @@ const T = {
     book: 'Book', chapter: 'Chapter', verse: 'Verse', close: 'Close', ot: 'OT', nt: 'NT', ntLine: 'New Testament', rod: 'Where in the Bible',
     t_exact: 'Spot on!', t_heavy: 'Heavy hit', t_hit: 'Hit', t_graze: 'Graze', t_miss: 'Miss', t_none: 'No punch',
     s_book: 'Oracle', s_fist: 'Ironfist', s_blank: 'Disarm', s_babel: 'Babel', s_dark: 'Eclipse', punchFist: 'Ironfist!',
-    anyone: 'Random', e_cd: 'Cooling down: {n} more round', e_cds: 'Cooling down: {n} more rounds', cdLeft: '{n} to go', e_mp: 'Needs {n} MP', e_early: 'A moment more of the verse', e_target: 'Nobody left to catch',
-    e_wait0: 'Wait for the verse to start', e_waitHalf: 'Not until half the verse is up', e_waitPart: 'Not until {n}% of the verse is up', e_waitAll: 'Not until the whole verse is up', e_waitSecs: 'Not until {n}s into the verse', cost: '{n} MP',
+    anyone: 'Random', e_cd: 'Cooling down: {n} more round', e_cds: 'Cooling down: {n} more rounds', cdLeft: 'Rounds left: {n}', e_mp: 'Needs {n} MP', e_early: 'Not ready yet', e_target: 'No rival left to hit',
+    e_wait0: 'Wait for the verse to appear', e_waitHalf: 'Wait until half the verse is shown', e_waitPart: 'Wait until {n}% of the verse is shown', e_waitAll: 'Wait until the whole verse is shown', e_waitSecs: 'Wait {n}s after the verse appears', cost: '{n} MP',
     awayBooks: '{n} books off', awayBook: '1 book off', awayChaps: '{n} chapters off', awayChap: '1 chapter off', awayVerses: '{n} verses off', awayVerse: '1 verse off', sameBook: 'Right book', sameChap: 'Right chapter', tapeFirst: 'Genesis', tapeLast: 'Revelation',
-    e_closed: 'Too late', e_net: 'Lost the server for a moment', e_answered: 'You have already punched', e_ghost: 'Ghosts can only spoil it for others', e_used: 'Already used this round',
-    e_dark: 'Your screen is dark: not this round',
-    blanked: 'Disarmed: only a bare slider is left!', darked: 'Your screen is eclipsed!', babeled: 'Your verse is back to front!', fisted: 'Only the book. Right book, full marks', full: 'Enough MP: a lit skill is ready',
-    ghost: 'You are a ghost. Keep answering for MP, and spoil it for the living.',
+    e_closed: 'Too late', e_net: 'Lost connection for a moment. Try again', e_answered: "You've already punched", e_ghost: 'Ghosts can only use skills on rivals', e_used: 'Already used this round', e_either: 'Oracle and Ironfist: only one per round',
+    e_dark: 'Your screen is dark. Unavailable this round',
+    blanked: 'Disarmed! Only a bare slider is left', darked: 'Your screen has gone dark!', babeled: 'Your verse has been reversed!', fisted: 'Guess only the book. The right book scores full marks', full: 'Enough MP! Lit skills are ready',
+    ghost: "You're a ghost now. Keep answering to earn MP, and use skills on the living.",
     target: 'Target', truth: 'It was',
-    watching: 'Watching', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
-    again: 'Back to the room', waitHost: 'Waiting for the host…', leave: 'Leave room',
-    f_exact: 'Spot on', f_dmg: 'Damage', f_acc: 'Hit rate', f_best: 'Best punch', rounds: '{n} rounds',
+    watching: 'Spectating', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
+    again: 'Play again', waitHost: 'Waiting for the host…', leave: 'Leave room',
+    f_acc: 'Accuracy', f_sec: 'Avg. time', f_book: 'Correct books', f_exact: 'Correct verses', f_s: 's', rounds: 'Rounds: {n}',
     cpu: 'CPU {n}', me: 'You', hp: 'HP', mp: 'MP',
   },
   zh: {
@@ -122,18 +144,18 @@ const T = {
     anyone: '随机', e_cd: '冷却中，还要 {n} 回合', e_cds: '冷却中，还要 {n} 回合', cdLeft: '还要 {n} 回合', e_mp: '蓝不够，要 {n}', e_early: '经文再出一点才能用', e_target: '现在没人会中招',
     e_wait0: '经文出来才能用', e_waitHalf: '经文出到一半才能用', e_waitPart: '经文出到 {n}% 才能用', e_waitAll: '经文出完才能用', e_waitSecs: '经文出现 {n} 秒后才能用', cost: '{n} 蓝',
     awayBooks: '差 {n} 卷', awayBook: '差 1 卷', awayChaps: '差 {n} 章', awayChap: '差 1 章', awayVerses: '差 {n} 节', awayVerse: '差 1 节', sameBook: '书卷对了', sameChap: '章对了', tapeFirst: '创世记', tapeLast: '启示录',
-    e_closed: '来不及了', e_net: '网络卡了一下', e_answered: '你已经出拳了', e_ghost: '幽灵只能捣乱', e_used: '这回合用过了',
+    e_closed: '来不及了', e_net: '网络卡了一下', e_answered: '你已经出拳了', e_ghost: '幽灵只能捣乱', e_used: '这回合用过了', e_either: '天启和铁拳一回合只能用一个',
     e_dark: '大屏幕熄灯了，这回合用不了',
     blanked: '被缴械了，只剩一根滑块！', darked: '你的大屏幕熄灯了！', babeled: '你的经文被倒过来了！', fisted: '只猜书卷，猜对就是满分', full: '蓝够了，亮着的技能可以用',
     ghost: '你变成幽灵了：接着答题攒蓝，放技能捣乱',
     target: '目标', truth: '出自',
     watching: '观战中', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
     again: '再来一局', waitHost: '等房主…', leave: '退出房间',
-    f_exact: '全中', f_dmg: '总伤害', f_acc: '命中率', f_best: '最强一击', rounds: '打了 {n} 回合',
+    f_acc: '准确率', f_sec: '平均用时', f_book: '猜对书卷', f_exact: '猜对经文', f_s: '秒', rounds: '打了 {n} 回合',
     cpu: '电脑 {n}', me: '我', hp: '血', mp: '蓝',
   },
 };
-const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', target: 'e_target', dark: 'e_dark', cd: 'e_cd', unavailable: 'e_net' };
+const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', either: 'e_either', target: 'e_target', dark: 'e_dark', cd: 'e_cd', unavailable: 'e_net' };
 // The five skills, in the order they stand on the deck (what each is called is in T: s_book and so on). Each has its
 // price in mana and its moment: how much of the verse must be up before it can be used (cost and from, in
 // site/brawl-config.js). The first two are for me; the other three fall on every rival still in the fight who has not
@@ -146,7 +168,33 @@ const FOE = SKILLS.filter((k) => !SELF.has(k));
 // A verse turned back to front, letter by letter (Babel). Brackets and quotation marks are swapped for their partners,
 // so they still open and close the right way round.
 const PAIRS = { '(': ')', ')': '(', '（': '）', '）': '（', '“': '”', '”': '“', '‘': '’', '’': '‘', '「': '」', '」': '「', '『': '』', '』': '『', '《': '》', '》': '《', '[': ']', ']': '[' };
-const backwards = (text) => Array.from(text).reverse().map((c) => PAIRS[c] || c).join('');
+// Chinese is turned a character at a time. English keeps every word spelt as it is and only the order of the
+// words is turned (the user's rule, 2026-12-13), so the brackets stay with their words as they are.
+const backwards = (text, byWord) => (byWord
+  ? text.split(/\s+/).filter(Boolean).reverse().join(' ')
+  : Array.from(text).reverse().map((c) => PAIRS[c] || c).join(''));
+// What the five skills do, for the guide a room's screen opens (app.js puts it up). rules: { skills } as the server
+// has them (bw:rules), so the price, the rest between two uses and the moment are the ones the game is played with.
+const GUIDE = { en: {"book": "Tells you which book the verse is from", "fist": "Guess only the book. The right book scores full marks", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle or Ironfist"}, zh: {"book": "直接告诉你是哪一卷书", "fist": "只猜书卷，猜对就是满分", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手的经文倒过来", "dark": "对手的大屏幕熄灭，天启和铁拳也用不了"} };
+const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gEither": "Only one of these two per round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能放", "gSelf": "给自己", "gFoe": "打所有对手", "gEither": "这两个一回合只能用一个"} };
+export function skillGuideHTML(lang, rules) {
+  const L = lang === 'zh' ? 'zh' : 'en';
+  const w = (key, vars = {}) => GUIDE_T[L][key].replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
+  const row = (k) => {
+    const r = (rules && rules.skills && rules.skills[k]) || {};
+    const secs = r.after > 0 ? Math.round(r.after / 100) / 10 : 0;
+    return `<li class="gd-row${SELF.has(k) ? '' : ' foe'}">
+      <span class="gd-ico" aria-hidden="true">${pix(k, 28)}</span>
+      <b>${T[L]['s_' + k]}</b>
+      <span class="gd-num"><i class="num">${w('gCost', { n: r.cost })}</i>${r.cd > 0 ? `<small>${w(r.cd === 1 ? 'gCd' : 'gCds', { n: r.cd })}</small>` : ''}</span>
+      <p>${GUIDE[L][k]}${secs ? `<small>${w('gWait', { n: secs })}</small>` : ''}</p>
+    </li>`;
+  };
+  return `<div class="gd-body">
+    <section class="gd-group"><p class="gd-fam">${w('gSelf')}</p><ul class="gd-list">${SKILLS.filter((k) => SELF.has(k)).map(row).join('')}</ul><p class="gd-rule">${w('gEither')}</p></section>
+    <section class="gd-group foe"><p class="gd-fam foe">${w('gFoe')}</p><ul class="gd-list">${FOE.map(row).join('')}</ul></section>
+  </div>`;
+}
 // how a skill looks and sounds when it is used (fx(), further down): how long the caster gathers itself before it
 // lets go, the colours of the two families (blue for one's own, violet for one thrown at the others), each one's voice
 const CAST_MS = 220;
@@ -220,6 +268,7 @@ export function createBrawl(env) {
     paintDeck();
   }
   function close() {
+    hideTip();
     clearTimers();
     clearInterval(ticker);
     cancelAnimationFrame(typing);
@@ -390,13 +439,15 @@ export function createBrawl(env) {
     // the fewer there are, the bigger they stand (brawl.css sizes a fighter from --crowd)
     const n = G.ids.length;
     $('#arena').style.setProperty('--crowd', n <= 2 ? '1.2' : n <= 4 ? '1' : n <= 6 ? '0.86' : '0.76');
+    // how wide a name over a head may be, in letters: the whole of it while there is room, less in a full ring
+    $('#arena').style.setProperty('--nm', n <= 4 ? '14.5' : n <= 6 ? '10' : '6.5');
     ringEl.innerHTML = G.ids.map((id, k) => {
       const p = G.pl.get(id);
       const { x, row, side } = at[k];
       return `
         <div class="ft${id === me.id ? ' me' : ''}" data-id="${esc(id)}" data-side="${side}" data-row="${row}" style="left:${x.toFixed(2)}%;--k:${k}">
           <i class="ft-pick"></i>
-          <p class="ft-name">${id === me.id ? `<i class="chip go">${t('me')}</i>` : ''}<span>${esc(nameOf(p))}</span></p>
+          <p class="ft-name"><span>${esc(nameOf(p))}</span></p>
           <div class="ft-bars"><i class="hpb"><u></u><b></b></i><i class="mpb"><b></b></i><i class="ft-hex"></i><i class="ft-up num"></i></div>
           <i class="ft-shock"></i>
           <button class="ft-body" type="button" aria-label="${esc(nameOf(p))}">${fighterHTML(p.an, '', true)}</button>
@@ -482,11 +533,12 @@ export function createBrawl(env) {
   // letter at a time (on) · where the verse is from (ref). Everyone looks at the same screen, but two skills change
   // it for some: whoever is under Babel reads the verse back to front, and whoever is caught in a blackout has
   // nothing at all, both for the rest of the round.
-  const shownText = () => { const text = (G.text && G.text[lang()]) || ''; return G.back && (G.phase === 'ask' || G.phase === 'wait') ? backwards(text) : text; };
+  const shownText = () => { const text = (G.text && G.text[lang()]) || ''; return G.back && (G.phase === 'ask' || G.phase === 'wait') ? backwards(text, lang() !== 'zh') : text; };
   function cardHTML() {
-    if (G.card === 'fight') return `<b class="big latin">${t('fight')}</b>`;
-    if (G.card === 'round') return `<b class="big">${roundName()}</b><span class="chip game">${t('dmg')}<b class="num">×${G.mult.toFixed(1)}</b></span>`;
-    if (G.card === 'win') { const w = G.result ? G.pl.get(G.result.win) : null; return `<b class="big latin gold">${t('winner')}</b>${w ? `<span class="card-name">${esc(nameOf(w))}</span>` : ''}`; }
+    // what is on a card stands in .card-in, which the stylesheet lays out by the height of the glass
+    if (G.card === 'fight') return `<div class="card-in"><b class="big latin">${t('fight')}</b></div>`;
+    if (G.card === 'round') return `<div class="card-in"><b class="big">${roundName()}</b><span class="chip game">${t('dmg')}<b class="num">×${G.mult.toFixed(1)}</b></span></div>`;
+    if (G.card === 'win') { const w = G.result ? G.pl.get(G.result.win) : null; return `<div class="card-in"><b class="big latin gold">${t('winner')}</b>${w ? `<span class="card-name">${esc(nameOf(w))}</span>` : ''}</div>`; }
     return '';
   }
   function paintScreen() {
@@ -512,17 +564,20 @@ export function createBrawl(env) {
     fitter = new ResizeObserver(() => { if (G && box.isConnected) fitSay(box); });
     fitter.observe(box);
   }
-  // the words come one at a time; how far they have got is a matter of the clock alone
+  // How much of the verse is up is a matter of the clock alone. Since 2026-12-13 the whole verse comes up at once,
+  // the moment the round starts (the server's pace, `type` in brawl-config.js, is nought); with a pace above
+  // nought it is written a letter at a time, as it used to be.
   function typeTo() {
     const typed = $('#typed');
     const rest = $('#untyped');
     if (!typed || !G || !G.text) return true;
     const chars = Array.from(shownText());
     const per = Math.min(lang() === 'zh' ? G.cfg.type.zhMs : G.cfg.type.enMs, G.cfg.type.maxMs / (chars.length || 1));
-    const all = G.phase === 'show' || G.phase === 'over' || reduced;
-    const n = all ? chars.length : clamp(Math.floor((Date.now() - G.t0) / per), 0, chars.length);
+    const all = G.phase === 'show' || G.phase === 'over';
+    const since = Date.now() - G.t0;
+    const n = all ? chars.length : since < 0 ? 0 : reduced || !(per > 0) ? chars.length : clamp(Math.floor(since / per), 0, chars.length);
     if (n !== G.shown) {
-      if (n > G.shown && G.shown >= 0 && Math.floor(n / 3) > Math.floor(G.shown / 3) && !all && !G.fx.dark) sound.play('type', 0.5);
+      if (n > G.shown && G.shown >= 0 && Math.floor(n / 3) > Math.floor(G.shown / 3) && !all && !G.fx.dark && !G.back) sound.play('type', 0.5);
       G.shown = n;
       typed.textContent = chars.slice(0, n).join('');
       rest.textContent = chars.slice(n).join('');
@@ -586,7 +641,7 @@ export function createBrawl(env) {
   // writes it at this pace).
   function pace() {
     const n = Array.from((G.text && G.text[lang()]) || '').length || 1;
-    const per = Math.min(lang() === 'zh' ? G.cfg.type.zhMs : G.cfg.type.enMs, G.cfg.type.maxMs / n);
+    const per = Math.max(0, Math.min(lang() === 'zh' ? G.cfg.type.zhMs : G.cfg.type.enMs, G.cfg.type.maxMs / n)) || 0;
     return { per, all: per * n };
   }
   // When a skill may first be used this round: once that much of the verse is up (`from` in the server's numbers: 0 is
@@ -626,6 +681,8 @@ export function createBrawl(env) {
     // away do not stop either of them, and the three for the others can be thrown in the dark.)
     if (self && G.fx.dark) return { ok: false, why: 'e_dark' };
     if (self && G.used[k]) return { ok: false, why: 'e_used' };
+    // the Oracle and the Iron Fist do not go together: whichever is used first shuts the other for the round
+    if (self && G.used[k === 'book' ? 'fist' : 'book']) return { ok: false, why: 'e_either' };
     const cool = self ? 0 : cooling(k);
     if (cool > 0) return { ok: false, why: cool > 1 ? 'e_cds' : 'e_cd', vars: { n: cool } };
     if (p.mp < def.cost) return { ok: false, why: 'e_mp', vars: { n: def.cost } };
@@ -644,7 +701,8 @@ export function createBrawl(env) {
       const st = skillState(k);
       b.classList.toggle('ready', st.ok && !G.busy);
       b.classList.toggle('poor', !p || !def || p.mp < def.cost);      // I have not got its price: the price in its corner is dull
-      b.classList.toggle('cut', asking && SELF.has(k) && !!G.fx.dark);      // dead with the screen, for this round
+      // dead for this round: with the screen (a blackout), or because the other of my own two has been used
+      b.classList.toggle('cut', asking && SELF.has(k) && (!!G.fx.dark || !!G.used[k === 'book' ? 'fist' : 'book']));
       // Cooling: the key is dark. In the round it was thrown that is all; in the rounds after, the number of rounds
       // it is still shut for (this one counted) stands where its icon was: 2, then 1 for a skill that cools two.
       const cool = SELF.has(k) ? 0 : cooling(k);
@@ -653,7 +711,6 @@ export function createBrawl(env) {
       b.classList.toggle('counting', count !== '');
       const cdEl = $('.cd', b);
       if (cdEl && cdEl.textContent !== count) cdEl.textContent = count;
-      b.title = cool > 0 ? t('cdLeft', { n: cool }) : '';
       // Its moment has not come: a line along its foot fills as the verse comes up, and is full when it opens.
       const opens = asking && def ? opensAt(k) : 0;
       const shut = asking && now < opens;
@@ -662,7 +719,86 @@ export function createBrawl(env) {
       b.setAttribute('aria-disabled', String(!st.ok));
     }
   }
+  // ---------- a skill's note, under a mouse that rests on its key (2026-12-14) ----------
+  // For a mouse only: a finger has the skill guide in the room, and its tap must cast at once. One plate for all
+  // five keys, hung in the page's body so that nothing clips it, standing over the key it is for. It says what the
+  // guide says (name, price, what it does, how long it rests, when it opens), and while the skill is resting, for
+  // how many more rounds. The first one waits a moment, so that a mouse only crossing the row raises nothing; from
+  // one key to the next there is no wait.
+  const fineMouse = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+  let tipEl = null;
+  let tipFor = null;
+  let tipWait = 0;
+  let tipShut = 0;
+  function tipHTML(k) {
+    const def = G.cfg.skills[k];
+    const L = lang() === 'zh' ? 'zh' : 'en';
+    const w = (key, vars = {}) => GUIDE_T[L][key].replace(/\{(\w+)\}/g, (_, x) => String(vars[x]));
+    const cool = SELF.has(k) ? 0 : cooling(k);
+    const secs = def.after > 0 ? Math.round(def.after / 100) / 10 : 0;
+    const notes = [];
+    if (cool > 0) notes.push(t(cool === 1 ? 'e_cd' : 'e_cds', { n: cool }));
+    else if (def.cd > 0) notes.push(w(def.cd === 1 ? 'gCd' : 'gCds', { n: def.cd }));
+    if (secs) notes.push(w('gWait', { n: secs }));
+    if (SELF.has(k)) notes.push(t('e_either'));
+    return `<p class="tip-head"><b>${t('s_' + k)}</b><i class="num">${w('gCost', { n: def.cost })}</i></p><p class="tip-what">${GUIDE[L][k]}</p>${notes.map((n) => `<p class="tip-note">${esc(n)}</p>`).join('')}`;
+  }
+  function showTip(b) {
+    tipWait = 0;
+    if (!G || !b || !b.isConnected || !G.cfg.skills[b.dataset.kind]) return;
+    if (!tipEl) {
+      tipEl = document.createElement('div');
+      tipEl.className = 'skill-tip';
+      tipEl.id = 'skill-tip';
+      tipEl.setAttribute('role', 'tooltip');
+      tipEl.hidden = true;
+      document.body.appendChild(tipEl);
+    }
+    if (tipFor && tipFor !== b) tipFor.removeAttribute('aria-describedby');
+    tipFor = b;
+    tipEl.classList.toggle('foe', !SELF.has(b.dataset.kind));
+    tipEl.innerHTML = tipHTML(b.dataset.kind);
+    tipEl.hidden = false;
+    // over its key and inside the window; under the key where there is no room over it
+    const r = b.getBoundingClientRect();
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    const x = Math.round(clamp(r.left + r.width / 2 - w / 2, 8, Math.max(8, window.innerWidth - w - 8)));
+    const over = r.top - h - 12;
+    tipEl.classList.toggle('under', over < 8);
+    tipEl.style.left = `${x}px`;
+    tipEl.style.top = `${Math.round(over < 8 ? r.bottom + 12 : over)}px`;
+    tipEl.style.setProperty('--at', `${Math.round(clamp(r.left + r.width / 2 - x, 12, w - 12))}px`);
+    b.setAttribute('aria-describedby', 'skill-tip');
+  }
+  function hideTip() {
+    clearTimeout(tipWait);
+    tipWait = 0;
+    if (tipFor) { tipFor.removeAttribute('aria-describedby'); tipFor = null; }
+    if (tipEl && !tipEl.hidden) { tipEl.hidden = true; tipShut = Date.now(); }
+  }
+  const skillAt = (node) => (node instanceof Element ? node.closest('.skill') : null);
+  els.app.addEventListener('pointerover', (e) => {
+    if (!G || e.pointerType !== 'mouse' || (fineMouse && !fineMouse.matches)) return;
+    const b = skillAt(e.target);
+    if (!b || b === tipFor || b === skillAt(e.relatedTarget)) return;
+    clearTimeout(tipWait);
+    const up = !!tipEl && !tipEl.hidden;
+    tipWait = setTimeout(() => showTip(b), up || Date.now() - tipShut < 300 ? 0 : 140);
+  });
+  els.app.addEventListener('pointerout', (e) => {
+    const b = skillAt(e.target);
+    if (!b) return;
+    const to = skillAt(e.relatedTarget);
+    if (to === b) return;
+    if (!to) hideTip(); else { clearTimeout(tipWait); tipWait = 0; }
+  });
+  // the keyboard's way to the same note: a key reached with Tab
+  els.app.addEventListener('focusin', (e) => { const b = skillAt(e.target); if (b && G && b.matches(':focus-visible')) showTip(b); });
+  els.app.addEventListener('focusout', (e) => { if (skillAt(e.target)) hideTip(); });
+  window.addEventListener('blur', hideTip);
+
   async function useSkill(k) {
+    hideTip();      // pressed: the note has been read
     if (!G || G.busy) return;
     const st = skillState(k);
     if (!st.ok) { sound.play('wrong'); toast(t(st.why, st.vars)); return; }
@@ -1132,6 +1268,7 @@ export function createBrawl(env) {
       paintSum();
     }
     $$('.skill', els.app).forEach((b) => b.addEventListener('click', () => useSkill(b.dataset.kind)));
+    if (tipFor && !tipFor.isConnected) hideTip();      // the deck was drawn anew under the note: its key is gone
     paintBars();
     paintSkills();
   }
@@ -1401,7 +1538,12 @@ export function createBrawl(env) {
     env.show('final');
     const rows = G.final;
     const champ = G.pl.get(rows[0].id);
+    // Each fighter's four numbers (the user's list, 2026-12-13), all counted by the server:
+    //   accuracy: how near the guesses were, on solo's own curve (the very verse is 100%, 700 verses off is 50%)
+    //   avg. time: seconds from the verse appearing to the punch (the whole clock for a round with no punch)
+    //   books: rounds with the right book (a right chapter or verse counts too) · verses: rounds with the very verse
     const stat = (label, value) => `<span class="st"><small>${label}</small><b class="num">${value}</b></span>`;
+    const secs = (n) => `${(Number(n) || 0).toFixed(1)}<i class="u">${t('f_s')}</i>`;
     els.stageIn.innerHTML = `
       <article class="dialog final-card bw-final">
         <span class="who"><span class="chip gold">${icon('crown', 18)}${t('winner')}</span></span>
@@ -1415,7 +1557,7 @@ export function createBrawl(env) {
         <section class="standings"><ol class="board bw-board">${rows.map((f) => {
     const p = G.pl.get(f.id);
     if (!p) return '';
-    return `<li class="${f.id === me.id ? 'me' : ''}"><span class="rank">${medal(f.place)}</span><span class="who">${fighterHTML(p.an, 'mini')}<span class="nm">${esc(nameOf(p))}</span></span><span class="sts">${stat(t('f_exact'), f.exact ?? 0)}${stat(t('f_dmg'), f.dmg)}${stat(t('f_acc'), `${f.acc}%`)}${stat(t('f_best'), f.best)}</span></li>`;
+    return `<li class="${f.id === me.id ? 'me' : ''}"><span class="rank">${medal(f.place)}</span><span class="who">${fighterHTML(p.an, 'mini')}<span class="nm">${esc(nameOf(p))}</span></span><span class="sts">${stat(t('f_acc'), `${f.acc ?? 0}%`)}${stat(t('f_sec'), secs(f.sec))}${stat(t('f_book'), f.book ?? 0)}${stat(t('f_exact'), f.exact ?? 0)}</span></li>`;
   }).join('')}</ol></section>
         <div class="final-acts"><button class="back" id="back" type="button">${icon('back', 18)}${t('leave')}</button></div>
       </div>`;

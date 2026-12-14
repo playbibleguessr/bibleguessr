@@ -71,10 +71,15 @@ body[data-hall] .hud .clock .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 
 /* ---------- a fighter in the ring: name, bars, the animal ---------- */
 .ft { position: absolute; display: grid; justify-items: center; gap: 2px; width: max-content; transform: translate(-50%, -100%); }
-.ft-name { display: flex; align-items: center; gap: 2px; max-width: calc(var(--f) * 24); margin: 0; font-size: 12px; line-height: 14px; color: #FFF9E1; white-space: nowrap; text-shadow: 1px 1px 0 #212E3D, -1px 1px 0 #212E3D, 1px -1px 0 #212E3D, -1px -1px 0 #212E3D; }
-.ft-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* a name is as wide as the ring has room for (--nm, in letters: brawl.js and hall.js set it by how many stand
+   there), so it is read whole; my own is green, which is what says it is me */
+.ft-name { display: flex; align-items: stretch; gap: 0; max-width: max(calc(var(--f) * 24), calc(var(--nm, 7.5) * 1em)); margin: 0; font-size: 12px; line-height: 14px; color: #FFF9E1; white-space: nowrap; text-shadow: 1px 1px 0 #212E3D, -1px 1px 0 #212E3D, 1px -1px 0 #212E3D, -1px -1px 0 #212E3D; }
+/* the name stands on a dark plate of its own (2026-12-13): over the ropes and the crowd its letters ran into what
+   was behind them, and the thick dark edge they had filled the denser characters in */
+.ft-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; background: #1B2532; text-shadow: none; }
+.ft.me .ft-name span { color: #C6D858; }
 @container (min-width: 760px) { .ft-name { font-size: 18px; line-height: 20px; } }
-.ft-name .chip { flex: none; min-height: 0; margin: 0 1px 0 0; padding: 0 3px; font-size: 12px; line-height: 14px; font-style: normal; text-shadow: none; --lift: 0px; }
+.ft-name .chip { flex: none; display: inline-flex; align-items: center; min-height: 0; margin: 0; padding: 0 3px; font-size: 12px; line-height: 14px; font-style: normal; text-shadow: none; --lift: 0px; }
 .ft-bars { position: relative; display: grid; gap: 2px; width: calc(var(--f) * 15); padding: 1px; background: #212E3D; }
 .hpb, .mpb { position: relative; display: block; height: max(3px, var(--f)); background: #404E5E; }
 .mpb { height: max(2px, calc(var(--f) * 0.7)); }
@@ -264,8 +269,11 @@ body[data-hall] .hud .clock .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 /* it changes the way a tube switches on: a bright line that opens */
 @keyframes tune { 0% { clip-path: inset(46% 0 46% 0); filter: brightness(4); } 40% { clip-path: inset(0 0 0 0); filter: brightness(2); } 100% { clip-path: inset(0 0 0 0); filter: none; } }
 .jumbo-pic.tune { animation: tune 240ms steps(5, end); }
-/* the verse: white on the glass, in the middle of it. It is set as large as the glass allows (brawl.js: fitSay
-   writes the size on it): a short verse in big letters, a long one smaller, and only the very longest scroll. */
+/* the verse: white on the glass, in the middle of it, and never cut by the frame. It is set as large as the glass
+   allows (brawl.js: fitSay writes the size on it): a short verse in big letters, a long one smaller. One too long
+   for the glass even in small letters has the screen let down for it (.deep, as tall as --say-h) for as long as
+   the verse is up: as far as the fighters' heads first, and over the ring only for the very longest. */
+.jumbo-spot.deep:has(.jumbo[data-state="on"]) { height: var(--say-h); z-index: 96; }
 .say {
   display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: var(--px) calc(var(--px) * 3.5);
   font-size: var(--t-m); line-height: 1.4; text-wrap: pretty;
@@ -281,18 +289,33 @@ body[data-hall] .hud .clock .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 .say.turn { animation: say-turn 320ms steps(8, end); }
 @container (max-width: 520px) { .say { padding: var(--px) calc(var(--px) * 2.5); font-size: var(--t-s); } }
 @container (max-height: 260px) { .jumbo { --jb: 10px; } .say { padding-block: var(--px); font-size: 16px; line-height: 1.35; } }
-/* where it was from: large, in gold */
-.jumbo-ref { display: grid; place-items: center; align-content: center; gap: calc(var(--px) * 1.5); padding: var(--px) calc(var(--px) * 3); text-align: center; }
-.jumbo-ref b { font-size: clamp(24px, min(7cqw, 12cqh), 60px); line-height: 1.05; font-weight: 400; color: #F0C04A; text-wrap: balance; text-shadow: var(--ln) var(--ln) 0 #6E4816; }
-html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(32px, min(9cqw, 15cqh), 76px); line-height: 0.85; text-transform: uppercase; }
-/* a card: FIGHT!, which round this is, the winner */
-.jumbo-card { display: grid; place-items: center; align-content: center; gap: calc(var(--px) * 2); padding: var(--px) calc(var(--px) * 3); text-align: center; }
-.jumbo-card .big { font-size: clamp(24px, min(8cqw, 13cqh), 64px); line-height: 1; font-weight: 400; text-shadow: var(--ln) var(--ln) 0 #4E698B; }
-.jumbo-card .big.latin, html[lang="en"] .jumbo-card .big { font-family: var(--disp); font-size: clamp(40px, min(15cqw, 22cqh), 110px); line-height: 0.8; text-transform: uppercase; }
+/* where it was from: large, in gold. The plate is a container, so its letters are sized by the glass they are on
+   (not by the hall): the longest name of a book is inside the glass on any screen. The numbers: the widest
+   reference is 7.45 letters wide in English (SONG OF SOLOMON 8:14) and 9.33 in Chinese. */
+.jumbo-ref { container-type: size; display: grid; place-items: center; align-content: center; gap: calc(var(--px) * 1.5); padding: var(--px) calc(var(--px) * 3); text-align: center; }
+.jumbo-ref b { font-size: clamp(14px, min(9.6cqw, 72cqh), 60px); line-height: 1.05; font-weight: 400; color: #F0C04A; text-wrap: balance; text-shadow: var(--ln) var(--ln) 0 #6E4816; }
+html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, min(12.4cqw, 88cqh), 76px); line-height: 0.85; text-transform: uppercase; }
+/* a card: FIGHT!, which round this is, the winner. The card is a container too, and what is on it stands in
+   .card-in: one thing over the other (which round over what a punch is worth, WINNER! over who it is), and side
+   by side on a glass too low for that. Every size is taken from the glass, so nothing on a card is cut by it. */
+.jumbo-card { container-type: size; display: grid; place-items: center; align-content: center; gap: calc(var(--px) * 2); padding: var(--px) calc(var(--px) * 3); text-align: center; }
+.card-in { display: grid; justify-items: center; align-items: center; gap: clamp(3px, 6cqh, 8px); min-width: 0; max-width: 100%; }
+.jumbo-card .big { font-size: clamp(16px, min(15cqw, 40cqh), 64px); line-height: 1; font-weight: 400; white-space: nowrap; text-shadow: var(--ln) var(--ln) 0 #4E698B; }
+.jumbo-card .big.latin, html[lang="en"] .jumbo-card .big { font-family: var(--disp); font-size: clamp(20px, min(20cqw, 50cqh), 110px); line-height: 0.8; text-transform: uppercase; }
+.jumbo-card .big.latin:only-child, html[lang="en"] .jumbo-card .big:only-child { font-size: clamp(24px, min(30cqw, 96cqh), 110px); }
 .jumbo-card .big.gold { color: #F0C04A; text-shadow: var(--ln) var(--ln) 0 #6E4816; }
-.jumbo-card .card-name { max-width: 100%; overflow: hidden; font-size: var(--t-m); line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+/* the winner's name: fourteen of the widest letters are inside the glass, so a name is never cut short */
+.jumbo-card .card-name { max-width: 100%; overflow: hidden; font-size: clamp(12px, 6.9cqw, 24px); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .jumbo-card .chip { gap: var(--px); margin: 0; }
 .jumbo-card .chip .num { font-size: 22px; line-height: 0.8; font-weight: 400; text-shadow: none; }
+@container (max-height: 76px) {
+  .card-in { grid-auto-flow: column; gap: clamp(8px, 3cqw, 20px); }
+  .jumbo-card .big { font-size: clamp(16px, min(calc((100cqw - 180px) / 5.2), 60cqh), 64px); }
+  .jumbo-card .big.latin, html[lang="en"] .jumbo-card .big { font-size: clamp(18px, min(calc((100cqw - 180px) / 4.3), 72cqh), 110px); }
+  .jumbo-card .big.latin:only-child, html[lang="en"] .jumbo-card .big:only-child { font-size: clamp(24px, min(30cqw, 96cqh), 110px); }
+  .jumbo-card .card-name { font-size: clamp(12px, calc((100cqw - 90px) / 14.5), 18px); }
+  .jumbo-card .card-say { font-size: clamp(12px, 30cqh, 18px); }
+}
 /* a blackout: the glass is dead for the rest of the round. The picture closes to a line and then a dot, the way a
    tube dies, and a plug blinks where the verse was. */
 .power-cut { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: #0E1A27; color: #E45841; }
@@ -477,9 +500,12 @@ body[data-hall][data-view="final"] .stage { display: grid; align-content: center
 .bw-champ-name { margin: 0; font-size: var(--t-l); line-height: 1.1; overflow-wrap: anywhere; }
 .bw-board li { grid-template-columns: auto minmax(0, 1fr); row-gap: calc(var(--px) * 2); }
 .bw-board .sts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--px); }
-.bw-board .st { display: grid; gap: var(--px); justify-items: start; min-width: 0; }
-.bw-board .st small { font-size: var(--t-xs); line-height: 1; opacity: 0.75; white-space: nowrap; }
+/* a label too long for its cell (English, on a phone) goes on two lines over its number; the numbers stay in one row */
+.bw-board .st { display: grid; grid-template-rows: 1fr auto; gap: var(--px); justify-items: start; min-width: 0; }
+.bw-board .st small { align-self: end; font-size: var(--t-xs); line-height: 1.1; opacity: 0.75; text-wrap: balance; }
 .bw-board .st .num { font-size: 26px; line-height: 0.8; text-shadow: none; }
+/* the unit after a number (seconds): small beside it, so the number stays the thing that is read */
+.bw-board .st .num .u { margin-left: 3px; font-family: var(--body); font-style: normal; font-size: var(--t-s); line-height: 1; opacity: 0.8; }
 .bw-board .who .fighter.mini { margin: -2px 0; }
 
 /* ---------- the edges of the whole screen, red ---------- */
@@ -525,7 +551,7 @@ html[lang="en"] .ans-ref b { font-family: var(--disp); font-size: clamp(30px, mi
 .jumbo-spot.roomy { z-index: 96; }
 .jumbo-ans.tight .ans-ref b { font-size: clamp(18px, min(4.2cqw, 6.5cqh), 32px); }
 html[lang="en"] .jumbo-ans.tight .ans-ref b { font-size: clamp(24px, min(5.6cqw, 8.5cqh), 42px); }
-.jumbo-card .card-say { margin: 0; font-size: var(--t-m); line-height: 1.3; }
+.jumbo-card .card-say { margin: 0; font-size: clamp(14px, min(7cqw, 22cqh), 24px); line-height: 1.3; }
 .jumbo-card .card-say.bad { color: #EA7E6A; }
 
 /* the bag: let down on a chain from the foot of the big screen (so the chain is as long as the gap between the two),
@@ -720,3 +746,52 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 /* the keys at its ends are the desk's own, an arrow in lamps on each */
 .console .rod[data-level="blank"] .rod-nudge { --fill: #4C6379; --lo: #314558; --hi: #839EB2; color: var(--lamp); }
 .console .rod[data-level="blank"] .rod-nudge:disabled { color: #768DA1; }
+
+/* ---------- a skill's note, under a mouse that rests on its key (2026-12-14, brawl.js showTip) ----------
+   One dark plate with a rim in the colour of the skill's family (blue for my own two, lilac for the three thrown
+   at the others), standing on a small stem over its key. It lives in the page's body, so its colours are written
+   out here and not taken from the desk. */
+.skill-tip {
+  --glow: #61BAC6;
+  position: fixed; z-index: 120; display: grid; gap: 3px; width: max-content; max-width: min(330px, calc(100vw - 16px)); margin: 0;
+  padding: calc(var(--px) * 2) calc(var(--px) * 2.5) calc(var(--px) * 2.5);
+  background: #15232E; pointer-events: none;
+  box-shadow: 0 0 0 var(--ln) #0B141B, 0 0 0 calc(var(--ln) * 2) var(--glow), 0 calc(var(--px) * 1.5) 0 calc(var(--ln) * 2) rgb(11 20 27 / 0.45);
+}
+.skill-tip.foe { --glow: #C5B2D8; }
+.skill-tip[hidden] { display: none; }
+.skill-tip p { margin: 0; }
+.tip-head { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--px) * 5); }
+.tip-head b { font-weight: 400; font-size: var(--t-m); line-height: 1.1; color: #FFF3CF; }
+.tip-head i { font-style: normal; font-size: var(--t-s); line-height: 1; white-space: nowrap; color: var(--glow); text-shadow: none; }
+.tip-what { font-size: var(--t-s); line-height: 1.3; color: #E0CFA6; text-wrap: balance; }
+.tip-note { font-size: var(--t-s); line-height: 1.3; color: #F0C04A; text-wrap: balance; }
+/* the stem: three steps down to the key */
+.skill-tip::after {
+  content: ""; position: absolute; left: var(--at, 50%); top: calc(100% + var(--ln) * 2); width: 12px; height: 6px; margin-left: -6px; background: var(--glow);
+  clip-path: polygon(0 0, 100% 0, 100% 33.4%, 83.3% 33.4%, 83.3% 66.7%, 66.6% 66.7%, 66.6% 100%, 33.4% 100%, 33.4% 66.7%, 16.7% 66.7%, 16.7% 33.4%, 0 33.4%);
+}
+.skill-tip.under::after { top: auto; bottom: calc(100% + var(--ln) * 2); scale: 1 -1; }
+@media (prefers-reduced-motion: no-preference) { .skill-tip { animation: tip-in 100ms steps(2, end); } }
+@keyframes tip-in { from { opacity: 0; translate: 0 2px; } }
+
+/* ---------- what somebody typed, over their animal (chat.js, 2026-12-14) ----------
+   A cream bubble in the name tags' own small type, on a stepped tail. --dx keeps it inside the arena, --dy keeps it
+   off the glass of the big screen (chat.js place): the tail stays over the speaker either way. */
+.ft:has(> .ft-say) { z-index: 94 !important; }
+.ft:has(> .ft-say) .ft-pick { visibility: hidden; }
+.ft-say {
+  position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 6; width: max-content; max-width: min(46cqw, 180px); margin: 0; padding: 3px 7px 4px;
+  font-size: 12px; line-height: 14px; text-align: center; white-space: normal; color: #212E3D; background: #FFF9E1; pointer-events: none;
+  box-shadow: 0 0 0 2px #212E3D, 0 3px 0 2px rgb(33 46 61 / 0.4);
+  translate: calc(-50% + var(--dx, 0px)) var(--dy, 0px); transform-origin: calc(50% - var(--dx, 0px)) calc(100% + 6px);
+}
+.ft-say span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.ft-say::before, .ft-say::after { content: ""; position: absolute; left: clamp(9px, calc(50% - var(--dx, 0px)), calc(100% - 9px)); top: 100%; }
+.ft-say::before { width: 12px; height: 6px; margin-left: -6px; background: #212E3D; clip-path: polygon(0 0, 100% 0, 100% 33.4%, 83.3% 33.4%, 83.3% 66.7%, 66.6% 66.7%, 66.6% 100%, 33.4% 100%, 33.4% 66.7%, 16.7% 66.7%, 16.7% 33.4%, 0 33.4%); }
+.ft-say::after { width: 8px; height: 4px; margin-left: -4px; background: #FFF9E1; clip-path: polygon(0 0, 100% 0, 100% 50%, 75% 50%, 75% 100%, 25% 100%, 25% 50%, 0 50%); }
+.ft-say.out { opacity: 0; transition: opacity 160ms steps(2, end); }
+/* a wide hall: the name tags grow there, and the bubbles with them */
+@container (min-width: 760px) { .ft-say { max-width: min(46cqw, 264px); padding: 4px 9px 5px; font-size: 18px; line-height: 20px; } }
+@media (prefers-reduced-motion: no-preference) { .ft-say:not(.still) { animation: say-in 140ms steps(3, end); } }
+@keyframes say-in { from { opacity: 0; scale: 0.6; } }

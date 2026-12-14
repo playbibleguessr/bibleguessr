@@ -29,7 +29,9 @@ export const wearOf = (total, max) => clamp(Math.floor((total / (max || 1)) * 5 
 
 // how fast the verse is written on the screen: a letter (or a character) every so many thousandths of a second,
 // and never longer than MAX for the whole verse
-const TYPE = { zh: 60, en: 24, max: 3200 };
+// How fast a verse is written on the screen: ms a letter, and the most a whole verse may take. Nought: the whole
+// verse is up at once (2026-12-13, as in the brawl; it was { zh: 60, en: 24, max: 3200 }).
+const TYPE = { zh: 0, en: 0, max: 0 };
 
 // easing for the scale's marker: up fast, a little past, and back
 const overshoot = (k) => { const c = 1.9; const x = k - 1; return 1 + (c + 1) * x * x * x + c * x * x; };
@@ -99,7 +101,8 @@ export function createGym(env) {
     if (!typed || !G || G.text === null) return true;
     const chars = Array.from(G.text);
     const per = Math.min(lang() === 'zh' ? TYPE.zh : TYPE.en, TYPE.max / (chars.length || 1));
-    const n = reduced || G.phase !== 'ask' ? chars.length : clamp(Math.floor((Date.now() - G.t0) / per), 0, chars.length);
+    const since = Date.now() - G.t0;
+    const n = G.phase !== 'ask' ? chars.length : since < 0 ? 0 : reduced || !(per > 0) ? chars.length : clamp(Math.floor(since / per), 0, chars.length);
     if (n !== G.shown) {
       if (n > G.shown && G.shown >= 0 && Math.floor(n / 3) > Math.floor(G.shown / 3) && n < chars.length) sound.play('type', 0.5);
       G.shown = n;
@@ -169,7 +172,7 @@ export function createGym(env) {
     G.phase = 'ask';
     const card = $('#jumbo-card', host);
     if (failed) {
-      card.innerHTML = `<p class="card-say bad">${esc(words.oops)}</p><button class="btn small" id="gym-retry" type="button">${esc(words.retry)}</button>`;
+      card.innerHTML = `<div class="card-in"><p class="card-say bad">${esc(words.oops)}</p><button class="btn small" id="gym-retry" type="button">${esc(words.retry)}</button></div>`;
       $('#gym-retry', host).addEventListener('click', onRetry);
       screen('card');
       return;
@@ -188,6 +191,7 @@ export function createGym(env) {
       // all of it is laid out at once (what is not yet written is only unseen), so its size can be settled now
       $('#typed', host).textContent = '';
       $('#untyped', host).textContent = text;
+      screen('on');      // first: the screen is drawn up from the last answer, so the verse is measured on the glass as it hangs
       fitSay(say);
     }
     screen('on');

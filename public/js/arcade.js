@@ -42,6 +42,10 @@ const ICONS = {
   pin: ['...######...', '..########..', '..###..###..', '..###..###..', '..########..', '...######...', '...######...', '....####....', '....####....', '.....##.....', '.....##.....', '............'],
   skull: ['............', '..########..', '.##########.', '.##..##..##.', '.##..##..##.', '.##########.', '.####..####.', '..########..', '..#.#..#.#..', '..#.#..#.#..', '............', '............'],
   dots: ['............', '............', '............', '............', '............', '.##..##..##.', '.##..##..##.', '............', '............', '............', '............', '............'],
+  // "what is this": a disc with an i cut out of it (the key that opens Bible Guessr's skill guide)
+  info: ['....####....', '..########..', '.####..####.', '.####..####.', '############', '####...#####', '#####..#####', '#####..#####', '.####..####.', '.###....###.', '..########..', '....####....'],
+  // a speech bubble with three dots in it: the key that opens a room's chat (Bible Guessr, chat.js)
+  chat: ['............', '.##########.', '############', '##..#..#..##', '##..#..#..##', '############', '############', '.##########.', '..####......', '..###.......', '..##........', '............'],
 };
 // rows of '#' and '.' -> the <rect>s that draw them, one per run
 function rects(rows, fill = '') {
@@ -202,7 +206,7 @@ export function barTools({ onLang = () => {}, snd = '#tb-sound' } = {}) {
   const paint = () => {
     document.documentElement.lang = zh() ? 'zh-Hans' : 'en';
     document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === getLang())));
-    if (sndBtn) { sndBtn.innerHTML = icon(sound.enabled ? 'sound' : 'mute', 24); sndBtn.setAttribute('aria-label', zh() ? (sound.enabled ? '关掉声音' : '打开声音') : (sound.enabled ? 'Sound off' : 'Sound on')); }
+    if (sndBtn) { sndBtn.innerHTML = icon(sound.enabled ? 'sound' : 'mute', 24); sndBtn.setAttribute('aria-label', zh() ? (sound.enabled ? '关掉声音' : '打开声音') : (sound.enabled ? 'Turn sound off' : 'Turn sound on')); }
   };
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.lang === getLang()) return;
@@ -260,7 +264,7 @@ export function wireSwap(root, room, { before = () => {}, onFail = () => {} } = 
     if (b.disabled || root.dataset.busy) return;
     root.dataset.busy = '1';
     const res = await room.move(b.dataset.game);
-    if (!res || !res.ok) { delete root.dataset.busy; onFail(res && res.code); toast(getLang() === 'zh' ? '换不过去，再试一次' : 'Could not switch. Try again.'); return; }
+    if (!res || !res.ok) { delete root.dataset.busy; onFail(res && res.code); toast(getLang() === 'zh' ? '换不过去，再试一次' : "Couldn't switch games. Try again."); return; }
     sset({ game: res.game, code: res.code, key: res.ownerKey, t: Date.now() });
     try { before(); } catch { /* going anyway */ }
     sound.play('start');

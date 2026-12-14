@@ -178,6 +178,17 @@ const io = new Server(server, {
 
 // name -> { owner, ownerKey, members: Map(socketId -> presence) }
 const rooms = new Map();
+// 房间里的聊天：一句最多几个字，最多连说几句，之后隔多久才能再说一句
+const CHAT_MAX = 60;
+const CHAT_BURST = 4;
+const CHAT_EVERY_MS = 1500;
+// 把一句聊天整理成能转发的样子：只要字符串；换行、制表符和各种控制字符、零宽和改变书写方向的字符都换成空格
+// （不然能把别人的界面排乱），连着的空白并成一个，掐头去尾，超过 CHAT_MAX 个字的截掉。不是字符串或者整理完是空的，回 ''。
+function tidyChat(raw) {
+  if (typeof raw !== 'string' || raw.length > 600) return '';
+  const clean = raw.replace(/[\u0000-\u001F\u007F-\u009F\u00AD\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim();
+  return Array.from(clean).slice(0, CHAT_MAX).join('').trim();
+}
 const ROOM_RE = /^(ice|bg|at|st)-\d{4}$/;   // ice-1234 是 Outlier 的房间，bg-1234 是 Bible Guessr 的，at-1234 是 Atlas 的，st-1234 是 Stakes 的
 const GAME_PREFIX = { outlier: 'ice', bible: 'bg', atlas: 'at', stakes: 'st' };   // 换游戏时用：游戏名 -> 房间名的前缀
 const bytes = (v) => Buffer.byteLength(JSON.stringify(v ?? null));
@@ -204,6 +215,10 @@ io.on('connection', (socket) => {
   socket.data.ip = String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim();
   // 每个连接每秒最多 30 条消息，防止刷屏
   let tokens = 30;
+  // 聊天另有一道更紧的闸：最多连说 CHAT_BURST 句，之后每 CHAT_EVERY_MS 才能再说一句（见下面的 'chat'）。
+  // 按时间连续回补（不用定时器）：页面上 chat.js 用同一个算法、回补得稍慢一点，所以页面先拦住、并让输入条晃一下，服务器这道是保底。
+  let chatCredit = CHAT_BURST;
+  let chatAt = Date.now();
   const refill = setInterval(() => { tokens = Math.min(30, tokens + 30); }, 1000);
   const allow = () => (tokens-- > 0);
 
@@ -261,6 +276,45 @@ io.on('connection', (socket) => {
     if (bytes(p.data) > MAX_MSG_BYTES) return done({ ok: false, code: 'invalid_argument' });
     io.to(`r:${p.room}`).emit('ev', { room: p.room, topic: p.topic, data: p.data, peer: socket.id });
     done({ ok: true });
+  });
+
+  // 房间里等开打的时候，每个人可以用鼠标带着自己的小动物在擂台上对打（Bible Guessr 的房间，2026-12-13）。
+  // 这只是等人时玩的，不影响比赛：谁都能发，服务器不存也不判，只把消息转给房间里的其他人。
+  // 消息很小：k 是哪一种（m 走到哪、j 出拳、h 打中了谁、w 电脑对手蓄力），x 是位置（擂台宽度的百分之几），
+  // f 和 d 是朝向（1 朝右，-1 朝左），h 是「回到自己的位置了」，to 是被打中的人，by 是出手的电脑对手，
+  // hp 是被打中的人还剩多少对打的血（只是擂台上闹着玩的血，跟比赛的血没关系）。
+  // 认不出的内容一律丢掉，不原样转发。
+  socket.on('spar', (p) => {
+    if (!p || typeof p.room !== 'string' || !p.room.startsWith('bg-') || !allow()) return;
+    const room = rooms.get(p.room);
+    if (!room || !room.members.has(socket.id)) return;
+    const d = p.data;
+    if (!d || typeof d !== 'object' || Array.isArray(d) || !['m', 'j', 'h', 'w'].includes(d.k)) return;
+    const out = { k: d.k };
+    if (Number.isFinite(d.x)) out.x = Math.round(Math.min(100, Math.max(0, d.x)) * 10) / 10;
+    if (d.f === 1 || d.f === -1) out.f = d.f;
+    if (d.d === 1 || d.d === -1) out.d = d.d;
+    if (d.h === 1) out.h = 1;
+    if (Number.isFinite(d.hp)) out.hp = Math.round(Math.min(100, Math.max(0, d.hp)));
+    if (typeof d.to === 'string' && d.to.length <= 40) out.to = d.to;
+    if (typeof d.by === 'string' && /^cpu-\d$/.test(d.by)) out.by = d.by;
+    socket.to(`r:${p.room}`).emit('ev', { room: p.room, topic: 'spar', data: out, peer: socket.id });
+  });
+
+  // 房间里的打字聊天（2026-12-14）：谁说的由服务器来认（连接的编号），页面再按这个连接的 presence 找到是哪位玩家。
+  // 只转发整理过的纯文字：去掉换行和控制字符，最多 CHAT_MAX 个字；空的、太快的一律丢掉，不回话。
+  // 服务器不存聊天记录。发的人自己也收到一份（页面等到这一份才显示，所以大家看到的顺序一样）。
+  socket.on('chat', (p) => {
+    if (!p || typeof p.room !== 'string' || !p.room.startsWith('bg-') || !allow()) return;
+    const room = rooms.get(p.room);
+    if (!room || !room.members.has(socket.id)) return;
+    const text = tidyChat(p.text);
+    const now = Date.now();
+    chatCredit = Math.min(CHAT_BURST, chatCredit + (now - chatAt) / CHAT_EVERY_MS);
+    chatAt = now;
+    if (!text || chatCredit < 1) return;
+    chatCredit -= 1;
+    io.to(`r:${p.room}`).emit('ev', { room: p.room, topic: 'chat', data: { t: text }, peer: socket.id });
   });
 
   // 一键换游戏：房主带着整个房间去另一个游戏，大家不用退出去重新组队。

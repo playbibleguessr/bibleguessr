@@ -17,6 +17,17 @@
 .hall-arena .ft:not(.ghost):not(.me) .ft-body { cursor: default; }
 /* a room's screen is a little taller and narrower: a number and a code, not a verse */
 .hall-lineup .jumbo-spot { width: min(96cqw, 640px); height: 42cqh; }
+/* a room that is filling is somewhere to spar (2026-12-13): the ring stands a little taller there, the screen a
+   little lower */
+.hall-lineup:not(.door) .jumbo-spot { height: 37cqh; }
+.hall-lineup:not(.door) .ring-box { --rh: min(calc(100cqw / 2.208), 66cqh, 498px); width: min(100cqw, calc(66cqh * 2.208), 1100px); }
+/* a low screen (a phone, a narrow window) has no room for the word over the number, nor for the number over the
+   key: there the number and the key stand side by side, and the number is as tall as the screen lets it be */
+@container (max-height: 130px) {
+  .hall-room .hr-r small { display: none; }
+  .hall-room .hr-r { grid-auto-flow: column; align-items: center; gap: clamp(8px, 3cqw, 20px); }
+  .hall-room .hr-code { font-size: min(96px, 80cqh); }
+}
 
 /* ---------- what the big screen says ---------- */
 .hall-name, .hall-ko, .hall-room { visibility: hidden; }
@@ -39,20 +50,30 @@
    ========================================================================================================== */
 /* ---------- the big screen: the emblem and the game's name ---------- */
 .hall-title .jumbo-spot { width: min(96cqw, 700px); height: 40cqh; }
-.hall-name { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2cqw, 26px); padding: clamp(3px, 1.6cqh, 14px) calc(var(--px) * 3); overflow: hidden; }
-.hn-emblem { flex: none; display: block; width: auto; height: clamp(46px, min(24cqh, 24cqw), 190px); max-height: 100%; aspect-ratio: 381 / 373; user-select: none; -webkit-user-drag: none; }
-.hn-words { display: grid; justify-items: start; gap: clamp(3px, 1.5cqh, 12px); min-width: 0; }
-.hn-mark { margin: 0; font-family: var(--disp); font-weight: 400; font-size: clamp(34px, min(15cqh, 7cqw), 92px); line-height: 0.74; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: #F0C04A; text-shadow: 0 var(--px) 0 #6E4816, 0 0 calc(var(--px) * 5) rgba(240, 192, 74,  0.35); }
-.hn-tag { margin: 0; font-size: clamp(14px, min(4.4cqh, 5.4cqw), 28px); line-height: 1.1; white-space: nowrap; color: #FFF9E1; }
+/* The name plate is a container: the emblem, the name and the line under it take their sizes from the glass they
+   are on, so all of it is inside the glass on any screen. --mk is how tall the name's letters are: the name is
+   4.93 of them wide, and what is under it is set no wider than the name. */
+.hall-name { container-type: size; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2cqw, 26px); padding: clamp(3px, 1.6cqh, 14px) calc(var(--px) * 3); overflow: hidden; }
+.hn-emblem { flex: none; display: block; width: auto; height: min(78cqh, 22cqw, 190px); aspect-ratio: 381 / 373; user-select: none; -webkit-user-drag: none; }
+.hn-words { --mk: min(13cqw, 46cqh, 92px); display: grid; justify-items: start; gap: clamp(2px, 4cqh, 12px); min-width: 0; }
+html[lang^="zh"] .hn-words { --mk: min(13cqw, 60cqh, 92px); }
+.hn-mark { margin: 0; font-family: var(--disp); font-weight: 400; font-size: var(--mk); line-height: 0.74; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: #F0C04A; text-shadow: 0 var(--px) 0 #6E4816, 0 0 calc(var(--px) * 5) rgba(240, 192, 74,  0.35); }
+.hn-tag { margin: 0; font-size: clamp(12px, calc(var(--mk) * 0.5), 28px); line-height: 1.15; white-space: nowrap; color: #FFF9E1; }
+/* the English line is longer than the name: on two even lines under it, and on one where the glass is wide and low */
+html[lang="en"] .hn-tag { width: 0; min-width: 100%; font-size: clamp(11px, calc(var(--mk) * 0.44), 22px); white-space: normal; text-wrap: balance; }
+@container (min-aspect-ratio: 5 / 1) {
+  .hn-words, html[lang^="zh"] .hn-words { --mk: min(13cqw, 66cqh, 92px); }
+  html[lang="en"] .hn-tag { font-size: clamp(11px, calc(var(--mk) * 0.235), 22px); }
+}
 /* somebody is down */
-.hall-ko { display: grid; place-items: center; overflow: hidden; }
-.hall-ko b { font-family: var(--disp); font-weight: 400; font-size: clamp(56px, 30cqh, 220px); line-height: 0.74; letter-spacing: 0.06em; color: #E45841; text-shadow: 0 var(--px) 0 #5C2B29, 0 0 calc(var(--px) * 6) rgba(228, 88, 65,  0.45); }
+.hall-ko { container-type: size; display: grid; place-items: center; overflow: hidden; }
+.hall-ko b { font-family: var(--disp); font-weight: 400; font-size: clamp(20px, min(70cqh, 40cqw), 220px); line-height: 0.74; letter-spacing: 0.06em; color: #E45841; text-shadow: 0 var(--px) 0 #5C2B29, 0 0 calc(var(--px) * 6) rgba(228, 88, 65,  0.45); }
 
 /* ---------- the ring: sparring ---------- */
 /* two in a ring that can be a thousand pixels wide: they stand bigger here than anyone does in a brawl */
 .hall-title > * { --f: clamp(2px, calc(min(0.78cqw, 0.9cqh) * var(--crowd, 1.3)), 7.5px); }
-.hall-title .ring { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.hall-title .ft { pointer-events: none; }
+.hall-title .ring, .hall-lineup:not(.door) .ring { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.hall-title .ft, .hall-lineup:not(.door) .ft { pointer-events: none; }
 /* what is painted on the canvas between them: VS, and once somebody has been down, the tally */
 .hall-mark { position: absolute; left: 50%; top: 50%; z-index: 40; translate: -50% -50%; font-family: var(--disp); font-weight: 400; font-size: calc(var(--rh) * 0.2); line-height: 0.8; letter-spacing: 0.04em; white-space: nowrap; color: #E45841; pointer-events: none; text-shadow: var(--ln) 0 0 #112031, calc(var(--ln) * -1) 0 0 #112031, 0 var(--ln) 0 #112031, 0 calc(var(--ln) * -1) 0 #112031, calc(var(--ln) * 2) calc(var(--ln) * 2) 0 #112031; }
 .hall-mark.tally { color: #F0C04A; }
@@ -60,15 +81,15 @@
 .hall-title .ft-bars { visibility: hidden; }
 .hall-title.bout .ft-bars { visibility: visible; }
 /* walking: the same bob, quicker */
-.hall-title .ft.go .fighter { animation-duration: 0.3s; }
+.hall-title .ft.go .fighter, .hall-lineup .ft.go .fighter { animation-duration: 0.3s; }
 /* the challenger draws back before it punches, with a mark over its head: the time to get out of the way */
 @keyframes wind { 0% { transform: none; filter: none; } 25%, 100% { transform: translateX(calc(var(--f) * -2.5)) rotate(-8deg); filter: brightness(1.5); } }
-.hall-title .ft.wind .fighter { animation: wind 400ms steps(4, end) forwards; }
-.hall-title .ft.wind .ft-pop::before { content: "!"; position: absolute; left: 0; bottom: 2px; translate: -50% 0; font-family: var(--disp); font-size: 36px; line-height: 0.8; color: #F0C04A; text-shadow: 2px 0 0 #212E3D, -2px 0 0 #212E3D, 0 2px 0 #212E3D, 0 -2px 0 #212E3D, 2px 2px 0 #212E3D; }
+.hall-title .ft.wind .fighter, .hall-lineup .ft.wind .fighter { animation: wind 400ms steps(4, end) forwards; }
+.hall-title .ft.wind .ft-pop::before, .hall-lineup .ft.wind .ft-pop::before { content: "!"; position: absolute; left: 0; bottom: 2px; translate: -50% 0; font-family: var(--disp); font-size: 36px; line-height: 0.8; color: #F0C04A; text-shadow: 2px 0 0 #212E3D, -2px 0 0 #212E3D, 0 2px 0 #212E3D, 0 -2px 0 #212E3D, 2px 2px 0 #212E3D; }
 /* over the player's animal until its first punch: which one is yours, and what to do with it */
 .hall-hint { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 5; translate: -50% 0; padding: 3px 8px 4px; font-style: normal; font-size: 14px; line-height: 1; white-space: nowrap; color: #212E3D; background: #F0C04A; box-shadow: 0 0 0 2px #212E3D; }
 .hall-hint::after { content: ""; position: absolute; left: 50%; top: calc(100% + 2px); width: 10px; height: 6px; margin-left: -5px; background: #F0C04A; clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.hall-title.known .hall-hint { display: none; }
+.hall-title.known .hall-hint, .hall-lineup.known .hall-hint { display: none; }
 @media (prefers-reduced-motion: no-preference) { .hall-hint { animation: pick-bob 0.6s steps(2, jump-none) infinite; } }
 
 /* the bell, at the foot of the ring: it starts a bout, and rings when somebody goes down */
@@ -269,7 +290,7 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(var(--px) * 2) calc(var(--px) * 3); min-width: 0; }
 .cell-range { flex: 1 1 116px; }
 .cell-pick { flex: 0 1 auto; }
-.cell > label, .cell > span:first-child { font-size: var(--t-s); line-height: 1; white-space: nowrap; color: var(--quiet); }
+.cell > label, .cell > span:first-child { overflow: hidden; font-size: var(--t-s); line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; color: var(--quiet); }
 .cell .val { justify-self: end; font-size: var(--t-m); line-height: 1; font-weight: 400; white-space: nowrap; color: var(--lamp); }
 .cell .range, .cell .choice, .cell .span-rod { grid-column: 1 / -1; }
 /* a slider: a slot in the steel, lit as far as the knob */
@@ -322,14 +343,19 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .rig-go .waiting { min-width: 176px; min-height: 68px; margin: 0; padding: 0 calc(var(--px) * 2); color: var(--quiet); }
 
 /* ---------- solo's big screen while the game is set: an example of what will be asked ---------- */
-.hall-sample { visibility: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(2px, 1.2cqh, 8px); padding: clamp(5px, 2.2cqh, 16px) clamp(10px, 2.4cqw, 26px) clamp(5px, 2cqh, 14px); overflow: hidden; text-align: left; }
+/* The example is a container as well: how large its verse is set, and how many lines of it show, go by the height
+   of the plate itself, so a line is never cut through by the frame on a low screen. */
+.hall-sample { container-type: size; visibility: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(2px, 1.2cqh, 8px); padding: clamp(5px, 2.2cqh, 16px) clamp(10px, 2.4cqw, 26px) clamp(5px, 2cqh, 14px); overflow: hidden; text-align: left; }
 .jumbo[data-state="sample"] .hall-sample { visibility: visible; }
-.smp-verse { align-self: center; margin: 0; font-size: clamp(13px, 3.2cqh, 20px); line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.smp-verse[data-len="m"] { font-size: clamp(13px, 3.9cqh, 24px); }
-.smp-verse[data-len="s"] { font-size: clamp(16px, 6cqh, 36px); -webkit-line-clamp: 2; }
-/* a tall screen (a big monitor) has room for more of a long verse */
-@container (min-height: 600px) { .smp-verse { -webkit-line-clamp: 4; } .smp-verse[data-len="s"] { -webkit-line-clamp: 3; } }
-@container (min-height: 760px) { .smp-verse { -webkit-line-clamp: 5; } }
+.smp-verse { align-self: center; margin: 0; font-size: clamp(13px, 15cqh, 20px); line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.smp-verse[data-len="m"] { font-size: clamp(13px, 18cqh, 24px); }
+.smp-verse[data-len="s"] { font-size: clamp(13px, 24cqh, 36px); -webkit-line-clamp: 2; }
+/* a tall plate (a big monitor) has room for more of a long verse; a low one for less */
+@container (min-height: 140px) { .smp-verse { -webkit-line-clamp: 4; } .smp-verse[data-len="m"] { -webkit-line-clamp: 3; } .smp-verse[data-len="s"] { -webkit-line-clamp: 2; } }
+@container (min-height: 164px) { .smp-verse[data-len="m"] { -webkit-line-clamp: 4; } }
+@container (min-height: 180px) { .smp-verse { -webkit-line-clamp: 5; } .smp-verse[data-len="s"] { -webkit-line-clamp: 3; } }
+@container (max-height: 69px) { .smp-verse, .smp-verse[data-len="m"], .smp-verse[data-len="s"] { font-size: 13px; line-height: 1.25; -webkit-line-clamp: 2; } }
+@container (max-height: 46px) { .smp-verse, .smp-verse[data-len="m"], .smp-verse[data-len="s"] { -webkit-line-clamp: 1; } }
 /* the word that says it is an example, set before the verse's first word */
 .smp-tag { display: inline-block; margin-right: 0.6em; padding: 2px 5px 3px; vertical-align: 0.18em; font-style: normal; font-size: var(--t-xs); line-height: 1; color: #212E3D; background: #F0C04A; }
 .smp-tag:empty { display: none; }
@@ -340,7 +366,7 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .smp-pips { display: flex; flex: 0 1 auto; gap: clamp(2px, 0.55cqw, 5px); min-width: 0; margin: 0; padding: 0; list-style: none; }
 .smp-pips li { flex: none; width: clamp(5px, 1.25cqw, 10px); height: clamp(5px, 1.25cqw, 10px); background: #364C62; }
 .smp-pips li.on { background: #F0C04A; }
-.smp-time { margin-left: auto; font-size: clamp(13px, 3.6cqh, 24px); line-height: 1; font-weight: 400; white-space: nowrap; color: #F0C04A; }
+.smp-time { margin-left: auto; font-size: clamp(13px, 16cqh, 24px); line-height: 1; font-weight: 400; white-space: nowrap; color: #F0C04A; }
 
 /* ---------- a room: everyone's health, as long as the host has made it ---------- */
 .hall-lineup .ft-bars { width: calc(var(--f) * 2.5 * var(--cells, 3)); transition: width 160ms steps(4, end); }
@@ -369,3 +395,162 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
   .rig-go .status, .rig-go .waiting { max-width: none; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .span-rod s, .hall-lineup .ft-bars { transition: none; } }
+
+/* ---------- a room's desk, made small (2026-12-13) ----------
+   The user asked for less desk and more ring in a room. So here the keys are lower than on solo's desk, the name
+   has no word over it (its place beside the animals says whose it is), and what is set stands closer together.
+   Under a finger the keys keep their forty-four pixels. */
+.rig.console[data-rig="room"] { gap: calc(var(--px) * 2) calc(var(--px) * 5); padding: calc(var(--px) * 2.5) calc(var(--px) * 4) calc(var(--px) * 3); }
+.rig[data-rig="room"] .rig-me { grid-template-columns: minmax(130px, 190px) minmax(0, 1fr) auto; grid-template-areas: "nm an gd"; align-items: center; gap: calc(var(--px) * 2) calc(var(--px) * 4); }
+.rig[data-rig="room"] .rig-name { grid-area: nm; }
+.rig[data-rig="room"] .fighters { grid-area: an; }
+/* the key that opens the skill guide: one of the desk's own keys, beside the name */
+.rig-guide {
+  grid-area: gd; display: inline-flex; align-items: center; justify-content: center; gap: var(--px); min-height: 38px; margin: 0; padding: 0 calc(var(--px) * 3) 2px;
+  border: 0; border-radius: 0; font: inherit; font-size: var(--t-s); line-height: 1; white-space: nowrap; color: #F3E3B8; background: #2D5961; cursor: pointer;
+  box-shadow: inset 0 var(--ln) 0 0 #62999A, inset 0 calc(var(--ln) * -1) 0 0 #1E3F48, 0 0 0 var(--ln) var(--rim);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.rig-guide .ico { color: #F0C04A; }
+.rig-guide[aria-expanded="true"] { color: #212E3D; background: var(--lamp); box-shadow: inset 0 var(--ln) 0 0 #F6DC93, inset 0 calc(var(--ln) * -1) 0 0 #B5872B, 0 0 0 var(--ln) var(--rim); }
+.rig-guide[aria-expanded="true"] .ico { color: #212E3D; }
+.rig-guide:active { transform: translateY(var(--ln)); }
+.rig-guide:focus-visible { outline: var(--ln) solid #FFF9E1; outline-offset: var(--ln); }
+@media (hover: hover) and (pointer: fine) { .rig-guide:not([aria-expanded="true"]):hover { background: #397079; } }
+.rig[data-rig="room"] .rig-name { display: block; }
+.rig[data-rig="room"] .rig-name span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rig[data-rig="room"] .rig-name input { min-height: 38px; }
+.rig[data-rig="room"] .fighters button { min-height: 38px; padding: 2px 0 1px; }
+.rig[data-rig="room"] .fighters .fighter { --f: 1.4px; }
+.rig[data-rig="room"] .rig-cells { gap: calc(var(--px) * 2) calc(var(--px) * 5); }
+.rig[data-rig="room"] .cell { gap: var(--px) calc(var(--px) * 2); }
+.rig[data-rig="room"] .range { height: 36px; }
+.rig[data-rig="room"] .choice button { min-height: 36px; }
+.rig[data-rig="room"] .rig-go { gap: var(--px); }
+.rig[data-rig="room"] .rig-start, .rig[data-rig="room"] .rig-go .waiting { min-height: 52px; }
+@media (min-width: 1300px) {
+  .rig[data-rig="room"] .fighters button { min-height: 44px; }
+  .rig[data-rig="room"] .fighters .fighter { --f: 1.7px; }
+}
+@media (max-width: 899px) {
+  .rig.console[data-rig="room"] { gap: calc(var(--px) * 2.5); padding: calc(var(--px) * 2.5) calc(var(--px) * 3) calc(var(--px) * 3); }
+  .rig[data-rig="room"] .rig-me { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nm gd" "an an"; }
+  .rig[data-rig="room"] .fighters { grid-template-columns: repeat(16, minmax(0, 1fr)); }
+  .rig[data-rig="room"] .rig-cells { gap: calc(var(--px) * 2.5) calc(var(--px) * 4); }
+  .rig[data-rig="room"] .cell-pick { flex: 1 1 240px; }      /* the level and the Testament side by side where there is room */
+  .rig[data-rig="room"] .rig-back { min-height: 52px; }
+}
+@media (max-width: 559px) {
+  .rig[data-rig="room"] .fighters { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .rig[data-rig="room"] .fighters button { min-height: 40px; }
+}
+@media (pointer: coarse) {
+  .rig[data-rig="room"] .rig-name input, .rig[data-rig="room"] .choice button, .rig-guide { min-height: 44px; }
+  .rig[data-rig="room"] .range { height: 44px; }
+}
+
+/* ---------- the skill guide: a tray that lies over the room's desk ----------
+   The key beside the name opens it. app.js lays it on the desk (placeGuide(): as wide as the desk, standing on the
+   same line, at least as tall), so it reads as the settings board turned over; it grows upwards when five skills
+   need more room than the desk has. Wide enough, the two families stand side by side; on a laptop all five skills
+   are in one row. */
+.guide.console {
+  position: fixed; z-index: 60; box-sizing: border-box; container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr); align-content: start; gap: calc(var(--px) * 2);
+  margin: 0; padding: calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 3); overflow-y: auto;
+  animation: sheet-in 110ms steps(3, end);
+}
+.guide .ch-head { min-height: 38px; }
+.guide .ch-close { width: 38px; height: 38px; }
+.gd-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--px) * 3) calc(var(--px) * 6); }
+.gd-group { display: grid; align-content: start; gap: calc(var(--px) * 2); min-width: 0; }
+/* whom a skill is for, in the colour its key has on the deck: blue for my own, violet for one thrown at the others */
+.gd-fam { margin: 0; font-size: var(--t-s); line-height: 1; color: #8FD3DC; }
+.gd-fam.foe { color: #D9C8EA; }
+.gd-list { display: grid; gap: calc(var(--px) * 3); margin: 0; padding: 0; list-style: none; }
+.gd-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) fit-content(58%); grid-template-areas: "ico name num" "ico what what"; align-items: center; align-content: start; gap: 3px calc(var(--px) * 3); min-width: 0; }
+.gd-ico { grid-area: ico; align-self: start; display: grid; place-items: center; width: 44px; height: 44px; color: #8FD3DC; background: var(--pit); box-shadow: inset 0 calc(var(--px) * -1) 0 0 #61BAC6, 0 0 0 var(--ln) var(--rim); }
+.gd-ico .pix-art { width: 28px; height: 28px; }
+.gd-row.foe .gd-ico { color: #D9C8EA; box-shadow: inset 0 calc(var(--px) * -1) 0 0 #C5B2D8, 0 0 0 var(--ln) var(--rim); }
+.gd-row b { grid-area: name; font-weight: 400; font-size: var(--t-m); line-height: 1.1; color: #FFF3CF; }
+/* what it costs and how long it rests: side by side where there is room beside the name, the rest under the cost where not */
+.gd-num { grid-area: num; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px calc(var(--px) * 2); white-space: nowrap; }
+.gd-num i { font-style: normal; font-size: var(--t-m); line-height: 1; color: #8FD3DC; }
+.gd-num small { font-size: var(--t-s); line-height: 1; color: var(--quiet); }
+.gd-row p { grid-area: what; margin: 0; font-size: var(--t-s); line-height: 1.35; color: var(--quiet); }
+.gd-row p small { display: block; font-size: var(--t-s); line-height: 1.35; color: #F0C04A; }
+/* a rule that holds for the whole family (my own two cannot share a round): said once, under its rows */
+.gd-rule { margin: 0; font-size: var(--t-s); line-height: 1.35; color: #F0C04A; }
+/* a window as wide as a tablet: my own two on the left, the three for the others on the right */
+@container (min-width: 560px) { .gd-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* a laptop: all five in one row, each with its price under its name */
+@container (min-width: 1000px) {
+  .gd-body { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .gd-list { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: calc(var(--px) * 5); }
+  .gd-row { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "ico name" "ico num" "what what"; }
+  .gd-num { justify-content: flex-start; }
+  .gd-row p { margin-top: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .guide.console { animation: none; } }
+
+/* ---------- the room's chat: a dock at the foot of the hall (chat.js, 2026-12-14) ----------
+   Hung in the hall's own box, at its lower left, over the scene: lines of what was said on dark plates (each line
+   its own plate, no box round them), and under them a key, a field and a send key in the desk's enamel. Only the
+   keys and the field take the mouse; the lines let it through to the ring. It lives outside the desk, so its
+   colours are written out here.
+   Wide screens: the field is always there, and a line stays over it for a while. Phones: shut, the dock is its key
+   alone with the newest line beside it for a few seconds; open, the field and the lines. */
+.chat {
+  position: absolute; left: calc(var(--px) * 2); bottom: calc(var(--px) * 2); z-index: 97;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; justify-items: start; width: min(300px, calc(100% - var(--px) * 4)); pointer-events: none;
+}
+.chat[hidden] { display: none; }
+.chat.aside { visibility: hidden; }      /* the big screen has come down to the dock: the verse goes first (chat.js fit) */
+/* --room: how high the lines may stand without reaching the big screen (chat.js fit): the verse is never covered */
+.chat-log { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; max-width: 100%; max-height: min(40dvh, 250px, var(--room, 250px)); overflow: hidden; }
+.chat.open .chat-log { overflow-y: auto; pointer-events: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #5E7A8C transparent; }
+.chat-line { flex: none; max-width: 100%; margin: 0; padding: 2px 8px 3px; font-size: var(--t-s); line-height: 1.25; color: #FFF9E1; background: rgb(17 28 39 / 0.9); overflow-wrap: anywhere; }
+.chat-line b { margin-right: 8px; font-weight: 400; color: #F0C04A; text-shadow: none; }      /* the name is told by its colour: the site's thickened bold muddies small Chinese */
+.chat-line.me b { color: #C6D858; }
+.chat:not(.open) .chat-line.old, .chat:not(.open) .chat-line:nth-last-child(n + 5) { display: none; }
+.chat-bar { display: flex; align-items: stretch; gap: 4px; width: 100%; min-width: 0; }
+.chat-key, .chat-send {
+  flex: none; position: relative; display: grid; place-items: center; width: 44px; min-height: 40px; margin: var(--ln); padding: 0 0 2px; border: 0; border-radius: 0;
+  color: #F3E3B8; background: #2D5961; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 var(--ln) 0 0 #62999A, inset 0 calc(var(--ln) * -1) 0 0 #1E3F48, 0 0 0 var(--ln) #1A1411;
+}
+.chat-key .ico { color: #F0C04A; }
+.chat.open .chat-key { color: #212E3D; background: #F0C04A; box-shadow: inset 0 var(--ln) 0 0 #F6DC93, inset 0 calc(var(--ln) * -1) 0 0 #B5872B, 0 0 0 var(--ln) #1A1411; }
+.chat.open .chat-key .ico { color: #212E3D; }
+.chat-send { color: #FFF6DC; background: #D9553C; box-shadow: inset 0 var(--ln) 0 0 #E97B60, inset 0 calc(var(--ln) * -1) 0 0 #A23A28, 0 0 0 var(--ln) #1A1411; }
+.chat-key:active, .chat-send:active { transform: translateY(var(--ln)); }
+.chat-key:focus-visible, .chat-send:focus-visible, .chat-in:focus-visible { outline: var(--ln) solid #FFF9E1; outline-offset: var(--ln); }
+/* two classes: the site's own rule for text fields (arcade.css) is one class and one tag strong */
+.chat-bar .chat-in {
+  flex: 1 1 auto; width: auto; min-width: 0; min-height: 40px; margin: var(--ln) 0; padding: 0 calc(var(--px) * 2.5) 2px; border: 0; border-radius: 0;
+  font: inherit; font-size: var(--t-s); line-height: 1.2; color: #FFF9E1; caret-color: #F0C04A; background: rgb(21 35 46 / 0.94); pointer-events: auto;
+  box-shadow: inset 0 var(--px) 0 0 #0D1820, 0 0 0 var(--ln) #1A1411;
+}
+.chat-bar .chat-in::placeholder { color: #8FA3A6; opacity: 1; }
+/* something was said while the dock was shut: a lamp on its key */
+.chat-dot { position: absolute; right: -4px; top: -4px; display: none; width: 10px; height: 10px; background: #E45841; box-shadow: 0 0 0 2px #1A1411; }
+/* the line did not go (no line to the room just now): the bar shakes its head */
+.chat-bar.no { animation: chat-no 240ms steps(4, end); }
+@keyframes chat-no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: no-preference) { .chat-line { animation: chat-in 120ms steps(2, end); } }
+@keyframes chat-in { from { opacity: 0; translate: 0 4px; } }
+
+@media (max-width: 899px) {
+  .chat { width: min(420px, calc(100% - var(--px) * 4)); }
+  .chat:not(.open) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .chat:not(.open) .chat-bar { grid-area: 1 / 1; width: auto; }
+  .chat:not(.open) .chat-log { grid-area: 1 / 2; }
+  .chat:not(.open) .chat-in, .chat:not(.open) .chat-send { display: none; }
+  .chat:not(.open) .chat-line { display: none; }
+  /* one line beside the key: a long name gives way, so that some of what was said always shows */
+  .chat:not(.open) .chat-line:last-child:not(.aged) { display: flex; overflow: hidden; white-space: nowrap; }
+  .chat:not(.open) .chat-line:last-child b { flex: none; max-width: 5em; overflow: hidden; text-overflow: ellipsis; }
+  .chat:not(.open) .chat-line:last-child span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* the lamp is for phones only: on a wide screen what was said stands over the field anyway */
+  .chat.unread:not(.open) .chat-dot { display: block; }
+}

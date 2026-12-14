@@ -17,9 +17,10 @@ import { createPicker } from '/bible/pick.js';
 import { openRoom } from '/bible/net.js';
 import { lifeBehind } from '/js/life.js';
 import { sceneFrame, watchScene } from '/bible/scene.js';
-import { createBrawl, FIGHTERS, fighterHTML } from '/bible/brawl.js';
+import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML } from '/bible/brawl.js';
 import { createGym } from '/bible/gym.js';
 import { createHall } from '/bible/hall.js';
+import { createChat } from '/bible/chat.js';
 import { sound, haptic, icon, avatar, ditherBehind, themeVar, countTo, toast, barTools, getLang, playerName, swapMenu, wireSwap, followRoom, arrival, medal, trophy } from '/js/arcade.js';
 
 // ---------- the rules ----------
@@ -47,7 +48,7 @@ const [raw, rawLevels] = await Promise.all([
 ]);
 if (!raw) {
   const zh = getLang() === 'zh';
-  document.querySelector('#app').innerHTML = `<section class="panel oops"><p class="lead">${zh ? '游戏没加载出来' : 'The game did not load.'}</p><button class="btn" onclick="location.reload()">${zh ? '再试一次' : 'Try again'}</button></section>`;
+  document.querySelector('#app').innerHTML = `<section class="panel oops"><p class="lead">${zh ? '游戏没加载出来' : "Couldn't load the game."}</p><button class="btn" onclick="location.reload()">${zh ? '再试一次' : 'Try again'}</button></section>`;
   throw new Error('data.json did not load');
 }
 const bible = (() => {
@@ -145,41 +146,42 @@ const noteOf = (place) => { const n = notes.get(place); return n && typeof n.en 
 // ---------- words ----------
 const T = {
   en: {
-    home: 'All games', quit: 'Quit', back: 'Back', leaveAgain: 'Tap again to quit', homeAsk: 'Back to the menu?',
+    home: 'All games', quit: 'Quit', back: 'Back', leaveAgain: 'Press again to quit', homeAsk: 'Back to the menu?',
     title: 'Where is it written?',
-    tag: 'Closer guess, harder punch', soloSub: 'Hit the bag',
+    tag: 'The closer the guess, the harder the punch', soloSub: 'Hit the bag',
     why_hit: 'Right book', why_heavy: 'Right chapter', why_best: 'Right verse', p_hit: 'Hit', p_heavy: 'Heavy hit', p_best: 'Spot on!',
     solo: 'Solo', multi: 'Multiplayer', best: 'Best {n}', seats: '2 to 24 players',
     scaleH: 'Verses off → points', exact: 'Exact',
     source: '{t} · {n} verses',
     level: 'Difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard',
-    verses: 'Verses', nVerses: '{n} verses', time: 'Time per verse', t_0: 'No limit', secs: '{n}s', sampleTag: 'Sample',
+    verses: 'Verses', nVerses: '{n} verses', time: 'Timer', t_0: 'No limit', secs: '{n}s', sampleTag: 'Sample',
     scope: 'Testament', s_all: 'Both', s_ot: 'Old', s_nt: 'New',
     sc_all: 'Whole Bible', sc_ot: 'Old Testament', sc_nt: 'New Testament',
-    start: 'Start', fetching: 'Loading…', e_verses: 'The verses did not load.', retry: 'Try again',
+    start: 'Start', fetching: 'Loading…', e_verses: "Couldn't load the verses.", retry: 'Try again',
     step: 'Verse {r}/{n}', score: 'Score', rank: 'Rank',
     book: 'Book', chapter: 'Chapter', verse: 'Verse', close: 'Close', ot: 'OT', nt: 'NT', ntLine: 'New Testament',
     punch: 'Punch!',
     locked: 'Locked in', waitingFor: 'Waiting for {n}…', waitingAll: 'Everyone is in', noGuess: 'No guess',
-    v_exact: 'Bullseye!', v_chapter: 'Same chapter', v_book: 'Same book', v_close: 'Close', v_warm: 'Warm', v_far: 'Far off', v_lost: 'Way off', v_none: 'Time’s up',
-    youSaid: 'You said {x}', away1: '1 verse off', away: '{n} verses off',
+    v_exact: 'Bullseye!', v_chapter: 'Right chapter', v_book: 'Right book', v_close: 'Close', v_warm: 'Warm', v_far: 'Far off', v_lost: 'Way off', v_none: "Time's up",
+    youSaid: 'You guessed {x}', away1: '1 verse off', away: '{n} verses off',
     about: 'The verse', g_from: 'It was',
-    next: 'Next verse', finish: 'Results', waitHost: 'Waiting for the host…',
-    outOf: 'of {n}', newBest: 'New best!', again: 'Play again', recap: 'Verse by verse', place: '{a} of {b}',
+    next: 'Next verse', finish: 'See results', waitHost: 'Waiting for the host…',
+    outOf: 'out of {n}', newBest: 'New best!', again: 'Play again', recap: 'Verse by verse', place: 'Rank {a} of {b}',
     r_0: 'Just visiting', r_1: 'Sunday reader', r_2: 'Daily reader', r_3: 'Verse hunter', r_4: 'Walking concordance',
     name: 'Name', namePh: 'Up to 14 characters', create: 'Create room', join: 'Join', code: 'Room number',
+    guide: "Skills", guideFail: "Can't reach the server. Try again.", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send',
     room: 'Room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
-    startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs a player',
-    team0: 'Red', team1: 'Blue', joinTeam: 'Join {x}', wins: '{x} wins', tie: 'A tie',
-    e_name: 'Enter a name first', e_code: 'A room number has 4 digits', e_none: 'No such room', e_full: 'That room is full', e_net: 'Cannot reach the server. Try again.',
+    startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
+    team0: 'Red', team1: 'Blue', joinTeam: 'Join {x}', wins: '{x} wins', tie: "It's a tie",
+    e_name: 'Enter a name first', e_code: 'Room numbers have 4 digits', e_none: 'Room not found', e_full: 'That room is full', e_net: "Can't reach the server. Try again.",
     connecting: 'Connecting…', hostGone: 'The host left. The room is closed.', leave: 'Leave room',
     reconnecting: 'Connection lost. Reconnecting…',
     sample: 'In the beginning God created the heaven and the earth.', sampleRef: 'Genesis 1:1',
-    bookBtn: 'Open the book at another verse',
+    bookBtn: 'Flip to another verse',
     hpOpt: 'Health', secOpt: 'Round time', hpChip: '{n} HP', enter: 'Enter room', toMenu: 'Main menu',
     brawl: 'Brawl', brawlSub: '2 to 8 fighters', m_brawl: 'Brawl', fighter: 'Your fighter', bots: 'CPU fighters', cpu: 'CPU {n}', cpus: 'CPU ×{n}',
-    needTwo: 'It takes 2 to 8 fighters: add CPU fighters, or share the room', e_brawl: 'The brawl did not start. Try again.',
+    needTwo: 'You need 2 to 8 fighters: add CPU fighters or invite friends', e_brawl: "Couldn't start the brawl. Try again.",
     an_corgi: 'Corgi', an_cat: 'Cat', an_rabbit: 'Rabbit', an_hamster: 'Hamster', an_penguin: 'Penguin', an_panda: 'Panda', an_frog: 'Frog', an_duck: 'Duck',
     an_lion: 'Lion', an_lamb: 'Lamb', an_fox: 'Fox', an_raccoon: 'Raccoon', an_koala: 'Koala', an_pig: 'Pig', an_otter: 'Otter', an_hedgehog: 'Hedgehog',
   },
@@ -207,6 +209,7 @@ const T = {
     outOf: '满分 {n}', newBest: '新纪录！', again: '再来一局', recap: '逐题回顾', place: '第 {a} 名，共 {b} 人',
     r_0: '初来乍到', r_1: '主日学学员', r_2: '读经达人', r_3: '查经班长', r_4: '行走的圣经',
     name: '昵称', namePh: '最多 14 个字', create: '创建房间', join: '加入', code: '房间号',
+    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送',
     room: '房间号', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
@@ -381,7 +384,7 @@ function askHome() {
 barName.addEventListener('click', askHome);
 barName.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); askHome(); } });
 document.addEventListener('pointerdown', (e) => { if (homeAsk && e.target instanceof Node && !homeAsk.contains(e.target) && !barName.contains(e.target)) dropHomeAsk(); }, true);
-const paintBar = barTools({ onLang: (next) => { lang = next; dropHomeAsk(); paintHome(); render(); } });
+const paintBar = barTools({ onLang: (next) => { lang = next; dropHomeAsk(); paintHome(); render(); chat.words(); } });
 window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(); scene.draw(); if (rod) rod.refresh(); brawl.refresh(); });
 
 // ---------- state ----------
@@ -419,6 +422,7 @@ let picker = null;       // the three keys and their chooser, while a verse is a
 // fought and 'final' for its results.
 function setView(v, css = v) {
   const fresh = v !== S.view;
+  if (v !== 'lobby') closeGuide();
   S.view = v;
   document.body.dataset.view = css;
   // a fight is fought in the hall, not the study: a brawl, and solo from its first verse to its score
@@ -435,6 +439,7 @@ function setView(v, css = v) {
   $('#book-btn').setAttribute('aria-label', t('bookBtn'));
   if (css !== 'play') { rimOff(); rod = null; dropPicker(); delete stageIn.dataset.phase; scene.set('shut'); }
   paintHome();
+  chat.show(!!S.room);      // the chat is there whenever there is a room, on every screen of it
   if (fresh) { dropHomeAsk(); window.scrollTo(0, 0); }
   return fresh;
 }
@@ -469,6 +474,8 @@ const hallway = createHall({
   tag: () => t('tag'),
   sound: (name, v) => sound.play(name, v),
   store,
+  // a move of the room's sparring, said to the others in the room
+  spar: (m) => { if (S.room && S.view === 'lobby') S.room.say(m); },
 });
 
 // ---------- the brawl ----------
@@ -482,6 +489,11 @@ const brawl = createBrawl({
   leave: () => leaveGame(),
   again: () => hostToLobby(),
 });
+
+// ---------- the room's chat ----------
+// A dock at the foot of the hall and a bubble over the speaker's animal (/bible/chat.js). The server passes the
+// lines on; who said one is the connection it came from, and that connection's presence names the player.
+const chat = createChat({ stage: $('#stage'), ring: stageIn, t: (key) => t(key), send: (text) => !!S.room && S.room.chat(text) });
 
 // ---------- choosing verses ----------
 // Every verse at the chosen level, in the part of the Bible being played, is as likely as any other.
@@ -1385,6 +1397,24 @@ function enterRoom(room, code, asHost) {
   room.presence({ id: me.id, n: me.name, an: fighter });
   room.on('st', onState);
   room.on('bw', (data) => { if (S.room === room) brawl.on(data); });
+  // what somebody else did in the ring while the room waits: the server says whose connection it came from, and
+  // that connection's presence says which player it is
+  room.on('spar', (data, mine, peer) => {
+    if (S.room !== room || mine || S.view !== 'lobby') return;
+    const from = room.peers().find((x) => x.peer === peer);
+    const id = from && from.presence && from.presence.id;
+    if (typeof id === 'string' && id !== me.id) hallway.hear(id, data);
+  });
+  // a line of chat: from me (the server sends my own back, so everyone sees the lines in one order) or from somebody
+  // whose presence is known. The text is the server's tidied copy; chat.js still treats it as plain text.
+  room.on('chat', (data, mine, peer) => {
+    if (S.room !== room || !data || typeof data.t !== 'string') return;
+    const from = room.peers().find((x) => x.peer === peer);
+    const pr = (from && from.presence) || {};
+    // somebody with no name is not a player of this page's making (everyone here gives a name on the way in): not shown
+    if (!mine && !(typeof pr.n === 'string' && pr.n.trim())) return;
+    chat.hear({ id: mine ? me.id : typeof pr.id === 'string' ? pr.id : '', name: mine ? me.name : typeof pr.n === 'string' ? pr.n.slice(0, 14) : '', me: mine }, data.t);
+  });
   // the host is taking the whole room to another game: go too
   room.on('goto', (data, mine) => { if (!mine) followRoom(data, { before: quietLeave }); });
   room.onPeers(() => { if (!S.room) return; if (S.isHost) hostPeers(); else watchHost(); });
@@ -1517,6 +1547,74 @@ const roomCardHTML = () => `
     <p class="digits" aria-label="${esc(S.code)}">${[...S.code].map((ch) => `<b>${ch}</b>`).join('')}</p>
     <div class="invite"><div class="qr" id="qr"></div><div class="invite-r"><p class="link">${esc(roomLink())}</p><button class="btn alt small" id="copy" type="button">${icon('copy', 18)}<span>${t('copy')}</span></button></div></div>
   </article>`;
+// ---------- the room's skill guide ----------
+// The key on the room's desk (beside the name) opens a tray with the five skills: what each does, its price, how
+// long it rests. The tray lies over the desk itself, as wide as it and standing on the same line, and grows upwards
+// if it needs more room (the user asked for the guide to be in the wooden settings board, 2026-12-13).
+// The numbers are asked of the server once (bw:rules), so they are the ones the game is played with.
+let skillRules = null;
+function closeGuide(back = false) {
+  const el = $('#guide-tray');
+  if (!el) return;
+  el.remove();
+  document.removeEventListener('keydown', guideKey, true);
+  document.removeEventListener('pointerdown', guideAway, true);
+  window.removeEventListener('resize', placeGuide);
+  window.removeEventListener('scroll', placeGuide);
+  const key = $('#guide');
+  if (key) { key.setAttribute('aria-expanded', 'false'); if (back) key.focus(); }
+}
+// Escape shuts the tray and goes no further: the page's own Escape asks whether to leave the room
+function guideKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeGuide(true); } }
+function guideAway(e) {
+  const el = $('#guide-tray');
+  if (el && e.target instanceof Node && !el.contains(e.target) && !(e.target instanceof Element && e.target.closest('#guide'))) closeGuide();
+}
+// where the tray lies: over the room's desk, whatever size the window has just become
+function placeGuide() {
+  const el = $('#guide-tray');
+  if (!el) return;
+  const desk = $('.rig[data-rig="room"]');
+  if (!desk) { closeGuide(); return; }
+  const r = desk.getBoundingClientRect();
+  const vh = window.innerHeight;
+  const foot = Math.max(0, vh - r.bottom);                           // a desk that runs below the window: the tray stands at the window's foot
+  const bar = $(".bar");
+  const top = bar ? bar.getBoundingClientRect().bottom + 4 : 4;      // and it never climbs over the bar
+  el.style.left = `${r.left}px`;
+  el.style.width = `${r.width}px`;
+  el.style.bottom = `${foot}px`;
+  // at least as tall as the part of the desk that is in the window, so the desk is covered board for board
+  el.style.minHeight = `${Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, top))}px`;
+  el.style.maxHeight = `${Math.max(120, vh - foot - top)}px`;
+}
+async function openGuide() {
+  if ($('#guide-tray')) { closeGuide(true); return; }
+  const room = S.room;
+  if (!skillRules && room) {
+    const res = await room.send('bw:rules');
+    if (res.ok && res.skills) skillRules = { skills: res.skills, mp: res.mp };
+  }
+  if (S.view !== 'lobby' || S.room !== room || $('#guide-tray')) return;
+  if (!skillRules) { toast(t('guideFail')); return; }
+  const el = document.createElement('div');
+  el.className = 'guide console';
+  el.id = 'guide-tray';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', t('guide'));
+  el.innerHTML = `<div class="ch-head"><p class="ch-title"><span>${t('guide')}</span></p><button class="ch-close" id="guide-close" type="button" aria-label="${esc(t('close'))}">${icon('cross', 18)}</button></div>${skillGuideHTML(lang, skillRules)}`;
+  document.body.append(el);
+  $('#guide-close', el).addEventListener('click', () => closeGuide(true));
+  placeGuide();
+  document.addEventListener('keydown', guideKey, true);
+  document.addEventListener('pointerdown', guideAway, true);
+  window.addEventListener('resize', placeGuide);
+  window.addEventListener('scroll', placeGuide, { passive: true });
+  const key = $('#guide');
+  if (key) key.setAttribute('aria-expanded', 'true');
+  $('#guide-close', el).focus();
+}
+
 function wireRoomCard() {
   const link = roomLink();
   const copy = $('#copy');
@@ -1587,6 +1685,7 @@ function renderLobby() {
       <div class="rig-me">
         <label class="rig-name" for="nick"><span>${t('fighter')}</span><input class="well" id="nick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(t('name'))}" placeholder="${esc(t('namePh'))}" value="${esc(me.name)}"></label>
         <div class="fighters" role="radiogroup" aria-label="${esc(t('fighter'))}">${FIGHTERS.map((f, k) => `<button type="button" role="radio" data-an="${k}" aria-checked="${fighter === k}" aria-label="${esc(t('an_' + f.key))}">${fighterHTML(k)}</button>`).join('')}</div>
+        <button class="rig-guide" id="guide" type="button" aria-haspopup="dialog" aria-expanded="${$('#guide-tray') ? 'true' : 'false'}">${icon('info', 18)}<span>${t('guide')}</span></button>
       </div>` : '';
   const noteHTML = `<p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : S.isHost && !teamsOk ? t(fight ? 'needTwo' : 'needTeams') : ''}</p>`;
   paintLineup();
@@ -1621,6 +1720,11 @@ function renderLobby() {
       <p class="waiting"><span class="blink">${t('waitStart')}</span></p>`}
     </div>`;
   S.error = '';
+  // the key that opens the skill guide is drawn with the desk, so it is wired each time; a guide that is open stays
+  // where the desk now is
+  const guideKeyEl = $('#guide');
+  if (guideKeyEl) guideKeyEl.addEventListener('click', openGuide);
+  placeGuide();
   $('#back').addEventListener('click', leaveGame);
   $$('[data-team]').forEach((b) => b.addEventListener('click', () => { S.room.presence({ tw: Number(b.dataset.team) }); if (S.isHost) hostPeers(); }));
   $$('.fighters [data-an]').forEach((b) => b.addEventListener('click', () => {
@@ -1800,7 +1904,7 @@ function hostToLobby() {
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const el = e.target instanceof Element ? e.target : document.body;
-  if (el.closest('.bar')) return;
+  if (el.closest('.bar, .chat')) return;      // nor a key pressed in the room's chat: 1 to 5 and Enter are words there, not skills and punches
   const typing = el.matches('input, textarea, select');
   const k = e.key;
   if (S.view === 'brawl') {

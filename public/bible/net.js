@@ -55,7 +55,7 @@ export async function openRoom(name, key = null) {
   };
   const onEv = (m) => {
     if (m.room !== name) return;
-    (fns.topics.get(m.topic) || []).forEach((fn) => { try { fn(m.data, m.peer === R.me); } catch (e) { console.error(e); } });
+    (fns.topics.get(m.topic) || []).forEach((fn) => { try { fn(m.data, m.peer === R.me, m.peer); } catch (e) { console.error(e); } });
   };
   socket.on('connect', onConnect);
   socket.on('disconnect', onDisconnect);
@@ -99,6 +99,13 @@ export async function openRoom(name, key = null) {
       if (!socket.connected) { resolve({ ok: false, code: 'unavailable' }); return; }
       socket.timeout(8000).emit(event, { ...data, room: name }, (err, res) => resolve(err || !res || typeof res !== 'object' ? { ok: false, code: 'unavailable' } : res));
     }),
+    // anyone: a small move of the lobby's sparring, passed on to everyone else in the room as topic 'spar'
+    // (the server keeps nothing and lets through only what it knows: see 'spar' in server.js)
+    say(data) { if (R.joined && socket.connected) socket.emit('spar', { room: name, data }); },
+    // anyone: a line of chat. The server tidies it and hands it to everyone in the room, ourselves included, as
+    // topic 'chat' with { t: the text } (and holds back anyone typing too fast: see 'chat' in server.js).
+    // false: there is no line to the room just now, nothing was sent
+    chat(text) { if (!R.joined || !socket.connected) return false; socket.emit('chat', { room: name, text }); return true; },
     on(topic, fn) {
       if (!fns.topics.has(topic)) fns.topics.set(topic, []);
       fns.topics.get(topic).push(fn);
