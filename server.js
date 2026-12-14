@@ -35,7 +35,7 @@ const MODELS = {
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8')).questions;
 const QUESTION_BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
 
-// Bible Guessr 的经文：整本圣经 31,102 节，英文（King James）和中文（和合本）各一份。
+// Bible Guessr 的经文：整本圣经 31,102 节，英文（Berean Standard Bible，2026-12-14 以前是 King James）和中文（和合本）各一份。
 // 文件有 7MB，所以留在服务器上，游戏要哪几节就只发哪几节（见下面的 /bible/verses）。
 let BIBLE_TEXT = null;
 try {

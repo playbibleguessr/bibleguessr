@@ -100,18 +100,18 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     if (size < 80) { pool = [[from, to - from]]; size = to - from; }
     return { pool, size, from, to };
   }
-  // 只出适合猜的：太短的、已经出过的不出
+  // 只出适合猜的：太短的、已经出过的不出；英文译本里没有的那几节（文字是空的）永远不出
   function pickVerse(g) {
     const { pool, size, from, to } = g.pool;
     for (let tries = 0; tries < 120; tries++) {
       let k = Math.floor(random() * size);
       let i = -1;
       for (const [a, n] of pool) { if (k < n) { i = a + k; break; } k -= n; }
-      if (i < 0 || g.used.has(i)) continue;
+      if (i < 0 || g.used.has(i) || !text.en[i] || !text.zh[i]) continue;
       if (tries < 90 && ([...text.zh[i]].length < cfg.minZh || text.en[i].length < cfg.minEn)) continue;
       return i;
     }
-    for (let i = from; i < to; i++) if (!g.used.has(i)) return i;
+    for (let i = from; i < to; i++) if (!g.used.has(i) && text.en[i] && text.zh[i]) return i;
     return from;
   }
 

@@ -5,7 +5,7 @@
 //   context.json   a line about each chapter, shown with the answer when the server has no note about the verse
 //   levels.json    which verses are easy, normal and hard
 //   /bible/verses  the server's copy of every verse in the Bible; the game asks it for the few verses it needs
-//                  (both are built by bible-tools/build_bible.py from the King James Bible and the Chinese Union Version)
+//                  (both are built by bible-tools/build_bible.py from the Berean Standard Bible and the Chinese Union Version)
 //   pick.js        the picker: three keys (book, chapter, verse) and the chooser each one opens
 //   rod.js         the rod: the track of the 66 books, where the answer is marked once a verse is answered
 //   net.js         multiplayer rooms
@@ -78,7 +78,8 @@ const bible = (() => {
   };
   const indexOf = (b, c, v) => chapStart(b, c) + v - 1;
   const ntStart = starts[books.findIndex((bk) => raw.groups[bk.g].t === 1)];   // where the New Testament begins
-  return { total: raw.total, books, groups, starts, chapStart, refAt, indexOf, ntStart, translations: raw.translations };
+  // gaps: the few verses the English translation does not have (they keep their place; the game never asks them)
+  return { total: raw.total, books, groups, starts, chapStart, refAt, indexOf, ntStart, translations: raw.translations, gaps: new Set(Array.isArray(raw.gaps) ? raw.gaps : []) };
 })();
 
 // Three levels. Every verse is easy (nearly everyone has heard it), normal, or hard (hardly anyone reads it).
@@ -497,7 +498,7 @@ const chat = createChat({ stage: $('#stage'), ring: stageIn, t: (key) => t(key),
 
 // ---------- choosing verses ----------
 // Every verse at the chosen level, in the part of the Bible being played, is as likely as any other.
-// The only rule: no verse twice in one game.
+// The rules: no verse twice in one game, and none of the few that have no English words.
 function chooseVerses(cfg) {
   const from = cfg.s === 'nt' ? bible.ntStart : 0;
   const to = cfg.s === 'ot' ? bible.ntStart : bible.total;
@@ -511,7 +512,7 @@ function chooseVerses(cfg) {
   while (picked.size < cfg.n) {
     let k = Math.floor(Math.random() * size);
     for (const [a, n] of pool) {
-      if (k < n) { picked.add(a + k); break; }
+      if (k < n) { if (!bible.gaps.has(a + k)) picked.add(a + k); break; }
       k -= n;
     }
   }
