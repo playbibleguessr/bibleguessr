@@ -83,6 +83,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.mp4': 'video/mp4',
+  '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',      // robots.txt 和 sitemap.xml（给搜索引擎看的）
 };
 const files = new Map();   // 读过的文件留在内存里，顺便压缩好
 function load(file, transform) {
@@ -92,7 +93,7 @@ function load(file, transform) {
   let body = fs.readFileSync(file);
   if (transform) body = Buffer.from(transform(body.toString('utf8')));
   const type = TYPES[path.extname(file)] || 'application/octet-stream';
-  const text = /^text\/|javascript|json|svg/.test(type);
+  const text = /^text\/|javascript|json|svg|xml/.test(type);
   const entry = { mtime: stat.mtimeMs, body, type, gz: text ? zlib.gzipSync(body, { level: 9 }) : null };
   files.set(file, entry);
   return entry;
