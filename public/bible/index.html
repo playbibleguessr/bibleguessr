@@ -24,14 +24,19 @@
 <meta name="twitter:title" content="Bible Guessr - PvP Bible trivia!">
 <meta name="twitter:description" content="Bible Guessr is a Bible trivia game which shows you a verse and challenges you to guess where it is from. Play solo, or battle up to 8 friends in real time.">
 <meta name="twitter:image" content="https://bibleguessr.io/img/share.jpg">
+<!-- the name Google prints over the title in its results (it reads this before anything else on the page) -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"Bible Guessr","alternateName":["BibleGuessr","bibleguessr.io"],"url":"https://bibleguessr.io/"}
+</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":["VideoGame","WebApplication"],"name":"Bible Guessr","alternateName":"BibleGuessr","url":"https://bibleguessr.io/","description":"Bible Guessr is a Bible trivia game which shows you a verse and challenges you to guess where it is from. Play solo, or battle up to 8 friends in real time.","image":"https://bibleguessr.io/img/share.jpg","applicationCategory":"GameApplication","genre":["Trivia","Bible quiz"],"gamePlatform":"Web browser","operatingSystem":"Any","playMode":["SinglePlayer","MultiPlayer"],"numberOfPlayers":{"@type":"QuantitativeValue","minValue":1,"maxValue":8},"inLanguage":["en","zh-Hans"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
 <link rel="icon" type="image/png" href="/img/icon-64.png?v=3">
+<!-- /favicon.ico is the same picture at 16, 32 and 48: services that do not read the line above ask for that address -->
 <link rel="apple-touch-icon" href="/img/icon-180.png?v=3">
 <script src="/js/theme.js"></script>
 <!-- English or Chinese, as chosen here or in any other game. Set before anything is drawn. -->
-<script>try { if (localStorage.getItem('clack-language') === 'zh') document.documentElement.lang = 'zh-Hans'; } catch (e) {}</script>
+<script>try { var l = localStorage.getItem('clack-language'); if (l === 'zh' || (l !== 'en' && /^zh\b/i.test(navigator.language || ''))) document.documentElement.lang = 'zh-Hans'; } catch (e) {}</script>
 <!-- Two pixel faces: Jersey 10 for names and numbers, Fusion Pixel for everything else, Chinese included -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

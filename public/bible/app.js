@@ -228,7 +228,7 @@ const T = {
   },
 };
 // One language for every game on the site, kept in the browser under one key ('clack-language'):
-// English until the player picks Chinese in any of them.
+// the one the player picked in the bar; until they pick, Chinese if their browser is set to Chinese, else English.
 let lang = getLang();
 const t = (key, vars = {}) => (T[lang][key] ?? T.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 const bookName = (b) => (lang === 'zh' ? bible.books[b].zh : bible.books[b].en);
