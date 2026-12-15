@@ -1352,7 +1352,7 @@ function renderFinal(again = false) {
         ${backHTML(mp ? t('leave') : t('back'))}
       </div>
     </div>`;
-  $('#back').addEventListener('click', leaveGame);
+  $('#back').addEventListener('click', () => leaveGame());      // not leaveGame itself: the click would be taken for toMenu
   const btn = $('#again');
   if (btn) btn.addEventListener('click', () => { if (mp) hostToLobby(); else renderSetup(); });
   if ($('#swap') && S.room) wireSwap($('#swap'), S.room, { before: quietLeave });
@@ -1565,7 +1565,7 @@ function renderHolding() {
   const fresh = setView('lobby');
   paintLineup();
   app.innerHTML = `<div class="col lobby"><div class="col-head">${backHTML(t('leave'))}</div><section class="panel holding"><p class="lead"><span class="caret">${t('waitHost')}</span></p></section></div>`;
-  $('#back').addEventListener('click', leaveGame);
+  $('#back').addEventListener('click', () => leaveGame());      // not leaveGame itself: the click would be taken for toMenu
   if (fresh) stepIn(app, stageIn);
 }
 
@@ -1868,7 +1868,7 @@ function renderLobby() {
   const guideKeyEl = $('#guide');
   if (guideKeyEl) guideKeyEl.addEventListener('click', openGuide);
   placeGuide();
-  $('#back').addEventListener('click', leaveGame);
+  $('#back').addEventListener('click', () => leaveGame());      // not leaveGame itself: the click would be taken for toMenu
   $$('[data-team]').forEach((b) => b.addEventListener('click', () => { S.room.presence({ tw: Number(b.dataset.team) }); if (S.isHost) hostPeers(); }));
   $$('.fighters [data-an]').forEach((b) => b.addEventListener('click', () => {
     fighter = Number(b.dataset.an);

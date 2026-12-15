@@ -87,6 +87,36 @@ body::after {
 
 /* the desk before a game: the same boards, the same enamel */
 .rig-back { color: #E0CFA6; }
+/* the way back is a key like the others (2026-12-14, the user's wish): a walnut plate, quieter than the vermilion
+   one that starts */
+.night .rig-back {
+  justify-content: center; min-height: 48px; margin: 3px 6px 6px 3px; padding: 0 calc(var(--px) * 4) calc(var(--ln)) calc(var(--px) * 3);      /* the margin is .btn's: room for the drop shadow, and level with the key that starts */
+  border: 0 solid transparent; background: none;
+  border-image: url("/img/plate-wood.png?v=1") 34 fill / 10px stretch;
+  box-shadow: var(--ln) calc(var(--ln) * 2) 0 0 rgba(40, 44, 78, 0.5), calc(var(--ln) * 2) var(--ln) 0 0 rgba(40, 44, 78, 0.5);
+  color: #F3E3B8; text-shadow: 0 var(--ln) 0 rgba(26, 20, 17, 0.7);
+}
+.night .rig-back:active { translate: var(--ln) var(--ln); box-shadow: none; }
+/* a phone: the key stays as tall as its row (it and the key that starts stick to the foot of the window together),
+   but its plate is only as tall as the key beside it (--kh), not as tall as that key and the note under it */
+@media (max-width: 899px) {
+  .night .rig-back {
+    --kh: 68px;
+    align-items: flex-start; min-height: var(--kh); margin: 3px 6px 0 3px; padding-top: calc((var(--kh) - 18px) / 2 - var(--ln)); padding-bottom: 0; line-height: 18px;
+    border-image: none; isolation: isolate;
+    /* the desk's own wood behind it, as behind the key that starts: what scrolls under the two does not show through */
+    background: var(--steel); box-shadow: 0 0 0 6px var(--steel), 0 calc(var(--px) * 2) 0 calc(var(--px) * 2) var(--steel);
+  }
+  .night .rig-back::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: -1; height: var(--kh); box-sizing: border-box;
+    border: 0 solid transparent; border-image: url("/img/plate-wood.png?v=1") 34 fill / 10px stretch;
+    box-shadow: var(--ln) calc(var(--ln) * 2) 0 0 rgba(40, 44, 78, 0.5), calc(var(--ln) * 2) var(--ln) 0 0 rgba(40, 44, 78, 0.5);
+  }
+  .night .rig-back:active::before { box-shadow: none; }
+  .night .rig[data-rig="room"] .rig-back { --kh: 52px; margin: 5px 6px 0 5px; }      /* the room's key that starts stands 2px in */
+  .night .rig[data-rig="rooms"] .rig-back { position: relative; bottom: auto; background: none; box-shadow: none; }      /* nothing scrolls under the board's desk */
+}
+@media (hover: hover) and (pointer: fine) { .night .rig-back:hover { filter: brightness(1.12); color: #FFF6DC; } }
 .rig .choice button { color: #F3E3B8; background: #2D5961; box-shadow: inset 0 var(--ln) 0 0 #62999A, inset 0 calc(var(--ln) * -1) 0 0 #1E3F48, 0 0 0 var(--ln) var(--rim); }
 .rig .choice button:disabled { color: #A38B6C; background: #574334; }
 @media (hover: hover) and (pointer: fine) { .rig .choice button:not(:disabled):not([aria-checked="true"]):hover { background: #397079; } }
