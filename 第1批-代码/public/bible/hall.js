@@ -1,7 +1,8 @@
 // Bible Guessr · the hall before a fight. The menus and the room are in the same boxing hall as the game (brawl.css
 // draws it: the ring, the big screen, the fighters), and this file puts on what happens there meanwhile.
 //
-// attract()  the menu and solo's settings: a title screen that can be played with. The big screen carries the
+// attract()  the menu and solo's settings (there the ring holds the heavy bag instead of a challenger: bagPlay):
+//            a title screen that can be played with. The big screen carries the
 //            game's name. On the menu the two ways in (solo, a brawl) are two lit signs that stand in the hall at
 //            the ring's sides (in front of it on a narrow screen): attract({ signs }) puts them up. In the ring stand the player's animal and a challenger: the pointer leads the player's
 //            animal about the ring and a click throws its punch; the challenger is the computer's, and it comes at
@@ -175,7 +176,7 @@ export function createHall(env) {
   }
   // prep: solo is being set under the hall, so the big screen is the example verse's (sample, card)
   function attract({ signs = null, prep = false } = {}) {
-    const key = `show/${lang()}/${env.fighter()}`;
+    const key = `show/${lang()}/${env.fighter()}/${prep ? 'bag' : 'ring'}`;      // solo's settings have their own ring: the bag
     rest = prep ? 'sample' : 'name';
     if (mode === 'show' && shown === key && $('#hall-arena', host)) {
       putSigns(signs);
@@ -191,15 +192,19 @@ export function createHall(env) {
         <div class="hall-name"><img class="hn-emblem" src="/img/emblem.png?v=3" alt="" width="381" height="373" draggable="false"><div class="hn-words"><h1 class="hn-mark" translate="no">Bible Guessr</h1><p class="hn-tag">${esc(env.tag())}</p></div></div>
         <div class="hall-ko" aria-hidden="true"><b>K.O.</b></div>
         <div class="hall-sample"><p class="smp-verse" id="smp-verse"><i class="smp-tag" id="smp-tag"></i><span id="smp-text"></span></p><div class="smp-foot"><ol class="smp-pips" id="smp-pips" aria-hidden="true"></ol><b class="smp-time" id="smp-time"></b></div></div>`, `
+        ${prep ? `<i class="bag-shadow" aria-hidden="true"></i>
+        <div class="gym-bag" id="hall-bag" data-grade="0" aria-hidden="true"><div class="bag-swing fresh" id="hall-bag-swing"><i class="bag-chain"></i><span class="bag-art" id="hall-bag-art"><img data-g="0" src="/img/bag-0.png?v=3" alt="" draggable="false"></span></div></div>
+        ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`)}` : `
         ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`)}
         <b class="hall-mark" id="hall-mark" aria-hidden="true">VS</b>
         ${ft('hall-b', rival(), 'r', SPAR.home[1], 1)}
         <button class="hall-ribbon" id="hall-ribbon" type="button" hidden></button>
-        <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false"><img class="rung" src="/img/bell-ring.png?v=3" alt="" width="418" height="350" draggable="false"></button>`);
+        <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false"><img class="rung" src="/img/bell-ring.png?v=3" alt="" width="418" height="350" draggable="false"></button>`}`);
     $('#hall-arena', host).style.setProperty('--crowd', '1.3');
     $('#hall-jumbo', host).dataset.state = rest;
     $('#hall-arena', host).classList.toggle('prep', prep);
     putSigns(signs);
+    if (prep) { bagPlay(run); return; }
     today(run);
     spar(run);
   }
@@ -504,6 +509,116 @@ export function createHall(env) {
       if (down) return;
       if (on) { ding(); env.sound('bell'); return; }
       begin();
+    });
+  }
+
+  // ---------- solo's settings: the heavy bag ----------
+  // What solo is: one animal and a heavy bag. So while solo is being set the ring holds the player's animal and the
+  // bag of the game itself (gym.js hangs the same one), and no challenger (2026-12-14, the user's wish). The pointer
+  // leads the animal along the ring as on the menu, and a click throws its punch: near enough, the bag takes it and
+  // swings, harder on every fourth blow of a run; too far off, the glove meets nothing. A tap on a phone walks the
+  // animal up to the bag first and then throws the punch. Nothing is at stake and the bag never wears.
+  const BAG = {
+    at: 55,              // where the bag hangs, in hundredths of the ring's width (brawl.css: .gym-bag)
+    stand: 0.42,         // as near as the animal can stand: its middle this far (in its own widths) from the bag's side
+    near: 0.22,          // and a punch lands from no further back than this (in its own widths)
+    cool: 300,           // before the next punch
+    run: 900,            // blows no further apart than this are one run
+    heavy: 4,            // every so many blows of a run, a heavy one
+    stay: 1400,          // with no pointer to lead it (a phone), the animal stays where it punched for this long
+  };
+  function bagPlay(mine) {
+    const arena = $('#hall-arena', host), ring = $('#hall-ring', host);
+    const A = { el: $('#hall-a', host), x: SPAR.home[0], busy: 0 };
+    const bag = $('#hall-bag', host), swingEl = $('#hall-bag-swing', host), art = $('#hall-bag-art', host);
+    let armed = !reduced;      // does the animal follow the pointer? (asked for less motion: only once the ring has been clicked)
+    let inside = false;        // the pointer is over the ring
+    let aim = null;            // where it is
+    let queued = false;        // a tap from far off: walk up to the bag, then punch
+    let missed = 0;            // when "miss" was last said
+    let blows = 0, lastBlow = 0;
+    let stay = 0;              // until when it stands where it last punched
+    let last = 0;
+    const width = () => { const w = ring.clientWidth; return w ? ($('.fighter', A.el).offsetWidth / w) * 100 : 16; };
+    // the bag's near side, in hundredths of the ring (from how it is laid out, not from where it has swung to)
+    const side = () => { const w = ring.clientWidth; return w ? BAG.at - (art.offsetWidth / w) * 50 : BAG.at - 5; };
+    const stand = (w) => side() - w * BAG.stand;
+    const place = () => { A.el.style.left = `${A.x.toFixed(2)}%`; };
+    function wake() {
+      if (ticking || !live(mine)) return;
+      last = performance.now();
+      ticking = requestAnimationFrame(tick);
+    }
+    function strike() {
+      const now = performance.now();
+      blows = now - lastBlow < BAG.run ? blows + 1 : 1;
+      lastBlow = now;
+      const heavy = blows % BAG.heavy === 0;
+      swingEl.classList.remove('fresh', 'sw-1', 'sw-2', 'sw-3');
+      void swingEl.offsetWidth;
+      swingEl.classList.add(heavy ? 'sw-3' : blows % 2 ? 'sw-1' : 'sw-2');
+      env.sound('land');
+      if (heavy) env.sound('hurt', 0.6);
+      // a star where the glove met it
+      const r = ring.getBoundingClientRect(), b = bag.getBoundingClientRect();
+      const star = document.createElement('i');
+      star.className = `gym-pow g${heavy ? 3 : 1}`;
+      star.style.left = `${b.left - r.left + (b.width - art.offsetWidth) / 2 + art.offsetWidth * 0.08}px`;
+      star.style.top = `${b.bottom - r.top - art.offsetHeight * 0.39}px`;
+      ring.append(star);
+      setTimeout(() => star.remove(), 400);
+    }
+    function swing() {
+      const now = performance.now();
+      if (now < A.busy) return;
+      A.busy = now + BAG.cool;
+      stay = now + BAG.stay;
+      if (!arena.classList.contains('known')) { arena.classList.add('known'); env.store.set('clack-bible-sparred', true); }
+      again(A.el, 'jab');
+      env.sound('move', 0.6);
+      sleep(SPAR.land, mine).then((ok) => {
+        if (!ok) return;
+        const w = width();
+        if (stand(w) - A.x <= w * BAG.near) { strike(); return; }
+        if (performance.now() - missed > 1600) { missed = performance.now(); pop(A.el, t('miss'), 'tier'); }
+      });
+    }
+    function tick(now) {
+      ticking = 0;
+      if (!live(mine)) return;
+      const dt = clamp((now - last) / 1000, 0, 0.05);
+      last = now;
+      const w = width();
+      const most = Math.max(SPAR.left, stand(w));
+      // to the pointer while it is over the ring, up to the bag for a punch that is owed, home otherwise
+      let goal = SPAR.home[0];
+      if (queued) goal = most;
+      else if (inside && armed && aim !== null) goal = aim;
+      else if (now < stay) goal = A.x;
+      const to = clamp(goal, SPAR.left, most);
+      const d = to - A.x;
+      const walked = Math.abs(d) >= 0.05;
+      if (walked) A.x += clamp(d, -SPAR.walk * dt, SPAR.walk * dt);
+      A.el.classList.toggle('go', walked);
+      place();
+      if (queued && most - A.x < 0.1) { queued = false; swing(); }      // it has walked all the way up
+      if (walked || queued || now < stay || (inside && armed)) ticking = requestAnimationFrame(tick);
+    }
+    const at = (e) => { const r = ring.getBoundingClientRect(); return r.width ? ((e.clientX - r.left) / r.width) * 100 : 50; };
+    ring.addEventListener('pointermove', (e) => { inside = true; aim = at(e); wake(); });
+    const left = (e) => { inside = false; if (e.pointerType !== 'mouse') aim = null; wake(); };
+    ring.addEventListener('pointerleave', left);
+    ring.addEventListener('pointercancel', left);
+    ring.addEventListener('pointerdown', (e) => {
+      if (e.button || e.target.closest('button')) return;
+      armed = true;
+      inside = true;
+      aim = at(e);
+      const w = width();
+      // within reach, or the pointer is leading the animal somewhere else: punch where it stands. A tap at the bag
+      // from further off (a phone has no pointer to lead with): walk up first
+      if (stand(w) - A.x <= w * BAG.near || aim < stand(w) - w) { queued = false; swing(); } else queued = true;
+      wake();
     });
   }
 

@@ -361,6 +361,11 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .smp-tag:empty { display: none; }
 /* the menu's verse of the day is not asked here: one verse on show at a time */
 .hall-arena.prep .hall-ribbon { display: none; }
+/* solo's settings: the heavy bag hangs in the ring as it does in the game (hall.js bagPlay; the bag itself is
+   brawl.css's). The big screen is a little deeper here than in the game, so the chain is that much shorter. */
+.hall-title.prep .ring { --bh: min(calc(var(--f) * 36), calc(60cqh - var(--rh) * 0.36 - var(--f) * 2)); --bw: calc(var(--bh) * 0.354); }
+.hall-title.prep .gym-bag { height: calc(60cqh - var(--rh) * 0.36); }
+.hall-title.prep .ft.jab { z-index: 90; }
 .smp-foot { display: flex; align-items: center; gap: clamp(6px, 2cqw, 18px); min-width: 0; }
 /* a lamp for every verse a game can have; as many lit as this one will */
 .smp-pips { display: flex; flex: 0 1 auto; gap: clamp(2px, 0.55cqw, 5px); min-width: 0; margin: 0; padding: 0; list-style: none; }

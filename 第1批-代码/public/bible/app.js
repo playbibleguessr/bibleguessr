@@ -370,7 +370,7 @@ function goHome() {
   dropHomeAsk();
   sound.play('back');
   if (location.hash) history.replaceState(null, '', location.pathname);      // a room's link, at its door
-  leaveGame();
+  leaveGame(true);
 }
 function askHome() {
   if (S.view === 'menu') return;
@@ -613,7 +613,7 @@ function renderMenu() {
   const fresh = setView('menu');
   const best = store.get('clack-bible-best', null);
   hallway.attract({ signs: [
-    { id: 'solo', name: t('solo'), sub: best ? t('best', { n: fmt(best.total) }) : t('soloSub'), with: 'bag' },
+    { id: 'solo', name: t('solo'), sub: best && best.total > 0 ? t('best', { n: fmt(best.total) }) : t('soloSub'), with: 'bag' },
     { id: 'create', name: t('brawl'), sub: t('brawlSub'), with: 'rival' },
   ] });
   app.innerHTML = `
@@ -639,7 +639,9 @@ function renderMenu() {
 // that makes a room of my own, which is the screen the sign used to lead to. The server says what is open
 // (GET /bible/rooms, asked every few seconds while this screen is up): a room's number, its host's name, the
 // animals in it, and how far its fight has got. The names are other people's words: always put in as text.
-const board = { run: 0, timer: 0, shown: null, busy: false, fails: 0 };
+// gone: a room that has just been closed under me (mine, or one whose host left). The server still counts it for a
+// moment, and the board must not offer it.
+const board = { run: 0, timer: 0, shown: null, busy: false, fails: 0, gone: { code: '', until: 0 } };
 const ROOMS_EVERY = 3000;
 function roomsOK(d) {
   return !!d && Array.isArray(d.rooms) && d.rooms.every((r) => r && /^\d{4}$/.test(r.c) && typeof r.h === 'string' && Array.isArray(r.f) && ['open', 'full', 'play'].includes(r.s));
@@ -650,7 +652,7 @@ function boutHTML(r, max) {
     : playing ? `<button class="btn alt small bout-go" type="button" data-code="${r.c}">${t('rb_watch')}</button>`
       : `<b class="bout-shut">${t('rb_full')}</b>`;
   return `
-    <li class="bout" data-s="${r.s}">
+    <li class="bout-row" data-s="${r.s}">
       <i class="bout-lamp" aria-hidden="true"></i>
       <p class="bout-who"><b>${esc(r.h.slice(0, 14))}</b><small class="num" translate="no">${r.c}</small></p>
       <div class="bout-ring" aria-hidden="true">${r.f.slice(0, max).map((an) => fighterHTML(an, 'mini')).join('')}${playing ? '' : '<i class="bout-seat"></i>'.repeat(Math.max(0, max - r.f.length))}</div>
@@ -692,6 +694,7 @@ async function pullRooms() {
   }
   if (board.fails >= 3 && !board.busy) boardSay('');
   board.fails = 0;
+  if (board.gone.code && Date.now() < board.gone.until) d = { ...d, rooms: d.rooms.filter((r) => r.c !== board.gone.code) };
   paintRooms(d);
 }
 function watchRooms() {
@@ -740,6 +743,8 @@ function renderRooms() {
       </div>
     </div>`;
   $('#back').addEventListener('click', () => { attempt += 1; S.mode = 'solo'; sound.play('back'); renderMenu(); });
+  // back here because the room was closed (its host left): the desk says so, once
+  if (S.notice) { const el = $('#error'); el.className = 'status error'; el.innerHTML = `${icon('cross', 18)}<span>${esc(S.notice)}</span>`; S.notice = ''; }
   // Nobody is asked for a name at the door: a new player goes in under their animal's, and can change it in the room.
   const goIn = async (enter) => {
     if (board.busy) return;
@@ -910,7 +915,8 @@ function finishGame() {
   if (S.mode === 'solo') {
     const best = store.get('clack-bible-best', null);
     const n = S.rounds.length || 1;
-    S.newBest = !best || S.total / n > best.total / best.n;
+    // a game with no points is never a record, not even the first one played
+    S.newBest = S.total > 0 && (!best || S.total / n > best.total / best.n);
     if (S.newBest) store.set('clack-bible-best', { total: S.total, n });
     // the player's record, kept for the day players have accounts and a page of their own (nothing shows it yet):
     // of every verse answered, how many had the right book, the right chapter, the very verse. A verse left
@@ -1346,7 +1352,7 @@ function renderFinal(again = false) {
         ${backHTML(mp ? t('leave') : t('back'))}
       </div>
     </div>`;
-  $('#back').addEventListener('click', leaveGame);
+  $('#back').addEventListener('click', () => leaveGame());      // not leaveGame itself: the click would be taken for toMenu
   const btn = $('#again');
   if (btn) btn.addEventListener('click', () => { if (mp) hostToLobby(); else renderSetup(); });
   if ($('#swap') && S.room) wireSwap($('#swap'), S.room, { before: quietLeave });
@@ -1372,8 +1378,11 @@ function finalBoardHTML() {
   }).join('')}</ol>`;
 }
 
-function leaveGame() {
+// Out of a round or a room. Whoever was in a room lands on the board of rooms (2026-12-14, the user's wish: the
+// way out of a room is the way back to the other rooms), unless they asked for the menu by name (toMenu).
+function leaveGame(toMenu = false) {
   attempt += 1;
+  const wasInRoom = !!S.room;
   clearInterval(ticker);
   clearTimeout(hostWatch);
   clearTimeout(arriveWatch);
@@ -1384,11 +1393,13 @@ function leaveGame() {
     const room = S.room;
     if (S.isHost && host.phase === 'brawl') room.send('bw:stop');
     if (S.isHost) { clearTimeout(sendTimer); clearTimeout(host.timer); room.emit('st', { seq: host.seq + 1000, ph: 'closed', mode: host.mode, cfg: host.cfg, h: me.id, pl: [] }); }
+    if (S.isHost || S.notice) board.gone = { code: String(S.code || ''), until: Date.now() + 4000 };
     setTimeout(() => room.leave(), 200);
     S.room = null; S.st = null; S.isHost = false; S.code = '';
     history.replaceState(null, '', location.pathname);
   }
   S.play = null;
+  if (wasInRoom && !toMenu) { renderRooms(); return; }
   S.mode = 'solo';
   renderMenu();
 }
@@ -1554,7 +1565,7 @@ function renderHolding() {
   const fresh = setView('lobby');
   paintLineup();
   app.innerHTML = `<div class="col lobby"><div class="col-head">${backHTML(t('leave'))}</div><section class="panel holding"><p class="lead"><span class="caret">${t('waitHost')}</span></p></section></div>`;
-  $('#back').addEventListener('click', leaveGame);
+  $('#back').addEventListener('click', () => leaveGame());      // not leaveGame itself: the click would be taken for toMenu
   if (fresh) stepIn(app, stageIn);
 }
 
@@ -1600,7 +1611,7 @@ function onState(st) {
   const inBible = (i) => Number.isInteger(i) && i >= 0 && i < bible.total;
   if ((st.ph === 'ask' || st.ph === 'show') && !inBible(st.q)) return;
   if (inBible(st.nq)) { loadVerses([st.nq]); loadNote(st.nq); }
-  if (st.ph === 'closed') { S.notice = t('hostGone'); const room = S.room; S.room = null; room.leave(); S.st = null; S.play = null; S.isHost = false; S.mode = 'solo'; netFlag.hidden = true; history.replaceState(null, '', location.pathname); renderMenu(); return; }
+  if (st.ph === 'closed') { S.notice = t('hostGone'); const room = S.room; S.room = null; room.leave(); S.st = null; S.play = null; S.isHost = false; netFlag.hidden = true; board.gone = { code: String(S.code || ''), until: Date.now() + 4000 }; S.code = ''; history.replaceState(null, '', location.pathname); renderRooms(); return; }
   // a brawl is on: the server runs it, so ask the server where it stands (unless its start has already been heard)
   if (st.ph === 'brawl') { if (!brawl.active) brawl.sync(); return; }
   if (st.ph === 'lobby') {
@@ -1857,7 +1868,7 @@ function renderLobby() {
   const guideKeyEl = $('#guide');
   if (guideKeyEl) guideKeyEl.addEventListener('click', openGuide);
   placeGuide();
-  $('#back').addEventListener('click', leaveGame);
+  $('#back').addEventListener('click', () => leaveGame());      // not leaveGame itself: the click would be taken for toMenu
   $$('[data-team]').forEach((b) => b.addEventListener('click', () => { S.room.presence({ tw: Number(b.dataset.team) }); if (S.isHost) hostPeers(); }));
   $$('.fighters [data-an]').forEach((b) => b.addEventListener('click', () => {
     fighter = Number(b.dataset.an);
