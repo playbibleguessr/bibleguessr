@@ -1,0 +1,486 @@
+/* Bible Guessr · the warm skin (2026-12-12). Loaded last.
+   The look: a lived-in old town at the end of the afternoon. Light is warm (cream, mustard, khaki), shade is cool
+   (slate, teal), the accents are painted signs (vermilion, teal, mustard). Nothing is pure black or pure white.
+   The colours of every other style sheet were turned with one rule (assets-in/recolor.swift has it, and so do the
+   pictures); this file holds what the look adds on top of that:
+     1  the light over the whole page
+     2  the bar
+     3  buttons and keys as painted plates: a dark outline, a pale line just inside it
+     4  the console as a painted counter
+     5  the menu's two signs as shop signs
+     6  words that stand on a picture
+   It changes how things look only: no size, no place, nothing that is pressed. */
+
+/* the game's own colour: teal (it was violet) */
+:root[data-game="bible"], :root[data-theme="dark"][data-game="bible"], :root[data-game="bible"] .night { --game: #3F8F8C; --game-lo: #2A6468; --game-2: #5FA9A0; }
+
+/* ---------- 1. the light ----------
+   A pool of late sun from the top left, cool corners, and a fine grain of lines like an old screen. It lies over
+   everything, so the page sits in one air, and it takes no clicks. */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 95; pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(14, 26, 42, 0.06) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 10% -10%, rgba(255, 222, 150, 0.22), rgba(255, 222, 150, 0.07) 38%, transparent 64%),
+    radial-gradient(130% 115% at 50% 40%, transparent 56%, rgba(11, 24, 42, 0.46));
+}
+
+/* ---------- 2. the bar ---------- */
+:root[data-theme="dark"] .bar { background: #0F1D2C; box-shadow: inset 0 calc(var(--ln) * -1) 0 0 #09131F, inset 0 calc(var(--ln) * -2) 0 0 rgba(255, 233, 170, 0.12); }
+.bar .seg { --edge: #C9BE9A; }
+.bar .seg::before { background: var(--gold); }
+
+/* ---------- 3. painted plates ----------
+   A sign painter's plate: the outline is dark, and a pale line runs just inside it. */
+.night .btn, .bar .btn {
+  --edge: #0B1622; --drop: #0B1622;
+  box-shadow:
+    inset 0 0 0 var(--ln) rgba(255, 246, 214, 0.26),
+    inset 0 calc(var(--ln) * -2) 0 0 var(--lo),
+    inset 0 var(--ln) 0 0 var(--hi),
+    0 calc(-1 * var(--ln)) 0 0 var(--edge),
+    0 var(--ln) 0 0 var(--edge),
+    calc(-1 * var(--ln)) 0 0 0 var(--edge),
+    var(--ln) 0 0 0 var(--edge),
+    var(--lift) calc(var(--ln) + var(--lift)) 0 0 var(--drop),
+    calc(var(--ln) + var(--lift)) var(--lift) 0 0 var(--drop),
+    var(--lift) var(--lift) 0 0 var(--drop);
+}
+.night .btn:not(.alt):not(:disabled) { text-shadow: 0 1px 0 rgba(255, 246, 214, 0.35); }
+.night .btn.warn { --fill: #D9553C; --lo: #A23A28; color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
+.night .btn.warn:disabled, .night .btn:disabled { text-shadow: none; }
+.night .btn.punch:not(:disabled) { --fill: #D9553C; --lo: #A23A28; --hi: #E97B60; color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
+
+/* ---------- 4. the console: a ringside counter of old boards, with enamel keys on it ----------
+   Warm wood under cool keys: the page's one big meeting of the two halves of the palette. */
+.console {
+  --steel: #6A4E3B; --steel-hi: #A07C56; --steel-lo: #47332A; --rim: #1A1411;
+  --pit: #15232E; --pit-lip: #A58057; --quiet: #E0CFA6;
+  background:
+    repeating-linear-gradient(to right, transparent 0 118px, rgba(26, 20, 17, 0.34) 118px 120px, rgba(255, 226, 170, 0.07) 120px 122px),
+    repeating-linear-gradient(to bottom, transparent 0 7px, rgba(26, 20, 17, 0.07) 7px 8px),
+    var(--steel);
+}
+.readout, .well, .ch-body { box-shadow: inset 0 var(--px) 0 0 #0D1820, 0 var(--ln) 0 0 var(--pit-lip), 0 calc(var(--ln) * -1) 0 0 var(--rim), calc(var(--ln) * -1) 0 0 0 var(--rim), var(--ln) 0 0 0 var(--rim); }
+.readout, .bw-said.well, .bw-sum.well { background-image: linear-gradient(90deg, var(--pit) 4px, transparent 4px), linear-gradient(var(--pit) 4px, #253947 4px); }
+
+/* the three keys: teal enamel, mustard letters */
+.pick { --face: #2D5961; --face-hi: #62999A; --face-lo: #1E3F48; }
+.pick small { color: #F3E3B8; }
+.pick .pick-more { color: #9CC0BC; }
+.pick[aria-expanded="true"] { --face: #234850; --face-hi: #3F7377; }
+.pick.empty b { color: #9CC0BC; }
+.pick:disabled { --face: #574334; --face-hi: #725944; --face-lo: #43322A; }
+.pick:disabled small, .pick:disabled .pick-more { color: #A38B6C; }
+.pick:disabled.empty b { color: #8A7359; }
+.pick.gift { --face: #4A3A17; --face-hi: var(--lamp); --face-lo: #33290F; }
+
+/* the tray of buttons that a key opens */
+.ch-title .sep { color: #C9A77A; }
+.ch-close { background: #A23A28; color: #FFF6DC; box-shadow: inset 0 var(--ln) 0 0 #D9654A, inset 0 calc(var(--ln) * -1) 0 0 #7C2A1C, 0 calc(var(--ln) * -1) 0 0 var(--rim), 0 var(--ln) 0 0 var(--rim), calc(var(--ln) * -1) 0 0 0 var(--rim), var(--ln) 0 0 0 var(--rim); }
+.ch-jump button { background: #2D5961; color: #F3E3B8; box-shadow: inset 0 var(--ln) 0 0 #62999A, inset 0 calc(var(--ln) * -1) 0 0 #1E3F48, 0 calc(var(--ln) * -1) 0 0 var(--rim), 0 var(--ln) 0 0 var(--rim), calc(var(--ln) * -1) 0 0 0 var(--rim), var(--ln) 0 0 0 var(--rim); }
+.ch-jump button[aria-pressed="true"] { background: #1E3F48; }
+.ch-key { box-shadow:
+    inset 0 0 0 var(--ln) rgba(255, 246, 214, 0.22),
+    inset 0 var(--ln) 0 0 color-mix(in srgb, var(--c) 45%, #FFF9E1), inset 0 calc(var(--ln) * -2) 0 0 color-mix(in srgb, var(--c) 62%, #1A1411),
+    0 calc(var(--ln) * -1) 0 0 var(--rim), 0 var(--ln) 0 0 var(--rim), calc(var(--ln) * -1) 0 0 0 var(--rim), var(--ln) 0 0 0 var(--rim); }
+
+/* the desk before a game: the same boards, the same enamel */
+.rig-back { color: #E0CFA6; }
+.rig .choice button { color: #F3E3B8; background: #2D5961; box-shadow: inset 0 var(--ln) 0 0 #62999A, inset 0 calc(var(--ln) * -1) 0 0 #1E3F48, 0 0 0 var(--ln) var(--rim); }
+.rig .choice button:disabled { color: #A38B6C; background: #574334; }
+@media (hover: hover) and (pointer: fine) { .rig .choice button:not(:disabled):not([aria-checked="true"]):hover { background: #397079; } }
+.rig .fighters button { background: #4F3B2E; }
+@media (hover: hover) and (pointer: fine) { .rig .fighters button:not([aria-checked="true"]):hover { background: #2D5961; } }
+.rig-name input::placeholder { color: #8FA3A6; }
+.night .rig-start:not(:disabled) { --fill: #D9553C; --lo: #A23A28; --hi: #E97B60; color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
+.rig-go .status { color: #F3E3B8; }
+
+/* ---------- 5. the menu's two signs: shop signs standing in the square ----------
+   Two pictures: a vermilion board under a little tiled eave with a paper lantern at each end (img/sign-l.png), and
+   a teal enamel board with a row of bulbs along its top (img/sign-r.png), each on its own two legs. A sign is cut
+   in nine so its board can be as tall as what is written on it: the corners keep the eave, the lanterns, the bulbs
+   and the legs as drawn, and only the plain middle of the board stretches. The board is exactly as wide as the
+   sign was (--sw); what stands out from it (eave, lanterns, legs) hangs outside, and the legs take the old post's
+   place. In each rule: how deep the four sides are cut in the picture's own pixels, then those depths, then how far
+   the picture stands out, both in parts of --sw. */
+.hall-sign { --sk: var(--sw); }
+.hall-sign .hs-case {
+  border: solid transparent; border-width: calc(var(--sk) * 0.075);
+  background: none;
+  border-image: url("/img/sign-l.png?v=1") 140 125 120 125 fill / calc(var(--sk) * 0.343) calc(var(--sk) * 0.306) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.125) calc(var(--sk) * 0.093) calc(var(--sk) * 0.186) calc(var(--sk) * 0.103) stretch;
+}
+.hall-sign[data-side="r"] .hs-case {
+  border-image: url("/img/sign-r.png?v=1") 75 95 124 95 fill / calc(var(--sk) * 0.178) calc(var(--sk) * 0.225) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.05) 0 calc(var(--sk) * 0.185) 0 stretch;
+}
+.hall-sign .hs-glass, .hall-sign:disabled .hs-glass { background: none; box-shadow: none; }
+.hall-sign .hs-glass::after { background: none; }
+.hall-sign .hs-name { color: #FFF3CF; text-shadow: 0 var(--ln) 0 rgba(11, 22, 34, 0.55); }
+.hall-sign .hs-name::before { background: #F0C04A; }
+.hall-sign .hs-sub { color: rgba(255, 243, 207, 0.86); }
+/* the legs are in the picture: the old post only keeps their room, and its shadow lies on the ground */
+.hall-sign .hs-post { height: calc(var(--sk) * 0.186); margin-top: 0; background: none; }
+/* a narrow hall, where the two stand side by side in front of the ring: the frame is drawn at half the size
+   (--sk), and the board is as tall as the floor kept for the signs leaves once the eave, the frame and the legs are
+   taken off, so the whole sign stands on that floor as the old one did and nothing of it covers the ring */
+@container (max-width: 899px) {
+  .hall-sign { --sk: calc(var(--sw) * 0.5); }
+  .hall-sign .hs-glass { height: calc(var(--zone) - var(--sk) * 0.461 - var(--px) * 2.5); }
+}
+.hall-sign .hs-post::before { display: none; }
+.hall-sign .hs-post::after { bottom: calc(var(--px) * -1.5); width: calc(var(--sw) * 0.86); height: calc(var(--px) * 3); background: rgba(52, 56, 98, 0.34); }
+@media (hover: hover) and (pointer: fine) {
+  .hall-sign:hover:not(:disabled) .hs-glass { background: none; }
+  .hall-sign:hover:not(:disabled) .hs-case { filter: brightness(1.1) saturate(1.06); }
+}
+.hall-sign:active:not(:disabled) .hs-glass { background: none; }
+.hall-sign:active:not(:disabled) .hs-case { filter: brightness(0.93); }
+.hall-sign:disabled .hs-case { filter: saturate(0.4) brightness(0.82); }
+
+/* ---------- 6. words that stand on a picture: a dark foot under them ---------- */
+.hn-tag { text-shadow: 0 var(--ln) 0 rgba(9, 19, 31, 0.7); }
+
+/* ---------- 7. on the counter: what cannot be pressed yet is bare board, and a name is written in a dark slot ---------- */
+.night .console .btn:disabled { --fill: #574334; --lo: #43322A; --hi: #725944; --edge: #1A1411; color: #B8A07E; text-shadow: none; }
+.rig-name input { background: var(--pit); box-shadow: inset 0 var(--px) 0 0 #0D1820, 0 var(--ln) 0 0 var(--pit-lip), 0 calc(var(--ln) * -1) 0 0 var(--rim), calc(var(--ln) * -1) 0 0 0 var(--rim), var(--ln) 0 0 0 var(--rim); }
+
+/* ---------- 8. the brawl's own things on the counter ---------- */
+/* the four skills: bare board until there is mana for one, then teal enamel that glows */
+.console .skills { --paper-2: #4F3B2E; --paper: #2D5961; --line: #1A1411; --ink: #FFF3CF; --ink-2: #CBB590; }
+.console .skill { box-shadow: inset 0 var(--ln) 0 0 rgba(255, 226, 170, 0.16), inset 0 calc(var(--ln) * -1) 0 0 rgba(26, 20, 17, 0.4), 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
+.console .skill.cut, .console .skill.cooling { color: #8A7359; background: #3A2B22; }
+.console .skill.cut .cost, .console .skill.cooling .cost, .console .skill.poor .cost { color: #A38B6C; background: #2E221B; }
+.console .skill.poor.shut::after { background: #8A7359; }
+/* health and mana: slots cut into the board */
+.console .bw-bar i { background: #15232E; box-shadow: 0 0 0 var(--ln) #1A1411, 0 calc(var(--ln) * 2) 0 0 rgba(255, 226, 170, 0.14); }
+.console .bw-bar small { color: #E0CFA6; }
+.console .bw-said small, .console .bw-said .said-wait { color: #C9C3A6; }
+
+/* ---------- 9. plates that hold things to read: a dark edge, a pale line just inside, a cool shadow ---------- */
+.night .dialog, .night .panel, .night .col.final {
+  --edge: #0B1622; --drop: rgba(9, 19, 31, 0.6); --lift: var(--ln);
+  box-shadow:
+    inset 0 0 0 var(--ln) rgba(255, 246, 214, 0.2),
+    0 calc(-1 * var(--ln)) 0 0 var(--edge), 0 var(--ln) 0 0 var(--edge), calc(-1 * var(--ln)) 0 0 0 var(--edge), var(--ln) 0 0 0 var(--edge),
+    var(--lift) calc(var(--ln) + var(--lift)) 0 0 var(--drop), calc(var(--ln) + var(--lift)) var(--lift) 0 0 var(--drop), var(--lift) var(--lift) 0 0 var(--drop);
+}
+.night .board li { box-shadow: inset 0 0 0 var(--ln) rgba(255, 246, 214, 0.14), 0 0 0 var(--ln) #0B1622; }
+.night .board li.me { background: var(--gold); box-shadow: inset 0 0 0 var(--ln) rgba(255, 246, 214, 0.4), 0 0 0 var(--ln) #0B1622; }
+
+/* ==================== the pictures of the square (2026-12-12) ====================
+   Everything below puts a drawn picture where a painted box was: the big screen's case, the two signs, the counter,
+   the plates of the keys, the scale, the bag, the icons. Sizes and places are the old ones; where a picture is a
+   different shape from the one before it, the numbers that hang it are given here. */
+
+/* ---------- 10. the big screen: a painted board with a row of bulbs, hung on the hall's wall ----------
+   img/jumbo.png is cut in nine: the four brass corners, a run of eight bulbs with one iron strap (it repeats whole
+   along the top and the foot), a plain length of each side, and the dark glass. The case is drawn half as thick
+   again as the room the screen's own border keeps for it, and the extra hangs outside, so the glass is as large as
+   it was. To put another picture in: 85 98 95 95 are how deep its four sides are in its own pixels. */
+.jumbo {
+  border-width: var(--jb) calc(var(--jb) * 1.215) calc(var(--jb) * 0.98);
+  border-image: url("/img/jumbo.png?v=3") 85 98 95 95 / calc(var(--jb) * 1.5) calc(var(--jb) * 1.73) calc(var(--jb) * 1.676) calc(var(--jb) * 1.676) / calc(var(--jb) * 0.5) calc(var(--jb) * 0.515) calc(var(--jb) * 0.696) calc(var(--jb) * 0.461) round;
+  background: #15222F padding-box;
+}
+.jumbo-glass { background: #15222F; box-shadow: none; }
+.jumbo[data-state="off"] .jumbo-glass { background: #101A25; }
+
+/* ---------- 11. the counter: old boards in a frame with brass corners ----------
+   Two pictures: the frame (img/counter.png, cut in nine, its middle left out) and a run of eight of its boards
+   (img/counter-wood.png) that repeats under whatever is on the counter. The frame is drawn a little outside the
+   counter's own edge, with a dark line round it. */
+.console {
+  border: 0 solid transparent;
+  background: #6A4E3B url("/img/counter-wood.png?v=1") 0 0 / auto 176px repeat;
+  border-image: url("/img/counter.png?v=1") 62 / 18px / 6px stretch;
+  box-shadow: 0 0 0 8px #1A1411, 6px 12px 0 8px rgba(40, 44, 78, 0.38);
+}
+
+/* ---------- 12. plates: the keys and buttons are painted tin plates, screwed on ----------
+   Four pictures, one a colour: teal (img/plate-teal.png), vermilion (plate-red), mustard (plate-gold) and bare
+   walnut (plate-wood). A plate is cut in nine, 34 of its pixels deep on every side, so its outline, the pale line
+   inside it and its notched corners keep their size on a key of any size. Mustard is the plain button, vermilion
+   the one that starts a fight or throws a punch, teal the keys a verse is picked with, walnut whatever cannot be
+   pressed. What a button does, and where it is, is unchanged. */
+.night .btn {
+  --plate: url("/img/plate-gold.png?v=1");
+  border: 0 solid transparent; background: none;
+  border-image: var(--plate) 34 fill / 12px stretch;
+  box-shadow: var(--lift) calc(var(--ln) + var(--lift)) 0 0 rgba(40, 44, 78, 0.5), calc(var(--ln) + var(--lift)) var(--lift) 0 0 rgba(40, 44, 78, 0.5);
+  color: #2A2219; text-shadow: 0 1px 0 rgba(255, 246, 214, 0.4);
+}
+.night .btn.small { border-image-width: 10px; }
+.night .btn.alt { --plate: url("/img/plate-wood.png?v=1"); color: #F3E3B8; text-shadow: 0 var(--ln) 0 rgba(26, 20, 17, 0.7); }
+.night .btn.game { --plate: url("/img/plate-teal.png?v=1"); color: #FFF6DC; text-shadow: 0 var(--ln) 0 #1E3F48; }
+.night .btn.warn, .night .btn.punch:not(:disabled), .night .rig-start:not(:disabled) { --plate: url("/img/plate-red.png?v=1"); color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
+.night .btn:disabled, .night .console .btn:disabled { --plate: url("/img/plate-wood.png?v=1"); color: #B8A07E; text-shadow: none; filter: saturate(0.75) brightness(0.9); }
+@media (hover: hover) and (pointer: fine) { .night .btn:hover:not(:disabled) { filter: brightness(1.07); } }
+/* the three keys a verse is picked with */
+.pick {
+  border: 0 solid transparent; background: none;
+  border-image: url("/img/plate-teal.png?v=1") 34 fill / 16px stretch;
+  box-shadow: var(--ln) calc(var(--ln) * 2) 0 0 var(--drop), calc(var(--ln) * 2) var(--ln) 0 0 var(--drop);
+}
+.pick[aria-expanded="true"] { filter: brightness(0.86); }
+.pick:disabled, .pick.gift { border-image-source: url("/img/plate-wood.png?v=1"); }
+.pick[data-level="book"]::before { left: 10px; top: 10px; bottom: 11px; width: 6px; }
+.pick[data-level="book"] { padding-left: calc(var(--px) * 6); }
+
+/* ---------- 13. the scale ----------
+   img/scale.png is 310 wide: --u is one of its pixels on the page. 320 of it from the top (the head, with the
+   blank window, and the slot's rounded top) and 240 from the foot are drawn as they are; the plain column between
+   is stretched. The window and the slot are where the picture has them. */
+.sc-in { --u: calc(100cqw / 310); }
+.sc-in::before {
+  border-width: calc(var(--u) * 320) 0 calc(var(--u) * 240);
+  border-image: url("/img/scale.png?v=3") 320 0 240 0 fill / calc(var(--u) * 320) 0 calc(var(--u) * 240) 0 stretch;
+}
+.sc-read { left: calc(var(--u) * 53); top: calc(var(--u) * 94); width: calc(var(--u) * 204); height: calc(var(--u) * 83); font-size: calc(var(--u) * 70); }
+.sc-tube { left: calc(var(--u) * 128); top: calc(var(--u) * 290); bottom: calc(var(--u) * 212); width: calc(var(--u) * 54); }
+.sc-lamp { --d: max(calc(var(--u) * 24), 4px); right: calc(100% + var(--u) * 14); background: #1E3F48; box-shadow: 0 0 0 var(--ln) #14262C; }
+.sc-lamp.on { box-shadow: 0 0 0 var(--ln) #14262C, 0 0 calc(var(--px) * 2) calc(var(--ln) / 2) rgba(240, 192, 74, 0.65); }
+.sc-lamp::after { left: calc(var(--u) * 102); width: calc(var(--u) * 34); background: #C9A24A; }
+.sc-puck { left: calc(var(--u) * -34); right: calc(var(--u) * -34); }
+
+/* ---------- 14. the bag ----------
+   Five pictures of one canvas bag (img/bag-0.png ... 4), all hung by the same brass ring, 160 wide to 452 tall
+   (the burst one is shorter). The sand that runs out of the torn one is a piece of its own picture
+   (img/bag-stream.png), and it heaps up as img/bag-pile.png. */
+.arena.gym .ring { --bw: calc(var(--bh) * 0.354); }
+.bag-art img { image-rendering: auto; }
+.bag-art img[data-g="4"] { left: 0; width: 100%; }
+.bag-chain { width: calc(var(--f) * 1); background: repeating-linear-gradient(to bottom, #D7C28A 0 calc(var(--f) * 1.2), #7A6A4A calc(var(--f) * 1.2) calc(var(--f) * 2)); box-shadow: 0 0 0 max(1px, calc(var(--f) * 0.3)) #2B2A45; }
+.bag-sand { left: calc(50% - var(--bw) * 0.3375); width: calc(var(--bw) * 0.253); background-image: url("/img/bag-stream.png?v=3"); image-rendering: auto; }
+.bag-sand::after { display: none; }
+.bag-pile { width: calc(var(--bw) * 1.1); height: calc(var(--bw) * 0.5); margin: calc(var(--bw) * -0.5 + var(--f) * 0.6) 0 0 calc(var(--bw) * -0.72); image-rendering: auto; }
+.bag-shadow { background: rgba(52, 56, 98, 0.3); }
+/* where the glove meets it: a drawn star, and a bigger burst for a hard one */
+.gym-pow { background: url("/img/fx-spark.png?v=1") center / contain no-repeat; clip-path: none; }
+.gym-pow.g3, .gym-pow.g4 { background: url("/img/fx-ko.png?v=1") center / contain no-repeat; }
+
+/* ---------- 15. marks of a fight ----------
+   A star where a punch lands in a brawl (brawl.js: pow), stars over one who is knocked out and dust where it
+   falls, and the burst behind the big screen's K.O. */
+.pow { position: absolute; z-index: 2; width: calc(var(--f, 4px) * 13); height: calc(var(--f, 4px) * 13); margin: calc(var(--f, 4px) * -6.5) 0 0 calc(var(--f, 4px) * -6.5); background: url("/img/fx-spark.png?v=1") center / contain no-repeat; pointer-events: none; animation: gym-pow 300ms steps(5, end) forwards; }
+.pow.big { width: calc(var(--f, 4px) * 20); height: calc(var(--f, 4px) * 20); margin: calc(var(--f, 4px) * -10) 0 0 calc(var(--f, 4px) * -10); background-image: url("/img/fx-ko.png?v=1"); }
+@keyframes ko-stars { 0%, 12% { opacity: 0; translate: 0 calc(var(--f) * 4); } 20% { opacity: 1; translate: 0 0; } 45% { translate: calc(var(--f) * 1.5) calc(var(--f) * -1); } 70% { opacity: 1; translate: calc(var(--f) * -1.5) calc(var(--f) * -2); } 100% { opacity: 0; translate: 0 calc(var(--f) * -3); } }
+.ft.ko::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--f) * 14); z-index: 3; width: calc(var(--f) * 15); height: calc(var(--f) * 8.5); margin-left: calc(var(--f) * -7.5); background: url("/img/fx-stars.png?v=1") center / contain no-repeat; pointer-events: none; animation: ko-stars 1000ms steps(10, end) both; }
+@keyframes ko-dust { 0%, 55% { opacity: 0; scale: 0.5; } 62% { opacity: 1; scale: 0.8; } 85% { opacity: 0.9; scale: 1.15; } 100% { opacity: 0; scale: 1.3; } }
+.ft.ko::before { content: ""; position: absolute; left: 50%; bottom: calc(var(--f) * -1); z-index: -1; width: calc(var(--f) * 14); height: calc(var(--f) * 11.5); margin-left: calc(var(--f) * -7); background: url("/img/fx-dust.png?v=1") center bottom / contain no-repeat; transform-origin: 50% 100%; pointer-events: none; animation: ko-dust 1000ms steps(10, end) both; }
+.hall-ko { background: url("/img/fx-ko.png?v=1") center / auto 96% no-repeat; }
+.hall-ko b { font-size: clamp(20px, min(70cqh, 40cqw), 120px); color: #2B2A45; text-shadow: 0 var(--ln) 0 rgba(255, 246, 214, 0.6); }
+/* the dead screen smokes */
+.power-cut::after { content: ""; position: absolute; right: 8%; top: 6%; width: clamp(18px, 9cqh, 44px); aspect-ratio: 67 / 105; background: url("/img/fx-smoke.png?v=1") center / contain no-repeat; opacity: 0.8; animation: smoke-up 1.8s steps(6, end) infinite; }
+@keyframes smoke-up { 0% { translate: 0 40%; opacity: 0; } 30% { opacity: 0.8; } 100% { translate: 0 -30%; opacity: 0; } }
+
+/* ---------- 16. the four skills' icons: little drawn pictures ---------- */
+.pix-art { display: block; object-fit: contain; image-rendering: auto; }
+.skill .pix-art { width: 26px; height: 26px; margin: -1px 0; filter: saturate(0.5) brightness(0.8); }
+.skill.ready .pix-art, .skill:not(.poor):not(.cut):not(.cooling) .pix-art { filter: none; }
+.skill.cut .pix-art, .skill.cooling .pix-art { filter: saturate(0) brightness(0.6); opacity: 0.6; }
+.cp-ico .pix-art { width: 24px; height: 24px; }
+.power-cut .pix-art { width: 44px; height: 44px; animation: plug 1.2s steps(1, end) infinite; }
+
+/* ---------- 17. who watches from the ringside, and what stands about the square ----------
+   Six animals that came to watch stand at the ring's two corners, three a side (img/fan-*.png, and the same six
+   with their arms up, img/fan-*-up.png): they throw their arms up when the ring lights for a punch, and when the
+   bag takes one. They are drawn on the ring's own box, so they keep to its foot at any size; where the ring is as
+   wide as the hall (a phone) they are beyond its edge and not seen, and the menu has its two signs there instead.
+   At the hall's own two edges stand a few things from the street (img/prop-*.png): they are only in a wide hall. */
+.ring-box::before, .ring-box::after {
+  content: ""; position: absolute; bottom: 1%; z-index: 2; width: calc(var(--rh) * 0.62); height: calc(var(--rh) * 0.44); pointer-events: none;
+  background-repeat: no-repeat; animation: fan-bob 1.4s steps(2, jump-none) infinite;
+}
+.ring-box::before {
+  right: calc(100% - var(--rh) * 0.03);
+  background-image: url("/img/fan-rabbit.png?v=1"), url("/img/fan-dog.png?v=1"), url("/img/fan-cat.png?v=1");
+  background-position: 96% 100%, 48% 86%, 2% 100%; background-size: auto 87%, auto 80%, auto 74%;
+}
+.ring-box::after {
+  left: calc(100% - var(--rh) * 0.03); animation-delay: -500ms;
+  background-image: url("/img/fan-pig.png?v=1"), url("/img/fan-fox.png?v=1"), url("/img/fan-duck.png?v=1");
+  background-position: 4% 100%, 52% 86%, 98% 100%; background-size: auto 71%, auto 79%, auto 67%;
+}
+@keyframes fan-bob { 0% { translate: 0 0; } 100% { translate: 0 calc(var(--rh) * -0.008); } }
+@keyframes fans-l { 0%, 100% { background-image: url("/img/fan-rabbit-up.png?v=1"), url("/img/fan-dog-up.png?v=1"), url("/img/fan-cat-up.png?v=1"); background-size: auto 92%, auto 85%, auto 80%; translate: 0 calc(var(--rh) * -0.02); } }
+@keyframes fans-r { 0%, 100% { background-image: url("/img/fan-pig-up.png?v=1"), url("/img/fan-fox-up.png?v=1"), url("/img/fan-duck-up.png?v=1"); background-size: auto 74%, auto 82%, auto 70%; translate: 0 calc(var(--rh) * -0.02); } }
+.ring-box.lit::before, .ring-box:has(.gym-pow)::before { animation: fans-l 880ms steps(1, end); }
+.ring-box.lit::after, .ring-box:has(.gym-pow)::after { animation: fans-r 880ms steps(1, end); }
+.hall-title.signed .ring-box::before, .hall-title.signed .ring-box::after { display: none; }
+.arena::before, .arena::after { content: ""; position: absolute; bottom: 3cqh; z-index: 1; width: 13cqw; height: min(46cqh, 26cqw); pointer-events: none; background-repeat: no-repeat; }
+.arena::before { left: 0.5cqw; background-image: url("/img/prop-scooter.png?v=1"), url("/img/prop-pole.png?v=1"); background-position: 100% 100%, 0% 92%; background-size: auto 44%, auto 100%; }
+.arena::after { right: 0.5cqw; background-image: url("/img/prop-drum.png?v=1"), url("/img/prop-cart.png?v=1"); background-position: 0% 100%, 100% 90%; background-size: auto 56%, auto 62%; }
+@container (max-width: 979px) { .arena::before, .arena::after { display: none; } }
+.hall-title.signed::before, .hall-title.signed::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .ring-box::before, .ring-box::after, .power-cut::after { animation: none; } }
+
+/* ---------- 18. the results: the score on a painted board, the list on the counter's boards ----------
+   The same two pictures as the big screen (img/jumbo.png) and the counter (img/counter.png, counter-wood.png), so
+   the last screen is made of the same things as the rest. Sizes and places are the old ones: both frames are drawn
+   over the panels' own edges and a little outside them. */
+.night .final-card {
+  border: 0 solid transparent;
+  background: #15222F;
+  border-image: url("/img/jumbo.png?v=3") 85 98 95 95 / 30px 34px 33px 33px / 12px 14px 14px 14px round;
+  box-shadow: none;
+  filter: drop-shadow(6px 10px 0 rgba(40, 44, 78, 0.42));
+}
+.night .col.final {
+  border: 0 solid transparent;
+  background: #6A4E3B url("/img/counter-wood.png?v=1") 0 0 / auto 176px repeat;
+  border-image: url("/img/counter.png?v=1") 62 / 18px / 6px stretch;
+  box-shadow: 0 0 0 8px #1A1411, 6px 12px 0 8px rgba(40, 44, 78, 0.38);
+}
+.night .col.final h3, .night .col.final .back, .night .col.final .waiting { color: #F3E3BC; }
+.night .col.final .board li { box-shadow: inset 0 0 0 var(--ln) rgba(255, 246, 214, 0.14), 0 0 0 var(--ln) #1A1411, 0 calc(var(--ln) * 2) 0 0 rgba(255, 226, 170, 0.14); }
+.night .col.final .board li.me { box-shadow: inset 0 0 0 var(--ln) rgba(255, 246, 214, 0.4), 0 0 0 var(--ln) #1A1411; }
+
+/* names over the fighters: a thicker dark edge, since the square behind them is bright and busy */
+.ft-name { text-shadow: 2px 0 0 #1B2532, -2px 0 0 #1B2532, 0 2px 0 #1B2532, 0 -2px 0 #1B2532, 2px 2px 0 #1B2532, -2px 2px 0 #1B2532, 2px -2px 0 #1B2532, -2px -2px 0 #1B2532, 0 4px 0 rgba(27, 37, 50, 0.5); }
+
+/* the room's desk on a laptop: the sliders' words ran into their numbers, so the settings stand a little closer */
+.rig[data-rig="room"] .rig-cells { column-gap: calc(var(--px) * 5); }
+.rig[data-rig="room"] .cell-range { column-gap: calc(var(--px) * 2); }
+
+/* ---------- 19. the board of rooms (2026-12-14) ----------
+   What the brawl's sign leads to (app.js, renderRooms): a lit board with a strip for every room that is open, and
+   under it the counter with the way back and the key that makes a room. The hall is not on this screen: the board
+   stands in the square by itself. Its pictures (2026-12-14, the user's W22 to W25): the frame with a lantern at
+   each top corner (img/room-board.png, cut in nine: the top corners are tall, so each keeps its whole lantern, and
+   the panel inside is one flat colour), a strip for a room that is filling and one for a room in a fight
+   (room-strip-open.png, room-strip-play.png), three lamps, a stool for a seat nobody has taken, a door on the key
+   that makes a room, and a quiet corner for when no room is open. The counter is the desk's. */
+html body[data-view="rooms"] .shell {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-content: stretch; align-items: stretch; gap: 0;
+  /* the page is a column that would let the board grow with its list: here it is as tall as the window, and the list scrolls */
+  flex: none; max-width: 1080px; height: calc(100dvh - var(--bar-h) - env(safe-area-inset-top, 0px)); min-height: 440px;
+  padding: calc(var(--px) * 5) calc(var(--px) * 6) calc(var(--px) * 5);
+}
+html body[data-view="rooms"] .stage, html body[data-view="rooms"] .gauge { display: none; }
+html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; }
+.bouts { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: calc(var(--px) * 5); min-width: 0; min-height: 0; }
+.bouts-card {
+  position: relative; display: flex; flex-direction: column; gap: calc(var(--px) * 3); min-height: 0;
+  /* the frame is 28px thick on every side; the lanterns hang 26px outside it at the left and the right */
+  margin: 4px 28px 0; padding: 44px 46px 42px;
+  /* the panel's colour again under the picture, well inside the frame: where two parts of the picture meet, a hair of the square would show through */
+  border: 0 solid transparent; background: linear-gradient(#1E2835, #1E2835) center / calc(100% - 36px) calc(100% - 36px) no-repeat;
+  border-image: url("/img/room-board.png?v=1") 215 110 70 110 fill / 142px 73px 46px 73px / 3px 26px 0 26px round;
+  filter: drop-shadow(6px 10px 0 rgba(40, 44, 78, 0.42));
+  color: #FBF1D2;
+}
+.bouts-title {
+  flex: none; margin: 0; padding: 0 4px; font-family: var(--disp); font-weight: 400; font-size: 44px; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #F0C04A; text-shadow: 0 var(--px) 0 #6E4816;
+}
+:lang(zh-Hans) .bouts-title { font-size: 36px; letter-spacing: 0.08em; }
+.bouts-list {
+  /* every row as tall as what is in it: left to itself a full board would press its rows down to their least height */
+  flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; gap: 8px; min-height: 0;
+  margin: 0; padding: 2px 6px 4px 2px; list-style: none; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: #3B5063 transparent;
+}
+.bouts-list::-webkit-scrollbar { width: 8px; }
+.bouts-list::-webkit-scrollbar-thumb { background: #3B5063; }
+.bouts-none { display: none; margin: auto; padding-bottom: 2%; font-size: var(--t-m); line-height: 1.3; text-align: center; color: #A9B8C6; }
+.bouts[data-state="none"] .bouts-none { display: block; }
+.bouts-none img { display: block; width: auto; height: clamp(120px, 34dvh, 232px); margin: 0 auto calc(var(--px) * 4); }
+.bouts-none span { display: block; }
+.bouts[data-state="none"] .bouts-list, .bouts[data-state="wait"] .bouts-list { display: none; }
+
+/* the two kinds of room: a word and how many, over each */
+.bout-cap { display: flex; align-items: baseline; gap: 10px; padding: 0 4px; font-size: var(--t-s); line-height: 1; color: #B9C6CF; }
+.bout-cap:not(:first-child) { margin-top: 10px; }
+.bout-cap b { font-size: 22px; font-weight: 400; color: #F0C04A; }
+
+/* a room: its lamp, whose it is and its number, the animals in it, how full it is, and the key */
+.bout {
+  display: grid; grid-template-columns: 20px minmax(0, 10.5em) minmax(0, 1fr) auto 108px; grid-template-areas: "lamp who ring n go"; align-items: center; column-gap: 16px;
+  /* the strip's own foot is thick (13px of the 68), so what is on it stands a little above the middle */
+  min-height: 68px; padding: 2px 16px 12px 22px;
+  border: 0 solid transparent; background: none;
+  border-image: url("/img/room-strip-open.png?v=1") 48 92 48 92 fill / 25px 46px 25px 46px stretch;
+}
+.bout[data-s="play"] { border-image-source: url("/img/room-strip-play.png?v=1"); }
+/* the lamp: green while the room can be joined (it winks), mustard when it is full, vermilion while a fight is on */
+.bout-lamp { grid-area: lamp; display: block; width: 20px; height: 33px; background: url("/img/room-lamp-open.png?v=1") center / contain no-repeat; }
+.bout[data-s="open"] .bout-lamp { animation: bout-lamp 1.4s steps(1, end) infinite; }
+.bout[data-s="full"] .bout-lamp { background-image: url("/img/room-lamp-full.png?v=1"); }
+.bout[data-s="play"] .bout-lamp { background-image: url("/img/room-lamp-play.png?v=1"); }
+@keyframes bout-lamp { 50% { filter: brightness(0.7) saturate(0.8); } }
+.bout-who { grid-area: who; display: grid; gap: 5px; min-width: 0; margin: 0; }
+.bout-who b { display: block; overflow: hidden; font-size: var(--t-m); font-weight: 400; line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; color: #FFF6DC; }
+.bout-who small { font-size: 20px; line-height: 0.8; color: #B7C4D2; }
+.bout[data-s="play"] .bout-who small { color: #93A3B8; }
+.bout-who small::before { content: "#"; }
+.bout-ring { grid-area: ring; display: flex; align-items: flex-end; gap: 6px; min-width: 0; height: 44px; overflow: hidden; }
+.bout-ring .fighter.mini { --f: 1.8px; }
+/* a seat nobody has taken yet: a low stool */
+.bout-seat { flex: none; display: block; width: 21px; height: 27px; margin: 0 6px; background: url("/img/room-stool.png?v=1") center / contain no-repeat; opacity: 0.55; }
+.bout[data-s="play"] .bout-ring { filter: saturate(0.7) brightness(0.86); }
+.bout-n { grid-area: n; font-size: 30px; font-weight: 400; line-height: 1; white-space: nowrap; text-align: right; color: #F0C04A; }
+.bout[data-s="play"] .bout-n { font-size: 22px; color: #F2A08F; }
+.bouts-list .bout-go { grid-area: go; width: 100%; min-height: 46px; padding-inline: 8px; font-size: var(--t-s); white-space: nowrap; }
+.bout-shut { grid-area: go; font-size: var(--t-s); font-weight: 400; text-align: center; color: #C5D0DA; }
+
+/* the counter under it: the way back, what went wrong, the key that makes a room */
+.rig.console[data-rig="rooms"] { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "back note go"; margin: 0 calc(var(--px) * 2) var(--px) var(--px); }
+.rig[data-rig="rooms"] .status { grid-area: note; justify-content: flex-end; min-width: 0; margin: 0; color: #F3E3B8; text-align: right; }
+.rig[data-rig="rooms"] .status.error { color: #FFC2B4; }
+.rig[data-rig="rooms"] .rig-start { grid-area: go; }
+.btn .btn-door { display: block; flex: none; width: auto; height: 32px; margin: -6px 2px -6px 0; pointer-events: none; }
+
+/* narrower than a desk: the name's column gives way, and the animals stand close so that eight are seen whole */
+@media (max-width: 1049px) {
+  .bout { grid-template-columns: 20px minmax(0, 9.5em) minmax(0, 1fr) auto 100px; column-gap: 12px; }
+  .bout-ring { gap: 0; }
+  .bout-ring .fighter.mini { --f: 1.6px; }
+  .bout-ring .fighter + .fighter { margin-left: -6px; }
+  .bout-seat { display: none; }
+}
+@media (max-width: 799px) {
+  .bout { grid-template-columns: 20px minmax(0, 6.5em) minmax(0, 1fr) auto 96px; }
+  .bout-ring .fighter + .fighter { margin-left: -12px; }
+}
+@media (max-width: 899px) {
+  html body[data-view="rooms"] .shell { padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .bouts { gap: calc(var(--px) * 4); }
+  /* a smaller frame (22px thick), so the lanterns stay inside a phone's width */
+  .bouts-card { margin: 2px 20px 0; padding: 34px 32px 32px; border-image-width: 112px 57px 36px 57px; border-image-outset: 2px 20px 0 20px; }
+  .rig.console[data-rig="rooms"] { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "note note" "back go"; margin: var(--px); }
+  .rig[data-rig="rooms"] .status { justify-content: center; min-height: 0; text-align: center; }
+  .rig[data-rig="rooms"] .status:empty { display: none; }
+  .rig[data-rig="rooms"] .rig-back, .rig[data-rig="rooms"] .rig-start { position: static; box-shadow: none; background: none; }
+  .rig[data-rig="rooms"] .rig-back { min-height: 52px; }
+}
+@media (max-width: 699px) {
+  .bouts-title { font-size: 34px; }
+  :lang(zh-Hans) .bouts-title { font-size: 28px; }
+  /* two lines: whose room and how full, then the animals and the key. The name has the whole first line but for the count */
+  /* the frame smaller again (19px thick, lanterns 18px outside it): a phone needs the width for the rows */
+  .bouts-card { margin: 2px 18px 0; padding: 30px 26px 28px; border-image-width: 97px 50px 32px 50px; border-image-outset: 2px 18px 0 18px; background-size: calc(100% - 28px) calc(100% - 28px); }
+  .bout { grid-template-columns: 16px minmax(0, 1fr) auto auto; grid-template-areas: "lamp who who n" "ring ring go go"; gap: 6px 8px; padding: 8px 12px 19px 14px; }
+  .bout-lamp { width: 16px; height: 26px; }
+  .bout-who { display: flex; align-items: baseline; gap: 10px; }
+  .bout-who b { font-size: 20px; }
+  .bout-who small { flex: none; font-size: 18px; }
+  .bout-n { font-size: 24px; }
+  .bout[data-s="play"] .bout-n { font-size: 20px; }
+  /* eight animals in the width a phone leaves them: each stands a little in front of the one before */
+  .bout-ring { height: 34px; gap: 0; }
+  .bout-ring .fighter.mini { --f: 1.3px; }
+  .bout-ring .fighter + .fighter { margin-left: -9px; }
+  .bout-seat { display: none; }
+  .bouts-list .bout-go { width: auto; min-width: 96px; min-height: 44px; }
+  .bout-shut { min-width: 96px; }
+}
+/* the narrowest phones: less air round the rows, a smaller key, the animals closer still */
+@media (max-width: 389px) {
+  .bouts-card { padding: 28px 22px 26px; }
+  .bout { gap: 6px; padding: 8px 9px 19px 10px; }
+  .bout-who { gap: 6px; }
+  .bout-ring .fighter + .fighter { margin-left: -11px; }
+  .bouts-list .bout-go { min-width: 84px; }
+}
+@media (max-width: 339px) { .bout-ring .fighter + .fighter { margin-left: -13px; } }
+@media (prefers-reduced-motion: reduce) { .bout[data-s="open"] .bout-lamp { animation: none; } }

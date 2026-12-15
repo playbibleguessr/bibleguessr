@@ -1,0 +1,518 @@
+/* Bible Guessr: how its screens are laid out, and the few things only this game has: the verse's window, the rod
+   you answer on, the answer's banner, the little chart of scores. Colours, type, the pixel box, buttons, sliders,
+   the dialogue window and the lists of players all come from /css/arcade.css.
+
+   The page: the bar, then one "shell". Outside a round the shell is two columns, the stage (a dithered backdrop
+   with a book drawn in pixels and one window on it) and the screen's own column. During a round it is three rows
+   that exactly fill the screen: a strip with the clock and the score, the stage with the verse, and the deck with
+   the rod. */
+
+body { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+body > .shell { position: relative; z-index: 1; }
+/* the language switch must not be squeezed narrower than its words when the bar is tight (a phone) */
+.bar .seg, .bar .tb-btn { flex: none; }
+
+.shell {
+  flex: 1;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: calc(var(--px) * 9); align-items: start;
+  width: 100%; max-width: 1180px; margin: 0 auto;
+  padding: calc(var(--px) * 7) calc(var(--px) * 8) calc(var(--px) * 10);
+}
+.hud { display: none; }
+
+/* ---------- the stage ---------- */
+.stage {
+  position: sticky; top: calc(var(--px) * 6);
+  display: flex; flex-direction: column;
+  min-height: min(560px, calc(100dvh - var(--bar-h) - 96px));
+  margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px);
+  /* a study at night: the picture fills the stage, cropped at the edges, the window kept in the middle */
+  background: #2A3C4F url("/img/street.png?v=3") center 70% / cover;
+  overflow: hidden;
+  box-shadow:
+    0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line),
+    var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow), var(--ln) var(--ln) 0 0 var(--shadow);
+}
+/* the book: shut and floating on the menus, open on the desk while a verse is asked; gone when there is no room */
+.scene-box { position: relative; z-index: 1; flex: 1 1 0; min-height: 0; overflow: hidden; display: grid; place-items: center; container-type: size; }
+.book { width: auto; height: min(64cqh, 320px); max-width: 78cqw; object-fit: contain; animation: book-float 1.6s steps(2, jump-none) infinite; }
+@keyframes book-float { 50% { transform: translateY(calc(var(--ln) * -3)); } }
+.scene-box[data-model="open"] .book { height: min(88cqh, 300px); animation: none; }
+@container (max-height: 72px) { .book { display: none; } }
+@media (prefers-reduced-motion: reduce) { .book { animation: none; } }
+.stage-in { position: relative; z-index: 2; flex: 0 1 auto; min-height: 0; padding: calc(var(--px) * 6) calc(var(--px) * 2) calc(var(--px) * 2) calc(var(--px) * 3); }
+.stage-in .dialog { margin-top: 0; }
+.dialog .who .chip { margin-block: 0; }
+
+/* the verse on the menus: an example of the game */
+.dialog.sample .verse-text { font-size: var(--t-m); line-height: 1.4; text-wrap: pretty; }
+
+/* ---------- the column beside the stage: menu, settings, rooms, results ---------- */
+.col { display: grid; gap: calc(var(--px) * 5); align-content: start; min-width: 0; padding-top: var(--px); }
+.col-head { display: grid; gap: calc(var(--px) * 3); justify-items: start; }
+.col h3 { display: flex; align-items: center; gap: calc(var(--px) * 2); margin-bottom: calc(var(--px) * 3); }
+.col h3 small { font-size: 24px; line-height: 0.8; color: var(--ink); }
+.col > .btn.wide { margin-block: 0 calc(var(--px) * 2); }
+.back svg, .quiet svg { flex: none; }
+
+/* two ways to play, side by side on every screen */
+.menu .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mode-card svg { margin-bottom: var(--px); }
+.mode-card .m-sub { color: var(--ink-2); }
+@media (hover: hover) and (pointer: fine) { .mode-card:hover .m-sub { color: inherit; } }
+:is(:root[data-theme="dark"], .night) .mode-card:hover { color: var(--ink); }
+
+/* how the score falls with distance: six bars */
+.scale { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--px) * 2); padding: 0 var(--px); }
+.scale li { display: grid; grid-template-rows: auto calc(var(--px) * 15) auto; justify-items: center; gap: calc(var(--px) * 1.5); min-width: 0; }
+.scale b { font-size: 24px; line-height: 0.8; text-shadow: none; }
+.scale i {
+  align-self: end; width: calc(100% - var(--px) * 2); max-width: calc(var(--px) * 12); height: calc(var(--h) * var(--px));
+  background: var(--gold);
+  box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--gold-lo), 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line);
+}
+.scale span { font-size: var(--t-xs); line-height: 1.2; color: var(--ink-2); white-space: nowrap; }
+.source { font-size: var(--t-xs); }
+.notice-box {
+  display: flex; align-items: center; gap: calc(var(--px) * 2);
+  margin: var(--px); padding: calc(var(--px) * 2) calc(var(--px) * 3);
+  background: var(--warn); color: #212E3D; font-size: var(--t-s); line-height: 1.3;
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line);
+}
+.notice-box svg { flex: none; }
+
+/* settings */
+.opt label, .opt > span:first-child { color: var(--ink-2); }
+.opt .val { min-width: 4.4em; text-align: right; white-space: nowrap; }
+.opt-pick .choice { justify-self: end; flex-wrap: nowrap; }
+.opt label, .opt > span:first-child { white-space: nowrap; }
+/* the game's name in the bar goes back to the menu: a press asks (this sign, hung under the name), a second goes */
+.bar-name { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+body[data-view="menu"] .bar-name { cursor: default; }
+.bar-name:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--px); }
+.home-ask {
+  position: absolute; left: 50%; top: calc(100% + var(--px)); z-index: 70; translate: -50% 0;
+  display: inline-flex; align-items: center; gap: calc(var(--px) * 2); min-height: 44px; margin: 0; padding: 0 calc(var(--px) * 4) 2px calc(var(--px) * 3);
+  border: 0; font: inherit; font-size: var(--t-s); line-height: 1; white-space: nowrap; color: #212E3D; background: #F0C04A; cursor: pointer;
+  box-shadow: 0 0 0 var(--ln) #212E3D, 0 var(--px) 0 var(--ln) #6E4816;
+  animation: home-ask-in 120ms steps(3, end);
+}
+.home-ask::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 12px; height: 6px; margin-left: -6px; background: #F0C04A; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.home-ask:active { translate: -50% var(--ln); }
+.home-ask:focus-visible { outline: var(--ln) solid #FFF9E1; outline-offset: var(--ln); }
+@keyframes home-ask-in { from { opacity: 0; translate: -50% calc(var(--px) * -2); } to { opacity: 1; translate: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .home-ask { animation: none; } }
+.status { display: flex; align-items: center; gap: calc(var(--px) * 2); min-height: 27px; font-size: var(--t-s); line-height: 1.3; color: var(--ink-2); }
+.status.error { color: var(--warn); }
+:root:not([data-theme="dark"]) .status.error { color: var(--warn-lo); }
+.status svg { flex: none; }
+.waiting { display: grid; place-items: center; min-height: calc(var(--px) * 12); font-size: var(--t-s); color: var(--ink-2); text-align: center; }
+.panel.oops { display: grid; gap: calc(var(--px) * 4); justify-items: start; grid-column: 1 / -1; }
+
+/* rooms */
+.ways { display: grid; gap: calc(var(--px) * 5); }
+.ways .btn.wide { margin-inline: var(--px) calc(var(--px) * 2); }
+.join-row .btn { flex: none; }
+#code { font-family: var(--disp); font-size: 30px; line-height: 1; letter-spacing: 0.24em; }
+.room-card { display: grid; justify-items: center; gap: calc(var(--px) * 4); padding-top: calc(var(--px) * 7); }
+.invite { display: flex; align-items: center; gap: calc(var(--px) * 4); max-width: 100%; }
+.invite-r { display: grid; gap: calc(var(--px) * 2); justify-items: start; min-width: 0; }
+.qr:empty { width: calc(132px + var(--px) * 4); height: calc(132px + var(--px) * 4); background: var(--paper-2); }
+.roster li { display: flex; align-items: center; min-width: 0; padding: var(--px) calc(var(--px) * 2); background: var(--paper-2); max-width: 100%;
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
+.roster { padding: var(--px); }
+.roster li.away { opacity: 0.5; }
+.roster .who .chip { min-height: calc(var(--px) * 6); font-size: var(--t-xs); margin-block: 0; flex: none; }
+.team-cols { display: grid; gap: calc(var(--px) * 3); }
+.team { display: grid; gap: calc(var(--px) * 2); align-content: start; }
+.team-head { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--px) * 3); min-height: calc(var(--px) * 10); }
+.team h3 { margin: 0; color: var(--ink); }
+.team .roster:empty { display: none; }
+.team .sw, .tm::before { content: ""; flex: none; width: calc(var(--px) * 3); height: calc(var(--px) * 3); background: var(--c);
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
+.rules { display: flex; flex-wrap: wrap; gap: var(--px); padding: calc(var(--px) * 2); }
+.rules .chip { --fill: var(--paper); }
+.swap-box h3 { margin-bottom: 0; }
+.holding { min-height: calc(var(--px) * 24); display: grid; place-items: center; }
+
+/* the end */
+.final-card { display: grid; justify-items: center; gap: calc(var(--px) * 3); padding-top: calc(var(--px) * 8); text-align: center; }
+.final-row { display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--px) * 3); }
+.final-num { font-size: 80px; line-height: 0.8; font-weight: 400; text-shadow: none; }
+.final-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--px) calc(var(--px) * 2); font-size: var(--t-s); }
+.final-acts { display: grid; gap: calc(var(--px) * 4); justify-items: start; }
+.final-acts .btn.wide, .final-acts .swap-box, .final-acts .waiting { justify-self: stretch; }
+.recap .board li { border-left: calc(var(--ln) * 2) solid var(--tier, var(--paper-2)); }
+.recap li.hi { --tier: var(--go); }
+.recap li.mid { --tier: var(--gold); }
+.recap li.lo { --tier: var(--warn); }
+.rc { display: grid; gap: var(--px); min-width: 0; line-height: 1.2; }
+.rc b, .rc small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:not([lang="en"]) .rc b { text-shadow: none; }
+.rc small { font-size: var(--t-xs); color: var(--ink-2); }
+.dot { display: inline-block; width: var(--px); height: var(--px); margin: 0 calc(var(--px) * 2); background: currentColor; vertical-align: middle; }
+.board .rank svg { margin: 0 auto; }
+.row-r { display: inline-flex; align-items: center; gap: calc(var(--px) * 3); white-space: nowrap; }
+.row-r small { font-size: var(--t-xs); }
+.row-r small.num { font-size: 24px; line-height: 0.8; }
+.board li.spare .row-r small { opacity: 0.55; }
+.team-round { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--px) * 3); margin: var(--px) var(--px) calc(var(--px) * 3); }
+.tm { display: flex; align-items: center; gap: calc(var(--px) * 2); min-width: 0; }
+.team-round .tm { padding: calc(var(--px) * 2) calc(var(--px) * 3); background: var(--paper); font-size: var(--t-s);
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
+.team-round .tm .num { font-size: 30px; line-height: 0.8; text-shadow: none; }
+.team-round .tm small.num { font-size: 24px; color: var(--ink-2); margin-left: auto; }
+.team-round .tm b.num:last-child { margin-left: auto; }
+.team-round .tm small.num + b.num { margin-left: 0; }
+
+/* ---------- a round: three rows that fill the screen ---------- */
+body[data-view="play"] { height: 100vh; height: 100dvh; overflow: hidden; }
+body[data-view="play"] .shell {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: calc(var(--px) * 2); align-items: stretch;
+  max-width: 1120px; min-height: 0;
+  padding: calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 3 + env(safe-area-inset-bottom, 0px));
+}
+body[data-view="play"] .stage { position: relative; top: 0; min-height: 0; }
+
+/* the strip: which verse of how many, the clock, the score */
+body[data-view="play"] .hud { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--px) * 5); min-height: calc(var(--px) * 10); padding: 0 var(--px); }
+.pips { display: grid; grid-auto-flow: column; grid-auto-columns: calc(var(--px) * 3); gap: var(--px); }
+.pips.many { grid-auto-flow: row; grid-template-columns: repeat(10, calc(var(--px) * 2)); grid-auto-rows: calc(var(--px) * 2); }
+.pips li { height: calc(var(--px) * 3); background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.pips.many li { height: calc(var(--px) * 2); }
+.pips .now { background: var(--ink); animation: blink 1s steps(1, end) infinite; }
+.pips .hi { background: var(--go-lo); }
+.pips .mid { background: var(--gold-lo); }
+.pips .lo { background: var(--warn); }
+:is(:root[data-theme="dark"], .night) .pips .hi { background: var(--go); }
+:is(:root[data-theme="dark"], .night) .pips .mid { background: var(--gold); }
+.hud .clock { grid-column: 2; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: stretch; gap: calc(var(--px) * 2); }
+.hud .clock .num { min-width: 1.1em; text-align: right; }
+.hud .meter { margin-block: 0; }
+.tally { grid-column: 3; display: flex; align-items: center; gap: calc(var(--px) * 5); }
+.tally p { display: grid; justify-items: end; gap: var(--px); }
+.tally small { font-size: var(--t-xs); line-height: 1; color: var(--ink-2); }
+.tally .num { font-size: 30px; line-height: 0.8; text-shadow: none; }
+.tally .num i { font-style: normal; color: var(--ink-2); }
+.tally .tm { grid-template-columns: auto auto; align-items: center; column-gap: calc(var(--px) * 2); }
+.tally .tm small { grid-column: 2; }
+.tally .tm .num { grid-column: 2; }
+.tally .tm::before { grid-row: 1 / 3; }
+
+/* the stage during a round: the book in whatever room is left over, the window at the bottom */
+body[data-view="play"] .stage-in { display: flex; flex-direction: column; max-height: 100%; }
+.stage-in[data-phase="ask"] { overflow: hidden; }
+.stage-in[data-phase="show"] { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding-top: calc(var(--px) * 3); }
+/* the answer has the whole stage: the book steps aside, and the answer sits in the middle when there is room to spare */
+.stage:has(.stage-in[data-phase="show"]) .scene-box { display: none; }
+.stage-in[data-phase="show"] .reveal { margin: auto; }
+
+/* the verse. It is the question, so it is big; a long one scrolls inside its window. */
+.dialog.verse { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; align-self: center; width: calc(100% - var(--px) * 3); max-width: 860px; }
+.verse .verse-text { min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: var(--t-m); line-height: 1.5; text-wrap: pretty; outline-offset: calc(var(--ln) * 2); scrollbar-width: thin; scrollbar-color: var(--ink) var(--paper-2); }
+.verse.short .verse-text { font-size: var(--t-l); line-height: 1.3; }
+.verse-text::-webkit-scrollbar, .stage-in::-webkit-scrollbar { width: calc(var(--px) * 2); }
+.verse-text::-webkit-scrollbar-track { background: var(--paper-2); }
+.verse-text::-webkit-scrollbar-thumb { background: var(--ink); }
+.stage-in { scrollbar-width: thin; scrollbar-color: #212E3D transparent; }
+.stage-in::-webkit-scrollbar-track { background: transparent; }
+.stage-in::-webkit-scrollbar-thumb { background: #212E3D; }
+.verse-text:lang(zh-Hans) { line-break: strict; }
+.verse.oops { gap: calc(var(--px) * 3); align-items: flex-start; }
+.verse.oops .verse-text { display: flex; align-items: center; gap: calc(var(--px) * 2); color: var(--warn); overflow: visible; }
+:root:not([data-theme="dark"]) .verse.oops .verse-text { color: var(--warn-lo); }
+
+/* the answer */
+.reveal { display: grid; gap: calc(var(--px) * 3); width: 100%; max-width: 860px; margin: 0 auto; }
+.reveal-main { display: grid; gap: calc(var(--px) * 6); min-width: 0; }
+.result {
+  --fill: var(--paper); --edge: var(--line); --drop: var(--shadow); --lift: var(--ln);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(var(--px) * 2) calc(var(--px) * 3);
+  margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px);
+  padding: calc(var(--px) * 3) calc(var(--px) * 5) calc(var(--px) * 4);
+  background: var(--fill);
+  box-shadow:
+    0 calc(-1 * var(--ln)) 0 0 var(--edge), 0 var(--ln) 0 0 var(--edge), calc(-1 * var(--ln)) 0 0 0 var(--edge), var(--ln) 0 0 0 var(--edge),
+    var(--lift) calc(var(--ln) + var(--lift)) 0 0 var(--drop), calc(var(--ln) + var(--lift)) var(--lift) 0 0 var(--drop), var(--lift) var(--lift) 0 0 var(--drop);
+}
+.result.t-hi { --fill: var(--go); color: #212E3D; }
+.result.t-mid { --fill: var(--gold); color: #212E3D; }
+.result .verdict { font-size: var(--t-m); line-height: 1.1; text-shadow: calc(1em / 12) 0 0 currentColor; }
+html:not([lang="en"]) .result .verdict { text-shadow: none; }
+.result.t-lo .verdict { color: var(--warn); }
+:root:not([data-theme="dark"]) .result.t-lo .verdict { color: var(--warn-lo); }
+.result .gain { font-size: 60px; line-height: 0.7; }
+.result .ref { grid-column: 1 / -1; font-family: var(--disp); font-size: 80px; font-weight: 400; line-height: 0.8; letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: anywhere; }
+.result .ref[data-len="m"] { font-size: 60px; }
+.result .ref[data-len="s"] { font-size: 40px; }
+html:not([lang="en"]) .result .ref { font-family: var(--pix); font-size: 48px; line-height: 1.1; }
+html:not([lang="en"]) .result .ref[data-len="m"], html:not([lang="en"]) .result .ref[data-len="s"] { font-size: 36px; }
+.result .said { grid-column: 1 / -1; font-size: var(--t-s); line-height: 1.3; }
+.dialog.note { font-size: var(--t-s); line-height: 1.5; }
+.note .quote { margin: 0 0 calc(var(--px) * 3); padding-left: calc(var(--px) * 3); border-left: var(--ln) solid var(--game); color: var(--ink-2); text-wrap: pretty; }
+.note .note-text { text-wrap: pretty; }
+.note .note-text:empty { display: none; }
+.standings { min-width: 0; }
+
+/* ---------- the deck: deck.css ---------- */
+.locked { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--px) * 3); min-height: calc(var(--px) * 19); }
+.locked-ref { display: flex; flex-wrap: wrap; align-items: center; gap: var(--px) calc(var(--px) * 2); min-width: 0; font-size: var(--t-m); line-height: 1.1; }
+.locked-ref .chip { margin-left: var(--px); }
+.ins { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(var(--px) * 2); padding: var(--px); }
+.ins li { width: calc(var(--px) * 8); height: calc(var(--px) * 8); opacity: 0.3; }
+.ins li.in { opacity: 1; box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--go), 0 var(--ln) 0 0 var(--go), calc(-1 * var(--ln)) 0 0 0 var(--go), var(--ln) 0 0 0 var(--go); }
+.ins .face { width: 100%; height: 100%; }
+
+/* ---------- the rod (see rod.js) ---------- */
+.rod { --nudge: 44px; --rail: 44px; --rail-m: calc((var(--rail) - var(--px) * 8) / 2); position: relative; min-width: 0; touch-action: none; -webkit-user-select: none; user-select: none; outline-offset: var(--ln); }
+.rod-in { position: relative; display: flow-root; margin: 0 auto; }
+.rod[data-mode="pick"] .rod-in { cursor: pointer; }
+.rod-top { position: relative; height: 0; }      /* once it is answered the guesses stand here (rod.js says how tall) */
+.rod-end { position: absolute; font-size: var(--t-xs); line-height: 1; color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+.rod-track { position: relative; height: calc(var(--px) * 8); margin: var(--px) 0;
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
+.rod-nums span { position: absolute; top: 0; display: grid; place-items: center; height: 100%; font-size: var(--t-xs); line-height: 1; color: #212E3D; pointer-events: none; }
+.rod-nums span.on { text-shadow: calc(1em / 12) 0 0 currentColor; }
+.rod-bot { position: relative; height: calc(var(--px) * 9); }
+/* While a place is being chosen the track lies in a rail as tall as the two keys at its ends. Under it: a few marks
+   to steer by, each a tick and (at the ends, and under the books that are named) a word or a number. */
+.rod:is([data-mode="pick"], [data-mode="hold"]) .rod-track { margin: var(--rail-m) 0; }
+.rod:is([data-mode="pick"], [data-mode="hold"]) .rod-bot { height: calc(var(--px) * 3 + 18px - var(--rail-m)); }
+.rod:is([data-mode="pick"], [data-mode="hold"]) .rod-ruler { position: absolute; left: 0; right: 0; top: calc(var(--rail-m) * -1); }
+.rod-tick { position: absolute; top: calc(var(--px) + 4px); width: 2px; height: var(--px); background: #637C94; pointer-events: none; }
+.rod-tick.long { background: #B0B4A6; }
+.rod-mark { position: absolute; top: calc(var(--px) * 2 + 6px); font-size: 12px; line-height: 12px; color: #B0B4A6; white-space: nowrap; pointer-events: none; }
+/* the two ends of the bare bar (a rival wiped the slider: brawl.js): all there is to go by, so a shade brighter */
+.rod-mark.edge { color: #EEE1BA; }
+/* the thumb: a square frame that stands on the track, the chosen cell in the middle of it */
+.rod-thumb {
+  position: absolute; left: 0; top: calc(var(--px) * -1 - 2px); bottom: calc(var(--px) * -1 - 2px); z-index: 2;
+  box-sizing: border-box; border: var(--px) solid #FDF5D9; cursor: grab;
+  box-shadow: 0 0 0 2px #212E3D, inset 0 0 0 2px #212E3D, 0 calc(var(--px) + 2px) 0 0 rgba(16, 28, 41,  0.5);
+}
+.rod-thumb.ghost { border-color: #B0B4A6; animation: blink 1s steps(1, end) infinite; }      /* nothing chosen yet: it waits in the middle */
+.rod.dragging .rod-thumb, .rod:focus-visible .rod-thumb { border-color: var(--gold); }
+.rod.dragging .rod-thumb { cursor: grabbing; }
+.rod[data-mode="hold"] .rod-thumb { border-color: #B0B4A6; cursor: default; animation: none; }
+/* the keys at the two ends of the track: one cell at a time */
+.rod-nudge { display: none; }
+.rod[data-mode="pick"] .rod-nudge { position: absolute; top: 0; display: inline-flex; width: var(--nudge); height: var(--rail); min-height: 0; margin: 0; padding: 0 0 var(--ln); -webkit-touch-callout: none; }
+.rod-nudge[data-d="-1"] { right: calc(100% + var(--px) * 3); }
+.rod-nudge[data-d="1"] { left: calc(100% + var(--px) * 3); }
+.rod-nudge[data-d="-1"] svg { transform: scaleX(-1); }
+/* the bubble over the thumb while it moves: where it is, in large letters, on the colour of that set of books */
+.rod-bubble {
+  position: absolute; left: 0; bottom: calc(100% + var(--px) * 3 + 6px); z-index: 6; margin: 0; padding: calc(var(--px) * 1.5) calc(var(--px) * 3);
+  background: var(--c, #FDF5D9); color: #212E3D; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(var(--px));
+  box-shadow: inset 0 var(--ln) 0 0 rgba(255, 249, 225,  0.5), 0 -2px 0 0 #212E3D, 0 2px 0 0 #212E3D, -2px 0 0 0 #212E3D, 2px 0 0 0 #212E3D, 0 calc(var(--px) + 2px) 0 0 rgba(16, 28, 41,  0.5);
+  transition: opacity 80ms steps(2, end), transform 80ms steps(2, end);
+}
+.rod-bubble.on { opacity: 1; transform: none; }
+.rod-bubble b { display: block; font-family: var(--pix); font-size: 24px; line-height: 24px; font-weight: 400; }
+html[lang="en"] .rod-bubble b { font-family: var(--disp); font-size: 34px; text-transform: uppercase; }
+/* its point: two steps down to the thumb */
+.rod-bubble i, .rod-bubble i::after { position: absolute; top: 100%; height: var(--px); background: inherit; box-shadow: -2px 0 0 0 #212E3D, 2px 0 0 0 #212E3D, 0 2px 0 0 #212E3D, -2px 2px 0 0 #212E3D, 2px 2px 0 0 #212E3D; }
+.rod-bubble i { left: 0; width: calc(var(--px) * 3); }
+.rod-bubble i::after { content: ""; left: var(--px); width: var(--px); }
+/* a mouse over the track: what is under it */
+.rod-tip { position: absolute; left: 0; bottom: calc(100% + var(--px) * 2 + 2px); z-index: 5; margin: 0; padding: var(--px) calc(var(--px) * 2); background: var(--ink); color: var(--paper); font-size: var(--t-xs); line-height: 1.2; white-space: nowrap; pointer-events: none; }
+/* looking closer or stepping back (rod.js draws the track and the frame): the new numbers and marks come up with it */
+@keyframes rod-fresh { from { opacity: 0; } }
+.rod.zooming .rod-nums, .rod.zooming .rod-ruler { animation: rod-fresh 300ms steps(4, end) both; }
+.rod.zooming .rod-thumb { animation: none; }
+/* the answer: guesses stand over the track, the truth under it */
+@keyframes pin-drop { from { transform: translateY(calc(var(--px) * -3)); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pin-rise { from { transform: translateY(calc(var(--px) * 3)); opacity: 0; } to { transform: none; opacity: 1; } }
+.rod-pin { position: absolute; width: calc(var(--px) * 8); height: calc(var(--px) * 8); animation: pin-drop 160ms steps(3, end) both;
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 #212E3D, 0 var(--ln) 0 0 #212E3D, calc(-1 * var(--ln)) 0 0 0 #212E3D, var(--ln) 0 0 0 #212E3D; }
+.rod-pin.me { box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line),
+  var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow), var(--ln) var(--ln) 0 0 var(--shadow); }
+.rod-pin .face { width: 100%; height: 100%; }
+.rod-stem { position: absolute; bottom: 0; width: var(--px); background: var(--c, var(--line)); }
+.rod-stem.t { top: 0; bottom: auto; height: calc(var(--px) * 2); background: var(--line); }
+.rod-dot { position: absolute; bottom: 0; width: calc(var(--px) * 2); height: calc(var(--px) * 2); background: var(--c); }
+.rod[data-mode="show"] .rod-bot { height: calc(var(--px) * 11); }
+.rod-truth { position: absolute; top: calc(var(--px) * 2); z-index: 2; display: grid; place-items: center; width: calc(var(--px) * 8); height: calc(var(--px) * 8); background: var(--go); color: #212E3D; animation: pin-rise 160ms steps(3, end) both;
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
+.rod-truth svg { width: calc(var(--px) * 6); height: calc(var(--px) * 6); }
+.rod-truth.exact { background: var(--gold); }
+.rod-gap { position: absolute; top: 0; height: var(--ln); background: repeating-linear-gradient(to right, var(--ink) 0 calc(var(--px) * 2), transparent 0 calc(var(--px) * 3)); }
+.rod-gap-end { position: absolute; top: calc(var(--px) * -1); width: var(--px); height: calc(var(--px) * 2); background: var(--ink); }
+.rod-far { position: absolute; top: calc(var(--px) * 3.5); z-index: 1; padding: var(--px) calc(var(--px) * 2); background: var(--ink); color: var(--paper); font-size: var(--t-xs); line-height: 1.2; white-space: nowrap; }
+.rod-end { bottom: 0; }
+.rod-end.l { left: 0; }
+.rod-end.r { right: 0; }
+
+/* the connection has dropped */
+.net-flag { position: fixed; left: 50%; top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + var(--px) * 3); z-index: 45; transform: translateX(-50%); margin: 0; padding: var(--px) calc(var(--px) * 3) calc(var(--px) * 1.5); background: var(--warn); color: #212E3D; font-size: var(--t-s); line-height: 1.3; white-space: nowrap;
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line), var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow); }
+
+/* ---------- a wide screen during a round: the readout and the buttons share a row ---------- */
+@media (min-width: 900px) {
+  .reveal.mp { max-width: 1060px; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); align-items: start; gap: calc(var(--px) * 4); }
+  .reveal.mp .standings { padding-top: var(--px); }
+}
+/* wide but not tall (a laptop): the answer and the note about the verse sit side by side, so nothing needs scrolling */
+@media (min-width: 900px) and (max-height: 760px) {
+  .reveal:not(.mp) { max-width: 1060px; }
+  .reveal:not(.mp) .reveal-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: calc(var(--px) * 3); }
+  .reveal:not(.mp) .dialog.note { margin-top: calc(var(--px) * 5); }
+  .stage-in[data-phase="show"] { padding-top: calc(var(--px) * 3); }
+}
+
+/* ---------- narrower than two columns: the stage on top, the column under it ---------- */
+@media (max-width: 899px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: calc(var(--px) * 5); padding: 16px 16px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .stage { position: relative; top: 0; min-height: 0; }
+  .scene-box { flex: none; height: clamp(132px, 24vh, 220px); }
+  body[data-view="setup"] .stage, body[data-view="entry"] .stage { display: none; }
+  body[data-view="lobby"] .scene-box { display: none; }
+  body[data-view="lobby"] .room-card { padding-top: calc(var(--px) * 5); }
+  body[data-view="final"] .scene-box { display: none; }
+  body[data-view="final"] .final-card { padding-top: calc(var(--px) * 7); }
+  body[data-view="play"] .scene-box { flex: 1 1 0; height: auto; }
+}
+@media (max-width: 599px) {
+  .shell { padding-inline: 12px; }
+  /* the bar: three equal thirds do not hold this game's name and the switches on a phone */
+  .bar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .bar-name { justify-self: center; min-width: 0; overflow: hidden; }
+  .menu .modes { gap: var(--px); }
+  .menu .mode-card { padding: calc(var(--px) * 4) calc(var(--px) * 3); }
+  body[data-view="play"] .shell { padding: calc(var(--px) * 2) calc(var(--px) * 3) calc(var(--px) * 2 + env(safe-area-inset-bottom, 0px)); gap: calc(var(--px) * 2); }
+  body[data-view="play"] .hud { gap: calc(var(--px) * 3); min-height: calc(var(--px) * 10); }
+  .hud .clock .num { font-size: 30px; }
+  .tally { gap: calc(var(--px) * 4); }
+  .tally .num { font-size: 24px; }
+  .stage-in { padding: calc(var(--px) * 6) var(--px) var(--px) calc(var(--px) * 2); }
+  .dialog.verse, .dialog.note, .dialog.sample { padding: calc(var(--px) * 5) calc(var(--px) * 4) calc(var(--px) * 5); }
+  .dialog.sample .verse-text { font-size: var(--t-s); }
+  .verse .verse-text { font-size: var(--t-s); }
+  .verse.short .verse-text { font-size: var(--t-m); line-height: 1.35; }
+  .result { padding: calc(var(--px) * 3) calc(var(--px) * 4) calc(var(--px) * 4); }
+  .result .gain { font-size: 40px; }
+  .result .ref { font-size: 60px; }
+  .result .ref[data-len="m"] { font-size: 40px; }
+  .result .ref[data-len="s"] { font-size: 30px; }
+  html:not([lang="en"]) .result .ref { font-size: 36px; }
+  html:not([lang="en"]) .result .ref[data-len="m"] { font-size: 36px; }
+  html:not([lang="en"]) .result .ref[data-len="s"] { font-size: 24px; }
+  .reveal-main { gap: calc(var(--px) * 6); }
+  .opt-range { grid-template-columns: minmax(0, 1fr) auto; }
+  .opt-range .range { grid-column: 1 / -1; grid-row: 2; }
+  .opt-pick { grid-template-columns: minmax(0, 1fr); gap: calc(var(--px) * 2); }
+  .opt-pick .choice { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-self: stretch; }
+  .opt-pick .choice button { padding-inline: var(--px); min-height: 40px; }      /* a thumb tall: five or six of them share a row in a brawl's room */
+  .final-num { font-size: 60px; }
+  .room-card { gap: calc(var(--px) * 3); }
+  .invite { gap: calc(var(--px) * 3); }
+  .invite-r .link { overflow-wrap: anywhere; }
+  .qr svg { width: 96px; height: 96px; }
+  .qr:empty { width: calc(96px + var(--px) * 4); height: calc(96px + var(--px) * 4); }
+  /* the host's Start stays under the thumb however long the room's list grows */
+  .lobby #start { position: sticky; bottom: calc(var(--px) * 4 + env(safe-area-inset-bottom, 0px)); z-index: 5; }
+  .locked-ref { font-size: var(--t-s); }
+}
+/* a short screen (a phone held sideways, a small window): give the verse the room */
+@media (max-height: 520px) {
+  body[data-view="play"] .scene-box { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rod-pin, .rod-truth { animation: none; }
+  .rod-thumb.ghost, .pips .now { animation-duration: 2s; }
+}
+
+/* ---------- the study is the page ----------
+   The picture of the study fills the whole window, behind everything. The stage is a clear window onto it (the
+   book floats in the room itself, the verse's window at its foot), and whatever is to be read stands on a panel. */
+body { background: #2A3C4F; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(rgba(28, 45, 65,  0.1), rgba(28, 45, 65,  0.1)), #2A3C4F url("/img/street.png?v=3") center 62% / cover no-repeat;
+}
+:root[data-theme="dark"] body::before { background: linear-gradient(rgba(21, 37, 54,  0.45), rgba(21, 37, 54,  0.45)), #2A3C4F url("/img/street.png?v=3") center 62% / cover no-repeat; }
+.shell { max-width: 1680px; }
+.stage { margin: 0; background: none; box-shadow: none; }
+@media (min-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr) minmax(340px, 480px); align-items: center; }
+  .stage { align-self: stretch; min-height: min(860px, calc(100dvh - var(--bar-h) - 96px)); }
+}
+.book { height: min(62cqh, 480px); }
+.scene-box[data-model="open"] .book { height: min(90cqh, 440px); }
+.stage-in { width: 100%; max-width: 760px; margin-inline: auto; }
+body[data-view="play"] .stage-in { max-width: none; }
+/* the column: a panel */
+.col {
+  padding: calc(var(--px) * 6); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px);
+  background: var(--glass, var(--paper));
+  box-shadow:
+    0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line),
+    var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow), var(--ln) var(--ln) 0 0 var(--shadow);
+}
+/* a round: wider, and the strip over it on a plate */
+body[data-view="play"] .shell { max-width: 1320px; }
+body[data-view="play"] .hud {
+  padding: 0 calc(var(--px) * 3); margin: var(--px) calc(var(--px) * 2) var(--px) var(--px);
+  background: var(--paper);
+  box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line);
+}
+@media (max-width: 899px) {
+  .col { padding: calc(var(--px) * 4); }
+}
+@media (max-width: 599px) { .col { padding: calc(var(--px) * 4) calc(var(--px) * 3); } }
+
+/* ---------- the verse is on a scroll ----------
+   The picture of a scroll, in three pieces: the parchment (scroll-paper.png, stretched between its own edges) and a
+   rod at each end (scroll-rod.png: its knobs keep their size, the roll between them stretches; the right one is
+   the left one mirrored). --u is one pixel of that picture on the screen. A new verse unrolls from the middle (the
+   rods part, the parchment shows between them) and then its words are written on (app.js). */
+.dialog.scroll {
+  --sc-paper: #F5DBAC; --sc-edge: #DEB385; --sc-line: #462F30; --sc-ink: #3D3229; --u: 2px; --rod: calc(var(--u) * 14);
+  margin: calc(var(--u) * 19) calc(var(--u) * 16) calc(var(--u) * 20);
+  border: calc(var(--u) * 2) solid transparent;
+  border-image: url("/img/scroll-paper.png?v=2") 16 fill / calc(var(--u) * 2) stretch;
+  background: var(--sc-paper) padding-box;
+  box-shadow: none;
+  color: var(--sc-ink);
+}
+.dialog.verse.scroll { width: calc(100% - var(--u) * 32); }
+/* the knobs stand above and below the parchment, so the stage needs no room of its own above it; on a phone the
+   whole scroll is a size smaller (three device pixels to one of its own), so two lines of a verse still fit */
+.stage-in:has(> .scroll) { padding-top: 0; }
+@media (max-width: 599px) {
+  .dialog.scroll { --u: 1.5px; padding-block: calc(var(--px) * 3.5) calc(var(--px) * 2.5); }
+}
+.scroll .rod {
+  position: absolute; z-index: 1; box-sizing: border-box; width: var(--rod);
+  top: calc(var(--u) * -17); bottom: calc(var(--u) * -18);
+  border-style: solid; border-color: transparent; border-width: calc(var(--u) * 15) 0 calc(var(--u) * 16);
+  border-image: url("/img/scroll-rod.png?v=2") 120 0 128 0 fill / calc(var(--u) * 15) 0 calc(var(--u) * 16) stretch;
+  pointer-events: none;
+}
+.scroll .rod.l { left: calc(var(--u) * -15.5); }
+.scroll .rod.r { right: calc(var(--u) * -15.5); transform: scaleX(-1); }
+.scroll .verse-text, .dialog.sample.scroll .verse-text { color: var(--sc-ink); scrollbar-color: var(--sc-line) var(--sc-edge); }
+.scroll .verse-text.muted { color: #74614B; }
+.scroll .verse-text::-webkit-scrollbar-track { background: var(--sc-edge); }
+.scroll .verse-text::-webkit-scrollbar-thumb { background: var(--sc-line); }
+.scroll .more { background: var(--sc-ink); }
+.scroll.oops .verse-text, :root .scroll.oops .verse-text { color: #85443D; }
+.unwritten { visibility: hidden; }
+@keyframes scroll-open {
+  from { clip-path: inset(calc(var(--u) * -22) calc(50% - var(--rod))); }
+  to { clip-path: inset(calc(var(--u) * -22) calc(var(--u) * -18)); }
+}
+@keyframes rod-out-l { from { left: calc(50% - var(--rod)); } }
+@keyframes rod-out-r { from { right: calc(50% - var(--rod)); } }
+.scroll.unroll { animation: scroll-open 420ms steps(7, end) both; }
+.scroll.unroll .rod.l { animation: rod-out-l 420ms steps(7, end) both; }
+.scroll.unroll .rod.r { animation: rod-out-r 420ms steps(7, end) both; }
+@media (prefers-reduced-motion: reduce) { .scroll.unroll, .scroll.unroll .rod { animation: none; } }
+
+/* ---------- the book answers a tap ---------- */
+.book-btn { display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.book-btn:focus-visible { outline: var(--ln) solid var(--go); outline-offset: calc(var(--px) * 2); }
+@media (hover: hover) and (pointer: fine) { .book-btn:hover .book { filter: brightness(1.1); } }
+.book-btn.hop { animation: book-hop 280ms steps(4, end); }
+@keyframes book-hop { 40% { transform: translateY(calc(var(--px) * -4)) rotate(-4deg); } }
