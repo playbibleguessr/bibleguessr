@@ -776,7 +776,7 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 @keyframes tip-in { from { opacity: 0; translate: 0 2px; } }
 
 /* ---------- what somebody typed, over their animal (chat.js, 2026-12-14) ----------
-   A cream bubble in the name tags' own small type, on a stepped tail. --dx keeps it inside the arena, --dy keeps it
+   A cream bubble in the name tags' own small type, on a stepped tail. --say-x keeps it inside the arena, --say-y keeps it
    off the glass of the big screen (chat.js place): the tail stays over the speaker either way. */
 .ft:has(> .ft-say) { z-index: 94 !important; }
 .ft:has(> .ft-say) .ft-pick { visibility: hidden; }
@@ -784,10 +784,10 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
   position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 6; width: max-content; max-width: min(46cqw, 180px); margin: 0; padding: 3px 7px 4px;
   font-size: 12px; line-height: 14px; text-align: center; white-space: normal; color: #212E3D; background: #FFF9E1; pointer-events: none;
   box-shadow: 0 0 0 2px #212E3D, 0 3px 0 2px rgb(33 46 61 / 0.4);
-  translate: calc(-50% + var(--dx, 0px)) var(--dy, 0px); transform-origin: calc(50% - var(--dx, 0px)) calc(100% + 6px);
+  translate: calc(-50% + var(--say-x, 0px)) var(--say-y, 0px); transform-origin: calc(50% - var(--say-x, 0px)) calc(100% + 6px);
 }
 .ft-say span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
-.ft-say::before, .ft-say::after { content: ""; position: absolute; left: clamp(9px, calc(50% - var(--dx, 0px)), calc(100% - 9px)); top: 100%; }
+.ft-say::before, .ft-say::after { content: ""; position: absolute; left: clamp(9px, calc(50% - var(--say-x, 0px)), calc(100% - 9px)); top: 100%; }
 .ft-say::before { width: 12px; height: 6px; margin-left: -6px; background: #212E3D; clip-path: polygon(0 0, 100% 0, 100% 33.4%, 83.3% 33.4%, 83.3% 66.7%, 66.6% 66.7%, 66.6% 100%, 33.4% 100%, 33.4% 66.7%, 16.7% 66.7%, 16.7% 33.4%, 0 33.4%); }
 .ft-say::after { width: 8px; height: 4px; margin-left: -4px; background: #FFF9E1; clip-path: polygon(0 0, 100% 0, 100% 50%, 75% 50%, 75% 100%, 25% 100%, 25% 50%, 0 50%); }
 .ft-say.out { opacity: 0; transition: opacity 160ms steps(2, end); }

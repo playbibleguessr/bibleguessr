@@ -159,8 +159,10 @@ export function createChat({ stage, ring, t, send }) {
       if (g.width && left + dx < g.right && left + dx + w > g.left && top < g.bottom + 2) dy = Math.min(g.bottom + 2 - top, f.height);
     }
     dx = Math.round(dx); dy = Math.round(dy);
-    if (dx !== rec.dx) { rec.dx = dx; b.style.setProperty('--dx', `${dx}px`); }
-    if (dy !== rec.dy) { rec.dy = dy; b.style.setProperty('--dy', `${dy}px`); }
+    // --say-x / --say-y, not --dx / --dy: a fighter's own --dx and --dy are how far its last punch ran (brawl.js),
+    // and a bubble that had none of its own took those, so it hung beside its speaker after every punch
+    if (dx !== rec.dx) { rec.dx = dx; b.style.setProperty('--say-x', `${dx}px`); }
+    if (dy !== rec.dy) { rec.dy = dy; b.style.setProperty('--say-y', `${dy}px`); }
   }
   function hang(rec, id) {
     const ft = ftOf(id);
@@ -186,6 +188,8 @@ export function createChat({ stage, ring, t, send }) {
     s.textContent = text;
     b.appendChild(s);
     const stay = Math.min(SAY_MS[2], SAY_MS[0] + SAY_MS[1] * Array.from(text).length);
+    b.style.setProperty('--say-x', '0px');
+    b.style.setProperty('--say-y', '0px');
     const rec = { el: b, dx: 0, dy: 0, timer: 0 };
     live.set(id, rec);
     hang(rec, id);
