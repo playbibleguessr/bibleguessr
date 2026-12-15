@@ -181,6 +181,8 @@ const T = {
     sample: 'In the beginning God created the heaven and the earth.', sampleRef: 'Genesis 1:1',
     bookBtn: 'Flip to another verse',
     hpOpt: 'Health', secOpt: 'Round time', hpChip: '{n} HP', enter: 'Enter room', toMenu: 'Main menu',
+    vis: 'Show this room on the room board', v_pub: 'Public', v_priv: 'Private',
+    rb_new: 'Create room', rb_join: 'Join', rb_watch: 'Watch', rb_full: 'Full', rb_round: 'Round {n}', rb_none: 'No rooms open yet', rb_open: 'Waiting for fighters', rb_play: 'Fighting now',
     brawl: 'Brawl', brawlSub: '2 to 8 fighters', m_brawl: 'Brawl', fighter: 'Your fighter', bots: 'CPU fighters', cpu: 'CPU {n}', cpus: 'CPU ×{n}',
     needTwo: 'You need 2 to 8 fighters: add CPU fighters or invite friends', e_brawl: "Couldn't start the brawl. Try again.",
     an_corgi: 'Corgi', an_cat: 'Cat', an_rabbit: 'Rabbit', an_hamster: 'Hamster', an_penguin: 'Penguin', an_panda: 'Panda', an_frog: 'Frog', an_duck: 'Duck',
@@ -221,6 +223,8 @@ const T = {
     sample: '起初，神创造天地。', sampleRef: '创世记 1:1',
     bookBtn: '翻到另一节',
     hpOpt: '血量', secOpt: '每回合时间', hpChip: '{n} 血', enter: '进入房间', toMenu: '回主菜单',
+    vis: '房间出现在房间板上', v_pub: '公开', v_priv: '不公开',
+    rb_new: '创建房间', rb_join: '加入', rb_watch: '观战', rb_full: '满了', rb_round: '第 {n} 回合', rb_none: '还没有人开房间', rb_open: '等人中', rb_play: '对战中',
     brawl: '大乱斗', brawlSub: '2–8 人对战', m_brawl: '大乱斗', fighter: '你的拳手', bots: '电脑对手', cpu: '电脑 {n}', cpus: '电脑 ×{n}',
     needTwo: '要 2–8 个拳手：加电脑对手，或者叫人进来', e_brawl: '没开起来，再试一次',
     an_corgi: '柯基', an_cat: '猫', an_rabbit: '兔子', an_hamster: '仓鼠', an_penguin: '企鹅', an_panda: '熊猫', an_frog: '青蛙', an_duck: '鸭子',
@@ -402,7 +406,8 @@ function tidyCfg(c) {
   const s = ['all', 'ot', 'nt'].includes(src.s) ? src.s : 'all';
   const t0 = Number.isFinite(src.t) && src.t > 0 ? Math.min(T_MAX, Math.max(T_MIN, Math.round(src.t / T_STEP) * T_STEP)) : 0;
   const stepped = (v, min, max, step, or) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.min(max, Math.max(min, Math.round(Number(v) / step) * step)) : or);
-  return { n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: stepped(src.hp, HP_MIN, HP_MAX, HP_STEP, DEFAULT_CFG.hp), sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec) };
+  // pv: whether a room of mine is on the board of rooms ('pub') or can only be come to by its link ('priv')
+  return { n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: stepped(src.hp, HP_MIN, HP_MAX, HP_STEP, DEFAULT_CFG.hp), sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec), pv: src.pv === 'priv' ? 'priv' : 'pub' };
 }
 const S = {
   view: '',              // menu | setup | entry | lobby | play | final | brawl
@@ -451,6 +456,7 @@ function stepIn(...els) {
 function render() {
   if (S.view === 'menu') renderMenu();
   else if (S.view === 'setup') renderSetup();
+  else if (S.view === 'rooms') renderRooms();
   else if (S.view === 'entry') { const nick = $('#nick') ? $('#nick').value : null; renderEntry(doorCode); if (nick !== null) $('#nick').value = nick; }
   else if (S.view === 'door') { const typed = $('#nick') ? $('#nick').value : null; renderDoor(doorCode); if (typed !== null && $('#nick')) $('#nick').value = typed; }
   else if (S.view === 'lobby') { if (S.st) renderLobby(); else renderHolding(); }
@@ -621,25 +627,141 @@ function renderMenu() {
   const solo = $('#solo'), create = $('#create');
   // the signs outlive this screen being painted again (the hall is only built anew when it must be): one handler each
   if (solo) solo.onclick = () => { attempt += 1; S.mode = 'solo'; renderSetup(); };
-  const busy = (on) => { if (create) create.disabled = on; };
-  busy(false);
-  const say = (key, bad = true) => {
-    const el = $('#error');
-    if (!el) return;
-    el.className = `status${bad ? ' error shake' : ''}`;
-    el.innerHTML = bad ? `${icon('cross', 18)}<span>${t(key)}</span>` : `<span class="caret">${t(key)}</span>`;
-    if (bad) { sound.play('wrong'); busy(false); }
-  };
-  // Nobody is asked for a name at the door: a new player goes in under their animal's, and can change it in the room.
-  if (create) create.onclick = async () => {
-    if (!me.name) setName(t('an_' + FIGHTERS[fighter].key));
-    S.mode = 'brawl';
-    busy(true);
-    say('connecting', false);
-    const err = await createRoom();
-    if (err) say(err);
-  };
+  if (create) create.disabled = false;
+  // The brawl's sign leads to the board of rooms (renderRooms, 2026-12-14): a room is made or joined there.
+  if (create) create.onclick = () => { attempt += 1; S.mode = 'brawl'; renderRooms(); };
   if (fresh) stepIn(app, stageIn);
+}
+
+// ---------- the board of rooms (2026-12-14) ----------
+// What the brawl's sign leads to: every room that is open, the ones still filling first (they can be joined) and
+// then the ones where a fight is on (they can be watched, and whoever watches is in the next fight), and a key
+// that makes a room of my own, which is the screen the sign used to lead to. The server says what is open
+// (GET /bible/rooms, asked every few seconds while this screen is up): a room's number, its host's name, the
+// animals in it, and how far its fight has got. The names are other people's words: always put in as text.
+const board = { run: 0, timer: 0, shown: null, busy: false, fails: 0 };
+const ROOMS_EVERY = 3000;
+function roomsOK(d) {
+  return !!d && Array.isArray(d.rooms) && d.rooms.every((r) => r && /^\d{4}$/.test(r.c) && typeof r.h === 'string' && Array.isArray(r.f) && ['open', 'full', 'play'].includes(r.s));
+}
+function boutHTML(r, max) {
+  const playing = r.s === 'play';
+  const key = r.s === 'open' ? `<button class="btn game small bout-go" type="button" data-code="${r.c}">${t('rb_join')}</button>`
+    : playing ? `<button class="btn alt small bout-go" type="button" data-code="${r.c}">${t('rb_watch')}</button>`
+      : `<b class="bout-shut">${t('rb_full')}</b>`;
+  return `
+    <li class="bout" data-s="${r.s}">
+      <i class="bout-lamp" aria-hidden="true"></i>
+      <p class="bout-who"><b>${esc(r.h.slice(0, 14))}</b><small class="num" translate="no">${r.c}</small></p>
+      <div class="bout-ring" aria-hidden="true">${r.f.slice(0, max).map((an) => fighterHTML(an, 'mini')).join('')}${playing ? '' : '<i class="bout-seat"></i>'.repeat(Math.max(0, max - r.f.length))}</div>
+      <b class="bout-n num">${playing ? esc(t('rb_round', { n: Math.max(1, Number(r.r) || 1) })) : `${Math.min(Number(r.n) || 0, max)}/${max}`}</b>
+      ${key}
+    </li>`;
+}
+function paintRooms(d) {
+  const list = $('#bouts-list');
+  if (!list) return;
+  const now = `${lang}|${JSON.stringify(d)}`;
+  if (now === board.shown) return;
+  board.shown = now;
+  const max = Number.isInteger(d.max) && d.max > 1 ? d.max : 8;
+  const open = d.rooms.filter((r) => r.s !== 'play');
+  const playing = d.rooms.filter((r) => r.s === 'play');
+  // the key the keyboard was on stays the keyboard's, when its room is still on the board
+  const held = document.activeElement && document.activeElement.closest ? document.activeElement.closest('.bout-go') : null;
+  const heldCode = held ? held.dataset.code : '';
+  const cap = (key, n) => `<li class="bout-cap"><span>${t(key)}</span><b class="num">${n}</b></li>`;
+  list.innerHTML = (open.length ? cap('rb_open', open.length) + open.map((r) => boutHTML(r, max)).join('') : '')
+    + (playing.length ? cap('rb_play', playing.length) + playing.map((r) => boutHTML(r, max)).join('') : '');
+  $('#bouts').dataset.state = d.rooms.length ? 'list' : 'none';
+  if (heldCode) { const again = $(`.bout-go[data-code="${heldCode}"]`, list); if (again) again.focus({ preventScroll: true }); }
+  if (board.busy) $$('.bout-go', list).forEach((b) => { b.disabled = true; });
+}
+async function pullRooms() {
+  let d = null;
+  try {
+    const res = await fetch('/bible/rooms', { cache: 'no-store' });
+    if (res.ok) d = await res.json();
+  } catch (e) { d = null; }
+  if (S.view !== 'rooms') return;
+  if (!roomsOK(d)) {
+    // the board keeps what it last showed; only when the server has been out of reach a while does it say so
+    board.fails += 1;
+    if (board.fails === 3 && !board.busy) boardSay('e_net');
+    return;
+  }
+  if (board.fails >= 3 && !board.busy) boardSay('');
+  board.fails = 0;
+  paintRooms(d);
+}
+function watchRooms() {
+  clearTimeout(board.timer);
+  const mine = ++board.run;
+  const tick = async () => {
+    if (S.view !== 'rooms' || mine !== board.run) return;
+    if (!document.hidden) await pullRooms();
+    if (S.view !== 'rooms' || mine !== board.run) return;
+    board.timer = setTimeout(tick, ROOMS_EVERY);
+  };
+  tick();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.view === 'rooms') watchRooms(); });
+function boardSay(key, bad = true) {
+  const el = $('#error');
+  if (!el) return;
+  el.className = `status${key && bad ? ' error shake' : ''}`;
+  el.innerHTML = !key ? '' : bad ? `${icon('cross', 18)}<span>${t(key)}</span>` : `<span class="caret">${t(key)}</span>`;
+  if (key && bad) sound.play('wrong');
+}
+function boardBusy(on) {
+  board.busy = on;
+  $$('.bout-go, #create').forEach((b) => { b.disabled = on; });
+}
+function renderRooms() {
+  const fresh = setView('rooms');
+  S.mode = 'brawl';
+  // the hall is not on this screen: its sparring stops, and the menu builds it again
+  hallway.close();
+  stageIn.replaceChildren();
+  board.shown = null;
+  board.busy = false;
+  board.fails = 0;
+  app.innerHTML = `
+    <div class="bouts" id="bouts" data-state="wait">
+      <section class="bouts-card">
+        <h2 class="bouts-title">${t('brawl')}</h2>
+        <ol class="bouts-list" id="bouts-list"></ol>
+        <p class="bouts-none"><img src="/img/room-quiet.png?v=1" alt="" width="382" height="463" draggable="false"><span>${t('rb_none')}</span></p>
+      </section>
+      <div class="rig console" data-rig="rooms">
+        <button class="rig-back" id="back" type="button">${icon('back', 18)}<span>${t('back')}</span></button>
+        <p class="status" id="error" role="alert"></p>
+        <button class="btn rig-start" id="create" type="button"><img class="btn-door" src="/img/room-door.png?v=1" alt="" width="57" height="84" draggable="false">${t('rb_new')}</button>
+      </div>
+    </div>`;
+  $('#back').addEventListener('click', () => { attempt += 1; S.mode = 'solo'; sound.play('back'); renderMenu(); });
+  // Nobody is asked for a name at the door: a new player goes in under their animal's, and can change it in the room.
+  const goIn = async (enter) => {
+    if (board.busy) return;
+    if (!me.name) setName(t('an_' + FIGHTERS[fighter].key));
+    boardBusy(true);
+    boardSay('connecting', false);
+    const err = await enter();
+    if (S.view !== 'rooms') return;       // in the room, or back at the menu
+    boardBusy(false);
+    boardSay(err || '');
+    if (err) pullRooms();                 // the room may have gone, or filled: show the board as it is now
+  };
+  $('#create').addEventListener('click', () => goIn(createRoom));
+  $('#bouts-list').addEventListener('click', (e) => {
+    const b = e.target.closest('.bout-go');
+    if (!b || b.disabled) return;
+    sound.play('select');
+    buzz('tap');
+    goIn(() => joinRoom(b.dataset.code));
+  });
+  watchRooms();
+  if (fresh) stepIn(app);
 }
 
 // the time slider runs from 10 seconds to 2 minutes, and one step past the end means "no limit"
@@ -1395,7 +1517,8 @@ function enterRoom(room, code, asHost) {
   S.total = 0;
   if (S.mode === 'solo') S.mode = 'brawl';
   history.replaceState(null, '', `#room-${code}`);
-  room.presence({ id: me.id, n: me.name, an: fighter });
+  // the host's word on whether the room is on the board of rooms: the server lists a room unless its host says not to
+  room.presence(asHost ? { id: me.id, n: me.name, an: fighter, pv: S.cfg.pv === 'priv' ? 1 : 0 } : { id: me.id, n: me.name, an: fighter });
   room.on('st', onState);
   room.on('bw', (data) => { if (S.room === room) brawl.on(data); });
   // what somebody else did in the ring while the room waits: the server says whose connection it came from, and
@@ -1470,7 +1593,8 @@ function onState(st) {
   const before = S.st;
   S.st = st;
   S.mode = st.mode;
-  S.cfg = tidyCfg({ ...S.cfg, ...st.cfg });
+  // what the host has set is what I see; whether a room of my own is on the board stays my own choice
+  S.cfg = tidyCfg({ ...S.cfg, ...st.cfg, pv: S.cfg.pv });
   clearTimeout(arriveWatch);
   if (!S.isHost) watchHost();
   const inBible = (i) => Number.isInteger(i) && i >= 0 && i < bible.total;
@@ -1657,6 +1781,10 @@ for (const ev of ['pointerup', 'pointercancel']) {
 }
 
 let cardFor = '';   // the room number and language the stage's card was last drawn for
+const visKeyHTML = () => {
+  const open = S.cfg.pv !== 'priv';
+  return `<button class="rig-guide rig-vis" id="vis" type="button" role="switch" aria-checked="${open}" aria-label="${esc(t('vis'))}"><i class="vis-lamp" aria-hidden="true"></i><span>${t(open ? 'v_pub' : 'v_priv')}</span></button>`;
+};
 function renderLobby() {
   const fresh = setView('lobby');
   const st = S.st;
@@ -1686,7 +1814,10 @@ function renderLobby() {
       <div class="rig-me">
         <label class="rig-name" for="nick"><span>${t('fighter')}</span><input class="well" id="nick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(t('name'))}" placeholder="${esc(t('namePh'))}" value="${esc(me.name)}"></label>
         <div class="fighters" role="radiogroup" aria-label="${esc(t('fighter'))}">${FIGHTERS.map((f, k) => `<button type="button" role="radio" data-an="${k}" aria-checked="${fighter === k}" aria-label="${esc(t('an_' + f.key))}">${fighterHTML(k)}</button>`).join('')}</div>
-        <button class="rig-guide" id="guide" type="button" aria-haspopup="dialog" aria-expanded="${$('#guide-tray') ? 'true' : 'false'}">${icon('info', 18)}<span>${t('guide')}</span></button>
+        <div class="rig-keys">
+          ${S.isHost ? visKeyHTML() : ''}
+          <button class="rig-guide" id="guide" type="button" aria-haspopup="dialog" aria-expanded="${$('#guide-tray') ? 'true' : 'false'}">${icon('info', 18)}<span>${t('guide')}</span></button>
+        </div>
       </div>` : '';
   const noteHTML = `<p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : S.isHost && !teamsOk ? t(fight ? 'needTwo' : 'needTeams') : ''}</p>`;
   paintLineup();
@@ -1754,6 +1885,19 @@ function renderLobby() {
   }
   if (S.isHost) {
     wireOptions(() => { if (Number.isInteger(S.cfg.bots)) host.bots = S.cfg.bots; host.cfg = tidyCfg(S.cfg); hostSend(); }, (key, v) => { if (key === 'hp') hallway.health(v); });
+    // the host's switch: is this room on the board of rooms, or only come to by its link. One key, lit while it is
+    // on the board; the server takes the host's word from their presence (server.js, brawlRooms)
+    const vis = $('#vis');
+    if (vis) vis.addEventListener('click', () => {
+      S.cfg.pv = S.cfg.pv === 'priv' ? 'pub' : 'priv';
+      store.set('clack-bible-cfg', S.cfg);
+      host.cfg = tidyCfg(S.cfg);
+      if (S.room) S.room.presence({ pv: host.cfg.pv === 'priv' ? 1 : 0 });
+      vis.outerHTML = visKeyHTML();
+      sound.play('select');
+      buzz('tap');
+      hostSend();           // the lobby is drawn again with the host's next word, and the new key is wired then
+    });
     $('#start').addEventListener('click', hostStart);
   }
   if (focused) { const el = document.getElementById(focused); if (el) el.focus({ preventScroll: true }); }

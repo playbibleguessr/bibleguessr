@@ -137,6 +137,8 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/outlier' || url.pathname === '/bible' || url.pathname === '/atlas' || url.pathname === '/stakes') { res.writeHead(308, { Location: url.pathname + '/' }); return res.end(); }
   // 下架的游戏：页面和它下面的文件都不给，送回首页（302：以后重新开放时浏览器不会记着这次跳转）
   if (pageOffline(url.pathname)) { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
+  // 大乱斗的房间表（见 brawlRooms）：不让浏览器留着，每次都是新的
+  if (url.pathname === '/bible/rooms') return send(200, 'application/json; charset=utf-8', roomsJSON(), { 'Cache-Control': 'no-store' });
   if (url.pathname === '/bible/verses') {
     if (!BIBLE_TEXT) return send(503, 'application/json; charset=utf-8', '{"error":"no_text"}');
     const wanted = (url.searchParams.get('i') || '').split(',').slice(0, MAX_VERSES_PER_REQUEST + 1);
@@ -210,6 +212,54 @@ let brawl = null;
 try {
   if (BIBLE_TEXT) brawl = createBrawl({ io, rooms, text: BIBLE_TEXT, dataFile: path.join(PUBLIC, 'bible', 'data.json'), levelsFile: path.join(PUBLIC, 'bible', 'levels.json'), cfg: require('./brawl-config.js') });
 } catch (e) { console.warn('圣经大乱斗没有启动：', e && e.message ? e.message : e); }
+
+// ---------- 大乱斗的房间表（2026-12-14）----------
+// 点「大乱斗」先看到的那块板：现在开着的房间，谁开的、里面是哪几只小动物、在等人还是已经开打。页面隔几秒来问一次
+// （GET /bible/rooms）。只列 Bible Guessr 的房间（bg-1234），而且房主得在、报过名字；刚开还没人报名字的、房主走了的不列。
+// 名字是玩家自己起的：这里再整理一遍（去掉控制字符和零宽字符，最多 14 个字），页面当纯文字显示。
+// 一秒之内再问，给的是同一份，所以多少人开着这块板，服务器每秒也只数一遍。
+const LIST_MAX = 60;        // 最多列几间（等人的在前）
+const SEATS = 8;            // 一局最多八个，和 brawl-config.js 的 maxPlayers 一样
+const ANIMALS = 16;         // 小动物有几只，和 brawl-config.js 的 animals 一样
+const listName = (s) => Array.from(String(s ?? '').replace(/[\u0000-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 14).join('').trim();
+const listAnimal = (an) => (Number.isInteger(an) ? ((an % ANIMALS) + ANIMALS) % ANIMALS : 0);
+function brawlRooms() {
+  const out = [];
+  for (const [name, room] of rooms) {
+    if (!name.startsWith('bg-')) continue;
+    // 房主说了「不公开」的房间不上板（只有房主自己的话算数；只能靠链接或扫码进）
+    const ownerSays = room.members.get(room.owner);
+    if (ownerSays && ownerSays.pv) continue;
+    const seen = new Set();
+    const here = [];
+    let host = '';
+    for (const [sid, pr] of room.members) {
+      if (!pr || typeof pr.id !== 'string' || typeof pr.n !== 'string' || pr.id.startsWith('~')) continue;
+      const id = pr.id.slice(0, 16);
+      const n = listName(pr.n);
+      if (!n || seen.has(id)) continue;
+      seen.add(id);
+      here.push(listAnimal(pr.an));
+      if (sid === room.owner) host = n;
+    }
+    if (!host) continue;
+    const g = brawl ? brawl.games.get(name) : null;
+    const playing = !!g && g.state !== 'over';
+    // 在等人：屋里的人。已经开打：场上的人（电脑也算），和打到第几回合
+    const who = playing ? [...g.players.values()].map((p) => listAnimal(p.an)) : here;
+    out.push({ c: name.slice(3), h: host, f: who.slice(0, SEATS), n: who.length, s: playing ? 'play' : here.length >= SEATS ? 'full' : 'open', r: playing ? g.r : 0 });
+  }
+  // 等人的在前（人多的更靠前），坐满的其次，已经开打的在后（回合数小的在前）；同样的按房间号，免得每次问顺序都变
+  const rank = { open: 0, full: 1, play: 2 };
+  out.sort((a, b) => rank[a.s] - rank[b.s] || (a.s === 'play' ? a.r - b.r : b.n - a.n) || (a.c < b.c ? -1 : 1));
+  return { max: SEATS, total: out.length, rooms: out.slice(0, LIST_MAX) };
+}
+let listed = { at: 0, body: '' };
+function roomsJSON() {
+  const t = Date.now();
+  if (t - listed.at >= 1000) listed = { at: t, body: JSON.stringify(brawlRooms()) };
+  return listed.body;
+}
 
 io.on('connection', (socket) => {
   socket.data.rooms = new Set();

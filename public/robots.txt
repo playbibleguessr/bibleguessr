@@ -5,6 +5,7 @@ Disallow: /outlier/
 Disallow: /atlas/
 Disallow: /stakes/
 Disallow: /bible/verses
+Disallow: /bible/rooms
 Disallow: /bible/context
 Disallow: /healthz
 

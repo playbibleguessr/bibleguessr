@@ -412,6 +412,12 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .rig-guide .ico { color: #F0C04A; }
+/* the two keys at the end of that row: the host's switch (is the room on the board of rooms) and the skill guide */
+.rig-keys { grid-area: gd; display: flex; align-items: center; gap: calc(var(--px) * 2); min-width: 0; }
+.vis-lamp { flex: none; display: block; width: 10px; height: 10px; margin-right: 2px; background: #86CF6C; box-shadow: 0 0 0 var(--ln) #13202F; }
+.rig-vis[aria-checked="false"] { color: #C9B48E; background: #574334; box-shadow: inset 0 var(--ln) 0 0 #7A6048, inset 0 calc(var(--ln) * -1) 0 0 #3B2C22, 0 0 0 var(--ln) var(--rim); }
+.rig-vis[aria-checked="false"] .vis-lamp { background: #2A2019; }
+@media (hover: hover) and (pointer: fine) { .rig-guide.rig-vis[aria-checked="false"]:hover { background: #654E3D; } }
 .rig-guide[aria-expanded="true"] { color: #212E3D; background: var(--lamp); box-shadow: inset 0 var(--ln) 0 0 #F6DC93, inset 0 calc(var(--ln) * -1) 0 0 #B5872B, 0 0 0 var(--ln) var(--rim); }
 .rig-guide[aria-expanded="true"] .ico { color: #212E3D; }
 .rig-guide:active { transform: translateY(var(--ln)); }
