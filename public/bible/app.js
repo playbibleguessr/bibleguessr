@@ -613,7 +613,7 @@ function renderMenu() {
   const fresh = setView('menu');
   const best = store.get('clack-bible-best', null);
   hallway.attract({ signs: [
-    { id: 'solo', name: t('solo'), sub: best ? t('best', { n: fmt(best.total) }) : t('soloSub'), with: 'bag' },
+    { id: 'solo', name: t('solo'), sub: best && best.total > 0 ? t('best', { n: fmt(best.total) }) : t('soloSub'), with: 'bag' },
     { id: 'create', name: t('brawl'), sub: t('brawlSub'), with: 'rival' },
   ] });
   app.innerHTML = `
@@ -652,7 +652,7 @@ function boutHTML(r, max) {
     : playing ? `<button class="btn alt small bout-go" type="button" data-code="${r.c}">${t('rb_watch')}</button>`
       : `<b class="bout-shut">${t('rb_full')}</b>`;
   return `
-    <li class="bout" data-s="${r.s}">
+    <li class="bout-row" data-s="${r.s}">
       <i class="bout-lamp" aria-hidden="true"></i>
       <p class="bout-who"><b>${esc(r.h.slice(0, 14))}</b><small class="num" translate="no">${r.c}</small></p>
       <div class="bout-ring" aria-hidden="true">${r.f.slice(0, max).map((an) => fighterHTML(an, 'mini')).join('')}${playing ? '' : '<i class="bout-seat"></i>'.repeat(Math.max(0, max - r.f.length))}</div>
@@ -915,7 +915,8 @@ function finishGame() {
   if (S.mode === 'solo') {
     const best = store.get('clack-bible-best', null);
     const n = S.rounds.length || 1;
-    S.newBest = !best || S.total / n > best.total / best.n;
+    // a game with no points is never a record, not even the first one played
+    S.newBest = S.total > 0 && (!best || S.total / n > best.total / best.n);
     if (S.newBest) store.set('clack-bible-best', { total: S.total, n });
     // the player's record, kept for the day players have accounts and a page of their own (nothing shows it yet):
     // of every verse answered, how many had the right book, the right chapter, the very verse. A verse left

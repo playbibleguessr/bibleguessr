@@ -394,32 +394,34 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 .bout-cap b { font-size: 22px; font-weight: 400; color: #F0C04A; }
 
 /* a room: its lamp, whose it is and its number, the animals in it, how full it is, and the key */
-.bout {
+/* a room's row is .bout-row, never .bout: the hall puts .bout on the whole arena while a sparring bout is on
+   (hall.js), and a rule for .bout here once laid a room's strip over the square the moment a punch was thrown */
+.bout-row {
   display: grid; grid-template-columns: 20px minmax(0, 10.5em) minmax(0, 1fr) auto 108px; grid-template-areas: "lamp who ring n go"; align-items: center; column-gap: 16px;
   /* the strip's own foot is thick (13px of the 68), so what is on it stands a little above the middle */
   min-height: 68px; padding: 2px 16px 12px 22px;
   border: 0 solid transparent; background: none;
   border-image: url("/img/room-strip-open.png?v=1") 48 92 48 92 fill / 25px 46px 25px 46px stretch;
 }
-.bout[data-s="play"] { border-image-source: url("/img/room-strip-play.png?v=1"); }
+.bout-row[data-s="play"] { border-image-source: url("/img/room-strip-play.png?v=1"); }
 /* the lamp: green while the room can be joined (it winks), mustard when it is full, vermilion while a fight is on */
 .bout-lamp { grid-area: lamp; display: block; width: 20px; height: 33px; background: url("/img/room-lamp-open.png?v=1") center / contain no-repeat; }
-.bout[data-s="open"] .bout-lamp { animation: bout-lamp 1.4s steps(1, end) infinite; }
-.bout[data-s="full"] .bout-lamp { background-image: url("/img/room-lamp-full.png?v=1"); }
-.bout[data-s="play"] .bout-lamp { background-image: url("/img/room-lamp-play.png?v=1"); }
+.bout-row[data-s="open"] .bout-lamp { animation: bout-lamp 1.4s steps(1, end) infinite; }
+.bout-row[data-s="full"] .bout-lamp { background-image: url("/img/room-lamp-full.png?v=1"); }
+.bout-row[data-s="play"] .bout-lamp { background-image: url("/img/room-lamp-play.png?v=1"); }
 @keyframes bout-lamp { 50% { filter: brightness(0.7) saturate(0.8); } }
 .bout-who { grid-area: who; display: grid; gap: 5px; min-width: 0; margin: 0; }
 .bout-who b { display: block; overflow: hidden; font-size: var(--t-m); font-weight: 400; line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; color: #FFF6DC; }
 .bout-who small { font-size: 20px; line-height: 0.8; color: #B7C4D2; }
-.bout[data-s="play"] .bout-who small { color: #93A3B8; }
+.bout-row[data-s="play"] .bout-who small { color: #93A3B8; }
 .bout-who small::before { content: "#"; }
 .bout-ring { grid-area: ring; display: flex; align-items: flex-end; gap: 6px; min-width: 0; height: 44px; overflow: hidden; }
 .bout-ring .fighter.mini { --f: 1.8px; }
 /* a seat nobody has taken yet: a low stool */
 .bout-seat { flex: none; display: block; width: 21px; height: 27px; margin: 0 6px; background: url("/img/room-stool.png?v=1") center / contain no-repeat; opacity: 0.55; }
-.bout[data-s="play"] .bout-ring { filter: saturate(0.7) brightness(0.86); }
+.bout-row[data-s="play"] .bout-ring { filter: saturate(0.7) brightness(0.86); }
 .bout-n { grid-area: n; font-size: 30px; font-weight: 400; line-height: 1; white-space: nowrap; text-align: right; color: #F0C04A; }
-.bout[data-s="play"] .bout-n { font-size: 22px; color: #F2A08F; }
+.bout-row[data-s="play"] .bout-n { font-size: 22px; color: #F2A08F; }
 .bouts-list .bout-go { grid-area: go; width: 100%; min-height: 46px; padding-inline: 8px; font-size: var(--t-s); white-space: nowrap; }
 .bout-shut { grid-area: go; font-size: var(--t-s); font-weight: 400; text-align: center; color: #C5D0DA; }
 
@@ -432,14 +434,14 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 
 /* narrower than a desk: the name's column gives way, and the animals stand close so that eight are seen whole */
 @media (max-width: 1049px) {
-  .bout { grid-template-columns: 20px minmax(0, 9.5em) minmax(0, 1fr) auto 100px; column-gap: 12px; }
+  .bout-row { grid-template-columns: 20px minmax(0, 9.5em) minmax(0, 1fr) auto 100px; column-gap: 12px; }
   .bout-ring { gap: 0; }
   .bout-ring .fighter.mini { --f: 1.6px; }
   .bout-ring .fighter + .fighter { margin-left: -6px; }
   .bout-seat { display: none; }
 }
 @media (max-width: 799px) {
-  .bout { grid-template-columns: 20px minmax(0, 6.5em) minmax(0, 1fr) auto 96px; }
+  .bout-row { grid-template-columns: 20px minmax(0, 6.5em) minmax(0, 1fr) auto 96px; }
   .bout-ring .fighter + .fighter { margin-left: -12px; }
 }
 @media (max-width: 899px) {
@@ -459,13 +461,13 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
   /* two lines: whose room and how full, then the animals and the key. The name has the whole first line but for the count */
   /* the frame smaller again (19px thick, lanterns 18px outside it): a phone needs the width for the rows */
   .bouts-card { margin: 2px 18px 0; padding: 30px 26px 28px; border-image-width: 97px 50px 32px 50px; border-image-outset: 2px 18px 0 18px; background-size: calc(100% - 28px) calc(100% - 28px); }
-  .bout { grid-template-columns: 16px minmax(0, 1fr) auto auto; grid-template-areas: "lamp who who n" "ring ring go go"; gap: 6px 8px; padding: 8px 12px 19px 14px; }
+  .bout-row { grid-template-columns: 16px minmax(0, 1fr) auto auto; grid-template-areas: "lamp who who n" "ring ring go go"; gap: 6px 8px; padding: 8px 12px 19px 14px; }
   .bout-lamp { width: 16px; height: 26px; }
   .bout-who { display: flex; align-items: baseline; gap: 10px; }
   .bout-who b { font-size: 20px; }
   .bout-who small { flex: none; font-size: 18px; }
   .bout-n { font-size: 24px; }
-  .bout[data-s="play"] .bout-n { font-size: 20px; }
+  .bout-row[data-s="play"] .bout-n { font-size: 20px; }
   /* eight animals in the width a phone leaves them: each stands a little in front of the one before */
   .bout-ring { height: 34px; gap: 0; }
   .bout-ring .fighter.mini { --f: 1.3px; }
@@ -477,10 +479,10 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 /* the narrowest phones: less air round the rows, a smaller key, the animals closer still */
 @media (max-width: 389px) {
   .bouts-card { padding: 28px 22px 26px; }
-  .bout { gap: 6px; padding: 8px 9px 19px 10px; }
+  .bout-row { gap: 6px; padding: 8px 9px 19px 10px; }
   .bout-who { gap: 6px; }
   .bout-ring .fighter + .fighter { margin-left: -11px; }
   .bouts-list .bout-go { min-width: 84px; }
 }
 @media (max-width: 339px) { .bout-ring .fighter + .fighter { margin-left: -13px; } }
-@media (prefers-reduced-motion: reduce) { .bout[data-s="open"] .bout-lamp { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bout-row[data-s="open"] .bout-lamp { animation: none; } }
