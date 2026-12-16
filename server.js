@@ -14,6 +14,7 @@ const prompts = require('./prompts');
 const { createJudgedDb } = require('./judged-db.js');
 const { createStakes } = require('./stakes.js');
 const { createBrawl } = require('./brawl.js');
+const { createMailbox } = require('./mailbox.js');
 
 // ---------- 设置（都可以在 Render 的环境变量里改）----------
 const PORT = Number(process.env.PORT) || 3000;
@@ -105,6 +106,8 @@ const TEST_NOTE = '<p class="test-note" role="status">测试模式：判分是�
 const fillPage = (html) => withQuestions(html).replace('<!--TEST_NOTE-->', MOCK ? TEST_NOTE : '');
 const STAKES_TEST_NOTE = '<p class="test-note" role="status">测试模式：没有调用 Claude。和标准答案一样、或者以 = 开头的答案算对。</p>';
 const fillStakes = (html) => html.replace('<!--TEST_NOTE-->', MOCK ? STAKES_TEST_NOTE : '');
+// 「支持我们」通向哪里：DONATE_URL 环境变量（必须是 https 的网址）。没填，「支持我们」就不出现
+const DONATE_URL = (() => { try { const u = new URL(process.env.DONATE_URL || ''); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } })();
 
 function resolveFile(pathname) {
   let p;
@@ -115,6 +118,8 @@ function resolveFile(pathname) {
   if (p === '/bible/' || p === '/bible/index.html') return { file: path.join(PUBLIC, 'bible', 'index.html'), cache: 'no-cache' };
   if (p === '/atlas/' || p === '/atlas/index.html') return { file: path.join(PUBLIC, 'atlas', 'index.html'), cache: 'no-cache' };
   if (p === '/stakes/' || p === '/stakes/index.html') return { file: path.join(PUBLIC, 'stakes', 'index.html'), cache: 'no-cache', transform: fillStakes };
+  if (p === '/privacy' || p === '/privacy/') return { file: path.join(PUBLIC, 'legal', 'privacy.html'), cache: 'no-cache' };
+  if (p === '/terms' || p === '/terms/') return { file: path.join(PUBLIC, 'legal', 'terms.html'), cache: 'no-cache' };
   if (p === '/vendor/qrcode.js') return { file: require.resolve('qrcode-generator/qrcode.js'), cache: 'public, max-age=86400' };
   const file = path.normalize(path.join(PUBLIC, p));
   if (!file.startsWith(PUBLIC + path.sep) || !TYPES[path.extname(file)]) return null;
@@ -128,7 +133,10 @@ const server = http.createServer((req, res) => {
     res.writeHead(status, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', ...extra });
     res.end(req.method === 'HEAD' ? undefined : body);
   };
+  if (req.method === 'POST' && url.pathname === '/bible/mail') return takeMail(req, send);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain; charset=utf-8', 'Method Not Allowed');
+  // 主菜单要知道的几件事（现在只有捐款罐通向哪里）
+  if (url.pathname === '/bible/links') return send(200, 'application/json; charset=utf-8', JSON.stringify({ give: DONATE_URL || null }), { 'Cache-Control': 'no-cache' });
   if (url.pathname === '/healthz') {
     // 第一行永远是 ok；后面是数据库的情况，方便打开网址看一眼（不含任何密钥）
     const st = judged.stats();
@@ -162,6 +170,36 @@ const server = http.createServer((req, res) => {
   const gz = entry.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
   return send(200, entry.type, gz ? entry.gz : entry.body, { 'Cache-Control': target.cache, ...(gz ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}) });
 });
+
+// ---------- 主菜单上的邮箱（mailbox.js）----------
+// 只收本网站页面发来的（看 Origin），正文最多 8 KB 的 JSON
+const clientIp = (req) => String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+function takeMail(req, send) {
+  const json = (status, body) => send(status, 'application/json; charset=utf-8', JSON.stringify(body), { 'Cache-Control': 'no-store' });
+  const origin = req.headers.origin;
+  try {
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    if (!origin || (new URL(origin).host !== host && origin !== process.env.ALLOWED_ORIGIN)) return json(403, { error: 'origin' });
+  } catch { return json(403, { error: 'origin' }); }
+  if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return json(415, { error: 'type' });
+  let size = 0, done = false;
+  const parts = [];
+  req.on('data', (c) => {
+    if (done) return;
+    size += c.length;
+    if (size > 8192) { done = true; json(413, { error: 'big' }); req.destroy(); return; }
+    parts.push(c);
+  });
+  req.on('end', async () => {
+    if (done) return;
+    done = true;
+    let raw = null;
+    try { raw = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { return json(400, { error: 'bad' }); }
+    const r = await mailbox.take(raw, clientIp(req));
+    json(r.status, r.body);
+  });
+  req.on('error', () => { done = true; });
+}
 
 // ---------- 实时房间 ----------
 const io = new Server(server, {
@@ -439,6 +477,7 @@ const judged = createJudgedDb({
   restToken: process.env.UPSTASH_REDIS_REST_TOKEN || '',
   readOnly: MOCK && process.env.MOCK_SAVE !== '1',   // 测试模式的假结果不存，免得混进正式的记录
 });
+const mailbox = createMailbox({ dataDir: DATA_DIR, resendKey: process.env.RESEND_API_KEY || '', from: process.env.MAIL_FROM || '', to: process.env.MAIL_TO || '' });
 {
   const st = judged.stats();
   console.log(`判过的答案：从文件读到 ${st.records} 条（${st.file}）${st.backend.includes('upstash') ? '，已接上 Upstash' : '，没有接 Upstash：这台机器的磁盘要是会被清空，记录就留不住'}`);

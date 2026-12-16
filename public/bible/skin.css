@@ -516,3 +516,98 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 }
 @media (max-width: 339px) { .bout-ring .fighter + .fighter { margin-left: -13px; } }
 @media (prefers-reduced-motion: reduce) { .bout-row[data-s="open"] .bout-lamp { animation: none; } }
+
+/* ---------- 20. the menu's small print and the papers it opens (2026-12-15) ----------
+   Under the hall, after the line about the Bible text: questions, a letter to us, the tip jar (only when the server
+   says where it leads), privacy and terms. Each of the first three opens a sheet of letter paper over the hall
+   (papers.js, a modal <dialog> inside #shell so the plates of .night apply). The sheet is the letter paper picture
+   (img/letter.png, W29) cut in nine: its corners keep the leaves as drawn, its edges and middle stretch. The same
+   three open from the things standing in the square by the signs (below). */
+.menu-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(var(--px) * 5); margin: 0; }
+.menu-links button, .menu-links a {
+  display: inline-flex; align-items: center; min-height: 32px; margin: 0; padding: 0 2px; border: 0; background: none;
+  font: inherit; font-size: var(--t-xs); line-height: 1; color: #CDBB92; text-decoration: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.menu-links button[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) { .menu-links button:hover, .menu-links a:hover { color: #FFF6DC; } }
+.menu-links button:focus-visible, .menu-links a:focus-visible { outline: var(--ln) solid #F0C04A; outline-offset: 2px; }
+@media (pointer: coarse) { .menu-links button, .menu-links a { min-height: 40px; font-size: 14px; } }
+
+.paper {
+  --paper: #F3E3B8; --paper-lo: #E2CC97; --paper-ink: #2A2219; --paper-quiet: #6B5A43;
+  width: min(560px, calc(100vw - 24px)); max-width: none; max-height: min(86dvh, 720px); margin: auto; padding: 0;
+  border: 0; background: none; color: var(--paper-ink); overflow: visible;
+}
+.paper::backdrop { background: rgba(18, 22, 34, 0.62); }
+/* The picture is 380 x 513 and its leaves reach 84 of its pixels in from each edge: those 84 are drawn 48px deep
+   (--lw), over a border of only 16px, so the words may come in past the leaves along the sides. What has to keep
+   clear of the leaves is only the four corners: the title row at the top and the empty foot of the sheet. */
+.paper-in {
+  --lw: 48px;
+  display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: inherit;
+  border: 16px solid transparent; padding: 26px 12px 30px;
+  border-image: url("/img/letter.png?v=1") 84 fill / var(--lw) stretch;
+  background: none;
+  box-shadow: 8px 12px 0 0 rgba(18, 22, 34, 0.45);
+}
+.paper-head { display: flex; align-items: center; gap: calc(var(--px) * 3); padding: 6px 18px 6px 22px; }
+.paper-title { flex: 1 1 auto; margin: 0; font-family: var(--disp); font-weight: 400; font-size: var(--t-m); line-height: 1.1; color: #B8432D; }
+.paper-x { display: grid; place-items: center; width: 40px; height: 40px; flex: none; margin: 0; padding: 0; border: 0; background: none; color: var(--paper-quiet); cursor: pointer; }
+.paper-x:focus-visible { outline: var(--ln) solid #B8432D; outline-offset: 0; }
+@media (hover: hover) and (pointer: fine) { .paper-x:hover { color: var(--paper-ink); } }
+.paper-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 22px 8px; font-size: var(--t-s); line-height: 1.55; }
+.paper-body a { color: #2D5961; }
+.paper-small { margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: var(--paper-quiet); }
+.paper-small a { white-space: nowrap; }      /* a page's name is not broken over two lines */
+.paper-gap { display: inline-block; width: 1em; }
+.paper-sr, .paper-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* the questions: one opens under another, like papers lifted on the board */
+.faq { display: grid; gap: 2px; }
+.faq-q { border-bottom: 2px dashed rgba(107, 90, 67, 0.35); }
+.faq-q summary { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 10px 0 8px; list-style: none; cursor: pointer; color: var(--paper-ink); }
+.faq-q summary::-webkit-details-marker { display: none; }
+.faq-q summary::before { content: ""; flex: none; width: 8px; height: 8px; translate: 0 -2px; background: #B8432D; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.faq-q[open] summary::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.faq-q summary:focus-visible { outline: var(--ln) solid #B8432D; outline-offset: 2px; }
+.faq-q p { margin: 0 0 12px 18px; color: #3B3024; }
+
+/* the letter */
+.mail-form { display: grid; gap: 6px; }
+.mail-form textarea, .mail-form input {
+  width: 100%; margin: 0; padding: 10px 12px; border: 0; border-radius: 0;
+  background: #FBF3DC; color: var(--paper-ink); font: inherit; font-size: var(--t-s); line-height: 1.5;
+  box-shadow: inset 0 0 0 2px #B9A170, inset 2px 3px 0 2px rgba(107, 90, 67, 0.18);
+}
+.mail-form textarea { resize: vertical; min-height: 132px; max-height: 40dvh; }
+.mail-form textarea::placeholder { color: #9C8A6A; }
+.mail-form textarea:focus-visible, .mail-form input:focus-visible { outline: var(--ln) solid #2D5961; outline-offset: 1px; }
+.mail-count { margin: 0; text-align: right; font-size: 13px; color: var(--paper-quiet); font-variant-numeric: tabular-nums; }
+.mail-reply-l { margin-top: 6px; font-size: 15px; color: #3B3024; }
+.mail-go { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 8px; }
+.mail-say { flex: 1 1 auto; margin: 0; font-size: 15px; line-height: 1.4; color: #2D5961; }
+.mail-say.bad { color: #B8432D; }
+.mail-go .btn { min-width: 128px; }
+.mail-done { display: grid; justify-items: center; gap: 14px; padding: 16px 0 6px; text-align: center; }
+.mail-done p { margin: 0; font-size: var(--t-m); }
+.mail-env { display: block; width: 120px; height: auto; }
+
+/* the tip jar */
+.give { display: grid; justify-items: start; gap: 14px; }
+.give p { margin: 0; }
+.give .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.give .paper-small { margin: 0; }
+
+@media (max-width: 560px) {
+  .paper-in { --lw: 36px; border-width: 12px; padding: 18px 8px 22px; }
+  .paper-head { padding: 6px 10px 4px 18px; }
+  .paper-body { padding: 2px 16px 8px; font-size: 16px; }
+  .mail-form textarea, .mail-form input { font-size: 16px; }      /* 16px: an iPhone does not zoom in on the field */
+  .mail-go { flex-wrap: wrap; }
+  .mail-go .btn { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paper[open] .paper-in { animation: paper-in 180ms steps(4, end); }
+}
+@keyframes paper-in { from { translate: 0 18px; } }      /* no fade: a hidden page never runs it, and the sheet must not be left unseen */

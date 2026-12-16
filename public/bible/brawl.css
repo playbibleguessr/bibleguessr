@@ -52,6 +52,11 @@ body[data-hall][data-view="play"] .hud { min-height: calc(var(--px) * 8); margin
 .bw-left .num { font-size: 30px; line-height: 0.8; text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 .bw-left .num i { font-style: normal; opacity: 0.7; }
 body[data-hall] .hud .clock .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
+/* Between rounds the clock is put away, but its room is kept: the strip would otherwise grow a few pixels shorter,
+   the arena under it taller, the ring larger, and the square's picture with it (scene.js hangs it from the ring),
+   so the whole hall jumped as the punches landed (2026-12-15). */
+body[data-hall][data-view="play"] .hud .clock[hidden] { display: grid !important; visibility: hidden; }
+body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /* its line, also while it is empty */
 
 /* ---------- the arena: the big screen above, the ring below ---------- */
 .arena { position: relative; flex: 1 1 0; min-height: 216px; container-type: size; overflow-x: clip; }      /* clipped at the sides: the fighters walk in from beyond them */

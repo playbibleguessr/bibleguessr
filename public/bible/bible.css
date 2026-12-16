@@ -11,6 +11,23 @@ body { position: relative; display: flex; flex-direction: column; min-height: 10
 body > .shell { position: relative; z-index: 1; }
 /* the language switch must not be squeezed narrower than its words when the bar is tight (a phone) */
 .bar .seg, .bar .tb-btn { flex: none; }
+/* the two keys that reach us, beside the language and the sound (app.js: paintReach; the user's wish, 2026-12-15):
+   写信给我们 and 支持我们, a little picture and the words; where the bar is short of room only the picture (the words
+   stay for screen readers). Not while a round is being played: a slip there would cover the verse. */
+.bar .tb-reach { grid-auto-flow: column; gap: calc(var(--px) * 1.5); width: auto; padding: 0 var(--px); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
+.bar .tb-reach svg { flex: none; }
+.bar #tb-give svg { color: #E45841; }
+body[data-view="play"] .bar .tb-reach { display: none; }
+@media (max-width: 1099px) {
+  .bar .tb-reach { width: calc(var(--px) * 9); padding: 0; }
+  .bar .tb-reach span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* a phone: the four keys leave no room for the game's name beside them, so the bar keeps only its emblem (the words
+   stay for screen readers; the hall's big screen says the name). In a round the two keys are put away and the name
+   comes back. */
+@media (max-width: 419px) {
+  body:not([data-view="play"]) .bar-name { justify-self: start; gap: 0; font-size: 0; }
+}
 
 .shell {
   flex: 1;

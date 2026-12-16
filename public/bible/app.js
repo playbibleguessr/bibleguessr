@@ -21,6 +21,7 @@ import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML } from '/bible/brawl
 import { createGym } from '/bible/gym.js';
 import { createHall } from '/bible/hall.js';
 import { createChat } from '/bible/chat.js';
+import { createPapers } from '/bible/papers.js';
 import { sound, haptic, icon, avatar, ditherBehind, themeVar, countTo, toast, barTools, getLang, playerName, swapMenu, wireSwap, followRoom, arrival, medal, trophy } from '/js/arcade.js';
 
 // ---------- the rules ----------
@@ -154,6 +155,7 @@ const T = {
     solo: 'Solo', multi: 'Multiplayer', best: 'Best {n}', seats: '2 to 24 players',
     scaleH: 'Verses off → points', exact: 'Exact',
     source: '{t} · {n} verses',
+    more: 'More', l_faq: 'Questions', l_mail: 'Write to us', l_give: 'Support us', l_privacy: 'Privacy', l_terms: 'Terms',
     level: 'Difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard',
     verses: 'Verses', nVerses: '{n} verses', time: 'Timer', t_0: 'No limit', secs: '{n}s', sampleTag: 'Sample',
     scope: 'Testament', s_all: 'Both', s_ot: 'Old', s_nt: 'New',
@@ -196,6 +198,7 @@ const T = {
     solo: '单人', multi: '联机', best: '最高分 {n}', seats: '2–24 人',
     scaleH: '差几节，得几分', exact: '猜中',
     source: '{t} · 全本 {n} 节',
+    more: '更多', l_faq: '常见问题', l_mail: '写信给我们', l_give: '支持我们', l_privacy: '隐私', l_terms: '条款',
     level: '难度', d_easy: '简单', d_normal: '普通', d_hard: '困难',
     verses: '题数', nVerses: '{n} 题', time: '每题时间', t_0: '不限时', secs: '{n} 秒', sampleTag: '例题',
     scope: '范围', s_all: '全本', s_ot: '旧约', s_nt: '新约',
@@ -389,7 +392,7 @@ function askHome() {
 barName.addEventListener('click', askHome);
 barName.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); askHome(); } });
 document.addEventListener('pointerdown', (e) => { if (homeAsk && e.target instanceof Node && !homeAsk.contains(e.target) && !barName.contains(e.target)) dropHomeAsk(); }, true);
-const paintBar = barTools({ onLang: (next) => { lang = next; dropHomeAsk(); paintHome(); render(); chat.words(); } });
+const paintBar = barTools({ onLang: (next) => { lang = next; dropHomeAsk(); paintHome(); paintReach(); render(); chat.words(); papers.refresh(); } });
 window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(); scene.draw(); if (rod) rod.refresh(); brawl.refresh(); });
 
 // ---------- state ----------
@@ -429,6 +432,7 @@ let picker = null;       // the three keys and their chooser, while a verse is a
 function setView(v, css = v) {
   const fresh = v !== S.view;
   if (v !== 'lobby') closeGuide();
+  if (v !== 'menu') papers.close();
   S.view = v;
   document.body.dataset.view = css;
   // a fight is fought in the hall, not the study: a brawl, and solo from its first verse to its score
@@ -500,6 +504,22 @@ const brawl = createBrawl({
 // ---------- the room's chat ----------
 // A dock at the foot of the hall and a bubble over the speaker's animal (/bible/chat.js). The server passes the
 // lines on; who said one is the connection it came from, and that connection's presence names the player.
+// The papers: the questions (the menu's small print opens them), a letter to us and support us (papers.js,
+// 2026-12-15). The last two are keys in the bar, beside the language and the sound, on every screen but a round
+// being played (the user's wish, 2026-12-15); support us is there only once the server has said where it leads.
+const papers = createPapers({ host: () => $('#shell') || document.body, lang: () => lang, icon, sound: (k) => sound.play(k) });
+function paintReach() {
+  for (const [id, ic, key] of [['#tb-mail', 'mail', 'l_mail'], ['#tb-give', 'heart', 'l_give']]) {
+    const b = $(id);
+    if (!b) continue;
+    b.innerHTML = `${icon(ic, 20)}<span>${esc(t(key))}</span>`;
+    b.setAttribute('aria-label', t(key));
+    b.title = t(key);
+  }
+}
+for (const b of document.querySelectorAll('.tb-reach')) b.addEventListener('click', () => papers.show(b.dataset.paper));
+paintReach();
+papers.links().then((url) => { if (url && $('#tb-give')) $('#tb-give').hidden = false; });
 const chat = createChat({ stage: $('#stage'), ring: stageIn, t: (key) => t(key), send: (text) => !!S.room && S.room.chat(text) });
 
 // ---------- choosing verses ----------
@@ -621,7 +641,13 @@ function renderMenu() {
       ${S.notice ? `<p class="notice-box" role="status">${icon('cross', 18)}<span>${esc(S.notice)}</span></p>` : ''}
       <p class="status${S.error ? ' error' : ''}" id="error" role="alert">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : ''}</p>
       <p class="source muted">${t('source', { t: bible.translations[lang], n: fmt(bible.total) })}</p>
+      <nav class="menu-links" aria-label="${esc(t('more'))}">
+        <button type="button" data-paper="faq">${esc(t('l_faq'))}</button>
+        <a href="/privacy">${esc(t('l_privacy'))}</a>
+        <a href="/terms">${esc(t('l_terms'))}</a>
+      </nav>
     </div>`;
+  for (const b of app.querySelectorAll('[data-paper]')) b.addEventListener('click', () => papers.show(b.dataset.paper));
   S.notice = '';
   S.error = '';
   const solo = $('#solo'), create = $('#create');
