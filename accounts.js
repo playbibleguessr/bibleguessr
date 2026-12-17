@@ -1,0 +1,819 @@
+// ---------- 账号：登录、会话、退出、删除（2026-12-16） ----------
+// 三种登录：Google、Discord（都是标准的 OAuth 授权码流程）、邮箱验证码（六位数，用 Resend 发）。
+// 页面用到的地址，全在 /auth/ 下面：
+//   GET  /auth/me                      现在是谁：{ user } 或 { user: null }
+//   GET  /auth/google   ?age=1&r=room-1234    去 Google 登录（age=1：页面上勾了「已满 13 岁并同意条款」）
+//   GET  /auth/google/callback         Google 送回来的地方；完了回首页 /?signin=ok（或 fail / denied / age / off）
+//   GET  /auth/discord、/auth/discord/callback    同上
+//   POST /auth/email/start   { email, age: true, lang }    发验证码
+//   POST /auth/email/verify  { email, code }               验证码对了就登录
+//   POST /auth/me            { name, an }                  改名字、换小动物
+//   POST /auth/logout
+//   POST /auth/delete        { sure: true }                删除账号（账号、登录方式的对应关系、这次的会话，全删）
+//
+// 存什么（键值库：填了 UPSTASH_REDIS_REST_URL / _TOKEN 用 Upstash，没填就存在 DATA_DIR/accounts.json，只适合本机测试）：
+//   bg:a:<账号号>            账号本身：{ id, at, m: { google, discord }, ec, eh, mail, name, an, ok13 }
+//   bg:l:<方式>:<对方给的号>   这个 Google / Discord 号、这个邮箱是哪个账号的
+//   bg:s:<令牌的指纹>         一次登录（会话），60 天不用就过期
+//   bg:c:<邮箱的指纹>         还没用掉的验证码（只存指纹），10 分钟过期，最多试 5 次
+// 邮箱地址本身不存：只存它的 SHA-256 指纹（eh，用来认出「同一个邮箱」）和打了码的样子（mail，c***@gmail.com，
+// 给玩家自己看是哪个邮箱）。Google / Discord 给的名字、头像都不取、不存。
+// 同一个验证过的邮箱，不管从哪种方式进来，都是同一个账号。
+//
+// 浏览器里只放一个 cookie：bg_s（登录令牌，HttpOnly，页面上的脚本读不到），另有去登录那几分钟用的 bg_o。
+// 所有 POST 只收本站页面发来的（看 Origin）。IP 只在内存里用来数次数，不存。
+// 密钥全部从环境变量来，不写在任何文件里，也不打进日志。
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const SESSION_DAYS = 60;
+const RENEW_AFTER_MS = 7 * 86400000;      // 会话用了七天以上，再来时顺手续满
+const COOKIE = 'bg_s';
+const STATE_COOKIE = 'bg_o';
+const CODE_TTL = 600;                      // 验证码十分钟内有效
+const CODE_TRIES = 5;
+const NAME_MAX = 14;
+const EMAIL_RE = /^[^\s@<>"',;:()[\]\\]{1,64}@[A-Za-z0-9.-]{1,180}\.[A-Za-z]{2,24}$/;
+const ROOM_RE = /^room-\d{4}$/;
+
+const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+const rand = (n) => crypto.randomBytes(n).toString('base64url');
+const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+const tidyEmail = (s) => (typeof s === 'string' && s.length <= 254 ? s.trim().toLowerCase() : '');
+const mask = (email) => { const at = email.lastIndexOf('@'); return at > 0 ? `${email[0]}***${email.slice(at)}` : ''; };
+// 名字：和房间表上的整理法一样（去掉控制字符、零宽字符，空白并成一个，最多 14 个字），页面一律当纯文字显示
+const tidyName = (s) => Array.from(String(s ?? '').replace(/[\u0000-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join('').trim();
+
+// 在一段时间里最多几次：hit(key) 回 true 就是还可以
+function limiter(max, windowMs, now) {
+  const seen = new Map();
+  setInterval(() => { const cut = now() - windowMs; for (const [k, list] of seen) { const keep = list.filter((t) => t > cut); if (keep.length) seen.set(k, keep); else seen.delete(k); } }, 60000).unref();
+  return (key) => {
+    const t = now();
+    const list = (seen.get(key) || []).filter((x) => x > t - windowMs);
+    if (list.length >= max) { seen.set(key, list); return false; }
+    list.push(t);
+    seen.set(key, list);
+    return true;
+  };
+}
+
+// ---------- 键值库 ----------
+function createKv({ dataDir, restUrl, restToken, log, now, fetchFn }) {
+  if (restUrl && restToken) {
+    const url = restUrl.replace(/\/$/, '');
+    const redis = async (command) => {
+      const res = await fetchFn(url, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${restToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify(command),
+        signal: AbortSignal.timeout(8000),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body || body.error) throw new Error(`Upstash：${body && body.error ? String(body.error).slice(0, 120) : `HTTP ${res.status}`}`);
+      return body.result;
+    };
+    return {
+      backend: 'upstash',
+      get: (k) => redis(['GET', k]),
+      set: (k, v, ttl = 0) => redis(ttl ? ['SET', k, v, 'EX', String(ttl)] : ['SET', k, v]),
+      del: (...keys) => (keys.length ? redis(['DEL', ...keys]) : Promise.resolve(0)),
+      mget: (keys) => (keys.length ? redis(['MGET', ...keys]) : Promise.resolve([])),
+    };
+  }
+  // 没接 Upstash：内存 + 一个文件。Render 的磁盘一重新部署就清空，所以正式用一定要接 Upstash。
+  const file = path.join(dataDir, 'accounts.json');
+  const map = new Map();      // 键 -> [值, 到期的毫秒数（0 是不过期）]
+  try { for (const [k, v, e] of JSON.parse(fs.readFileSync(file, 'utf8'))) map.set(k, [v, e]); } catch { /* 还没有这个文件 */ }
+  let timer = null;
+  const save = () => {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      const t = now();
+      const rows = [...map].filter(([, [, e]]) => !e || e > t).map(([k, [v, e]]) => [k, v, e]);
+      fs.mkdir(dataDir, { recursive: true }, () => fs.writeFile(file, JSON.stringify(rows), (err) => { if (err) log(`账号：写不进 ${file}：${err.message}`); }));
+    }, 200);
+    timer.unref();
+  };
+  return {
+    backend: 'file',
+    get: async (k) => { const row = map.get(k); if (!row) return null; if (row[1] && row[1] <= now()) { map.delete(k); return null; } return row[0]; },
+    set: async (k, v, ttl = 0) => { map.set(k, [String(v), ttl ? now() + ttl * 1000 : 0]); save(); },
+    del: async (...keys) => { for (const k of keys) map.delete(k); save(); },
+    mget: async (keys) => keys.map((k) => { const row = map.get(k); return row && !(row[1] && row[1] <= now()) ? row[0] : null; }),
+  };
+}
+
+function createAccounts({
+  dataDir, restUrl = '', restToken = '', siteUrl = '', allowedOrigin = '',
+  google = {}, discord = {}, resendKey = '', mailFrom = '', codesPerDay = 90,
+  dev = false, mustLast = false, log = console.log, now = Date.now, fetchFn = (...a) => fetch(...a), sendMail = null,
+} = {}) {
+  const kv = createKv({ dataDir, restUrl, restToken, log, now, fetchFn });
+  // Resend 的试用发信地址（…@resend.dev）只能发给站长自己：别人收不到验证码，所以用它时不开邮箱登录。
+  const trialFrom = /@resend\.dev\b/i.test(mailFrom);
+  // mustLast（正式环境）：没接 Upstash 就什么登录都不开。账号要是存在一块会被清空的磁盘上，下次部署就全没了。
+  const lasting = kv.backend === 'upstash' || dev || !mustLast;
+  const on = {
+    google: lasting && !!(google.id && google.secret),
+    discord: lasting && !!(discord.id && discord.secret),
+    email: lasting && !!(sendMail || (resendKey && mailFrom && !trialFrom) || dev),
+  };
+  if (!lasting) log('账号：没有接 Upstash（UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN），登录先不开');
+  else if (trialFrom && resendKey && !dev) log('账号：MAIL_FROM 还是 Resend 的试用地址，邮箱验证码登录先不开（要先在 Resend 验证自己的域名）');
+  const site = (() => { try { const u = new URL(siteUrl); return /^https?:$/.test(u.protocol) ? u.origin : ''; } catch { return ''; } })();
+  log(`账号：${Object.keys(on).filter((k) => on[k]).join('、') || '没有配好任何登录方式（页面上不会出现「登录」）'}；存在 ${kv.backend === 'upstash' ? 'Upstash' : `${path.join(dataDir, 'accounts.json')}（没有接 Upstash：这台机器的磁盘要是会被清空，账号就留不住）`}${dev ? '；测试模式：验证码打在这份日志里，不发邮件' : ''}`);
+
+  // 防滥用（都只在内存里数）
+  const codePerEmailMin = limiter(1, 60000, now);            // 同一个邮箱一分钟一封
+  const codePerEmailHour = limiter(5, 3600000, now);
+  const codePerIp = limiter(5, 600000, now);
+  const codePerIpDay = limiter(20, 86400000, now);
+  const tryPerIp = limiter(30, 600000, now);                 // 输验证码
+  const startPerIp = limiter(20, 600000, now);               // 去 Google / Discord
+  const writePerIp = limiter(30, 600000, now);               // 改名字之类
+  let day = '', codesToday = 0;
+
+  // ---------- 小工具 ----------
+  const clientIp = (req) => String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim() || '?';
+  const hostOf = (req) => String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  const local = (req) => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(hostOf(req));
+  // 本站的地址：填了 SITE_URL 用它；没填就按这次请求来的地址（本机是 http，其余一律 https）
+  const base = (req) => site || `${local(req) ? 'http' : 'https'}://${hostOf(req)}`;
+  const cookies = (req) => {
+    const out = {};
+    for (const part of String(req.headers.cookie || '').split(';')) {
+      const k = part.indexOf('=');
+      if (k > 0) out[part.slice(0, k).trim()] = part.slice(k + 1).trim();
+    }
+    return out;
+  };
+  const cookie = (req, name, value, maxAge, where = '/') => `${name}=${value}; Path=${where}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${local(req) ? '' : '; Secure'}`;
+  const HEAD = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store' };
+  const json = (res, status, body, setCookie = null) => {
+    res.writeHead(status, { ...HEAD, 'Content-Type': 'application/json; charset=utf-8', ...(setCookie ? { 'Set-Cookie': setCookie } : {}) });
+    res.end(JSON.stringify(body));
+  };
+  const go = (res, to, setCookie = null) => { res.writeHead(302, { ...HEAD, Location: to, ...(setCookie ? { 'Set-Cookie': setCookie } : {}) }); res.end(); };
+  const sameOrigin = (req) => {
+    const origin = req.headers.origin;
+    try { return !!origin && (new URL(origin).host === hostOf(req) || (!!allowedOrigin && origin === allowedOrigin)); } catch { return false; }
+  };
+  const readJson = (req) => new Promise((resolve, reject) => {
+    if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) { reject(Object.assign(new Error('type'), { status: 415 })); return; }
+    let size = 0, done = false;
+    const parts = [];
+    req.on('data', (c) => {
+      if (done) return;
+      size += c.length;
+      if (size > 4096) { done = true; reject(Object.assign(new Error('big'), { status: 413 })); req.destroy(); return; }
+      parts.push(c);
+    });
+    req.on('end', () => {
+      if (done) return;
+      done = true;
+      try { const v = JSON.parse(Buffer.concat(parts).toString('utf8')); if (!v || typeof v !== 'object') throw new Error('bad'); resolve(v); } catch { reject(Object.assign(new Error('bad'), { status: 400 })); }
+    });
+    req.on('error', () => { if (!done) { done = true; reject(Object.assign(new Error('bad'), { status: 400 })); } });
+  });
+
+  // ---------- 账号 ----------
+  const load = async (id) => { if (!/^[0-9a-f]{16}$/.test(String(id || ''))) return null; try { return JSON.parse(await kv.get(`bg:a:${id}`)); } catch { return null; } };
+  const save = (acct) => kv.set(`bg:a:${acct.id}`, JSON.stringify(acct));
+  // 给页面看的样子：不带对方给的号，也不带邮箱的指纹
+  const view = (acct) => ({
+    id: acct.id, name: acct.name || '', an: Number.isInteger(acct.an) ? acct.an : null, since: acct.at,
+    methods: [...Object.keys(acct.m || {}), ...(acct.ec ? ['email'] : [])], mail: acct.mail || '',
+  });
+
+  // 这个人（方式 + 对方给的号 + 验证过的邮箱）是哪个账号；没有就新开一个。
+  // 新开账号只会从 start / email/start 过来，那里已经确认过勾了「已满 13 岁并同意条款」。
+  async function resolve(provider, pid, email) {
+    const eh = email ? sha(email) : '';
+    let id = provider === 'email' ? null : await kv.get(`bg:l:${provider}:${pid}`);
+    let acct = id ? await load(id) : null;
+    if (!acct && eh) { id = await kv.get(`bg:l:email:${eh}`); acct = id ? await load(id) : null; }
+    const fresh = !acct;
+    if (fresh) acct = { id: crypto.randomBytes(8).toString('hex'), at: new Date(now()).toISOString(), m: {}, ec: false, eh: '', mail: '', name: '', an: null, ok13: new Date(now()).toISOString() };
+    let changed = fresh;
+    if (provider === 'email') { if (!acct.ec) { acct.ec = true; changed = true; } } else if (acct.m[provider] !== pid) {
+      if (acct.m[provider]) await kv.del(`bg:l:${provider}:${acct.m[provider]}`);
+      acct.m[provider] = pid;
+      changed = true;
+    }
+    if (eh && !acct.eh) { acct.eh = eh; acct.mail = mask(email); changed = true; }
+    if (changed) {
+      await save(acct);
+      if (provider !== 'email') await kv.set(`bg:l:${provider}:${pid}`, acct.id);
+      if (acct.eh) await kv.set(`bg:l:email:${acct.eh}`, acct.id);
+    }
+    if (fresh) log(`账号：新开了一个（${provider}）`);
+    return acct;
+  }
+
+  // ---------- 会话 ----------
+  async function openSession(req, acct) {
+    const token = rand(32);
+    await kv.set(`bg:s:${sha(token)}`, JSON.stringify({ id: acct.id, t: now() }), SESSION_DAYS * 86400);
+    return cookie(req, COOKIE, token, SESSION_DAYS * 86400);
+  }
+  // 这次请求是谁：{ acct, token, renew }，没登录是 null
+  async function who(req) {
+    const token = cookies(req)[COOKIE];
+    if (!token || !/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
+    let s = null;
+    try { s = JSON.parse(await kv.get(`bg:s:${sha(token)}`)); } catch { return null; }
+    if (!s || !s.id) return null;
+    const acct = await load(s.id);
+    if (!acct) return null;
+    return { acct, token, renew: now() - (Number(s.t) || 0) > RENEW_AFTER_MS };
+  }
+  const clear = (req) => [cookie(req, COOKIE, '', 0), cookie(req, STATE_COOKIE, '', 0, '/auth')];
+
+  // ---------- Google / Discord ----------
+  const PROVIDERS = {
+    google: {
+      authorize: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token',
+      scope: 'openid email', extra: { prompt: 'select_account' }, cfg: google,
+      // 令牌是我们自己直接向 Google 要来的（HTTPS），所以里面的身份证明只需要核对是发给我们的、没过期
+      async who(d) {
+        const claims = JSON.parse(Buffer.from(String(d.id_token || '').split('.')[1] || '', 'base64url').toString('utf8'));
+        if (claims.aud !== google.id || !/^(https:\/\/)?accounts\.google\.com$/.test(String(claims.iss)) || !(Number(claims.exp) * 1000 > now()) || !/^\d{1,40}$/.test(String(claims.sub))) throw new Error('claims');
+        const email = claims.email_verified === true ? tidyEmail(claims.email) : '';
+        return { pid: String(claims.sub), email: EMAIL_RE.test(email) ? email : '' };
+      },
+    },
+    discord: {
+      authorize: 'https://discord.com/oauth2/authorize', token: 'https://discord.com/api/oauth2/token',
+      scope: 'identify email', extra: {}, cfg: discord,
+      async who(d) {
+        const res = await fetchFn('https://discord.com/api/users/@me', { headers: { Authorization: `Bearer ${d.access_token}` }, signal: AbortSignal.timeout(10000) });
+        const u = await res.json().catch(() => null);
+        if (!res.ok || !u || !/^\d{5,25}$/.test(String(u.id))) throw new Error('user');
+        const email = u.verified === true ? tidyEmail(u.email) : '';
+        return { pid: String(u.id), email: EMAIL_RE.test(email) ? email : '' };
+      },
+    },
+  };
+  const backTo = (req, name) => `${base(req)}/auth/${name}/callback`;
+
+  function start(name, req, res, url) {
+    const p = PROVIDERS[name];
+    if (!on[name]) return go(res, '/?signin=off');
+    if (url.searchParams.get('age') !== '1') return go(res, '/?signin=age');
+    if (!startPerIp(clientIp(req))) return go(res, '/?signin=busy');
+    const state = rand(24);
+    const room = ROOM_RE.test(url.searchParams.get('r') || '') ? url.searchParams.get('r') : '';
+    const to = new URL(p.authorize);
+    to.search = new URLSearchParams({ client_id: p.cfg.id, redirect_uri: backTo(req, name), response_type: 'code', scope: p.scope, state, ...p.extra }).toString();
+    return go(res, to.href, cookie(req, STATE_COOKIE, `${name}.${state}.${room}`, 600, '/auth'));
+  }
+
+  async function back(name, req, res, url) {
+    const p = PROVIDERS[name];
+    const [forName = '', state = '', room = ''] = String(cookies(req)[STATE_COOKIE] || '').split('.');
+    const drop = cookie(req, STATE_COOKIE, '', 0, '/auth');
+    const home = (why) => `/?signin=${why}${ROOM_RE.test(room) ? `#${room}` : ''}`;
+    if (!on[name]) return go(res, home('off'), drop);
+    if (url.searchParams.get('error')) return go(res, home('denied'), drop);
+    const code = url.searchParams.get('code') || '';
+    if (!state || forName !== name || !same(state, url.searchParams.get('state') || '') || !code || code.length > 2000) return go(res, home('fail'), drop);
+    let me = null;
+    try {
+      const tr = await fetchFn(p.token, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+        body: new URLSearchParams({ code, client_id: p.cfg.id, client_secret: p.cfg.secret, redirect_uri: backTo(req, name), grant_type: 'authorization_code' }).toString(),
+        signal: AbortSignal.timeout(10000),
+      });
+      const d = await tr.json().catch(() => null);
+      if (!tr.ok || !d) throw new Error(`token HTTP ${tr.status}`);
+      me = await p.who(d);
+    } catch (e) {
+      log(`账号：${name} 登录没成（${String(e && e.message).slice(0, 80)}）`);
+      return go(res, home('fail'), drop);
+    }
+    const acct = await resolve(name, me.pid, me.email);
+    return go(res, home('ok'), [await openSession(req, acct), drop]);
+  }
+
+  // ---------- 邮箱验证码 ----------
+  async function mailCode(email, code, lang) {
+    const zh = lang === 'zh';
+    const msg = {
+      from: mailFrom, to: [email],
+      subject: zh ? `Bible Guessr 登录验证码 ${code}` : `Your Bible Guessr sign-in code: ${code}`,
+      text: zh
+        ? `你的登录验证码是 ${code}\n\n十分钟内有效。如果不是你本人在登录 Bible Guessr，不用理会这封邮件，不会有任何事发生。\n\nbibleguessr.io`
+        : `Your sign-in code is ${code}\n\nIt works for ten minutes. If you did not ask to sign in to Bible Guessr, you can ignore this email and nothing will happen.\n\nbibleguessr.io`,
+    };
+    if (sendMail) return sendMail(msg, code);
+    if (!(resendKey && mailFrom)) { log(`账号（测试模式）：${email} 的登录验证码是 ${code}`); return undefined; }
+    const res = await fetchFn('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${resendKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify(msg),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 160)}`);
+    return undefined;
+  }
+
+  async function emailStart(req, res, body) {
+    if (!on.email) return json(res, 503, { error: 'off' });
+    const email = tidyEmail(body.email);
+    if (!EMAIL_RE.test(email)) return json(res, 400, { error: 'email' });
+    if (body.age !== true) return json(res, 400, { error: 'age' });
+    const ip = clientIp(req);
+    const d = new Date(now()).toISOString().slice(0, 10);
+    if (d !== day) { day = d; codesToday = 0; }
+    const eh = sha(email);
+    if (codesToday >= codesPerDay || !codePerIp(ip) || !codePerIpDay(ip) || !codePerEmailMin(eh) || !codePerEmailHour(eh)) return json(res, 429, { error: 'busy' });
+    codesToday += 1;
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    await kv.set(`bg:c:${eh}`, JSON.stringify({ c: sha(`${code}:${eh}`), n: 0, x: now() + CODE_TTL * 1000 }), CODE_TTL);
+    try { await mailCode(email, code, body.lang === 'zh' ? 'zh' : 'en'); } catch (e) {
+      log(`账号：验证码没发出去：${String(e && e.message).slice(0, 160)}`);
+      await kv.del(`bg:c:${eh}`);
+      return json(res, 502, { error: 'send' });
+    }
+    return json(res, 200, { ok: true });
+  }
+
+  async function emailVerify(req, res, body) {
+    if (!on.email) return json(res, 503, { error: 'off' });
+    const email = tidyEmail(body.email);
+    const code = typeof body.code === 'string' ? body.code.replace(/\s+/g, '') : '';
+    if (!EMAIL_RE.test(email) || !/^\d{6}$/.test(code)) return json(res, 400, { error: 'code' });
+    if (!tryPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    const eh = sha(email);
+    const key = `bg:c:${eh}`;
+    let rec = null;
+    try { rec = JSON.parse(await kv.get(key)); } catch { rec = null; }
+    const left = rec ? Math.ceil((Number(rec.x) - now()) / 1000) : 0;
+    if (!rec || left <= 0) return json(res, 400, { error: 'expired' });
+    if (!same(rec.c, sha(`${code}:${eh}`))) {
+      rec.n = (Number(rec.n) || 0) + 1;
+      if (rec.n >= CODE_TRIES) { await kv.del(key); return json(res, 400, { error: 'expired' }); }
+      await kv.set(key, JSON.stringify(rec), left);
+      return json(res, 400, { error: 'code' });
+    }
+    await kv.del(key);
+    const acct = await resolve('email', eh, email);
+    return json(res, 200, { ok: true, user: view(acct) }, await openSession(req, acct));
+  }
+
+  // ---------- 现在是谁、改名字、退出、删除 ----------
+  async function me(req, res) {
+    const w = await who(req);
+    if (!w) return json(res, 200, { user: null });
+    let again = null;
+    if (w.renew) { await kv.set(`bg:s:${sha(w.token)}`, JSON.stringify({ id: w.acct.id, t: now() }), SESSION_DAYS * 86400); again = cookie(req, COOKIE, w.token, SESSION_DAYS * 86400); }
+    const st = await loadStats(w.acct.id).catch(() => null);
+    return json(res, 200, { user: view(w.acct), asks: await asksOf(w.acct.id).catch(() => 0), coins: st ? st.c : 0, wear: st ? st.on : {} }, again);
+  }
+  async function update(req, res, body) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!writePerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    if (typeof body.name === 'string') w.acct.name = tidyName(body.name);
+    if (Number.isInteger(body.an) && body.an >= 0 && body.an < 64) w.acct.an = body.an;
+    await save(w.acct);
+    return json(res, 200, { ok: true, user: view(w.acct) });
+  }
+  async function logout(req, res) {
+    const token = cookies(req)[COOKIE];
+    if (token && /^[A-Za-z0-9_-]{20,80}$/.test(token)) await kv.del(`bg:s:${sha(token)}`);
+    return json(res, 200, { ok: true }, clear(req));
+  }
+  // 删除账号：账号、每种登录方式的对应关系、这次的会话。别处登着的会话找不到账号，自然就失效了。
+  // 数据（bg:t:）和好友簿一起删，别人好友簿里的自己也拿掉。（金币和买的东西就在 bg:t: 那一份里。）
+  async function remove(req, res, body) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (body.sure !== true) return json(res, 400, { error: 'sure' });
+    await dropFriends(w.acct.id);
+    const keys = [`bg:a:${w.acct.id}`, `bg:t:${w.acct.id}`, `bg:s:${sha(w.token)}`];
+    for (const [name, pid] of Object.entries(w.acct.m || {})) keys.push(`bg:l:${name}:${pid}`);
+    if (w.acct.eh) keys.push(`bg:l:email:${w.acct.eh}`, `bg:c:${w.acct.eh}`);
+    await kv.del(...keys);
+    worn.delete(w.acct.id);
+    log('账号：删除了一个');
+    return json(res, 200, { ok: true }, clear(req));
+  }
+
+
+  // ---------- 金币和商店（2026-12-16）----------
+  // 金币只能靠玩游戏挣，不卖、不能换钱、不能送人；东西只管好看，不影响比赛；没有抽奖。
+  // 每答一题 2 个 + 准确度 × 8 个（一题最多 10 个）；大乱斗拿第一再加 COINS_WIN。新账号先送 COINS_START 个。
+  // 和数据放在同一份里（bg:t:<账号号>）：c 有多少金币，own 买了哪些，on 身上穿着什么（{ fit: 'fit3' }，一次一套）。
+  // 东西的编号和价钱只在这里定（页面上的名字和图在 public/bible/wardrobe.js，编号要对得上）。
+  // 2026-12-16 起卖的是整套衣服（fit1 冠军、fit2 牧羊人、fit3 渔夫、fit4 牛仔、fit5 面包师、fit6 冬日、fit7 胜利者、
+  // fit8 百夫长），每一套都是用户让模型把十六只动物重画出来的。下面的先后就是货架上的先后（便宜的在前）。
+  const KINDS = ['fit'];
+  const PRICES = { fit6: 300, fit3: 400, fit5: 400, fit4: 500, fit2: 500, fit7: 600, fit8: 800, fit1: 1000 };
+  // 当天早些时候卖过的单件（帽子、拳套、披风、围巾、腰带）不卖了：贴上去的看着假。谁买过，读到他那份数据时
+  // 按当时的价钱把金币退回去，单件从 own、on 里拿掉（tidyStats）。退只会退一次：存回去以后 own 里就没有它们了。
+  const RETIRED = {
+    hat1: 600, hat2: 300, hat3: 150, hat4: 250, hat5: 150, hat6: 200, hat7: 400, hat8: 350,
+    glove1: 500, glove2: 150, glove3: 150, glove4: 150, glove5: 250, glove6: 200, glove7: 350, glove8: 450,
+    cape1: 400, cape2: 600, cape3: 250, cape4: 500, cape5: 450, cape6: 300,
+    scarf1: 120, scarf2: 150, scarf3: 120, scarf4: 100,
+    belt1: 800, belt2: 150, belt3: 100, belt4: 200,
+  };
+  const ITEMS = Object.keys(PRICES).map((id) => ({ id, kind: id.replace(/\d+$/, ''), price: PRICES[id] }));
+  const ITEM = new Map(ITEMS.map((it) => [it.id, it]));
+  const COINS_START = 100, COINS_WIN = 30;
+  // 每个账号现在穿着什么，记一份在内存里：开打的那一下要马上知道（brawl.js 那里不能等数据库）。
+  // 每次读、写那一份数据都顺手更新；连接认出账号时先读一次（warm）。
+  const worn = new Map();
+
+  // ---------- 数据（个人主页上的那些数，2026-12-16）----------
+  // 每个账号一份，单放在 bg:t:<账号号>（不和账号本身放一起：改名字和记成绩同时来也不会互相盖掉）：
+  //   { xp, s: 单人, b: 大乱斗 }，两边都是 { g 打了几局, n 算数的题数, acc 每题准确度（0 到 1）加起来,
+  //     ms 每题用的毫秒加起来, book 猜对书卷的题数, exact 正好猜中那一节的题数, t 玩了多少毫秒 }，大乱斗另有 win 拿了几次第一。
+  // 准确度是同一条曲线：正好那一节是 1，每差 ACC_HALF 节掉一半（和单人算分、大乱斗结算界面上的准确率一样）。
+  // 大乱斗的数是服务器自己打完一局记的（brawl.js 算的）；单人是页面打完一局报上来的，服务器只能查它像不像话，
+  // 所以这些数只给自己看。以后要是拿它排名，单人得改成服务器出题判题。
+  // 经验：每答一题 10 点 + 准确度 × 90 点；大乱斗拿第一再加 XP_WIN。第 L 级要攒够 100 × (L − 1) × (L + 2) 点。
+  const ACC_HALF = 700, VERSES = 31102, XP_WIN = 150, LEVEL_MAX = 99;
+  const SOLO_ROUNDS_MAX = 20, ROUND_MS_MAX = 120000, ROUND_T_MAX = 150000;
+  const xpFor = (level) => 100 * (level - 1) * (level + 2);
+  const levelOf = (xp) => { let l = 1; while (l < LEVEL_MAX && xp >= xpFor(l + 1)) l += 1; return l; };
+  const blank = () => ({ g: 0, n: 0, acc: 0, ms: 0, book: 0, exact: 0, t: 0 });
+  const num = (v, max) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
+  const tidyStats = (raw) => {
+    const st = { xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 } };
+    if (!raw || typeof raw !== 'object') return st;
+    if (raw.c !== undefined) st.c = Math.floor(num(raw.c, 1e9));
+    if (Array.isArray(raw.own)) {
+      const had = [...new Set(raw.own.filter((id) => typeof id === 'string'))];
+      st.own = had.filter((id) => ITEM.has(id));
+      for (const id of had) if (Object.prototype.hasOwnProperty.call(RETIRED, id)) st.c = Math.min(1e9, st.c + RETIRED[id]);      // 不卖了的单件：退钱
+    }
+    for (const k of KINDS) { const id = raw.on && raw.on[k]; if (typeof id === 'string' && ITEM.has(id) && ITEM.get(id).kind === k && st.own.includes(id)) st.on[k] = id; }
+    st.xp = Math.floor(num(raw.xp, 1e9));
+    for (const m of ['s', 'b']) for (const k of Object.keys(st[m])) st[m][k] = k === 'acc' ? num(raw[m] && raw[m][k], 1e9) : Math.floor(num(raw[m] && raw[m][k], 1e13));
+    return st;
+  };
+  const loadStats = async (id) => {
+    let st;
+    try { st = tidyStats(JSON.parse(await kv.get(`bg:t:${id}`))); } catch { st = tidyStats(null); }
+    worn.set(id, { ...st.on });
+    return st;
+  };
+  const saveStats = async (id, st) => { await kv.set(`bg:t:${id}`, JSON.stringify(st)); worn.set(id, { ...st.on }); };
+  // 给页面看的样子。准确率取整到百分之一；不是题题全中的话最多写 99（和大乱斗结算界面同一个规矩）。一题没答过的写 null
+  const modeView = (m) => {
+    const pct = m.n ? Math.round((m.acc / m.n) * 100) : null;
+    return {
+      games: m.g, rounds: m.n, acc: pct === null ? null : (pct >= 100 && m.exact < m.n ? 99 : pct),
+      sec: m.n ? Math.round(m.ms / m.n / 100) / 10 : null, book: m.book, exact: m.exact, ...(m.win === undefined ? {} : { wins: m.win }),
+    };
+  };
+  const statsView = (st) => {
+    const level = levelOf(st.xp);
+    const top = level >= LEVEL_MAX;
+    return {
+      xp: st.xp, level, into: top ? 0 : st.xp - xpFor(level), need: top ? 0 : xpFor(level + 1) - xpFor(level),
+      time: st.s.t + st.b.t, solo: modeView(st.s), brawl: modeView(st.b), wear: { ...st.on },
+    };
+  };
+  // 同一个账号的成绩一份一份地记：前一份写完才读下一份（单人刚报完、大乱斗正好也打完的时候不会丢一份）
+  const turns = new Map();
+  const inTurn = (id, fn) => {
+    const next = (turns.get(id) || Promise.resolve()).then(fn, fn);
+    turns.set(id, next);
+    next.then(() => {}, () => {}).then(() => { if (turns.get(id) === next) turns.delete(id); });
+    return next;
+  };
+  // 记一局。e：{ n, acc, ms, book, exact, said 答了几题, t, win }。回：{ stats, gained 这一局得的经验, up 升级了没有 }
+  function record(id, mode, e) {
+    if (!/^[0-9a-f]{16}$/.test(String(id || '')) || (mode !== 'solo' && mode !== 'brawl')) return Promise.resolve(null);
+    return inTurn(id, async () => {
+      if (!(await load(id))) return null;      // 账号已经删了
+      const st = await loadStats(id);
+      const m = mode === 'solo' ? st.s : st.b;
+      const n = Math.floor(num(e.n, 200));
+      const acc = Math.min(num(e.acc, 200), n);
+      const said = Math.min(Math.floor(num(e.said, 200)), n);
+      const exact = Math.min(Math.floor(num(e.exact, 200)), n);
+      const book = Math.max(exact, Math.min(Math.floor(num(e.book, 200)), n));
+      m.g += 1; m.n += n; m.acc = Math.round((m.acc + acc) * 1000) / 1000; m.ms += Math.floor(num(e.ms, n * ROUND_MS_MAX));
+      m.book += book; m.exact += exact; m.t += Math.floor(num(e.t, Math.max(1, n) * ROUND_T_MAX + 600000));
+      const won = mode === 'brawl' && e.win === true;
+      if (won) m.win += 1;
+      const before = levelOf(st.xp);
+      const gained = Math.round(acc * 90) + said * 10 + (won ? XP_WIN : 0);
+      st.xp += gained;
+      const coins = Math.round(acc * 8) + said * 2 + (won ? COINS_WIN : 0);
+      st.c += coins;
+      await saveStats(id, st);
+      return { stats: statsView(st), gained, up: levelOf(st.xp) > before, coins, purse: st.c };
+    });
+  }
+  const statPerAcct = limiter(40, 3600000, now);            // 单人一小时最多报 40 局
+  const readPerIp = limiter(120, 600000, now);
+  async function stats(req, res) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!readPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    return json(res, 200, { stats: statsView(await loadStats(w.acct.id)) });
+  }
+  // 商店：有什么、多少钱，登录了的话再加上自己有多少金币、买了哪些、穿着哪些。没登录也能看。
+  async function shop(req, res) {
+    if (!readPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    const w = await who(req);
+    if (!w) return json(res, 200, { items: ITEMS, coins: null, own: [], on: {} });
+    const st = await loadStats(w.acct.id);
+    return json(res, 200, { items: ITEMS, coins: st.c, own: st.own, on: st.on });
+  }
+  // { do: 'buy', id } 买下并穿上；{ do: 'wear', id } 穿上已经有的；{ do: 'off', kind } 脱掉（kind 现在只有 'fit'）
+  const shopPerAcct = limiter(120, 600000, now);
+  async function shopDo(req, res, body) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!shopPerAcct(w.acct.id)) return json(res, 429, { error: 'busy' });
+    const id = w.acct.id;
+    const out = await inTurn(id, async () => {
+      const st = await loadStats(id);
+      if (body.do === 'off') {
+        if (!KINDS.includes(body.kind)) return { error: 'kind' };
+        delete st.on[body.kind];
+      } else {
+        const it = typeof body.id === 'string' ? ITEM.get(body.id) : null;
+        if (!it) return { error: 'item' };
+        if (body.do === 'buy') {
+          if (st.own.includes(it.id)) return { error: 'owned', coins: st.c, own: st.own, on: st.on };
+          if (st.c < it.price) return { error: 'poor', coins: st.c, own: st.own, on: st.on };
+          st.c -= it.price;
+          st.own.push(it.id);
+          st.on[it.kind] = it.id;
+        } else if (body.do === 'wear') {
+          if (!st.own.includes(it.id)) return { error: 'locked', coins: st.c, own: st.own, on: st.on };
+          st.on[it.kind] = it.id;
+        } else return { error: 'do' };
+      }
+      await saveStats(id, st);
+      return { ok: true, coins: st.c, own: st.own, on: st.on };
+    });
+    return json(res, out.error ? (['owned', 'poor', 'locked'].includes(out.error) ? 409 : 400) : 200, out);
+  }
+  // 单人打完一局，页面报上来：{ t 这一局用了多少毫秒, rounds: [{ d 差了几节（没答是 null）, ms 这一题用了多少毫秒, bk 书卷对了没有 }] }
+  async function soloDone(req, res, body) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    const rounds = body.rounds;
+    if (!Array.isArray(rounds) || rounds.length < 1 || rounds.length > SOLO_ROUNDS_MAX) return json(res, 400, { error: 'rounds' });
+    const e = { n: rounds.length, acc: 0, ms: 0, book: 0, exact: 0, said: 0, t: 0 };
+    for (const r of rounds) {
+      if (!r || typeof r !== 'object') return json(res, 400, { error: 'rounds' });
+      const ms = Number(r.ms);
+      if (!Number.isFinite(ms) || ms < 0) return json(res, 400, { error: 'rounds' });
+      e.ms += Math.min(Math.floor(ms), ROUND_MS_MAX);
+      if (r.d === null || r.d === undefined) continue;
+      if (!Number.isInteger(r.d) || r.d < 0 || r.d >= VERSES) return json(res, 400, { error: 'rounds' });
+      e.said += 1;
+      e.acc += Math.pow(0.5, r.d / ACC_HALF);
+      if (r.d === 0) e.exact += 1;
+      if (r.d === 0 || r.bk === true) e.book += 1;
+    }
+    e.t = Math.max(e.ms, Math.min(num(body.t, rounds.length * ROUND_T_MAX), rounds.length * ROUND_T_MAX));
+    if (!statPerAcct(w.acct.id)) return json(res, 429, { error: 'busy' });
+    const out = await record(w.acct.id, 'solo', e);
+    if (!out) return json(res, 401, { error: 'signin' });
+    return json(res, 200, { ok: true, ...out });
+  }
+  // 一张只能用一次、一分钟内有效的条子：页面拿它告诉已经连着的那条实时连接「我是这个账号」
+  // （连接是登录以前就连上的话，它当时带来的 cookie 里还没有登录）。只放在内存里。
+  const tickets = new Map();
+  async function ticket(req, res) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!readPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    const t = now();
+    for (const [k, v] of tickets) if (v.x <= t) tickets.delete(k);
+    if (tickets.size > 5000) return json(res, 429, { error: 'busy' });
+    const key = crypto.randomBytes(24).toString('base64url');
+    tickets.set(key, { id: w.acct.id, x: t + 60000 });
+    return json(res, 200, { t: key });
+  }
+  const redeem = (key) => {
+    if (typeof key !== 'string' || !tickets.has(key)) return null;
+    const v = tickets.get(key);
+    tickets.delete(key);
+    return v.x > now() ? v.id : null;
+  };
+
+  // ---------- 好友（2026-12-16）----------
+  // 每个账号一本好友簿，放在 bg:f:<账号号>：{ code 好友码, fr: 好友, in: 别人发来还没答复的请求, out: 自己发出去还没答复的 }（都是账号号）。
+  // bg:fc:<好友码> -> 账号号。好友码是 8 个字（去掉了容易看错的 0 O 1 I L），第一次打开好友那一页时才生成。
+  // 加好友要对方答应：甲填乙的好友码发请求，乙接受了才互为好友；要是乙早就向甲发过请求，甲一填就直接成了。
+  // 给页面的东西里不带账号号，认人只用好友码。好友之间看得到对方的名字、小动物、等级和个人主页上的那些数；
+  // 发了请求还没成好友的，双方只看得到名字、小动物和等级。
+  // 一次要动两本好友簿的事（发请求、接受、删除…）两本都排队，按账号号从小到大排，所以不会互相卡住。
+  const FRIENDS_MAX = 50, ASKS_MAX = 20, INBOX_MAX = 50;
+  const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const CODE_OK = /^[A-HJKMNP-Z2-9]{8}$/;
+  const newCode = () => [...crypto.randomBytes(8)].map((b) => CODE_ABC[b % CODE_ABC.length]).join('');
+  const tidyCode = (v) => { const c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); return CODE_OK.test(c) ? c : ''; };
+  const idList = (v, max) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)))].slice(0, max) : []);
+  const tidyBook = (raw) => ({
+    code: raw && CODE_OK.test(String(raw.code || '')) ? raw.code : '',
+    fr: idList(raw && raw.fr, FRIENDS_MAX), in: idList(raw && raw.in, INBOX_MAX), out: idList(raw && raw.out, ASKS_MAX),
+  });
+  const parse = (text) => { try { return JSON.parse(text); } catch { return null; } };
+  const loadBook = async (id) => tidyBook(parse(await kv.get(`bg:f:${id}`)));
+  const saveBook = (id, book) => kv.set(`bg:f:${id}`, JSON.stringify(book));
+  const alone = (id, fn) => inTurn(`f:${id}`, fn);
+  const both = (a, b, fn) => { const [x, y] = a < b ? [a, b] : [b, a]; return inTurn(`f:${x}`, () => inTurn(`f:${y}`, fn)); };
+  const without = (list, id) => list.filter((x) => x !== id);
+  // 我的好友簿；还没有好友码的话现在给一个
+  const myBook = (id) => alone(id, async () => {
+    const book = await loadBook(id);
+    if (book.code) return book;
+    for (let k = 0; k < 6; k++) {
+      const code = newCode();
+      if (await kv.get(`bg:fc:${code}`)) continue;
+      await kv.set(`bg:fc:${code}`, id);
+      book.code = code;
+      await saveBook(id, book);
+      return book;
+    }
+    throw new Error('好友码没生成出来');
+  });
+  // 一批账号给页面看的样子：[{ c 好友码, name, an, level }]，顺序照给的来；账号已经没了的、还没有好友码的不在里面
+  async function people(ids) {
+    if (!ids.length) return [];
+    const [accts, books, stats] = await Promise.all([
+      kv.mget(ids.map((id) => `bg:a:${id}`)), kv.mget(ids.map((id) => `bg:f:${id}`)), kv.mget(ids.map((id) => `bg:t:${id}`)),
+    ]);
+    const out = [];
+    ids.forEach((id, k) => {
+      const a = parse(accts[k]), b = tidyBook(parse(books[k]));
+      if (!a || !b.code) return;
+      const st = tidyStats(parse(stats[k]));
+      out.push({ c: b.code, name: a.name || '', an: Number.isInteger(a.an) ? a.an : null, level: levelOf(st.xp), wear: { ...st.on } });
+    });
+    return out;
+  }
+  // 邀请好友进房间（2026-12-16，server.js 用）：
+  // circle(id)：这个账号的好友，[{ id 账号号, c 好友码 }]。账号号只在服务器里用，页面上只认好友码。
+  // cardOf(id)：给被邀请的人看的那一份 { c, name, an, level, wear }，和好友列表里的一样；没有就是 null。
+  async function circle(id) {
+    if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) return [];
+    const book = await loadBook(id);
+    if (!book.fr.length) return [];
+    const books = await kv.mget(book.fr.map((f) => `bg:f:${f}`));
+    return book.fr.map((f, k) => ({ id: f, c: tidyBook(parse(books[k])).code })).filter((x) => x.c);
+  }
+  async function cardOf(id) {
+    if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) return null;
+    const [p] = await people([id]);
+    return p || null;
+  }
+  const listOf = async (id) => {
+    const book = await myBook(id);
+    const [friends, asks, sent] = await Promise.all([people(book.fr), people(book.in), people(book.out)]);
+    // what someone wears is for friends: a request that is still waiting shows name, animal and level only
+    const bare = (list) => list.map(({ wear, ...rest }) => rest);
+    return { code: book.code, friends, asks: bare(asks), sent: bare(sent), max: FRIENDS_MAX };
+  };
+  const friendPerIp = limiter(120, 600000, now);
+  const askPerAcct = limiter(20, 3600000, now);            // 一小时最多发 20 个请求（也挡住拿好友码一个个去试的）
+  async function friends(req, res) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!friendPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    return json(res, 200, await listOf(w.acct.id));
+  }
+  // 好友的个人主页：只有互为好友才给
+  async function friendCard(req, res, url) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!friendPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    const code = tidyCode(url.searchParams.get('c'));
+    const fid = code ? await kv.get(`bg:fc:${code}`) : null;
+    const book = fid ? await loadBook(w.acct.id) : null;
+    if (!fid || !book.fr.includes(fid)) return json(res, 404, { error: 'none' });
+    const [them] = await people([fid]);
+    if (!them) return json(res, 404, { error: 'none' });
+    return json(res, 200, { who: them, stats: statsView(await loadStats(fid)) });
+  }
+  // { do: 'add' | 'accept' | 'decline' | 'cancel' | 'remove', code }。回：{ ok, state, …最新的好友那一页 }
+  async function friendDo(req, res, body) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!friendPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    const me = w.acct.id;
+    const act = String(body.do || '');
+    if (!['add', 'accept', 'decline', 'cancel', 'remove'].includes(act)) return json(res, 400, { error: 'do' });
+    const code = tidyCode(body.code);
+    if (!code) return json(res, 400, { error: 'code' });
+    if (act === 'add' && !askPerAcct(me)) return json(res, 429, { error: 'busy' });
+    const them = await kv.get(`bg:fc:${code}`);
+    if (!them || !/^[0-9a-f]{16}$/.test(them) || !(await load(them))) return json(res, 404, { error: 'none' });
+    if (them === me) return json(res, 400, { error: 'self' });
+    await myBook(me);
+    const state = await both(me, them, async () => {
+      const a = await loadBook(me), b = await loadBook(them);
+      const tie = () => {
+        if (a.fr.length >= FRIENDS_MAX) return 'full';
+        if (b.fr.length >= FRIENDS_MAX) return 'theirs';
+        a.in = without(a.in, them); a.out = without(a.out, them); b.in = without(b.in, me); b.out = without(b.out, me);
+        a.fr.push(them); b.fr.push(me);
+        return 'friends';
+      };
+      let out = 'ok';
+      if (act === 'add') {
+        if (a.fr.includes(them)) return 'friends';
+        if (a.out.includes(them)) return 'sent';
+        if (a.in.includes(them)) out = tie();      // 对方早就发过请求：直接成了
+        else if (a.fr.length >= FRIENDS_MAX || a.out.length >= ASKS_MAX) return 'full';
+        else if (b.in.length >= INBOX_MAX || b.fr.length >= FRIENDS_MAX) return 'theirs';
+        else { a.out.push(them); b.in.push(me); out = 'sent'; }
+      } else if (act === 'accept') {
+        if (!a.in.includes(them)) return a.fr.includes(them) ? 'friends' : 'gone';
+        out = tie();
+      } else if (act === 'decline') {
+        a.in = without(a.in, them); b.out = without(b.out, me);
+      } else if (act === 'cancel') {
+        a.out = without(a.out, them); b.in = without(b.in, me);
+      } else {
+        a.fr = without(a.fr, them); b.fr = without(b.fr, me);
+      }
+      if (out === 'full' || out === 'theirs') return out;
+      await saveBook(me, a);
+      await saveBook(them, b);
+      return out;
+    });
+    const bad = { full: 'full', theirs: 'theirs', gone: 'gone' }[state];
+    if (bad) return json(res, 409, { error: bad, ...(await listOf(me)) });
+    return json(res, 200, { ok: true, state, ...(await listOf(me)) });
+  }
+  // 删账号时：把自己从别人的好友簿里拿掉，再删掉自己的好友簿和好友码
+  async function dropFriends(id) {
+    const book = await loadBook(id);
+    for (const other of new Set([...book.fr, ...book.in, ...book.out])) {
+      if (other === id) continue;
+      await both(id, other, async () => {
+        const b = await loadBook(other);
+        b.fr = without(b.fr, id); b.in = without(b.in, id); b.out = without(b.out, id);
+        await saveBook(other, b);
+      });
+    }
+    await alone(id, () => kv.del(`bg:f:${id}`, ...(book.code ? [`bg:fc:${book.code}`] : [])));
+  }
+  // 有几个好友请求在等我答复（顶栏的小红点）
+  const asksOf = async (id) => (await loadBook(id)).in.length;
+
+  // 服务器把 /auth/ 下面的请求都交到这里
+  async function handle(req, res, url) {
+    const p = url.pathname;
+    try {
+      if (req.method === 'GET') {
+        if (p === '/auth/me') return await me(req, res);
+        if (p === '/auth/stats') return await stats(req, res);
+        if (p === '/auth/friends') return await friends(req, res);
+        if (p === '/auth/shop') return await shop(req, res);
+        if (p === '/auth/friend') return await friendCard(req, res, url);
+        const m = /^\/auth\/(google|discord)(\/callback)?$/.exec(p);
+        if (m) return m[2] ? await back(m[1], req, res, url) : start(m[1], req, res, url);
+        return json(res, 404, { error: 'none' });
+      }
+      if (req.method !== 'POST') return json(res, 405, { error: 'method' });
+      if (!sameOrigin(req)) return json(res, 403, { error: 'origin' });
+      const route = { '/auth/email/start': emailStart, '/auth/email/verify': emailVerify, '/auth/me': update, '/auth/logout': logout, '/auth/delete': remove, '/auth/stats': soloDone, '/auth/ticket': ticket, '/auth/friends': friendDo, '/auth/shop': shopDo }[p];
+      if (!route) return json(res, 404, { error: 'none' });
+      let body = null;
+      try { body = await readJson(req); } catch (e) { return json(res, e.status || 400, { error: e.message }); }
+      return await route(req, res, body);
+    } catch (e) {
+      log(`账号：出错了（${p}）：${String(e && e.message).slice(0, 160)}`);
+      if (!res.headersSent) json(res, 500, { error: 'server' });
+      return undefined;
+    }
+  }
+
+  return {
+    handle,
+    methods: () => ({ ...on }),
+    // 别的模块（以后的数据、商店、好友）要知道这次请求是哪个账号时用
+    userOf: async (req) => { const w = await who(req).catch(() => null); return w ? w.acct : null; },
+    // 数据：记一局（大乱斗打完时 server.js 来叫）；redeem 把页面递来的条子换成账号号
+    record: (id, mode, e) => record(id, mode, e).catch((err) => { log(`账号：成绩没记上：${String(err && err.message).slice(0, 120)}`); return null; }),
+    redeem,
+    // 商店：这个账号现在穿着什么（内存里的那一份，没有就是 null）；warm 先从数据库读一次
+    wearNow: (id) => (typeof id === 'string' && worn.get(id)) || null,
+    // 好友：谁是这个账号的好友、给别人看的名片（邀请进房间时用）
+    circle: (id) => circle(id).catch(() => []),
+    cardOf: (id) => cardOf(id).catch(() => null),
+    warm: (id) => (typeof id === 'string' && /^[0-9a-f]{16}$/.test(id) ? loadStats(id).then(() => {}, () => {}) : Promise.resolve()),
+    backend: kv.backend,
+  };
+}
+
+module.exports = { createAccounts, tidyName };

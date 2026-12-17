@@ -29,11 +29,39 @@ const frame = { key: '', pic: 'wide', ox: 0, oy: 0, dw: 0, dh: 0, W: 0, H: 0 };
 // its two sides and down to `foot`
 const need = (P, W, line, foot) => Math.max(W / P.w, line / (P.ground * P.h), (foot - line) / ((1 - P.ground) * P.h));
 
+// Where a thing stands on the page with every slide and jolt round it taken away. Each screen steps in (a short
+// slide up from three dots lower, arcade.css .step-in), and things in the hall jolt now and then; a ring measured in
+// the middle of that would hang the picture a little off, and it would stay off until something else made it be
+// worked out again (2026-12-16: in a room the square jumped 12px at the first punch, the first thing that did).
+// Only what an animation moves is taken away: a shift that is part of the layout stays (the ring box itself is
+// centred with translateX(-50%), brawl.css). Nothing round the ring is scaled or turned, so only shifts count.
+const shift = (v, size) => (String(v).trim().endsWith('%') ? parseFloat(v) / 100 * size : parseFloat(v)) || 0;
+const moves = (a) => {
+  try { return a.effect.getKeyframes().some((k) => 'transform' in k || 'translate' in k); } catch { return false; }
+};
+function still(el) {
+  const r = el.getBoundingClientRect();
+  let dx = 0, dy = 0;
+  for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+    if (typeof e.getAnimations !== 'function' || !e.getAnimations().some(moves)) continue;
+    const cs = getComputedStyle(e);
+    if (cs.transform && cs.transform !== 'none') {
+      const m = new DOMMatrixReadOnly(cs.transform);
+      dx += m.m41; dy += m.m42;
+    }
+    if (cs.translate && cs.translate !== 'none') {
+      const [x = '0', y = '0'] = cs.translate.split(/\s+/);
+      dx += shift(x, e.offsetWidth); dy += shift(y, e.offsetHeight);
+    }
+  }
+  return { left: r.left - dx, top: r.top - dy, width: r.width, height: r.height };
+}
+
 function place() {
   const W = window.innerWidth, H = window.innerHeight;
   if (!W || !H) return;
   const box = document.querySelector('.arena .ring-box');
-  const r = box ? box.getBoundingClientRect() : null;
+  const r = box ? still(box) : null;
   const has = r && r.width > 0 && r.height > 0;
   let pic, s, ox, oy, dw, dh;
   if (!has) {
@@ -49,9 +77,10 @@ function place() {
     const line = Math.min(H * 0.9, Math.max(H * 0.2, r.top + r.height * RING_FOOT));
     const mid = r.left + r.width / 2;
     // how far down the picture has to reach: the window's foot, or just past the top of a counter under the ring
+    // (the trays that open over the desk, the verse chooser and the skill guide, are not counters)
     let foot = H;
-    for (const c of document.querySelectorAll('.console:not(.chooser)')) {
-      const b = c.getBoundingClientRect();
+    for (const c of document.querySelectorAll('.console:not(.chooser):not(.guide)')) {
+      const b = still(c);
       if (b.width > W * 0.6 && b.top > r.top + r.height * 0.8 && b.top < foot) foot = Math.min(H, b.top + 28);
     }
     // which picture: the tall one for a window held upright, and also wherever the wide one would have to be blown
@@ -98,6 +127,10 @@ export function watchScene() {
   };
   new MutationObserver(() => { look(); soon(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-view'] });
   window.addEventListener('resize', soon);
+  // and once a screen has stepped in, or anything else has finished moving, look once more: a place already right
+  // is left as it is (place() does nothing when nothing has changed)
+  document.addEventListener('animationend', soon, true);
+  document.addEventListener('transitionend', soon, true);
   look();
   place();
 }

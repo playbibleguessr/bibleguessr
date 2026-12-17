@@ -12,9 +12,9 @@
 //   app.js         this file: the rules, the screens, solo play and the host's side of a room
 // The look (colours, buttons, the dialogue window, the pixel icons) is shared with the other games:
 // /css/arcade.css and /js/arcade.js. bible.css only lays this game's screens out.
-import { createRod } from '/bible/rod.js';
+import { createRod, SETS } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
-import { openRoom } from '/bible/net.js';
+import { openRoom, identify, isLive, goLive, palsOnline, invite, onInvite } from '/bible/net.js';
 import { lifeBehind } from '/js/life.js';
 import { sceneFrame, watchScene } from '/bible/scene.js';
 import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML } from '/bible/brawl.js';
@@ -22,6 +22,11 @@ import { createGym } from '/bible/gym.js';
 import { createHall } from '/bible/hall.js';
 import { createChat } from '/bible/chat.js';
 import { createPapers } from '/bible/papers.js';
+import { createAccount } from '/bible/account.js';
+import { createShop, shopIcon } from '/bible/shop.js';
+import { createShare } from '/bible/share.js';
+import { dressed, ready, PAD_X } from '/bible/wardrobe.js';
+import { wearKey } from '/bible/wardrobe.js';
 import { sound, haptic, icon, avatar, ditherBehind, themeVar, countTo, toast, barTools, getLang, playerName, swapMenu, wireSwap, followRoom, arrival, medal, trophy } from '/js/arcade.js';
 
 // ---------- the rules ----------
@@ -156,14 +161,14 @@ const T = {
     scaleH: 'Verses off → points', exact: 'Exact',
     source: '{t} · {n} verses',
     more: 'More', l_faq: 'Questions', l_mail: 'Write to us', l_give: 'Support us', l_privacy: 'Privacy', l_terms: 'Terms',
-    level: 'Difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard',
+    level: 'Verse difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard',
     verses: 'Verses', nVerses: '{n} verses', time: 'Timer', t_0: 'No limit', secs: '{n}s', sampleTag: 'Sample',
     scope: 'Testament', s_all: 'Both', s_ot: 'Old', s_nt: 'New',
     sc_all: 'Whole Bible', sc_ot: 'Old Testament', sc_nt: 'New Testament',
     start: 'Start', fetching: 'Loading…', e_verses: "Couldn't load the verses.", retry: 'Try again',
     step: 'Verse {r}/{n}', score: 'Score', rank: 'Rank',
     book: 'Book', chapter: 'Chapter', verse: 'Verse', close: 'Close', ot: 'OT', nt: 'NT', ntLine: 'New Testament',
-    punch: 'Punch!',
+    punch: 'Punch!', slide: 'Slide through the whole Bible', stepBack: 'One verse back', stepOn: 'One verse on',
     locked: 'Locked in', waitingFor: 'Waiting for {n}…', waitingAll: 'Everyone is in', noGuess: 'No guess',
     v_exact: 'Bullseye!', v_chapter: 'Right chapter', v_book: 'Right book', v_close: 'Close', v_warm: 'Warm', v_far: 'Far off', v_lost: 'Way off', v_none: "Time's up",
     youSaid: 'You guessed {x}', away1: '1 verse off', away: '{n} verses off',
@@ -172,6 +177,9 @@ const T = {
     outOf: 'out of {n}', newBest: 'New best!', again: 'Play again', recap: 'Verse by verse', place: 'Rank {a} of {b}',
     r_0: 'Just visiting', r_1: 'Sunday reader', r_2: 'Daily reader', r_3: 'Verse hunter', r_4: 'Walking concordance',
     name: 'Name', namePh: 'Up to 14 characters', create: 'Create room', join: 'Join', code: 'Room number',
+    askIn: 'Invite friends', ask: 'Invite', asked: 'Invited', offline: 'Offline', askNone: 'No friends yet. Add one with a friend code on your profile.',
+    askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
+    inviteYou: 'invites you to a brawl', inviteGo: 'Join', inviteNo: 'Not now',
     guide: "Skills", guideFail: "Can't reach the server. Try again.", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send',
     room: 'Room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
@@ -199,14 +207,14 @@ const T = {
     scaleH: '差几节，得几分', exact: '猜中',
     source: '{t} · 全本 {n} 节',
     more: '更多', l_faq: '常见问题', l_mail: '写信给我们', l_give: '支持我们', l_privacy: '隐私', l_terms: '条款',
-    level: '难度', d_easy: '简单', d_normal: '普通', d_hard: '困难',
+    level: '经文难度', d_easy: '简单', d_normal: '普通', d_hard: '困难',
     verses: '题数', nVerses: '{n} 题', time: '每题时间', t_0: '不限时', secs: '{n} 秒', sampleTag: '例题',
     scope: '范围', s_all: '全本', s_ot: '旧约', s_nt: '新约',
     sc_all: '全本', sc_ot: '旧约', sc_nt: '新约',
     start: '开始', fetching: '取经文…', e_verses: '经文没取到', retry: '再试一次',
     step: '第 {r}/{n} 题', score: '得分', rank: '排名',
     book: '书卷', chapter: '章', verse: '节', close: '关闭', ot: '旧约', nt: '新约', ntLine: '新约',
-    punch: '出拳！',
+    punch: '出拳！', slide: '在整本圣经里滑动选经文', stepBack: '上一节', stepOn: '下一节',
     locked: '已确定', waitingFor: '等 {n} 人…', waitingAll: '都答完了', noGuess: '没作答',
     v_exact: '正中！', v_chapter: '同一章', v_book: '同一卷', v_close: '就在隔壁', v_warm: '不算远', v_far: '差远了', v_lost: '南辕北辙', v_none: '时间到',
     youSaid: '你猜 {x}', away1: '差 1 节', away: '差 {n} 节',
@@ -215,6 +223,9 @@ const T = {
     outOf: '满分 {n}', newBest: '新纪录！', again: '再来一局', recap: '逐题回顾', place: '第 {a} 名，共 {b} 人',
     r_0: '初来乍到', r_1: '主日学学员', r_2: '读经达人', r_3: '查经班长', r_4: '行走的圣经',
     name: '昵称', namePh: '最多 14 个字', create: '创建房间', join: '加入', code: '房间号',
+    askIn: '邀请好友', ask: '邀请', asked: '已邀请', offline: '不在线', askNone: '还没有好友。到个人主页的「好友」里用好友码添加。',
+    askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
+    inviteYou: '邀请你去大乱斗', inviteGo: '加入', inviteNo: '先不去',
     guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送',
     room: '房间号', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
@@ -255,10 +266,14 @@ const lenOf = (s, zh, en) => { const n = [...String(s)].length; const at = lang 
 const me = store.get('clack-bible-me', null) || { id: Math.random().toString(36).slice(2, 10), name: '' };
 if (playerName.get()) me.name = playerName.get();     // the name typed in any game is the name in all of them
 store.set('clack-bible-me', me);
+let account = null;      // signing in (account.js); made further down, once the sheets have somewhere to go
+let shop = null;         // the shop (shop.js), made with it
+const myWear = () => (account ? account.wear() : null);      // what my animal has on (the shop); nothing for a guest
 function setName(name) {
   me.name = String(name || '').trim().slice(0, 14);
   store.set('clack-bible-me', me);
   if (me.name) playerName.set(me.name);
+  if (account) { account.sync(); paintAccount(); }      // signed in: the account keeps the name too
 }
 // Where everyone plays for themselves a player's colour is the order they joined in; in teams it is the team's
 // (red, then blue: the first two player colours).
@@ -267,10 +282,34 @@ const slotOf = (row) => {
   if (S.st.mode === 'teams') return row[2] === 1 ? 1 : 0;
   return Math.max(0, S.st.pl.findIndex((x) => x[0] === row[0]));
 };
-// the animal this player fights as, solo and in a brawl: which of FIGHTERS (brawl.js), remembered in the browser
+// the animal this player fights as, solo and in a brawl: which of FIGHTERS (brawl.js), remembered in the browser.
+// Signed in, it is the one chosen in the shop (the account keeps it, and it is the same everywhere, dressed in what
+// the account wears); a guest is whichever the lot gave this browser, with nothing on (2026-12-16, the user's rule).
 let fighter = (() => { const v = store.get('clack-bible-fighter', null); return Number.isInteger(v) && v >= 0 && v < FIGHTERS.length ? v : Math.floor(Math.random() * FIGHTERS.length); })();
-// solo has no choosing: an animal is drawn by lot for every game (startSolo)
+// solo: a guest's animal is drawn by lot for every game (startSolo); signed in, it is my own
 let soloFighter = fighter;
+const signedIn = () => !!(account && account.user());
+let wasSignedIn = false;
+// a brawl is for those signed in, wherever the server offers a way to sign in; anyone may still come into a room by
+// its link or its code to scan, and gives a name and picks an animal at its door
+const needSignIn = () => !!account && account.offered() && !account.user();
+// I am animal k from now on (the shop's first leaf): everywhere at once, and the account is told
+function pickFighter(k) {
+  if (!Number.isInteger(k) || k < 0 || k >= FIGHTERS.length || k === fighter) return;
+  fighter = k;
+  store.set('clack-bible-fighter', fighter);
+  if (S.view !== 'play' && S.view !== 'final') soloFighter = fighter;
+  if (account) { account.sync(); paintAccount(); }
+  gym.refresh();
+  if (S.room) { S.room.presence({ an: fighter }); if (S.isHost) hostPeers(); }
+  if (S.view === 'menu' || S.view === 'setup' || S.view === 'rooms' || S.view === 'lobby' || S.view === 'door') render();
+}
+// my name was changed on my card (account.js)
+function renameMe(name) {
+  setName(name);
+  if (S.room) { S.room.presence({ n: me.name }); if (S.isHost) hostPeers(); }
+  if (S.view === 'lobby' || S.view === 'door') render();
+}
 const whoHTML = (row, tags = '') => `<span class="who">${avatar(row[0], slotOf(row))}<span class="nm">${esc(row[1])}</span>${tags}</span>`;
 
 // two icons this game needs that the shared set does not have, drawn the same way: 12 x 12, one colour
@@ -343,7 +382,7 @@ function paintHome() {
   const label = t(inGame() ? (S.room ? 'leave' : 'quit') : 'home');
   $('span', barHome).textContent = label;
   barHome.setAttribute('aria-label', label);
-  barHome.style.visibility = inGame() ? '' : 'hidden';      // this is the only game: outside one there is nowhere to go back to
+  barHome.hidden = !inGame();      // this is the only game: outside one there is nowhere to go back to
   if (!inGame()) disarmLeave();
 }
 function askLeave() {
@@ -392,7 +431,7 @@ function askHome() {
 barName.addEventListener('click', askHome);
 barName.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); askHome(); } });
 document.addEventListener('pointerdown', (e) => { if (homeAsk && e.target instanceof Node && !homeAsk.contains(e.target) && !barName.contains(e.target)) dropHomeAsk(); }, true);
-const paintBar = barTools({ onLang: (next) => { lang = next; dropHomeAsk(); paintHome(); paintReach(); render(); chat.words(); papers.refresh(); } });
+const paintBar = barTools({ onLang: (next) => { lang = next; dropHomeAsk(); paintHome(); paintReach(); paintAccount(); paintShopKey(); freeDeck(); render(); chat.words(); papers.refresh(); share.refresh(); if (account) account.refresh(); if (shop) shop.refresh(); } });
 window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(); scene.draw(); if (rod) rod.refresh(); brawl.refresh(); });
 
 // ---------- state ----------
@@ -431,8 +470,13 @@ let picker = null;       // the three keys and their chooser, while a verse is a
 // fought and 'final' for its results.
 function setView(v, css = v) {
   const fresh = v !== S.view;
-  if (v !== 'lobby') closeGuide();
+  if (v !== 'lobby') { closeGuide(); closeAsk(); }
   if (v !== 'menu') papers.close();
+  if (css !== 'final') share.close();      // the sheet that passes a result on belongs to the last screen
+  if (account && (v === 'play' || v === 'brawl' || v === 'final')) account.close();      // a round starting puts the account sheet away
+  if (shop && (v === 'play' || v === 'brawl' || v === 'final')) shop.close();
+  // a brawl's results: the server has written it up, so my purse is read again (and what it gained is said)
+  if (account && v === 'brawl' && css === 'final' && fresh !== null && document.body.dataset.view !== 'final') setTimeout(() => account.pull(true), 1500);
   S.view = v;
   document.body.dataset.view = css;
   // a fight is fought in the hall, not the study: a brawl, and solo from its first verse to its score
@@ -472,7 +516,7 @@ function render() {
 // ---------- solo, in the hall ----------
 // One player has the hall to themselves: an animal, a heavy bag that wears out as the score grows, and a scale at
 // the right of the screen that the score climbs. /bible/gym.js shows it; the game itself is under "solo" below.
-const gym = createGym({ host: stageIn, side: $('#gauge'), lang: () => lang, fighter: () => soloFighter, top: TOP, fmt });
+const gym = createGym({ host: stageIn, side: $('#gauge'), lang: () => lang, fighter: () => soloFighter, wear: myWear, top: TOP, fmt });
 
 // ---------- the hall, outside a fight ----------
 // The menu is a title screen that can be played with: the player's animal spars with the computer's in the ring,
@@ -480,7 +524,7 @@ const gym = createGym({ host: stageIn, side: $('#gauge'), lang: () => lang, figh
 // with whoever is in (/bible/hall.js).
 const placeOf = (b, c, v) => bible.chapStart(b, c) + v - 1;
 const hallway = createHall({
-  host: stageIn, lang: () => lang, fighter: () => fighter,
+  host: stageIn, lang: () => lang, fighter: () => fighter, wear: myWear,
   ref: (b, c, v) => refText(placeOf(b, c, v)),
   tag: () => t('tag'),
   sound: (name, v) => sound.play(name, v),
@@ -499,6 +543,7 @@ const brawl = createBrawl({
   stopped: () => { if (!S.room) return; if (S.st && S.st.ph === 'lobby') renderLobby(); else renderHolding(); },
   leave: () => leaveGame(),
   again: () => hostToLobby(),
+  share: (d) => share.show(d),
 });
 
 // ---------- the room's chat ----------
@@ -507,6 +552,20 @@ const brawl = createBrawl({
 // The papers: the questions (the menu's small print opens them), a letter to us and support us (papers.js,
 // 2026-12-15). The last two are keys in the bar, beside the language and the sound, on every screen but a round
 // being played (the user's wish, 2026-12-15); support us is there only once the server has said where it leads.
+// the sheet that passes a result on (share.js); the picture on it shows my own animal in what it wears
+const share = createShare({
+  host: () => $('#shell') || document.body, lang: () => lang, icon, sound: (k) => sound.play(k), toast, fmt,
+  picture: async (an, wear) => {
+    const f = FIGHTERS[an] || FIGHTERS[0];
+    const key = wearKey(wear);
+    if (key) {
+      await ready(FIGHTERS.indexOf(f), 's', key);
+      const url = dressed(FIGHTERS.indexOf(f), 's', key);
+      if (url) return { url, x: PAD_X + f.w * f.cx, tall: f.h };
+    }
+    return { url: `/img/boxer-${f.key}.png?v=3`, x: f.w * f.cx, tall: f.h };
+  },
+});
 const papers = createPapers({ host: () => $('#shell') || document.body, lang: () => lang, icon, sound: (k) => sound.play(k) });
 function paintReach() {
   for (const [id, ic, key] of [['#tb-mail', 'mail', 'l_mail'], ['#tb-give', 'heart', 'l_give']]) {
@@ -517,8 +576,118 @@ function paintReach() {
     b.title = t(key);
   }
 }
-for (const b of document.querySelectorAll('.tb-reach')) b.addEventListener('click', () => papers.show(b.dataset.paper));
+for (const b of document.querySelectorAll('.tb-reach[data-paper]')) b.addEventListener('click', () => papers.show(b.dataset.paper));
 paintReach();
+// ---------- the account (account.js): one more key in the bar, first of the three ----------
+// Signed out it says 登录; signed in it is my animal and my name. It is shown only when the server offers a way to
+// sign in. What the account holds (name, animal) is taken over what this browser remembers.
+function paintAccount() {
+  const b = $('#tb-acct');
+  if (!b || !account) return;
+  b.hidden = !account.offered();
+  const u = account.user();
+  b.classList.toggle('in', !!u);
+  b.classList.toggle('asks', !!u && account.asks() > 0);      // a friend request is waiting: a dot
+  if (u) {
+    const f = FIGHTERS[fighter];
+    const name = me.name || t('an_' + f.key);
+    b.innerHTML = `<i class="tb-face">${fighterHTML(fighter, '', false, myWear())}</i><span translate="no">${esc(name)}</span>`;
+    b.setAttribute('aria-label', `${account.words('me')}: ${name}`);
+    b.title = account.words('me');
+  } else {
+    b.innerHTML = `<span>${esc(account.words('in'))}</span>`;
+    b.setAttribute('aria-label', account.words('in'));
+    b.removeAttribute('title');
+  }
+}
+// The shop's key, beside it: the coin and my purse (a guest sees the coin and the word). There whenever the
+// account key is.
+function paintShopKey() {
+  const b = $('#tb-shop');
+  if (!b || !account || !shop) return;
+  b.hidden = !account.offered();
+  const c = account.coins();
+  b.innerHTML = `${shopIcon('coin')}${c === null ? `<span>${esc(shop.words('shop'))}</span>` : `<b class="num">${fmt(c)}</b>`}`;
+  b.setAttribute('aria-label', c === null ? shop.words('shop') : `${shop.words('shop')}: ${fmt(c)} ${shop.words('coins')}`);
+  b.title = shop.words('shop');
+}
+// What I wear changed (bought, put on, taken off, signed in or out): my animal is drawn again wherever it stands,
+// and a room I am in is told, so the server puts the new outfit in my presence.
+let wornAs = '';
+function paintWear() {
+  const now = wearKey(myWear());
+  if (now === wornAs) return;
+  wornAs = now;
+  gym.refresh();
+  if (S.room) S.room.presence({ an: fighter });
+  if (S.view === 'menu' || S.view === 'setup' || S.view === 'rooms' || S.view === 'lobby') render();
+}
+function takeAccount({ name, an }) {
+  let changed = false;
+  if (typeof name === 'string' && name && name !== me.name) { me.name = name.slice(0, 14); store.set('clack-bible-me', me); playerName.set(me.name); changed = true; }
+  if (Number.isInteger(an) && an >= 0 && an < FIGHTERS.length && an !== fighter) { fighter = an; store.set('clack-bible-fighter', fighter); changed = true; if (S.view !== 'play' && S.view !== 'final') { soloFighter = fighter; gym.refresh(); } }
+  if (!changed) return;
+  if (S.room) { S.room.presence({ n: me.name, an: fighter }); if (S.isHost) hostPeers(); }
+  if (S.view === 'menu' || S.view === 'setup' || S.view === 'rooms' || S.view === 'lobby') render();
+}
+account = createAccount({
+  host: () => $('#shell') || document.body, lang: () => lang, icon, sound: (k) => sound.play(k), toast,
+  face: (an) => { const f = FIGHTERS[((an % FIGHTERS.length) + FIGHTERS.length) % FIGHTERS.length]; return { src: `/img/boxer-${f.key}.png?v=3`, w: f.w, h: f.h }; },
+  local: { name: () => me.name, an: () => fighter, label: () => me.name || t('an_' + FIGHTERS[fighter].key), take: takeAccount, rename: renameMe },
+  room: () => (S.room && /^[0-9]{4}$/.test(String(S.code || '')) ? `room-${S.code}` : ''),
+  onChange: () => {
+    paintAccount(); paintShopKey(); tellConnection().then(paintWear);
+    stayLive();
+    if (!signedIn()) dropInvite();
+    // Signed out: the animal chosen in the shop belongs to the account, not to this browser. A guest is whichever
+    // animal the lot gives (the user's rule, 2026-12-16), so one is drawn now, as on a first visit.
+    if (wasSignedIn && !signedIn() && !S.room) {
+      fighter = (fighter + 1 + Math.floor(Math.random() * (FIGHTERS.length - 1))) % FIGHTERS.length;      // never the one just worn: signing out visibly hands the account's animal back
+      soloFighter = fighter;
+      store.set('clack-bible-fighter', fighter);
+      gym.refresh();
+      if (S.view === 'menu' || S.view === 'setup') render();
+    }
+    wasSignedIn = signedIn();
+    if (S.view === 'door') render();      // the door asks a guest for a name and an animal, and nobody else
+    // signed in from the sheet the brawl's sign brought up: straight on to the rooms
+    if (account && account.user() && account.reason() === 'brawl' && S.view === 'menu') { account.close(); attempt += 1; S.mode = 'brawl'; renderRooms(); }
+  },
+  fmt,
+  figure: (an, wear, cls = '') => fighterHTML(an, cls, false, wear),
+  mark: (name) => shopIcon(name),
+  animal: (an) => t('an_' + FIGHTERS[((an % FIGHTERS.length) + FIGHTERS.length) % FIGHTERS.length].key),
+});
+// The live connection (rooms, brawls) is told who I am whenever that changes, so a finished brawl lands on my profile.
+// A connection made later carries the sign-in cookie by itself.
+let toldAs = null;
+async function tellConnection() {
+  if (!account || !isLive()) return;
+  const u = account.user();
+  const id = u ? u.id : '';
+  if (toldAs === id) return;
+  toldAs = id;
+  identify(id ? await account.ticket() : null);
+}
+// Signed in, the page keeps its line to the server from the start: the server then knows I am on line, and a friend's
+// invitation to their room can reach me wherever I am (net.js: goLive; 2026-12-16).
+let goingLive = false;
+async function stayLive() {
+  if (!signedIn() || isLive() || goingLive) return;
+  goingLive = true;
+  const ok = (await loadIo()) && (await goLive());
+  goingLive = false;
+  if (ok) tellConnection();
+}
+$('#tb-acct')?.addEventListener('click', () => account.show());
+shop = createShop({
+  host: () => $('#shell') || document.body, lang: () => lang, icon, sound: (k) => sound.play(k), toast, account, fmt,
+  fighter: () => fighter,
+  figure: (an, wear) => fighterHTML(an, '', false, wear),
+  animals: FIGHTERS, animalName: (k) => t('an_' + FIGHTERS[k].key), choose: pickFighter,
+});
+$('#tb-shop')?.addEventListener('click', () => { account.close(); shop.show(); });
+paintShopKey();
 papers.links().then((url) => { if (url && $('#tb-give')) $('#tb-give').hidden = false; });
 const chat = createChat({ stage: $('#stage'), ring: stageIn, t: (key) => t(key), send: (text) => !!S.room && S.room.chat(text) });
 
@@ -655,7 +824,10 @@ function renderMenu() {
   if (solo) solo.onclick = () => { attempt += 1; S.mode = 'solo'; renderSetup(); };
   if (create) create.disabled = false;
   // The brawl's sign leads to the board of rooms (renderRooms, 2026-12-14): a room is made or joined there.
-  if (create) create.onclick = () => { attempt += 1; S.mode = 'brawl'; renderRooms(); };
+  if (create) create.onclick = () => {
+    if (needSignIn()) { sound.play('select'); account.show('brawl'); return; }      // a guest: the sign-in sheet, which says why
+    attempt += 1; S.mode = 'brawl'; renderRooms();
+  };
   if (fresh) stepIn(app, stageIn);
 }
 
@@ -747,6 +919,7 @@ function boardBusy(on) {
   $$('.bout-go, #create').forEach((b) => { b.disabled = on; });
 }
 function renderRooms() {
+  if (needSignIn()) { S.mode = 'solo'; renderMenu(); return; }      // a guest has no board of rooms (one who leaves a room they came into by its link lands here)
   const fresh = setView('rooms');
   S.mode = 'brawl';
   // the hall is not on this screen: its sparring stops, and the menu builds it again
@@ -912,13 +1085,14 @@ async function startSolo() {
     sound.play('wrong');
     return;
   }
-  solo = { ids, r: 0 };
-  // which animal does the punching this time: any but the last one
-  soloFighter = (soloFighter + 1 + Math.floor(Math.random() * (FIGHTERS.length - 1))) % FIGHTERS.length;
+  solo = { ids, r: 0, t0: Date.now() };
+  // which animal does the punching this time: my own if I am signed in; for a guest, any but the last one
+  soloFighter = signedIn() ? fighter : (soloFighter + 1 + Math.floor(Math.random() * (FIGHTERS.length - 1))) % FIGHTERS.length;
   S.mode = 'solo';
   S.newBest = false;
   S.rounds = [];
   S.total = 0;
+  freeDeck();
   sound.play('start');
   beginRound({ r: 0, n: solo.ids.length, q: solo.ids[0], ends: deadline(S.cfg.t) });
 }
@@ -948,17 +1122,23 @@ function finishGame() {
     // of every verse answered, how many had the right book, the right chapter, the very verse. A verse left
     // unanswered counts as answered and wrong.
     const rec = store.get('clack-bible-record', null) || { n: 0, book: 0, chap: 0, exact: 0 };
+    // the same game for my profile, when I am signed in (account.js: report): per verse how far off, how long, book right or not
+    const sheet = [];
     for (const r of S.rounds) {
       rec.n += 1;
+      const row = { d: Number.isInteger(r.guess) && Number.isInteger(r.d) ? r.d : null, ms: Math.round(r.ms || 0), bk: false };
+      sheet.push(row);
       if (!Number.isInteger(r.guess)) continue;
       const a = bible.refAt(r.truth), b = bible.refAt(r.guess);
       if (a.b !== b.b) continue;
+      row.bk = true;
       rec.book += 1;
       if (a.c !== b.c) continue;
       rec.chap += 1;
       if (r.d === 0) rec.exact += 1;
     }
     store.set('clack-bible-record', rec);
+    if (account && sheet.length) account.report({ t: solo && solo.t0 ? Date.now() - solo.t0 : 0, rounds: sheet });
   }
   renderFinal();
 }
@@ -971,7 +1151,7 @@ let ticker = 0;
 let lastWarn = 0;
 function beginRound({ r, n, q, ends }) {
   clearInterval(ticker);
-  S.play = { r, n, q, ends, phase: 'ask', sel: { b: null, c: null, v: null }, guess: null, result: null, failed: false, locked: null };
+  S.play = { r, n, q, ends, at: Date.now(), phase: 'ask', sel: { b: null, c: null, v: null }, guess: null, result: null, failed: false, locked: null };
   lastWarn = 0;
   const fresh = setView('play');
   scene.set('open');
@@ -1116,8 +1296,76 @@ function paintStage() {
   check();
 }
 
+// ---------- solo: a slider through the whole Bible (2026-12-16, the user's wish: easier practice) ----------
+// Under the three keys lies the whole Bible as one line, every book a stretch as long as it has verses, in its
+// family's colour (the four names under it are where Genesis, Psalms, Matthew and Revelation begin). A thumb is
+// dragged along it: wherever it stands is a verse, and the three keys say which at once. The keys and the slider
+// are one choice: a book, chapter or verse pressed in a chooser moves the thumb too (to the first verse of what was
+// chosen). A drag is coarse (a pixel is some thirty verses), so two small keys at the ends step one verse at a
+// time, as the arrow keys do while the slider has the focus; hold one down to keep stepping.
+const SLIDE_WAYS = [0, 18, 39, 65];
+let slidePut = null;      // moves the thumb to where p.sel is (set while solo's keys are up)
+function slideHTML() {
+  const strip = bible.books.map((bk) => `<i style="flex:${bk.n} 1 0;--c:var(--set-${SETS[bk.g] ?? 0})"></i>`).join('');
+  const ways = SLIDE_WAYS.map((b, k) => `<span style="--at:${((bible.starts[b] / bible.total) * 100).toFixed(2)}%"${k === SLIDE_WAYS.length - 1 ? ' class="end"' : ''}>${esc(lang === 'zh' ? bible.books[b].zh : bible.books[b].en)}</span>`).join('');
+  return `
+        <div class="slide" id="slide">
+          <button class="slide-step" type="button" data-step="-1" data-blip="off" aria-label="${esc(t('stepBack'))}">${icon('back', 18)}</button>
+          <div class="slide-way">
+            <div class="slide-books" aria-hidden="true">${strip}</div>
+            <input class="slide-in unset" id="slide-in" type="range" min="0" max="${bible.total - 1}" step="1" value="0" aria-label="${esc(t('slide'))}">
+            <div class="slide-names" aria-hidden="true">${ways}</div>
+          </div>
+          <button class="slide-step on" type="button" data-step="1" data-blip="off" aria-label="${esc(t('stepOn'))}">${icon('back', 18)}</button>
+        </div>`;
+}
+function wireSlide() {
+  const p = S.play;
+  const input = $('#slide-in');
+  slidePut = null;
+  if (!p || !input) return;
+  const last = bible.total - 1;
+  const put = () => {
+    const has = p.sel.b !== null;
+    input.classList.toggle('unset', !has);
+    if (has) input.value = String(bible.indexOf(p.sel.b, p.sel.c ?? 1, p.sel.v ?? 1));
+    input.style.setProperty('--at', `${(Number(input.value) / last) * 100}%`);
+    input.setAttribute('aria-valuetext', has ? selText(p.sel) : t('noGuess'));
+  };
+  let lastBook = p.sel.b;
+  const take = (i) => {
+    if (S.play !== p || p.phase !== 'ask') return;
+    const r = bible.refAt(Math.min(last, Math.max(0, Math.round(i))));
+    p.sel.b = r.b; p.sel.c = r.c; p.sel.v = r.v;
+    if (picker) { picker.close(false); picker.set({ sel: p.sel }); }
+    p.guess = guessOf(p.sel);
+    paintKeys();
+    put();
+    if (r.b !== lastBook) { lastBook = r.b; sound.play('tick', 0.5); }      // a click as the thumb crosses into another book
+  };
+  input.addEventListener('input', () => take(Number(input.value)));
+  // the two keys: one verse at a press, and on and on while held (slowly, then fast)
+  for (const b of $$('.slide-step')) {
+    const step = Number(b.dataset.step);
+    let timer = 0;
+    const once = () => take(p.sel.b === null ? (step > 0 ? 0 : last) : Number(input.value) + step);
+    const stop = () => { clearTimeout(timer); timer = 0; };
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      once();
+      let wait = 360;
+      const again = () => { once(); wait = Math.max(40, wait * 0.8); timer = setTimeout(again, wait); };
+      timer = setTimeout(again, wait);
+    });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) b.addEventListener(ev, stop);
+    b.addEventListener('click', (e) => { if (e.detail === 0) once(); });      // the keyboard's press (a pointer's was taken above)
+  }
+  slidePut = put;
+  put();
+}
+
 // ---------- the deck: three keys to choose with, and the punch ----------
-function dropPicker() { if (picker) { picker.close(false); picker = null; } }
+function dropPicker() { if (picker) { picker.close(false); picker = null; } slidePut = null; }
 function paintDeck() {
   const p = S.play;
   dropPicker();
@@ -1125,11 +1373,12 @@ function paintDeck() {
   if (p.phase === 'ask') {
     app.innerHTML = `
       <section class="deck console${S.mode === 'solo' ? ' gym-deck' : ''}" data-phase="ask">
-        <div class="picks" id="picks"></div>
+        <div class="picks" id="picks"></div>${S.mode === 'solo' ? slideHTML() : ''}
         <div class="deck-row"><button class="btn punch key-go wide" id="go" type="button">${t('punch')}</button></div>
       </section>`;
     picker = createPicker({ root: $('#picks'), bible, lang: () => lang, t, onChange: onPick });
     picker.set({ sel: p.sel });
+    wireSlide();
     $('#go').addEventListener('click', () => lockIn(false));
     paintKeys();
     holdDeck();
@@ -1159,33 +1408,67 @@ function paintDeck() {
   const verdict = verdictOf(truth, mine);
   const said = mine ? t('youSaid', { x: `<b>${esc(selText(p.locked) || refText(mine.g))}</b>` }) : t('noGuess');
   const chip = { hi: 'go', mid: 'gold', lo: 'warn' }[VERDICT_TIER[verdict]];
-  app.innerHTML = `
-    <section class="deck console${mp ? '' : ' gym-deck'}" data-phase="show">
-      ${mp ? '' : `<div class="readout gym-res" id="result"><span class="chip ${chip}">${t('v_' + verdict)}</span><b class="gain num" id="gain">+${fmt(mine ? mine.s : 0)}</b><p class="said">${said}</p></div>`}
-      <div class="deck-row">${canNext ? `<button class="btn wide" id="next" type="button">${last ? t('finish') : t('next')}${icon('play', 24)}</button>` : `<p class="waiting"><span class="blink">${t('waitHost')}</span></p>`}</div>
-      <div class="well"><div id="rod"></div></div>
-      ${mp ? '' : `<p class="gym-note" id="context" tabindex="0">${esc(noteOf(truth) || contextOf(truth))}</p>`}
-    </section>`;
+  app.innerHTML = showDeckHTML({ mp, canNext, last, chip, verdict, gain: mine ? mine.s : 0, said, note: mp ? '' : noteOf(truth) || contextOf(truth) });
   const pins = mp && S.st
     ? S.st.pl.filter((x) => x[4] >= 0).map((x) => ({ index: x[4], id: x[0], slot: slotOf(x), mine: x[0] === me.id }))
-    : (mine ? [{ index: mine.g, id: me.id, slot: 0, mine: true, html: fighterHTML(soloFighter, 'mini') }] : []);      // solo: my own animal stands where I guessed
+    : (mine ? [{ index: mine.g, id: me.id, slot: 0, mine: true, html: fighterHTML(soloFighter, 'mini', false, myWear()) }] : []);      // solo: my own animal stands where I guessed
   rod = createRod({ root: $('#rod'), bible, lang: () => lang });
   rod.show({ truth, pins, label: mine && mine.d > 0 ? awayText(mine.d) : '' });
   const next = $('#next');
   if (next) next.addEventListener('click', () => { if (mp) hostNext(); else soloNext(); });
   holdDeck();
 }
-// Solo: the deck keeps the height it has while a verse is asked, so the arena over it does not jump as the deck
-// changes from one thing to the next.
+// The answer's deck. Solo: how it went, the rod with my animal on it, and a word about the verse; in a room, the rod
+// with everyone's marks.
+function showDeckHTML({ mp, canNext, last, chip, verdict, gain, said, note }) {
+  return `
+    <section class="deck console${mp ? '' : ' gym-deck'}" data-phase="show">
+      ${mp ? '' : `<div class="readout gym-res" id="result"><span class="chip ${chip}">${t('v_' + verdict)}</span><b class="gain num" id="gain">+${fmt(gain)}</b><p class="said">${said}</p></div>`}
+      <div class="deck-row">${canNext ? `<button class="btn wide" id="next" type="button">${last ? t('finish') : t('next')}${icon('play', 24)}</button>` : `<p class="waiting"><span class="blink">${t('waitHost')}</span></p>`}</div>
+      <div class="well"><div id="rod"></div></div>
+      ${mp ? '' : `<p class="gym-note" id="context" tabindex="0">${esc(note)}</p>`}
+    </section>`;
+}
+// Solo: the deck is as tall all game as the taller of its two faces, the three keys and the answer, so the ring over
+// it, and the picture hung by the ring, stay where they are from the one to the other. Until 2026-12-16 only the keys
+// were measured; the answer is taller, and every punch lifted the ring (171px on a phone, 30 on a small laptop) and
+// the picture with it. The answer's face is measured before the first answer: laid out unseen beside the keys.
 let deckH = 0;
-window.addEventListener('resize', () => { deckH = 0; });
+window.addEventListener('resize', () => { deckH = 0; holdDeck(); });
 function holdDeck() {
   const deck = $('.deck');
   const p = S.play;
-  if (!deck || !p || S.mode !== 'solo') return;
-  if (!deckH && p.phase === 'ask') deckH = deck.offsetHeight;
-  if (deckH) deck.style.minHeight = `${deckH}px`;
+  if (!deck || !p || S.mode !== 'solo' || S.view !== 'play') return;
+  if (!deckH) {
+    deck.style.minHeight = '';
+    deckH = deck.offsetHeight;
+    if (p.phase === 'ask') deckH = Math.max(deckH, answerHeight(deck));
+  } else deckH = Math.max(deckH, deck.offsetHeight);      // a face taller than was measured holds that from now on
+  deck.style.minHeight = `${deckH}px`;
 }
+// How tall the answer's deck will be. The word about the verse is as long as the deck lets it be (past that it
+// scrolls), and the guess is a miss, which has the most to say.
+function answerHeight(deck) {
+  const p = S.play;
+  const box = document.createElement('div');
+  box.setAttribute('aria-hidden', 'true');
+  box.inert = true;
+  box.style.cssText = `position:absolute;left:0;top:0;width:${deck.offsetWidth}px;visibility:hidden;pointer-events:none`;
+  box.innerHTML = showDeckHTML({
+    mp: false, canNext: true, last: false, chip: 'gold', verdict: 'close', gain: 1000,
+    said: t('youSaid', { x: `<b>${esc(refText(p.q))}</b>` }),
+    note: (lang === 'zh' ? '关于这节经文的一句话，' : 'a word about this verse, ').repeat(40),
+  });
+  for (const el of box.querySelectorAll('[id]')) el.removeAttribute('id');
+  deck.after(box);
+  createRod({ root: $('.well > div', box), bible, lang: () => lang })
+    .show({ truth: p.q, pins: [{ index: p.q, id: me.id, slot: 0, mine: true, html: fighterHTML(soloFighter, 'mini', false, myWear()) }], label: awayText(12) });
+  const h = box.firstElementChild.offsetHeight;
+  box.remove();
+  return h;
+}
+// a new game, or the words in another language: the deck is measured again (2026-12-16)
+function freeDeck() { deckH = 0; const deck = $('.deck'); if (deck) deck.style.minHeight = ''; }
 
 // The punch goes with whatever has been chosen: with only a book the guess is that book, with a chapter that chapter
 // (guessOf). It wants a book at least.
@@ -1201,6 +1484,7 @@ function onPick(sel) {
   if (!p || p.phase !== 'ask') return;
   p.guess = guessOf(sel);
   paintKeys();
+  if (slidePut) slidePut();      // solo: the slider's thumb goes where the keys say
   if (sel.v !== null) { const go = $('#go'); if (go) go.focus({ preventScroll: true }); }      // nothing left to choose: the punch is next
 }
 
@@ -1262,7 +1546,8 @@ function reveal(result) {
   p.counted = true;
   const gained = result.mine ? result.mine.s : 0;
   const before = S.total;
-  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked });
+  // ms: how long this verse took me, from the moment its clock started (the profile's average time; solo only)
+  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked, ms: Math.max(0, Date.now() - (p.at || Date.now()) - (p.ends ? LEAD_MS : 0)) });
   S.total = S.mode === 'solo' ? before + gained : myTotalFromState();
   renderPlay();
   stepIn($('#result'), $('.deck'));
@@ -1362,7 +1647,7 @@ function renderFinal(again = false) {
     ? (teamTotals[0] === teamTotals[1] ? t('tie') : t('wins', { x: t('team' + (teamTotals[0] > teamTotals[1] ? 0 : 1)) }))
     : rank ? t('place', { a: rank.place, b: rank.of }) : title;
   stageIn.innerHTML = `
-    ${mp ? '' : `<div class="gym-champ">${fighterHTML(soloFighter, avg >= 1300 ? 'win' : '')}</div>`}
+    ${mp ? '' : `<div class="gym-champ">${fighterHTML(soloFighter, avg >= 1300 ? 'win' : '', false, myWear())}</div>`}
     <article class="dialog final-card">
       <span class="who"><span class="chip ink">${t('score')}</span>${S.newBest ? `<span class="chip gold">${icon('star', 18)}${t('newBest')}</span>` : ''}</span>
       <p class="final-row">${trophy()}<b class="final-num num" id="final-total">${fmt(S.total)}</b></p>
@@ -1370,7 +1655,10 @@ function renderFinal(again = false) {
     </article>`;
   app.innerHTML = `
     <div class="col final">
-      ${!mp || S.isHost ? `<button class="btn wide" id="again" type="button">${t('again')}</button>` : `<p class="waiting"><span class="blink">${t('waitHost')}</span></p>`}
+      <div class="final-keys">
+        ${!mp || S.isHost ? `<button class="btn wide" id="again" type="button">${t('again')}</button>` : `<p class="waiting"><span class="blink">${t('waitHost')}</span></p>`}
+        ${mp ? '' : `<button class="btn alt" id="share" type="button">${esc(share.word('title'))}</button>`}
+      </div>
       ${mp ? `<section class="standings" id="final-board">${finalBoardHTML()}</section>` : ''}
       <section class="recap"><h3>${t('recap')}</h3><ol class="board">${S.rounds.map((r, k) => `
         <li class="${tierOf(r.s)}"><span class="rank">${k + 1}</span><span class="rc"><b>${esc(refText(r.truth))}</b><small>${r.guess === null ? t('noGuess') : `${t('youSaid', { x: esc(selText(r.sel) || refText(r.guess)) })}<i class="dot"></i>${r.d === 0 ? t('exact') : awayText(r.d)}`}</small></span><span class="pts">+${fmt(r.s)}</span></li>`).join('')}</ol></section>
@@ -1381,6 +1669,8 @@ function renderFinal(again = false) {
   $('#back').addEventListener('click', () => leaveGame());      // not leaveGame itself: the click would be taken for toMenu
   const btn = $('#again');
   if (btn) btn.addEventListener('click', () => { if (mp) hostToLobby(); else renderSetup(); });
+  const shareKey = $('#share');
+  if (shareKey) shareKey.addEventListener('click', () => share.show({ mode: 'solo', an: soloFighter, wear: myWear(), score: S.total, max, n, rank: title }));
   if ($('#swap') && S.room) wireSwap($('#swap'), S.room, { before: quietLeave });
   if (again || !fresh) return;
   stepIn(app, stageIn);
@@ -1423,6 +1713,7 @@ function leaveGame(toMenu = false) {
     setTimeout(() => room.leave(), 200);
     S.room = null; S.st = null; S.isHost = false; S.code = '';
     history.replaceState(null, '', location.pathname);
+    ownCfg();
   }
   S.play = null;
   if (wasInRoom && !toMenu) { renderRooms(); return; }
@@ -1442,7 +1733,12 @@ function quietLeave() {
   S.room = null;
   if (room && S.isHost && host.phase === 'brawl') room.send('bw:stop');
   if (room) room.leave();
+  ownCfg();
 }
+// In a room the settings shown are the host's (onState). Out of it they are my own again, as I last saved them: a
+// guest who went back to solo found the host's verses, seconds and level there, and saved them for good at the
+// first touch (2026-12-16).
+function ownCfg() { S.cfg = tidyCfg(store.get('clack-bible-cfg', null)); }
 
 // ---------- multiplayer: getting into a room ----------
 let ioLoading = null;
@@ -1470,14 +1766,18 @@ function renderDoor(code) {
   const fresh = setView('door', 'lobby');
   S.mode = 'brawl';
   doorCode = code;
-  const animal = t('an_' + FIGHTERS[fighter].key);
-  const stand = (name) => hallway.lineup({ code, plain: true, people: [{ id: me.id, name: name || animal, an: fighter, me: true }] });
+  // Signed in, I am who my account says: only the way in is here. A guest gives a name and picks one of the
+  // sixteen animals (2026-12-16: this used to be done at the room's desk).
+  const signed = signedIn();
+  let animal = t('an_' + FIGHTERS[fighter].key);
+  const stand = (name) => hallway.lineup({ code, plain: true, people: [{ id: me.id, name: name || animal, an: fighter, me: true, w: myWear() }] });
   stand(me.name);
   const failed = S.error;
   app.innerHTML = `
     <div class="col lobby door">
       <section class="panel tight door-card">
-        <label class="field"><span>${t('name')}</span><input id="nick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(animal)}" value="${esc(me.name)}"></label>
+        ${signed ? '' : `<label class="field"><span>${t('name')}</span><input id="nick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(animal)}" value="${esc(me.name)}"></label>
+        <div class="fighters door-an" role="radiogroup" aria-label="${esc(t('fighter'))}">${FIGHTERS.map((f, k) => `<button type="button" role="radio" data-an="${k}" aria-checked="${fighter === k}" aria-label="${esc(t('an_' + f.key))}">${fighterHTML(k)}</button>`).join('')}</div>`}
         <button class="btn wide" id="enter" type="button">${t('enter')}</button>
       </section>
       <p class="status${failed ? ' error' : ''}" id="error" role="alert">${failed ? `${icon('cross', 18)}<span>${esc(failed)}</span>` : ''}</p>
@@ -1488,7 +1788,7 @@ function renderDoor(code) {
   const btn = $('#enter');
   const go = async () => {
     if (btn.disabled) return;
-    setName(nick.value || animal);
+    setName((nick ? nick.value : me.name) || animal);
     btn.disabled = true;
     const note = $('#error');
     note.className = 'status';
@@ -1497,11 +1797,24 @@ function renderDoor(code) {
     if (err && S.view === 'door') { S.error = t(err); sound.play('wrong'); renderDoor(code); }
   };
   btn.addEventListener('click', go);
-  nick.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } });
-  nick.addEventListener('input', () => stand(nick.value.trim().slice(0, 14)));
+  if (nick) {
+    nick.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } });
+    nick.addEventListener('input', () => stand(nick.value.trim().slice(0, 14)));
+  }
+  $$('.door-an [data-an]').forEach((b) => b.addEventListener('click', () => {
+    fighter = Number(b.dataset.an);
+    soloFighter = fighter;
+    store.set('clack-bible-fighter', fighter);
+    animal = t('an_' + FIGHTERS[fighter].key);
+    $$('.door-an [data-an]').forEach((o) => o.setAttribute('aria-checked', String(o === b)));
+    if (nick) nick.placeholder = animal;
+    sound.play('select');
+    buzz('tap');
+    stand(nick ? nick.value.trim().slice(0, 14) : me.name);
+  }));
   const back = $('#back');
   if (back) back.addEventListener('click', () => { attempt += 1; history.replaceState(null, '', location.pathname); S.mode = 'solo'; renderMenu(); });
-  if (fresh) { stepIn(app, stageIn); if (!narrow.matches) nick.focus({ preventScroll: true }); }
+  if (fresh) { stepIn(app, stageIn); if (nick && !narrow.matches) nick.focus({ preventScroll: true }); }
 }
 
 // Each attempt to get into a room has a number. Going back while one is on its way makes it stale, and a stale
@@ -1637,7 +1950,7 @@ function onState(st) {
   const inBible = (i) => Number.isInteger(i) && i >= 0 && i < bible.total;
   if ((st.ph === 'ask' || st.ph === 'show') && !inBible(st.q)) return;
   if (inBible(st.nq)) { loadVerses([st.nq]); loadNote(st.nq); }
-  if (st.ph === 'closed') { S.notice = t('hostGone'); const room = S.room; S.room = null; room.leave(); S.st = null; S.play = null; S.isHost = false; netFlag.hidden = true; board.gone = { code: String(S.code || ''), until: Date.now() + 4000 }; S.code = ''; history.replaceState(null, '', location.pathname); renderRooms(); return; }
+  if (st.ph === 'closed') { S.notice = t('hostGone'); const room = S.room; S.room = null; room.leave(); ownCfg(); S.st = null; S.play = null; S.isHost = false; netFlag.hidden = true; board.gone = { code: String(S.code || ''), until: Date.now() + 4000 }; S.code = ''; history.replaceState(null, '', location.pathname); renderRooms(); return; }
   // a brawl is on: the server runs it, so ask the server where it stands (unless its start has already been heard)
   if (st.ph === 'brawl') { if (!brawl.active) brawl.sync(); return; }
   if (st.ph === 'lobby') {
@@ -1734,10 +2047,10 @@ function guideAway(e) {
 }
 // where the tray lies: over the room's desk, whatever size the window has just become
 function placeGuide() {
-  const el = $('#guide-tray');
+  const el = $('#guide-tray') || $('#ask-tray');      // the tray of friends to ask in lies in the same place (openAsk)
   if (!el) return;
   const desk = $('.rig[data-rig="room"]');
-  if (!desk) { closeGuide(); return; }
+  if (!desk) { closeGuide(); closeAsk(); return; }
   const r = desk.getBoundingClientRect();
   const vh = window.innerHeight;
   const foot = Math.max(0, vh - r.bottom);                           // a desk that runs below the window: the tray stands at the window's foot
@@ -1777,6 +2090,133 @@ async function openGuide() {
   $('#guide-close', el).focus();
 }
 
+// ---------- asking friends into the room (2026-12-16, the user's wish) ----------
+// The desk's key 邀请好友 opens a tray over the desk, as the skill guide does: my friends, those on line first (a lit
+// lamp) with a key that asks them in. The server passes the invitation on, to friends only (server.js: 'invite').
+// Who is on line is asked again every few seconds while the tray is up. Names are other people's words: text only.
+const askedAt = new Map();      // friend code -> when I last asked them (the key rests for a while)
+const ASK_REST = 8000;
+let askWatch = 0;
+function closeAsk(back = false) {
+  const el = $('#ask-tray');
+  clearInterval(askWatch);
+  if (!el) return;
+  el.remove();
+  document.removeEventListener('keydown', askKey, true);
+  document.removeEventListener('pointerdown', askAway, true);
+  window.removeEventListener('resize', placeGuide);
+  window.removeEventListener('scroll', placeGuide);
+  const key = $('#ask-in');
+  if (key) { key.setAttribute('aria-expanded', 'false'); if (back) key.focus(); }
+}
+function askKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeAsk(true); } }
+function askAway(e) {
+  const el = $('#ask-tray');
+  if (el && e.target instanceof Node && !el.contains(e.target) && !(e.target instanceof Element && e.target.closest('#ask-in'))) closeAsk();
+}
+const palName = (f) => String(f.name || '').slice(0, 14) || t('an_' + FIGHTERS[(((f.an | 0) % FIGHTERS.length) + FIGHTERS.length) % FIGHTERS.length].key);
+function paintAsk(list, on) {
+  const el = $('#ask-tray');
+  if (!el) return;
+  const live = new Set(on);
+  const now = Date.now();
+  const rows = [...list].sort((a, b) => Number(live.has(b.c)) - Number(live.has(a.c))).map((f) => {
+    const here = live.has(f.c), rest = now - (askedAt.get(f.c) || 0) < ASK_REST;
+    return `<li class="ask-row${here ? '' : ' off'}">${shopIcon(here ? 'lampOn' : 'lampOff')}<i class="ask-an">${fighterHTML(Number.isInteger(f.an) ? f.an : 0, 'mini', false, f.wear)}</i><span class="nm" translate="no">${esc(palName(f))}</span><button class="btn small${here && !rest ? ' gold' : ''}" type="button" data-ask="${esc(f.c)}" ${here && !rest ? '' : 'disabled'}>${t(rest ? 'asked' : here ? 'ask' : 'offline')}</button></li>`;
+  }).join('');
+  const keep = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.ask || '' : null;
+  el.innerHTML = `<div class="ch-head"><p class="ch-title"><span>${t('askIn')}</span></p><button class="ch-close" id="ask-close" type="button" aria-label="${esc(t('close'))}">${icon('cross', 18)}</button></div>${list.length ? `<ul class="ask-list">${rows}</ul>` : `<p class="ask-none">${esc(t('askNone'))}</p>`}`;
+  $('#ask-close', el).addEventListener('click', () => closeAsk(true));
+  for (const b of el.querySelectorAll('[data-ask]')) b.addEventListener('click', async () => {
+    const f = list.find((x) => x.c === b.dataset.ask);
+    if (!f || !S.room) return;
+    b.disabled = true;
+    const res = await invite(S.room.name, f.c);
+    if (res.ok) { askedAt.set(f.c, Date.now()); sound.play('select'); toast(t('askSent', { name: palName(f) }), 2400); setTimeout(() => paintAsk(list, on), ASK_REST + 100); }
+    else { sound.play('wrong'); toast(t(res.code === 'off' ? 'askOff' : res.code === 'here' ? 'askHere' : 'askFail', { name: palName(f) }), 2600); }
+    paintAsk(list, res.code === 'off' ? on.filter((c) => c !== f.c) : on);
+  });
+  if (keep !== null) (keep ? el.querySelector(`[data-ask="${CSS.escape(keep)}"]:not(:disabled)`) || $('#ask-close', el) : $('#ask-close', el)).focus({ preventScroll: true });
+}
+async function openAsk() {
+  if ($('#ask-tray')) { closeAsk(true); return; }
+  closeGuide();
+  const room = S.room;
+  await stayLive();
+  let [list, on] = await Promise.all([account.pals(), palsOnline()]);
+  if (S.view !== 'lobby' || S.room !== room || !room || $('#ask-tray')) return;
+  const el = document.createElement('div');
+  el.className = 'guide console ask';
+  el.id = 'ask-tray';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', t('askIn'));
+  document.body.append(el);
+  paintAsk(list, on);
+  placeGuide();
+  document.addEventListener('keydown', askKey, true);
+  document.addEventListener('pointerdown', askAway, true);
+  window.addEventListener('resize', placeGuide);
+  window.addEventListener('scroll', placeGuide, { passive: true });
+  const key = $('#ask-in');
+  if (key) key.setAttribute('aria-expanded', 'true');
+  $('#ask-close', el).focus();
+  clearInterval(askWatch);
+  askWatch = setInterval(async () => {
+    if (!$('#ask-tray') || S.view !== 'lobby') { closeAsk(); return; }
+    const next = await palsOnline();
+    if (!$('#ask-tray') || next.slice().sort().join() === on.slice().sort().join()) return;
+    on = next;
+    paintAsk(list, on);
+  }, 5000);
+}
+// A friend asks me into their room: a strip over the bar says who, with a key that takes me there and one that
+// does not. It is over the bar and nothing else (never the verse), wherever I am, and leaves by itself.
+let inviteEl = null, inviteTimer = 0;
+function dropInvite() { clearTimeout(inviteTimer); if (inviteEl) { inviteEl.remove(); inviteEl = null; } }
+function showInvite(m) {
+  const code = m && typeof m.code === 'string' ? m.code : '';
+  if (!/^\d{4}$/.test(code) || !m.from || typeof m.from !== 'object' || !signedIn()) return;
+  if (S.room && String(S.code) === code) return;
+  dropInvite();
+  const from = { name: typeof m.from.name === 'string' ? m.from.name : '', an: Number.isInteger(m.from.an) ? m.from.an : 0, w: m.from.w && typeof m.from.w === 'object' ? m.from.w : null };
+  const name = palName(from);
+  inviteEl = document.createElement('div');
+  inviteEl.className = 'bar-invite';
+  inviteEl.setAttribute('role', 'alertdialog');
+  inviteEl.setAttribute('aria-label', `${name} ${t('inviteYou')}`);
+  inviteEl.innerHTML = `<i class="tb-face">${fighterHTML(from.an, '', false, from.w)}</i><p><b translate="no">${esc(name)}</b><span>${esc(t('inviteYou'))}</span></p><button class="btn small gold" id="inv-go" type="button">${esc(t('inviteGo'))}</button><button class="tb-btn" id="inv-no" type="button" aria-label="${esc(t('inviteNo'))}" title="${esc(t('inviteNo'))}">${icon('cross', 18)}</button>`;
+  $('#bar').append(inviteEl);
+  $('#inv-no', inviteEl).addEventListener('click', () => { sound.play('back'); dropInvite(); });
+  $('#inv-go', inviteEl).addEventListener('click', () => acceptInvite(code));
+  sound.play('select');
+  buzz('tap');
+  inviteTimer = setTimeout(dropInvite, 20000);
+}
+async function acceptInvite(code) {
+  dropInvite();
+  if (!signedIn() || (S.room && String(S.code) === code)) return;
+  sound.play('select');
+  if (shop) shop.close();
+  if (account) account.close();
+  closeGuide();
+  closeAsk();
+  if (S.room || S.view === 'play' || S.view === 'final' || S.view === 'brawl') leaveGame(true);      // whatever I was at is left
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  attempt += 1;
+  S.mode = 'brawl';
+  if (!me.name) setName(t('an_' + FIGHTERS[fighter].key));
+  renderRooms();
+  if (S.view !== 'rooms') return;
+  boardBusy(true);
+  boardSay('connecting', false);
+  const err = await joinRoom(code);
+  if (S.view !== 'rooms') return;       // in the room
+  boardBusy(false);
+  boardSay(err || '');
+  if (err) pullRooms();
+}
+onInvite(showInvite);
+
 function wireRoomCard() {
   const link = roomLink();
   const copy = $('#copy');
@@ -1788,15 +2228,17 @@ function wireRoomCard() {
 
 // Who stands in the ring while the room fills: everyone who is here, then the computer's fighters. Before the
 // host's first word it is only me.
+// what someone in the room has on: the server writes it into their presence from their account (server.js)
+const wearIn = (id) => { const p = S.room && S.room.peers().find((x) => x.presence && x.presence.id === id); return p && p.presence.w && typeof p.presence.w === 'object' ? p.presence.w : null; };
 function lineupOf() {
   const st = S.st;
-  if (!st) return [{ id: me.id, name: me.name, an: fighter, me: true, host: S.isHost }];
+  if (!st) return [{ id: me.id, name: me.name, an: fighter, me: true, host: S.isHost, w: myWear() }];
   const anOf = (x) => (Number.isInteger(x[8]) ? x[8] : 0);
   const here = st.pl.filter((x) => x[7]);
   const bots = st.mode === 'brawl' ? Math.min(Math.max(0, 8 - here.length), Math.max(0, st.bots | 0)) : 0;
   const freeAn = FIGHTERS.map((_, k) => k).filter((k) => !here.some((x) => anOf(x) === k));
   return [
-    ...here.map((x) => ({ id: x[0], name: x[0] === me.id ? me.name || x[1] : x[1], an: x[0] === me.id ? fighter : anOf(x), me: x[0] === me.id, host: x[0] === st.h })),
+    ...here.map((x) => ({ id: x[0], name: x[0] === me.id ? me.name || x[1] : x[1], an: x[0] === me.id ? fighter : anOf(x), me: x[0] === me.id, host: x[0] === st.h, w: x[0] === me.id ? myWear() : wearIn(x[0]) })),
     ...Array.from({ length: bots }, (_, k) => ({ id: `cpu-${k}`, name: t('cpu', { n: k + 1 }), an: freeAn[k] ?? k, bot: true })),
   ];
 }
@@ -1846,8 +2288,17 @@ function renderLobby() {
   const seats = here.length + bots;
   const teamsOk = fight ? seats >= 2 && seats <= 8 : !teams || [0, 1].every((k) => st.pl.some((x) => x[2] === k && x[7]));
   const cfg = tidyCfg(st.cfg);
-  // who I am in this room: a name, and one of the sixteen animals
-  const pickerHTML = fight ? `
+  // Who I am is not chosen at the desk any more (2026-12-16, the user's wish): signed in, it is my account's name
+  // and animal (my card, the shop); a guest chose at the door. The desk's first row is its keys: asking friends in
+  // (signed in), the host's switch, the skill guide. Only where the server offers no way to sign in at all is the
+  // old row still here, or nobody could say who they are.
+  const keysHTML = `<div class="rig-keys">
+          ${signedIn() ? `<button class="rig-guide rig-ask" id="ask-in" type="button" aria-haspopup="dialog" aria-expanded="${$('#ask-tray') ? 'true' : 'false'}">${pix('users', 18)}<span>${t('askIn')}</span></button>` : ''}
+          ${S.isHost ? visKeyHTML() : ''}
+          <button class="rig-guide" id="guide" type="button" aria-haspopup="dialog" aria-expanded="${$('#guide-tray') ? 'true' : 'false'}">${icon('info', 18)}<span>${t('guide')}</span></button>
+        </div>`;
+  const pickerHTML = !fight ? '' : account && account.offered() ? `
+      <div class="rig-me bare">${keysHTML}</div>` : `
       <div class="rig-me">
         <label class="rig-name" for="nick"><span>${t('fighter')}</span><input class="well" id="nick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(t('name'))}" placeholder="${esc(t('namePh'))}" value="${esc(me.name)}"></label>
         <div class="fighters" role="radiogroup" aria-label="${esc(t('fighter'))}">${FIGHTERS.map((f, k) => `<button type="button" role="radio" data-an="${k}" aria-checked="${fighter === k}" aria-label="${esc(t('an_' + f.key))}">${fighterHTML(k)}</button>`).join('')}</div>
@@ -1855,7 +2306,7 @@ function renderLobby() {
           ${S.isHost ? visKeyHTML() : ''}
           <button class="rig-guide" id="guide" type="button" aria-haspopup="dialog" aria-expanded="${$('#guide-tray') ? 'true' : 'false'}">${icon('info', 18)}<span>${t('guide')}</span></button>
         </div>
-      </div>` : '';
+      </div>`;
   const noteHTML = `<p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : S.isHost && !teamsOk ? t(fight ? 'needTwo' : 'needTeams') : ''}</p>`;
   paintLineup();
   // A brawl's room: who I am, what the host has set (a guest sees it and cannot move it), and the bell.
@@ -1892,13 +2343,16 @@ function renderLobby() {
   // the key that opens the skill guide is drawn with the desk, so it is wired each time; a guide that is open stays
   // where the desk now is
   const guideKeyEl = $('#guide');
-  if (guideKeyEl) guideKeyEl.addEventListener('click', openGuide);
+  if (guideKeyEl) guideKeyEl.addEventListener('click', () => { closeAsk(); openGuide(); });
+  const askKeyEl = $('#ask-in');
+  if (askKeyEl) askKeyEl.addEventListener('click', openAsk);
   placeGuide();
   $('#back').addEventListener('click', () => leaveGame());      // not leaveGame itself: the click would be taken for toMenu
   $$('[data-team]').forEach((b) => b.addEventListener('click', () => { S.room.presence({ tw: Number(b.dataset.team) }); if (S.isHost) hostPeers(); }));
   $$('.fighters [data-an]').forEach((b) => b.addEventListener('click', () => {
     fighter = Number(b.dataset.an);
     store.set('clack-bible-fighter', fighter);
+    if (account) { account.sync(); paintAccount(); }
     $$('.fighters [data-an]').forEach((o) => o.setAttribute('aria-checked', String(o === b)));
     sound.play('select');
     buzz('tap');
@@ -2087,6 +2541,7 @@ document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const el = e.target instanceof Element ? e.target : document.body;
   if (el.closest('.bar, .chat')) return;      // nor a key pressed in the room's chat: 1 to 5 and Enter are words there, not skills and punches
+  if (el.closest('dialog')) return;      // nor one in a sheet of letter paper (papers.js): its Esc shuts the sheet only, and must not also go back a screen or arm leaving the room (2026-12-16)
   const typing = el.matches('input, textarea, select');
   const k = e.key;
   if (S.view === 'brawl') {

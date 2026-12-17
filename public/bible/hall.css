@@ -76,7 +76,7 @@ html[lang="en"] .hn-tag { width: 0; min-width: 100%; font-size: clamp(11px, calc
 .hall-title .ft, .hall-lineup:not(.door) .ft { pointer-events: none; }
 /* what is painted on the canvas between them: VS, and once somebody has been down, the tally */
 .hall-mark { position: absolute; left: 50%; top: 50%; z-index: 40; translate: -50% -50%; font-family: var(--disp); font-weight: 400; font-size: calc(var(--rh) * 0.2); line-height: 0.8; letter-spacing: 0.04em; white-space: nowrap; color: #E45841; pointer-events: none; text-shadow: var(--ln) 0 0 #112031, calc(var(--ln) * -1) 0 0 #112031, 0 var(--ln) 0 #112031, 0 calc(var(--ln) * -1) 0 #112031, calc(var(--ln) * 2) calc(var(--ln) * 2) 0 #112031; }
-.hall-mark.tally { color: #F0C04A; }
+.hall-mark.scored { color: #F0C04A; }
 /* how much each has left: only while a bout is on */
 .hall-title .ft-bars { visibility: hidden; }
 .hall-title.bout .ft-bars { visibility: visible; }
@@ -134,12 +134,12 @@ html[lang="en"] .hn-tag { width: 0; min-width: 100%; font-size: clamp(11px, calc
 /* Under the hall there is one line of small print (and what went wrong, if something did): the two ways in are the
    signs in the hall, below. */
 body[data-view="menu"] .shell { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; gap: calc(var(--px) * 2); max-width: 1440px; }
-body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; height: max(440px, calc(100dvh - var(--bar-h) - 92px)); min-height: 0; }
+body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; height: max(440px, calc(100dvh - var(--bar-h) - 115px)); min-height: 0; }      /* 115: the shell's padding (16 + 32), its gap (6) and the small print (61), so the menu fits a phone without scrolling */
 .col.menu { display: grid; justify-items: center; gap: var(--px); margin: 0; padding: 0; background: none; box-shadow: none; text-align: center; }
 .menu > .status:empty { display: none; }
 @media (min-width: 900px) {
   body[data-view="menu"] .shell { padding-top: calc(var(--px) * 4); padding-bottom: calc(var(--px) * 3); }
-  body[data-view="menu"] .stage { height: max(420px, min(calc(100dvh - var(--bar-h) - 84px), 900px)); }
+  body[data-view="menu"] .stage { height: max(420px, min(calc(100dvh - var(--bar-h) - 90px), 900px)); }      /* 90: the shell's padding (16 + 12), its gap (8) and the two lines of small print (54); at 84 the page was 6px taller than the window and could be scrolled */
 }
 
 /* ---------- the menu's two ways in: lit signs standing in the hall (hall.js: putSigns) ---------- */
@@ -248,6 +248,9 @@ html[data-game="bible"] .bar-name::before { width: 24px; height: 24px; backgroun
 .door-card { display: grid; gap: calc(var(--px) * 4); }
 .door-card .field input { width: 100%; }
 .door .back { justify-self: center; }
+/* the door's sixteen animals, for a guest (2026-12-16): two rows of eight; on a phone, four rows of four */
+.door-an { grid-template-columns: repeat(8, minmax(0, 1fr)); padding: 0; }
+@media (max-width: 560px) { .door-an { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .hall-room.plain .hr-r { justify-items: center; }
 /* on a wide screen the way out of a room is the bar's (top left): the column does not repeat it */
 @media (min-width: 900px) { .col.lobby > .col-head { display: none; } }
@@ -275,7 +278,9 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
   margin: var(--px) calc(var(--px) * 2) var(--px) var(--px);
   padding: calc(var(--px) * 4) calc(var(--px) * 5) calc(var(--px) * 5);
 }
-.rig.console[data-rig="room"] { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "me me" "cells go"; }
+/* in a room the bell's column is as wide as the note under it can be, note or no note: when the room fills and the
+   note goes, the settings beside it must not close up and move under the host's hand (2026-12-16) */
+.rig.console[data-rig="room"] { grid-template-columns: minmax(0, 1fr) 240px; grid-template-areas: "me me" "cells go"; }
 .rig-back {
   grid-area: back; display: inline-flex; align-items: center; gap: var(--px); min-height: 44px; margin: 0; padding: 0 calc(var(--px) * 2) 0 0;
   border: 0; background: none; font: inherit; font-size: var(--t-s); line-height: 1; white-space: nowrap; color: var(--quiet); cursor: pointer;
@@ -289,6 +294,9 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .rig-cells { grid-area: cells; display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(var(--px) * 4) calc(var(--px) * 7); min-width: 0; }
 .cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(var(--px) * 2) calc(var(--px) * 3); min-width: 0; }
 .cell-range { flex: 1 1 116px; }
+/* a slider's cell is never narrower than its word and what it stands at: where a row is short, the next one takes it
+   (at 1280px all five went into one row and 每回合时间 was cut to 每回合…, 2026-12-16) */
+@media (min-width: 900px) { .cell-range { min-width: max-content; } }
 .cell-pick { flex: 0 1 auto; }
 .cell > label, .cell > span:first-child { overflow: hidden; font-size: var(--t-s); line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; color: var(--quiet); }
 .cell .val { justify-self: end; font-size: var(--t-m); line-height: 1; font-weight: 400; white-space: nowrap; color: var(--lamp); }
@@ -471,6 +479,21 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
   margin: 0; padding: calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 3); overflow-y: auto;
   animation: sheet-in 110ms steps(3, end);
 }
+/* The tray of friends to ask into the room (2026-12-16): the same board as the skill guide. One friend a line: a
+   lamp (lit: on line), the animal in what it wears, the name, and the key that asks. Those off line are dimmed. */
+.ask-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: calc(var(--px) * 2) calc(var(--px) * 6); margin: 0; padding: 0; list-style: none; }
+.ask-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--px) * 3); min-height: 48px; padding: calc(var(--px) * 1) 0; box-shadow: 0 var(--ln) 0 0 rgba(0, 0, 0, 0.28); }
+.ask-row > .sico { width: 22px; height: 22px; }
+.ask-row.off .ask-an, .ask-row.off .nm { opacity: 0.55; }
+.ask-an { display: block; flex: none; width: 34px; height: 34px; position: relative; }
+.ask-an .fighter { --f: 1.7px; position: absolute; left: 50%; bottom: 0; translate: -50% 0; animation: none; }
+.ask-an .fighter img { animation: none; }
+.ask-row .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-m); color: #FBF1D2; }
+.ask-row .btn { min-width: 5.5em; }
+.ask-none { margin: calc(var(--px) * 3) 0; font-size: var(--t-m); line-height: 1.5; color: #E6D3AE; }
+/* a desk with nobody to choose at it (signed in, or a guest who chose at the door): its first row is only the keys */
+.rig[data-rig="room"] .rig-me.bare { grid-template-columns: minmax(0, 1fr); grid-template-areas: "gd"; }
+.rig-me.bare .rig-keys { flex-wrap: wrap; }
 .guide .ch-head { min-height: 38px; }
 .guide .ch-close { width: 38px; height: 38px; }
 .gd-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--px) * 3) calc(var(--px) * 6); }

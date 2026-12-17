@@ -15,6 +15,7 @@ const { createJudgedDb } = require('./judged-db.js');
 const { createStakes } = require('./stakes.js');
 const { createBrawl } = require('./brawl.js');
 const { createMailbox } = require('./mailbox.js');
+const { createAccounts } = require('./accounts.js');
 
 // ---------- 设置（都可以在 Render 的环境变量里改）----------
 const PORT = Number(process.env.PORT) || 3000;
@@ -134,9 +135,11 @@ const server = http.createServer((req, res) => {
     res.end(req.method === 'HEAD' ? undefined : body);
   };
   if (req.method === 'POST' && url.pathname === '/bible/mail') return takeMail(req, send);
+  // 登录、会话、账号（accounts.js）：/auth/ 下面的都归它
+  if (url.pathname.startsWith('/auth/')) return accounts.handle(req, res, url);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain; charset=utf-8', 'Method Not Allowed');
-  // 主菜单要知道的几件事（现在只有捐款罐通向哪里）
-  if (url.pathname === '/bible/links') return send(200, 'application/json; charset=utf-8', JSON.stringify({ give: DONATE_URL || null }), { 'Cache-Control': 'no-cache' });
+  // 主菜单要知道的几件事：捐款罐通向哪里，配好了哪几种登录方式（一种都没配，页面上就没有「登录」）
+  if (url.pathname === '/bible/links') return send(200, 'application/json; charset=utf-8', JSON.stringify({ give: DONATE_URL || null, signin: accounts.methods() }), { 'Cache-Control': 'no-cache' });
   if (url.pathname === '/healthz') {
     // 第一行永远是 ok；后面是数据库的情况，方便打开网址看一眼（不含任何密钥）
     const st = judged.stats();
@@ -248,7 +251,9 @@ function leaveRoom(socket, name) {
 // Bible Guessr 的「圣经大乱斗」：出题、计时、判命中、算伤害都在服务器上（brawl.js），数值在 brawl-config.js
 let brawl = null;
 try {
-  if (BIBLE_TEXT) brawl = createBrawl({ io, rooms, text: BIBLE_TEXT, dataFile: path.join(PUBLIC, 'bible', 'data.json'), levelsFile: path.join(PUBLIC, 'bible', 'levels.json'), cfg: require('./brawl-config.js') });
+  if (BIBLE_TEXT) brawl = createBrawl({ io, rooms, text: BIBLE_TEXT, dataFile: path.join(PUBLIC, 'bible', 'data.json'), levelsFile: path.join(PUBLIC, 'bible', 'levels.json'), cfg: require('./brawl-config.js'),
+    // 一局打完，登录了的人的成绩记到账号上（个人主页的数据）
+    onFinal: (uid, e) => { accounts.record(uid, 'brawl', e); }, wearOf: (uid) => accounts.wearNow(uid) });
 } catch (e) { console.warn('圣经大乱斗没有启动：', e && e.message ? e.message : e); }
 
 // ---------- 大乱斗的房间表（2026-12-14）----------
@@ -299,8 +304,38 @@ function roomsJSON() {
   return listed.body;
 }
 
+// ---------- 谁在线、邀请好友进房间（2026-12-16）----------
+// 登录了的页面一打开就连着（public/bible/net.js: goLive），所以服务器知道哪些账号现在在线：账号号 -> 这个账号的各条连接。
+// 只在内存里，不存库；只有互为好友的人能问到对方在不在线（'pals'），也只有好友能发邀请（'invite'）。
+const online = new Map();
+function seen(socket, uid) {
+  const was = socket.data.uid;
+  if (was && online.has(was)) { online.get(was).delete(socket); if (!online.get(was).size) online.delete(was); }
+  if (uid) { if (!online.has(uid)) online.set(uid, new Set()); online.get(uid).add(socket); }
+}
+const INVITE_REST_MS = 8000;      // 同一个好友，隔这么久才能再邀请一次
+
 io.on('connection', (socket) => {
   socket.data.rooms = new Set();
+  // 这条连接是哪个账号：连上来时带着登录 cookie 的直接认；之后才登录（或退出）的，页面递一张条子来（'who'，见 accounts.js 的 ticket）
+  socket.data.uid = null;
+  let told = false;
+  // 认出账号（或换了账号、退出）以后：把这条连接在各个房间里的"穿着"改成服务器查到的那一份，告诉房间里的其他人
+  const dress = () => {
+    const wear = accounts.wearNow(socket.data.uid);
+    for (const name of socket.data.rooms) {
+      const room = rooms.get(name);
+      const presence = room && room.members.get(socket.id);
+      if (!presence) continue;
+      const had = JSON.stringify(presence.w || null);
+      delete presence.w;
+      if (wear && Object.keys(wear).length) presence.w = wear;
+      if (JSON.stringify(presence.w || null) !== had) socket.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, presence, kind: 'update' });
+    }
+  };
+  const know = (uid) => { seen(socket, uid); socket.data.uid = uid; (uid ? accounts.warm(uid) : Promise.resolve()).then(dress, () => {}); };
+  accounts.userOf({ headers: socket.handshake.headers }).then((a) => { if (a && !told) know(a.id); }).catch(() => {});
+  socket.on('who', (p) => { told = true; know(p && typeof p.t === 'string' ? accounts.redeem(p.t) : null); });
   socket.data.ip = String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim();
   // 每个连接每秒最多 30 条消息，防止刷屏
   let tokens = 30;
@@ -352,6 +387,10 @@ io.on('connection', (socket) => {
     if (!room || !room.members.has(socket.id)) return;
     const presence = p.presence && typeof p.presence === 'object' && !Array.isArray(p.presence) ? p.presence : {};
     if (bytes(presence) > MAX_MSG_BYTES) return;
+    // 穿着什么不听页面说的：由服务器按这条连接登录的账号填（没登录、什么都没穿就没有这一项）
+    delete presence.w;
+    const wear = accounts.wearNow(socket.data.uid);
+    if (wear && Object.keys(wear).length) presence.w = wear;
     room.members.set(socket.id, presence);
     socket.to(`r:${p.room}`).emit('peer', { room: p.room, peer: socket.id, presence, kind: 'update' });
   });
@@ -381,6 +420,7 @@ io.on('connection', (socket) => {
     if (!d || typeof d !== 'object' || Array.isArray(d) || !['m', 'j', 'h', 'w'].includes(d.k)) return;
     const out = { k: d.k };
     if (Number.isFinite(d.x)) out.x = Math.round(Math.min(100, Math.max(0, d.x)) * 10) / 10;
+    if (Number.isFinite(d.y)) out.y = Math.round(Math.min(100, Math.max(0, d.y)) * 10) / 10;      // 擂台上的前后位置（2026-12-16）
     if (d.f === 1 || d.f === -1) out.f = d.f;
     if (d.d === 1 || d.d === -1) out.d = d.d;
     if (d.h === 1) out.h = 1;
@@ -448,7 +488,44 @@ io.on('connection', (socket) => {
   if (!OFFLINE.has('stakes')) stakes.attach(socket, allow);   // Stakes 的发题和判题（stakes.js）
   if (brawl) brawl.attach(socket, allow);   // Bible Guessr 的大乱斗（brawl.js）
 
+  // 我的好友里现在谁在线：回好友码的列表（页面上的好友列表本来就是按好友码认人的）
+  let palsAt = 0;
+  socket.on('pals', async (p, ack) => {
+    if (typeof ack !== 'function') return;
+    const uid = socket.data.uid;
+    const t = Date.now();
+    if (!uid || !allow() || t - palsAt < 1500) return ack({ ok: false });
+    palsAt = t;
+    const list = await accounts.circle(uid);
+    ack({ ok: true, on: list.filter((f) => online.has(f.id)).map((f) => f.c) });
+  });
+  // 邀请一位好友到我所在的房间：只能邀请好友、只能邀请到自己正在里面的大乱斗房间；对方的每个页面都收到一条 'invited'。
+  // 名字、动物、穿着都是服务器从发邀请的人的账号里查出来的，不用页面说的。
+  const askedAt = new Map();      // 好友码 -> 上次邀请的时间
+  socket.on('invite', async (p, ack) => {
+    if (typeof ack !== 'function') return;
+    const uid = socket.data.uid;
+    const name = p && typeof p.room === 'string' ? p.room : '';
+    const to = p && typeof p.to === 'string' ? p.to.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) : '';
+    if (!uid || !to || !/^bg-\d{4}$/.test(name) || !allow()) return ack({ ok: false, code: 'invalid_argument' });
+    const room = rooms.get(name);
+    if (!room || !room.members.has(socket.id)) return ack({ ok: false, code: 'room' });
+    const t = Date.now();
+    if (t - (askedAt.get(to) || 0) < INVITE_REST_MS) return ack({ ok: false, code: 'busy' });
+    const pal = (await accounts.circle(uid)).find((f) => f.c === to);
+    if (!pal) return ack({ ok: false, code: 'friend' });
+    const lines = [...(online.get(pal.id) || [])].filter((s) => !s.data.rooms.has(name));
+    if (!lines.length) return ack({ ok: false, code: online.has(pal.id) ? 'here' : 'off' });
+    const me = await accounts.cardOf(uid);
+    if (!me || socket.data.uid !== uid || !room.members.has(socket.id)) return ack({ ok: false, code: 'unavailable' });
+    askedAt.set(to, t);
+    if (askedAt.size > 200) askedAt.clear();
+    for (const s of lines) s.emit('invited', { from: { c: me.c, name: me.name, an: me.an, w: me.wear }, code: name.slice(3) });
+    ack({ ok: true });
+  });
+
   socket.on('disconnect', () => {
+    seen(socket, null);
     clearInterval(refill);
     for (const name of [...socket.data.rooms]) leaveRoom(socket, name);
   });
@@ -478,6 +555,22 @@ const judged = createJudgedDb({
   readOnly: MOCK && process.env.MOCK_SAVE !== '1',   // 测试模式的假结果不存，免得混进正式的记录
 });
 const mailbox = createMailbox({ dataDir: DATA_DIR, resendKey: process.env.RESEND_API_KEY || '', from: process.env.MAIL_FROM || '', to: process.env.MAIL_TO || '' });
+// 账号（accounts.js）。要填的环境变量：GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET，DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET，
+// 邮箱验证码用上面发信的 RESEND_API_KEY / MAIL_FROM；SITE_URL 是网站的地址（https://bibleguessr.io）。
+// AUTH_DEV=1 只给本机测试用：验证码打在日志里，不发邮件。正式环境不要填。
+const accounts = createAccounts({
+  dataDir: DATA_DIR,
+  restUrl: process.env.UPSTASH_REDIS_REST_URL || '',
+  restToken: process.env.UPSTASH_REDIS_REST_TOKEN || '',
+  siteUrl: process.env.SITE_URL || '',
+  allowedOrigin: process.env.ALLOWED_ORIGIN || '',
+  google: { id: process.env.GOOGLE_CLIENT_ID || '', secret: process.env.GOOGLE_CLIENT_SECRET || '' },
+  discord: { id: process.env.DISCORD_CLIENT_ID || '', secret: process.env.DISCORD_CLIENT_SECRET || '' },
+  resendKey: process.env.RESEND_API_KEY || '',
+  mailFrom: process.env.MAIL_FROM || '',
+  dev: process.env.AUTH_DEV === '1',
+  mustLast: true,
+});
 {
   const st = judged.stats();
   console.log(`判过的答案：从文件读到 ${st.records} 条（${st.file}）${st.backend.includes('upstash') ? '，已接上 Upstash' : '，没有接 Upstash：这台机器的磁盘要是会被清空，记录就留不住'}`);

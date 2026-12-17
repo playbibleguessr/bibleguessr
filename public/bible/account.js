@@ -1,0 +1,560 @@
+// ---------- the account: signing in, signing out, deleting it (2026-12-16) ----------
+// One key in the bar (app.js paints it: 「登录」, or my animal and name once I am in) opens a sheet of letter paper,
+// the same sheet as the letter and the questions (papers.js, .paper in skin.css):
+//   not signed in   a tick (13 or older, and the terms), then Google, Discord, or a code sent to an email address
+//   signed in       my profile: my animal and name, level, play time, and my numbers solo beside brawl (the server
+//                   keeps them: GET /auth/stats); under them how I signed in, sign out, delete the account
+// The server does the work (accounts.js on the server, everything under /auth/). Which ways it offers comes with
+// GET /bible/links; with none set up there the key is never shown.
+// Google and Discord are whole-page trips: the page comes back as /?signin=ok (or fail, denied, age, off, busy),
+// which is read once here and taken out of the address.
+// My name and animal: what the account holds wins over what this browser remembers; an account that holds none yet
+// is given this browser's. After that every change here is sent on (sync).
+
+const WORDS = {
+  en: {
+    in: 'Sign in', me: 'Profile', close: 'Close',
+    lv: 'Level', time: 'Play time', solo: 'Solo', brawl: 'Brawl', acc: 'Accuracy', sec: 'Avg. time', book: 'Correct books', exact: 'Correct verses',
+    games: 'Games', wins: 'Wins', t_h: '{h} h {m} min', t_m: '{m} min', s: 's', up: 'Level {n}!', earned: '+{n} coins',
+    tab_me: 'Stats', tab_fr: 'Friends', mycode: 'My friend code', copy: 'Copy', copied: 'Copied', code_ph: 'Friend code', add: 'Add',
+    asks: 'Requests', accept: 'Accept', decline: 'Decline', sent: 'Waiting for a reply', cancel: 'Cancel', none_fr: 'No friends yet', lvn: 'Level {n}',
+    unfriend: 'Remove friend', unfriend2: 'Click again to remove', f_sent: 'Request sent', f_friends: "You're friends now", f_self: "That's your own code",
+    f_none: 'No one has that code', f_code: 'A friend code has 8 characters', f_full: 'Your friends list is full', f_theirs: 'Their friends list is full', f_gone: 'That request is gone',
+    agree_a: "I'm 13 or older and agree to the ", agree_b: ' and the ', agree_c: '', terms: 'Terms', privacy: 'Privacy Policy',
+    google: 'Sign in with Google', discord: 'Sign in with Discord',
+    mail: 'Or with an email code', mail_ph: 'you@example.com', send: 'Send code',
+    code: 'We sent a 6-digit code to {x}. It works for ten minutes.', enter: 'Sign in', other: 'Use another address',
+    e_agree: 'Tick the line above first', e_email: "That email address doesn't look right", e_busy: 'Too many tries. Wait a few minutes.',
+    e_send: "The email didn't go out. Try again in a moment.", e_code: "That code isn't right", e_expired: 'That code has run out. Send a new one.',
+    e_fail: "It didn't work. Try again in a moment.",
+    ok: "You're signed in", denied: 'Sign-in was cancelled', fail: "Sign-in didn't go through. Try again.",
+    how: 'Signed in with', w_google: 'Google', w_discord: 'Discord', w_email: 'email',
+    rename: 'Rename', name_ph: 'Your name', why_brawl: 'Sign in to play Brawl.',
+    out: 'Sign out', outed: 'Signed out', del: 'Delete my account', del2: 'Click again to delete it for good. This cannot be undone.', deleted: 'Your account has been deleted',
+  },
+  zh: {
+    in: '登录', me: '个人主页', close: '关闭',
+    lv: '等级', time: '游戏时长', solo: '单人', brawl: '大乱斗', acc: '准确率', sec: '平均用时', book: '猜对书卷', exact: '猜对经文',
+    games: '局数', wins: '冠军', t_h: '{h} 小时 {m} 分', t_m: '{m} 分钟', s: '秒', up: '升到 {n} 级了', earned: '+{n} 金币',
+    tab_me: '数据', tab_fr: '好友', mycode: '我的好友码', copy: '复制', copied: '已复制', code_ph: '输入好友码', add: '添加',
+    asks: '好友请求', accept: '接受', decline: '拒绝', sent: '等待对方答复', cancel: '撤回', none_fr: '还没有好友', lvn: '等级 {n}',
+    unfriend: '删除好友', unfriend2: '再点一次就删除', f_sent: '请求已发出', f_friends: '你们是好友了', f_self: '这是你自己的好友码',
+    f_none: '没有这个好友码', f_code: '好友码是 8 位', f_full: '你的好友已满', f_theirs: '对方的好友已满', f_gone: '这个请求已经不在了',
+    agree_a: '我已满 13 岁，并同意', agree_b: '和', agree_c: '', terms: '服务条款', privacy: '隐私政策',
+    google: '用 Google 登录', discord: '用 Discord 登录',
+    mail: '或者用邮箱验证码', mail_ph: 'you@example.com', send: '发验证码',
+    code: '6 位验证码已发到 {x}，十分钟内有效。', enter: '登录', other: '换个邮箱',
+    e_agree: '先勾上上面这一行', e_email: '这个邮箱好像不对', e_busy: '试得太多了，过几分钟再来',
+    e_send: '邮件没发出去，过一会儿再试', e_code: '验证码不对', e_expired: '验证码过期了，重新发一个',
+    e_fail: '没成功，过一会儿再试',
+    ok: '登录好了', denied: '登录取消了', fail: '登录没成功，再试一次',
+    how: '登录方式', w_google: 'Google', w_discord: 'Discord', w_email: '邮箱',
+    rename: '改名', name_ph: '你的名字', why_brawl: '大乱斗要先登录才能玩。',
+    out: '退出登录', outed: '已退出登录', del: '删除我的账号', del2: '再点一次就永久删除，无法恢复', deleted: '账号已删除',
+  },
+};
+// Google's own mark, as its sign-in guidelines ask for on any button that signs in with Google
+const G_MARK = '<svg class="acct-g" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+const AGE_KEY = 'clack-bible-age13';      // the tick, remembered in this browser so it is not asked every time
+
+// host()        where the sheet is put
+// lang()        'en' | 'zh'
+// icon(name,n)  the game's icons
+// face(an)      { src, w, h }: the picture of animal number `an`
+// local         this browser's name and animal: name(), an(), label() (the name shown: mine, or my animal's), take({ name, an })
+// room()        'room-1234' when I am in a room (so a trip to Google comes back to it), else ''
+// onChange()    I signed in or out, or what the server offers became known: the bar's key is painted again
+// fmt(n)        a number as this language writes it
+// animal(an)    the name of animal number `an` (a friend who has set no name goes by it)
+export function createAccount({ host, lang, icon, sound = () => {}, toast = () => {}, face, local, room = () => '', onChange = () => {}, fmt = (n) => String(n), animal = () => '', figure = null, mark = () => '' }) {
+  const w = (k, vars) => { let s = (WORDS[lang()] || WORDS.en)[k] ?? WORDS.en[k]; if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace(`{${a}}`, b); return s; };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = (sel, root) => root.querySelector(sel);
+  let ways = { google: false, discord: false, email: false };
+  let user = null;
+  let dlg = null;
+  let step = 'start';       // the email part: 'start' (an address) | 'code' (the six digits)
+  let email = '';
+  let say = '';             // what went wrong, under the form (a key of WORDS)
+  let armed = 0;            // deleting: the first click arms it for a few seconds
+  let syncing = 0;
+  let stats = null;         // my numbers, as GET /auth/stats last gave them (null: not known yet)
+  let tab = 'me';           // which leaf of my sheet is up: 'me' (my card) | 'friends'
+  let why = '';             // what the sign-in sheet was opened for ('brawl': the menu's sign), said at its head
+  let spent = '';           // the same, for the one telling (onChange) that follows a sign-in made from that sheet
+  const WHY_KEY = 'bg-signin-why';      // kept for the trip to Google or Discord and back (this tab only)
+  let naming = false;       // my name on my card is a field just now
+  let book = null;          // my friends, as GET /auth/friends last gave them: { code, friends, asks, sent, max }
+  let card = null;          // the friend whose card is up: { who, stats }
+  let asks = 0;             // how many friend requests wait for my answer (the dot on the bar's key)
+  let sayGood = false;      // the line under the friend-code field is good news, not a refusal
+  let coins = null;         // my purse (null: a guest, or not known yet)
+  let wear = {};            // what I have on: { fit: 'fit3' }, an outfit (the shop, wardrobe.js)
+
+  const agreed = () => { try { return localStorage.getItem(AGE_KEY) === '1'; } catch { return false; } };
+  const post = async (path, body) => {
+    try {
+      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' });
+      return { ok: res.ok, ...(await res.json().catch(() => ({}))) };
+    } catch { return { ok: false, error: 'net' }; }
+  };
+
+  // I am `u` now (or nobody). What the account holds wins; what it lacks it is given from this browser.
+  function settle(u, waiting = 0, purse = null) {
+    const was = user ? user.id : '';
+    user = u && typeof u.id === 'string' ? u : null;
+    if (!user) { coins = null; wear = {}; }
+    else if (purse) { coins = Number.isFinite(purse.coins) ? purse.coins : coins; wear = purse.wear && typeof purse.wear === 'object' ? { ...purse.wear } : wear; }
+    if ((user ? user.id : '') !== was) { stats = null; book = null; card = null; tab = 'me'; }
+    asks = user ? Math.max(0, Number(waiting) || 0) : 0;
+    if (user) {
+      const mine = {};
+      if (user.name) mine.name = user.name;
+      if (Number.isInteger(user.an)) mine.an = user.an;
+      if (Object.keys(mine).length) local.take(mine);
+      const give = {};
+      if (!user.name && local.name()) give.name = local.name();
+      if (!Number.isInteger(user.an)) give.an = local.an();
+      if (Object.keys(give).length) post('/auth/me', give).then((d) => { if (d.ok && d.user && user && d.user.id === user.id) user = d.user; });
+    }
+    onChange();
+  }
+
+  // ---------- the sheets ----------
+  function signInHTML() {
+    const agree = `<label class="acct-agree"><input type="checkbox" id="acct-ok"${agreed() ? ' checked' : ''}><span>${esc(w('agree_a'))}<a href="/terms" target="_blank" rel="noopener">${esc(w('terms'))}</a>${esc(w('agree_b'))}<a href="/privacy" target="_blank" rel="noopener">${esc(w('privacy'))}</a>${esc(w('agree_c'))}</span></label>`;
+    const trips = `${ways.google ? `<button class="acct-way acct-google" type="button" data-way="google">${G_MARK}<span>${esc(w('google'))}</span></button>` : ''}${ways.discord ? `<button class="acct-way acct-discord" type="button" data-way="discord"><span>${esc(w('discord'))}</span></button>` : ''}`;
+    const mail = !ways.email ? '' : step === 'code'
+      ? `<form class="acct-mail" id="acct-code-form" novalidate>
+          <label for="acct-code">${esc(w('code', { x: email }))}</label>
+          <div class="acct-row"><input id="acct-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" spellcheck="false"><button class="btn small" type="submit">${esc(w('enter'))}</button></div>
+          <button class="acct-link" type="button" id="acct-other">${esc(w('other'))}</button>
+        </form>`
+      : `<form class="acct-mail" id="acct-mail-form" novalidate>
+          <label for="acct-email">${esc(w(trips ? 'mail' : 'in'))}</label>
+          <div class="acct-row"><input id="acct-email" type="email" inputmode="email" autocomplete="email" maxlength="254" spellcheck="false" autocapitalize="off" placeholder="${esc(w('mail_ph'))}" value="${esc(email)}"><button class="btn small" type="submit">${esc(w('send'))}</button></div>
+        </form>`;
+    return `<div class="acct">${why ? `<p class="acct-why">${esc(w('why_' + why))}</p>` : ''}${agree}${trips ? `<div class="acct-ways">${trips}</div>` : ''}${mail}<p class="acct-say bad" id="acct-say" role="status">${say ? esc(w(say)) : ''}</p></div>`;
+  }
+  // how long I have played, in this language's words
+  const timeText = (ms) => { const m = Math.floor((Number(ms) || 0) / 60000); return m >= 60 ? w('t_h', { h: fmt(Math.floor(m / 60)), m: String(m % 60) }) : w('t_m', { m: String(m) }); };
+  // My numbers, solo on the left and brawl on the right of each name, the way a fight card sets two corners side by
+  // side. What has no number yet (nothing played) is a dash. st: what GET /auth/stats gives (mine or a friend's), or null.
+  function tapeHTML(st) {
+    const s = st ? st.solo : null, b = st ? st.brawl : null;
+    const dash = '<span class="tape-none">–</span>';
+    const pct = (m) => (m && m.acc !== null ? `${m.acc}<small>%</small>` : dash);
+    const sec = (m) => (m && m.sec !== null ? `${m.sec.toFixed(1)}<small>${esc(w('s'))}</small>` : dash);
+    const cnt = (m, k) => (m && m.rounds ? fmt(m[k]) : dash);
+    const rows = [
+      ['acc', pct(s), pct(b)], ['sec', sec(s), sec(b)], ['book', cnt(s, 'book'), cnt(b, 'book')], ['exact', cnt(s, 'exact'), cnt(b, 'exact')],
+      ['games', s ? fmt(s.games) : dash, b ? fmt(b.games) : dash], ['wins', '', b ? fmt(b.wins) : dash],
+    ];
+    return `<table class="tape"><thead><tr><th scope="col">${esc(w('solo'))}</th><td></td><th scope="col">${esc(w('brawl'))}</th></tr></thead><tbody>${rows.map(([k, a, c]) => `<tr><td class="num">${a}</td><th scope="row">${esc(w(k))}</th><td class="num">${c}</td></tr>`).join('')}</tbody></table>`;
+  }
+  // a player's card, mine or a friend's: the animal, the name, the level and its bar, the play time, the numbers
+  // The animal stands on the fitting stage in what it wears; beside it the badge with the level in its middle, the
+  // name, and the gauge that fills toward the next level. Under them the numbers, each row a brass plate.
+  const standHTML = (an, on, cls = '') => {
+    const k = Number.isInteger(an) ? an : 0;
+    if (figure) return figure(k, on, cls);
+    const f = face(k);
+    return `<img src="${esc(f.src)}" alt="" width="${f.w}" height="${f.h}" draggable="false">`;
+  };
+  function cardHTML(name, an, st, on = null, mine = false) {
+    const nameHTML = !mine ? esc(name)
+      : naming ? `<input class="den-name-in" id="acct-name-in" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(w('name_ph'))}" placeholder="${esc(w('name_ph'))}" value="${esc(name)}">`
+        : `<span>${esc(name)}</span><button class="acct-link den-rename" type="button" id="acct-rename">${esc(w('rename'))}</button>`;
+    const part = st && st.need ? Math.max(0, Math.min(1, st.into / st.need)) : 0;
+    const xp = st && st.need ? `${fmt(st.into)} / ${fmt(st.need)}` : '';
+    return `<div class="den-hero">
+          <div class="den-stand"><img class="den-stage" src="/img/shop-stage.png?v=1" alt="" width="288" height="168" draggable="false"><div class="den-me">${standHTML(an, on || (st && st.wear) || null)}</div></div>
+          <div class="den-id">
+            <p class="den-badge"><span class="sr">${esc(w('lv'))}</span><b class="num">${st ? st.level : '–'}</b></p>
+            <p class="acct-name" translate="no">${nameHTML}</p>
+            <div class="den-gauge" role="img" aria-label="${xp}"><i style="--part:${part.toFixed(3)}"></i></div>
+            <p class="acct-xpn num">${xp || '&nbsp;'}</p>
+            <p class="acct-time"><span>${esc(w('time'))}</span><b>${st ? esc(timeText(st.time)) : '–'}</b></p>
+          </div>
+        </div>
+        <p class="den-keys"><span>${esc(w('solo'))}</span><span>${esc(w('brawl'))}</span></p>
+        ${tapeHTML(st)}`;
+  }
+  // ---------- friends ----------
+  // The second leaf of the sheet. My friend code (what a friend types to ask me), a field for theirs, the requests
+  // waiting for my answer, my friends (press one to see their card), and what I have asked and not yet heard about.
+  // The server speaks of people by their friend code only (accounts.js: friends).
+  const nameOf = (who) => who.name || animal(Number.isInteger(who.an) ? who.an : 0);
+  const codeText = (c) => `${c.slice(0, 4)}-${c.slice(4)}`;
+  // a friend is a locker: shut, with their animal in front of it; a request that waits has its lamp lit
+  const rowIn = (who, door = 'shut') => `<span class="lk lk-${door}"><span class="lk-an">${standHTML(who.an, who.wear || null, 'mini')}</span></span><span class="fr-name" translate="no">${esc(nameOf(who))}</span><span class="fr-lv">${esc(w('lvn', { n: String(who.level) }))}</span>`;
+  function friendsHTML() {
+    if (card) {
+      return `<div class="acct-foot"><button class="acct-link fr-back" type="button" id="fr-back">${icon('back', 14)}<span>${esc(w('tab_fr'))}</span></button><button class="acct-link acct-del" type="button" id="fr-remove">${esc(w(armed ? 'unfriend2' : 'unfriend'))}</button></div>
+        ${cardHTML(nameOf(card.who), card.who.an, card.stats, (card.stats && card.stats.wear) || null)}`;
+    }
+    const b = book;
+    const list = (people, tail, first = '') => `<ul class="fr-list">${first}${people.map((who) => `<li class="fr-row">${tail(who)}</li>`).join('')}</ul>`;
+    const open = `<li class="fr-row"><button class="fr-open" type="button" id="fr-new"><span class="lk lk-open"></span><span class="fr-name">${esc(w('add'))}</span></button></li>`;
+    return `<p class="fr-code"><span>${esc(w('mycode'))}</span><b class="num" translate="no">${b ? codeText(b.code) : '–'}</b><button class="acct-link" type="button" id="fr-copy"${b ? '' : ' disabled'}>${esc(w('copy'))}</button></p>
+        <form class="acct-mail" id="fr-add" novalidate><div class="acct-row"><input id="fr-in" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="${esc(w('code_ph'))}" aria-label="${esc(w('code_ph'))}"><button class="btn small" type="submit">${esc(w('add'))}</button></div></form>
+        <p class="acct-say${sayGood ? ' good' : ''}" id="fr-say" role="status">${say ? esc(w(say)) : ''}</p>
+        ${b && b.asks.length ? `<h3 class="fr-h">${esc(w('asks'))}</h3>${list(b.asks, (who) => `${rowIn(who, 'lamp')}<button class="btn small" type="button" data-do="accept" data-c="${esc(who.c)}">${esc(w('accept'))}</button><button class="acct-link" type="button" data-do="decline" data-c="${esc(who.c)}">${esc(w('decline'))}</button>`)}` : ''}
+        <h3 class="fr-h">${esc(w('tab_fr'))}${b ? `<span class="num">${b.friends.length} / ${b.max}</span>` : ''}</h3>
+        ${b ? list(b.friends, (who) => `<button class="fr-open" type="button" data-card="${esc(who.c)}">${rowIn(who)}</button>`, open) : `<p class="fr-none">&nbsp;</p>`}
+        ${b && b.sent.length ? `<h3 class="fr-h">${esc(w('sent'))}</h3>${list(b.sent, (who) => `${rowIn(who)}${mark('glass')}<button class="acct-link" type="button" data-do="cancel" data-c="${esc(who.c)}">${esc(w('cancel'))}</button>`)}` : ''}`;
+  }
+  function meHTML() {
+    const how = user.methods.map((m) => (m === 'email' && user.mail ? `${w('w_email')} ${user.mail}` : w('w_' + m))).join(lang() === 'zh' ? '、' : ', ');
+    const tabs = [['me', 'tab_me'], ['friends', 'tab_fr']].map(([k, word]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}">${esc(w(word))}${k === 'friends' && asks ? `<b class="acct-n num">${asks}</b>` : ''}</button>`).join('');
+    return `<div class="acct acct-me">
+        <div class="acct-tabs" role="tablist">${tabs}</div>
+        ${tab === 'friends' ? `<div class="fr">${friendsHTML()}</div>` : `${cardHTML(local.label(), local.an(), stats, wear, true)}
+        <p class="acct-how">${esc(w('how'))}${lang() === 'zh' ? '：' : ': '}${esc(how)}</p>
+        <div class="acct-foot"><button class="acct-link" type="button" id="acct-out">${esc(w('out'))}</button><button class="acct-link acct-del" type="button" id="acct-del">${esc(w(armed ? 'del2' : 'del'))}</button></div>`}
+      </div>`;
+  }
+  // my numbers, fresh from the server; the open sheet is written again when they are in
+  function loadStats() {
+    if (!user) return;
+    const id = user.id;
+    fetch('/auth/stats', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || !d.stats || !user || user.id !== id) return;
+      stats = d.stats;
+      if (dlg && tab === 'me') paint();
+    }).catch(() => {});
+  }
+  // what the server says my friends' leaf holds now: kept, and the count of waiting requests with it (the bar's dot)
+  function takeBook(d) {
+    if (!d || typeof d.code !== 'string' || !Array.isArray(d.friends) || !Array.isArray(d.asks) || !Array.isArray(d.sent)) return false;
+    book = { code: d.code, friends: d.friends, asks: d.asks, sent: d.sent, max: d.max || 50 };
+    if (asks !== book.asks.length) { asks = book.asks.length; onChange(); }
+    return true;
+  }
+  function loadBook() {
+    if (!user) return;
+    const id = user.id;
+    fetch('/auth/friends', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!user || user.id !== id || !takeBook(d)) return;
+      if (dlg && tab === 'friends' && !card && document.activeElement !== $('#fr-in', dlg)) paint();
+    }).catch(() => {});
+  }
+  const F_SAY = { sent: 'f_sent', friends: 'f_friends', self: 'f_self', none: 'f_none', code: 'f_code', full: 'f_full', theirs: 'f_theirs', gone: 'f_gone', busy: 'e_busy' };
+  async function friendDo(what, code, quiet = false) {
+    const id = user ? user.id : '';
+    const d = await post('/auth/friends', { do: what, code });
+    if (!user || user.id !== id) return false;
+    takeBook(d);
+    sayGood = !!d.ok;
+    say = d.ok ? (quiet || d.state === 'ok' ? '' : F_SAY[d.state] || '') : F_SAY[d.error] || 'e_fail';
+    sound(d.ok ? 'select' : 'wrong');
+    return !!d.ok;
+  }
+
+  function paint(focus = '') {
+    if (!dlg) return;
+    if (!!user !== dlg.classList.contains('den')) { close(); show(); return; }      // signed in or out while it was up: the other room
+    $('.paper-title', dlg).textContent = user ? '' : w('in');      // my own sheet has no heading (2026-12-16): the board says what it is
+    if (user) dlg.setAttribute('aria-label', w('me')); else dlg.removeAttribute('aria-label');
+    $('.paper-x', dlg).setAttribute('aria-label', w('close'));
+    const body = $('.paper-body', dlg);
+    body.innerHTML = user ? meHTML() : signInHTML();
+    body.lang = lang() === 'zh' ? 'zh-Hans' : 'en';
+    if (user) wireMe(); else wireSignIn();
+    if (focus) $(focus, dlg)?.focus({ preventScroll: true });
+  }
+  const tell = (k) => { say = k || ''; const el = dlg && $('#acct-say', dlg); if (el) el.textContent = k ? w(k) : ''; };
+
+  function wireSignIn() {
+    const tick = $('#acct-ok', dlg);
+    const line = $('.acct-agree', dlg);
+    // nothing goes on without the tick: the line is shaken and the reason said
+    const may = () => {
+      if (tick.checked) return true;
+      tell('e_agree');
+      line.classList.remove('shake'); void line.offsetWidth; line.classList.add('shake');
+      sound('wrong');
+      return false;
+    };
+    tick.addEventListener('change', () => {
+      try { if (tick.checked) localStorage.setItem(AGE_KEY, '1'); else localStorage.removeItem(AGE_KEY); } catch { /* private mode */ }
+      if (tick.checked && say === 'e_agree') tell('');
+    });
+    for (const b of dlg.querySelectorAll('.acct-way')) b.addEventListener('click', () => {
+      if (!may()) return;
+      const r = room();
+      try { if (why) sessionStorage.setItem(WHY_KEY, why); else sessionStorage.removeItem(WHY_KEY); } catch { /* no storage: back on the menu, then */ }
+      location.assign(`/auth/${b.dataset.way}?age=1${/^room-\d{4}$/.test(r) ? `&r=${r}` : ''}`);
+    });
+    const mailForm = $('#acct-mail-form', dlg);
+    if (mailForm) {
+      const field = $('#acct-email', mailForm), btn = $('button[type="submit"]', mailForm);
+      field.addEventListener('input', () => { email = field.value; if (say) tell(''); });
+      mailForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!may()) return;
+        const addr = field.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addr)) { tell('e_email'); field.focus(); return; }
+        btn.disabled = true;
+        tell('');
+        const d = await post('/auth/email/start', { email: addr, age: true, lang: lang() });
+        if (!dlg || user) return;
+        btn.disabled = false;
+        if (d.ok) { email = addr; step = 'code'; say = ''; sound('select'); paint('#acct-code'); return; }
+        tell(d.error === 'email' ? 'e_email' : d.error === 'busy' ? 'e_busy' : d.error === 'send' ? 'e_send' : d.error === 'age' ? 'e_agree' : 'e_fail');
+      });
+    }
+    const codeForm = $('#acct-code-form', dlg);
+    if (codeForm) {
+      const field = $('#acct-code', codeForm), btn = $('button[type="submit"]', codeForm);
+      field.addEventListener('input', () => { field.value = field.value.replace(/\D/g, '').slice(0, 6); if (say) tell(''); if (field.value.length === 6) codeForm.requestSubmit(); });
+      codeForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!/^\d{6}$/.test(field.value) || btn.disabled) { if (!btn.disabled) tell('e_code'); return; }
+        btn.disabled = true;
+        const d = await post('/auth/email/verify', { email, code: field.value });
+        if (!dlg) return;
+        btn.disabled = false;
+        if (d.ok && d.user) { step = 'start'; email = ''; say = ''; spent = why; close(); settle(d.user); spent = ''; pull(); sound('win'); toast(w('ok')); return; }
+        if (d.error === 'expired') { step = 'start'; say = 'e_expired'; paint('#acct-email'); return; }
+        field.value = '';
+        field.focus();
+        tell(d.error === 'busy' ? 'e_busy' : d.error === 'code' ? 'e_code' : 'e_fail');
+      });
+      $('#acct-other', codeForm).addEventListener('click', () => { step = 'start'; say = ''; paint('#acct-email'); });
+    }
+  }
+
+  function wireMe() {
+    for (const b of dlg.querySelectorAll('.acct-tabs [data-tab]')) b.addEventListener('click', () => {
+      if (tab === b.dataset.tab && !card) return;
+      tab = b.dataset.tab; card = null; say = ''; clearTimeout(armed); armed = 0;
+      sound('select');
+      paint(`.acct-tabs [data-tab="${tab}"]`);
+      if (tab === 'friends') loadBook(); else loadStats();
+    });
+    if (tab === 'friends') { wireFriends(); return; }
+    // my name: a press on 改名 makes it a field; Enter, or leaving the field, keeps what was typed (nothing typed: as it was)
+    const ren = $('#acct-rename', dlg);
+    if (ren) ren.addEventListener('click', () => { naming = true; sound('select'); paint('#acct-name-in'); const f = $('#acct-name-in', dlg); if (f) f.select(); });
+    const field = $('#acct-name-in', dlg);
+    if (field) {
+      let kept = false;
+      const keep = (save) => {
+        if (kept) return;
+        kept = true;
+        naming = false;
+        const v = field.value.trim().slice(0, 14);
+        if (save && v && v !== local.name() && local.rename) local.rename(v);
+        if (dlg) paint();
+      };
+      field.addEventListener('keydown', (e) => {
+        if (e.isComposing) return;
+        if (e.key === 'Enter') { e.preventDefault(); keep(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); keep(false); }
+      });
+      field.addEventListener('blur', () => keep(true));
+    }
+    $('#acct-out', dlg).addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      await post('/auth/logout', {});
+      close();
+      settle(null);
+      sound('back');
+      toast(w('outed'));
+    });
+    $('#acct-del', dlg).addEventListener('click', async (e) => {
+      if (!armed) {
+        armed = setTimeout(() => { armed = 0; if (dlg && user) paint(); }, 6000);
+        paint('#acct-del');
+        return;
+      }
+      clearTimeout(armed); armed = 0;
+      e.currentTarget.disabled = true;
+      const d = await post('/auth/delete', { sure: true });
+      if (!d.ok) { if (dlg) paint(); toast(w('e_fail')); return; }
+      close();
+      settle(null);
+      toast(w('deleted'), 3200);
+    });
+  }
+  function wireFriends() {
+    if (card) {
+      $('#fr-back', dlg).addEventListener('click', () => { card = null; say = ''; clearTimeout(armed); armed = 0; sound('back'); paint(); loadBook(); });
+      $('#fr-remove', dlg).addEventListener('click', async (e) => {
+        if (!armed) {
+          armed = setTimeout(() => { armed = 0; if (dlg && user) paint(); }, 6000);
+          paint('#fr-remove');
+          return;
+        }
+        clearTimeout(armed); armed = 0;
+        e.currentTarget.disabled = true;
+        const code = card.who.c;
+        await friendDo('remove', code, true);
+        card = null;
+        if (dlg) paint();
+      });
+      return;
+    }
+    $('#fr-new', dlg)?.addEventListener('click', () => { sound('select'); $('#fr-in', dlg).focus(); });
+    const copy = $('#fr-copy', dlg);
+    copy.addEventListener('click', async () => {
+      if (!book) return;
+      try { await navigator.clipboard.writeText(book.code); toast(w('copied')); sound('select'); } catch { /* no clipboard here: the code is on the page to be read */ }
+    });
+    const form = $('#fr-add', dlg), field = $('#fr-in', dlg);
+    field.addEventListener('input', () => { if (say) { say = ''; $('#fr-say', dlg).textContent = ''; } });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = field.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const btn = $('button[type="submit"]', form);
+      if (btn.disabled) return;
+      if (code.length !== 8) { say = 'f_code'; sayGood = false; paint('#fr-in'); $('#fr-in', dlg).value = field.value; sound('wrong'); return; }
+      btn.disabled = true;
+      const done = await friendDo('add', code);
+      if (!dlg || tab !== 'friends' || card) return;
+      const typed = field.value;
+      paint('#fr-in');
+      if (!done) $('#fr-in', dlg).value = typed;
+    });
+    for (const b of dlg.querySelectorAll('.fr [data-do]')) b.addEventListener('click', async () => {
+      b.disabled = true;
+      await friendDo(b.dataset.do, b.dataset.c, b.dataset.do !== 'accept');
+      if (dlg && tab === 'friends' && !card) paint();
+    });
+    for (const b of dlg.querySelectorAll('.fr [data-card]')) b.addEventListener('click', async () => {
+      const id = user.id, code = b.dataset.card;
+      b.disabled = true;
+      const d = await fetch(`/auth/friend?c=${encodeURIComponent(code)}`, { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (!dlg || !user || user.id !== id || tab !== 'friends') return;
+      if (!d || !d.who) { loadBook(); return; }      // no longer a friend: the list is read again
+      card = d; say = '';
+      sound('select');
+      paint('#fr-back');
+    });
+  }
+
+  function close() {
+    if (!dlg) return;
+    const d = dlg;
+    dlg = null;
+    clearTimeout(armed); armed = 0;
+    if (d.open) d.close();
+    d.remove();
+  }
+
+  function show(reason = '') {
+    if (dlg) return;
+    if (!user && !ways.google && !ways.discord && !ways.email) return;
+    say = ''; sayGood = false; card = null; naming = false;
+    why = !user && reason === 'brawl' ? reason : '';
+    tab = user && asks ? 'friends' : 'me';      // a request is waiting: the sheet opens on it
+    dlg = document.createElement('dialog');
+    dlg.className = user ? 'den' : 'paper paper-acct';
+    dlg.setAttribute('aria-labelledby', 'acct-title');
+    dlg.innerHTML = `<div class="paper-in"><div class="paper-head"><h2 class="paper-title" id="acct-title"></h2><button class="paper-x" type="button">${icon('cross', 18)}</button></div><div class="paper-body"></div></div>`;
+    host().append(dlg);
+    paint();
+    loadStats();
+    if (user) loadBook();
+    $('.paper-x', dlg).addEventListener('click', () => { sound('back'); close(); });
+    const mine = dlg;
+    dlg.addEventListener('close', () => { if (dlg === mine) close(); });
+    dlg.addEventListener('pointerdown', (e) => { if (e.target === dlg) { sound('back'); close(); } });
+    dlg.showModal();
+    sound('select');
+  }
+
+  // ---------- at the start: what is offered, who I am, and how a trip to Google or Discord ended ----------
+  // my purse and what I wear, read again (after a brawl, which the server writes up by itself); a purse that grew
+  // while I played is said in a toast
+  function pull(say = false) {
+    if (!user) return Promise.resolve();
+    const id = user.id;
+    return fetch('/auth/me', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || !d.user || !user || user.id !== id) return;
+      const before = coins;
+      coins = Number.isFinite(d.coins) ? d.coins : coins;
+      wear = d.wear && typeof d.wear === 'object' ? { ...d.wear } : wear;
+      if (say && before !== null && coins > before) toast(w('earned', { n: fmt(coins - before) }), 2600);
+      onChange();
+    }).catch(() => {});
+  }
+
+  const back = new URLSearchParams(location.search).get('signin');
+  if (back) {
+    const u = new URL(location.href);
+    u.searchParams.delete('signin');
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  const ready = Promise.all([
+    fetch('/bible/links', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+    fetch('/auth/me', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+  ]).then(([links, me]) => {
+    const s = (links && links.signin) || {};
+    ways = { google: s.google === true, discord: s.discord === true, email: s.email === true };
+    // back from Google or Discord, signed in from the sheet the brawl's sign brought up: the app is told what for
+    try { if (back === 'ok' && me && me.user && sessionStorage.getItem(WHY_KEY) === 'brawl') spent = 'brawl'; sessionStorage.removeItem(WHY_KEY); } catch { /* no storage */ }
+    settle(me && me.user ? me.user : null, me && me.asks, me);
+    spent = '';
+    if (back === 'ok' && user) toast(w('ok'));
+    else if (back === 'denied') toast(w('denied'));
+    else if (back === 'age') { show(); if (!agreed()) tell('e_agree'); }
+    else if (back === 'busy') toast(w('e_busy'), 3200);
+    else if (back && !user) toast(w('fail'), 3200);
+  });
+
+  return {
+    ready,
+    show,
+    close,
+    isOpen: () => !!dlg,
+    user: () => user,
+    asks: () => asks,
+    reason: () => spent || (dlg ? why : ''),
+    // my friends, fresh from the server: [{ c, name, an, level, wear }] (the room's desk asks, to invite them)
+    pals: async () => {
+      if (!user) return [];
+      const id = user.id;
+      try { const r = await fetch('/auth/friends', { cache: 'no-store', credentials: 'same-origin' }); const d = r.ok ? await r.json() : null; if (user && user.id === id) takeBook(d); } catch { /* what I have will do */ }
+      return book ? book.friends : [];
+    },      // what the sign-in sheet on screen was opened for
+    // the shop: how many coins I have (null for a guest) and what I wear; the shop tells me when either changes
+    coins: () => coins,
+    wear: () => wear,
+    purse(p) { if (!user || !p) return; if (Number.isFinite(p.coins)) coins = p.coins; if (p.wear && typeof p.wear === 'object') wear = { ...p.wear }; if (dlg && tab === 'me') paint(); onChange(); },
+    pull,
+    // is there anything to show a key for: someone signed in, or a way to sign in
+    offered: () => !!user || ways.google || ways.discord || ways.email,
+    words: (k) => w(k),
+    // A solo game is over: it goes on my profile. game: { t, rounds: [{ d, ms, bk }] } (see soloDone in the server's
+    // accounts.js). Nothing happens for a guest. A new level is said in a toast.
+    report(game) {
+      if (!user) return;
+      const id = user.id;
+      post('/auth/stats', game).then((d) => {
+        if (!d.ok || !d.stats || !user || user.id !== id) return;
+        stats = d.stats;
+        if (dlg) paint();
+        if (Number.isFinite(d.purse)) { coins = d.purse; onChange(); }
+        if (d.up) { sound('win'); toast(w('up', { n: String(d.stats.level) }), 3200); }
+        else if (d.coins > 0) toast(w('earned', { n: fmt(d.coins) }), 2600);
+      });
+    },
+    // a one-use ticket that tells the live connection who I am (net.js: identify); null for a guest
+    ticket: async () => { if (!user) return null; const d = await post('/auth/ticket', {}); return d.ok && typeof d.t === 'string' ? d.t : null; },
+    // the language changed: the open sheet is written again
+    refresh() { if (dlg) paint(); },
+    // my name or animal changed in this browser: the account is told, a moment later (one message for a burst of changes)
+    sync() {
+      if (!user) return;
+      clearTimeout(syncing);
+      syncing = setTimeout(() => {
+        if (!user) return;
+        const give = {};
+        if (local.name() && local.name() !== user.name) give.name = local.name();
+        if (local.an() !== user.an) give.an = local.an();
+        if (Object.keys(give).length) post('/auth/me', give).then((d) => { if (d.ok && d.user && user && d.user.id === user.id) user = d.user; });
+      }, 800);
+    },
+  };
+}

@@ -17,6 +17,7 @@
 // (bible-tools/build_daily.py writes it): one a day, the same for everyone whose calendar shows the same date.
 import { icon, typeOut } from '/js/arcade.js';
 import { fighterHTML, FIGHTERS } from '/bible/brawl.js';
+import { wearKey } from '/bible/wardrobe.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -71,6 +72,43 @@ const SPAR = {
   rest: 2800,                               // somebody is down: until the next one walks in
 };
 
+// ---------- the ring's canvas has depth (2026-12-16, the user's wish) ----------
+// An animal the pointer leads walks to and fro on the canvas as well as along it. `y` is where its feet are, in
+// hundredths of the ring's height: from the far ropes (far) to the canvas's near edge (near); f and b are the two rows
+// everyone stands in (brawl.css). The canvas is drawn narrower at the back, so the ropes stand further in there
+// (l, r: at the far edge, at the near one). Whoever stands nearer is drawn over whoever stands further back, and a
+// punch lands only on what is about as deep in the ring as the glove (band). walk: hundredths of the height a second.
+// The pointer leads the animal by its middle, not by its feet (lead: how far up it that is, in its own heights), so
+// pointing at somebody's chest brings mine level with them.
+const FLOOR = { far: 45, near: 68.5, f: 66, b: 46, l: [27, 14], r: [73, 86], band: 6.5, walk: 44, lead: 0.42 };
+const deep = (y) => clamp((y - FLOOR.far) / (FLOOR.near - FLOOR.far), 0, 1);
+const ropeL = (y) => FLOOR.l[0] + (FLOOR.l[1] - FLOOR.l[0]) * deep(y);
+const ropeR = (y) => FLOOR.r[0] + (FLOOR.r[1] - FLOOR.r[0]) * deep(y);
+const rowY = (row) => (row === 'b' ? FLOOR.b : FLOOR.f);
+const level = (a, b) => Math.abs(a.y - b.y) <= FLOOR.band;
+// put an animal where it stands (--ys: a low ring's rows stand a little lower, brawl.css)
+function stand(el, x, y) {
+  if (!el) return;
+  el.style.left = `${x.toFixed(2)}%`;
+  el.style.top = `calc(${y.toFixed(2)}% + var(--ys, 0%))`;
+  el.style.setProperty('--z', String(Math.round(y)));
+}
+// where the pointer is on the ring: x in hundredths of its width, y the depth it asks for
+function pointAt(ring, e) {
+  const r = ring.getBoundingClientRect();
+  if (!r.width || !r.height) return { x: 50, y: FLOOR.f };
+  const body = ring.querySelector('.fighter');
+  const up = body ? (body.offsetHeight / r.height) * 100 * FLOOR.lead : 12;
+  return { x: ((e.clientX - r.left) / r.width) * 100, y: clamp(((e.clientY - r.top) / r.height) * 100 + up, FLOOR.far, FLOOR.near) };
+}
+// a step in depth towards `to`, no longer than `most`: says whether it moved
+function stepY(F, to, most) {
+  const d = to - F.y;
+  if (Math.abs(d) < 0.05) return false;
+  F.y += clamp(d, -most, most);
+  return true;
+}
+
 // where n fighters stand in the ring: half on each side, facing in (the same places as in a brawl)
 function spots(n) {
   const left = Math.ceil(n / 2);
@@ -95,6 +133,7 @@ export function createHall(env) {
   let mode = '';           // '' | 'show' | 'lineup'
   let run = 0;             // every start has a number: whatever an older start still has waiting gives up
   let shown = '';          // what the arena on screen was built for
+  let worded = '';         // in which language a room's words on screen are written
   let people = '';         // who the ring on screen was drawn for
   let seen = new Set();    // who has already walked in
   let ticking = 0;         // the sparring's animation frame
@@ -145,10 +184,11 @@ export function createHall(env) {
 
   // ---------- the menu: a title screen that can be played with ----------
   const rival = () => (env.fighter() + 3) % FIGHTERS.length;
-  const ft = (id, an, side, x, k, more = '') => `
+  const myWear = () => (env.wear ? env.wear() : null);      // what I have on (the shop)
+  const ft = (id, an, side, x, k, more = '', wear = null) => `
     <div class="ft" id="${id}" data-side="${side}" data-row="f" style="left:${x}%;--k:${k}">
       ${more}<div class="ft-bars"><i class="hpb"><u></u><b></b></i></div>
-      <div class="ft-body">${fighterHTML(an, '', true)}</div><span class="ft-pop"></span>
+      <div class="ft-body">${fighterHTML(an, '', true, wear)}</div><span class="ft-pop"></span>
     </div>`;
   // The menu's ways in: each a small screen in the big one's steel case and bulbs, on a post, with the player's
   // animal on it (and the bag, or a rival). signs: [{ id, name, sub, with: 'bag' | 'rival' }], or null for none
@@ -156,7 +196,7 @@ export function createHall(env) {
   const signHTML = (s, k) => `
       <button class="hall-sign" id="${esc(s.id)}" type="button" data-side="${k ? 'r' : 'l'}">
         <span class="hs-case"><span class="hs-glass">
-          <span class="hs-pair">${fighterHTML(env.fighter())}${s.with === 'rival' ? fighterHTML(rival()) : '<i class="mini-bag"></i>'}</span>
+          <span class="hs-pair">${fighterHTML(env.fighter(), '', false, myWear())}${s.with === 'rival' ? fighterHTML(rival()) : '<i class="mini-bag"></i>'}</span>
           <b class="hs-name">${esc(s.name)}</b>
           <small class="hs-sub">${esc(s.sub)}</small>
         </span></span>
@@ -176,7 +216,7 @@ export function createHall(env) {
   }
   // prep: solo is being set under the hall, so the big screen is the example verse's (sample, card)
   function attract({ signs = null, prep = false } = {}) {
-    const key = `show/${lang()}/${env.fighter()}/${prep ? 'bag' : 'ring'}`;      // solo's settings have their own ring: the bag
+    const key = `show/${lang()}/${env.fighter()}/${wearKey(myWear())}/${prep ? 'bag' : 'ring'}`;      // solo's settings have their own ring: the bag
     rest = prep ? 'sample' : 'name';
     if (mode === 'show' && shown === key && $('#hall-arena', host)) {
       putSigns(signs);
@@ -194,8 +234,8 @@ export function createHall(env) {
         <div class="hall-sample"><p class="smp-verse" id="smp-verse"><i class="smp-tag" id="smp-tag"></i><span id="smp-text"></span></p><div class="smp-foot"><ol class="smp-pips" id="smp-pips" aria-hidden="true"></ol><b class="smp-time" id="smp-time"></b></div></div>`, `
         ${prep ? `<i class="bag-shadow" aria-hidden="true"></i>
         <div class="gym-bag" id="hall-bag" data-grade="0" aria-hidden="true"><div class="bag-swing fresh" id="hall-bag-swing"><i class="bag-chain"></i><span class="bag-art" id="hall-bag-art"><img data-g="0" src="/img/bag-0.png?v=3" alt="" draggable="false"></span></div></div>
-        ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`)}` : `
-        ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`)}
+        ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`, myWear())}` : `
+        ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`, myWear())}
         <b class="hall-mark" id="hall-mark" aria-hidden="true">VS</b>
         ${ft('hall-b', rival(), 'r', SPAR.home[1], 1)}
         <button class="hall-ribbon" id="hall-ribbon" type="button" hidden></button>
@@ -256,6 +296,12 @@ export function createHall(env) {
     fit();
     fitter = new ResizeObserver(fit);
     fitter.observe(el);
+    // and when a font comes in after it was measured (the pixel fonts load in pieces): it may run where it fits, or
+    // stand still where it does not (2026-12-16)
+    if (document.fonts) {
+      const again = () => { if (el.isConnected) fit(); else document.fonts.removeEventListener('loadingdone', again); };
+      document.fonts.addEventListener('loadingdone', again);
+    }
   }
 
   // The ring on the menu. The player's animal (a) follows the pointer along the ring and punches on a click; the
@@ -263,8 +309,8 @@ export function createHall(env) {
   function spar(mine) {
     const arena = $('#hall-arena', host), ring = $('#hall-ring', host);
     const mark = $('#hall-mark', host), bell = $('#hall-bell', host);
-    const A = { el: $('#hall-a', host), x: SPAR.home[0], hp: SPAR.hp, most: SPAR.hp, shove: 0, busy: 0 };
-    const B = { el: $('#hall-b', host), x: SPAR.home[1], hp: SPAR.hp, most: SPAR.hp, shove: 0, an: rival() };
+    const A = { el: $('#hall-a', host), x: SPAR.home[0], y: FLOOR.f, hp: SPAR.hp, most: SPAR.hp, shove: 0, busy: 0 };
+    const B = { el: $('#hall-b', host), x: SPAR.home[1], y: FLOOR.f, hp: SPAR.hp, most: SPAR.hp, shove: 0, an: rival() };
     const score = [0, 0];
     let streak = 0;            // challengers beaten one after another
     let on = false;            // a bout is being fought
@@ -278,9 +324,12 @@ export function createHall(env) {
     let foe = { does: 'wait', until: 0, took: 0, tookAt: 0 };
 
     const width = () => { const w = ring.clientWidth; return w ? ($('.fighter', A.el).offsetWidth / w) * 100 : 16; };
-    const place = (F) => { F.el.style.left = `${F.x.toFixed(2)}%`; };
+    const place = (F) => stand(F.el, F.x, F.y);
     const bar = (F) => F.el.style.setProperty('--hp', `${Math.round((F.hp / F.most) * 100)}%`);
     const fill = () => { for (const F of [A, B]) { F.hp = F.most; F.shove = 0; bar(F); } };
+    // the two never stand in each other: one may step level with the other only where there is room beside it
+    const roomFor = (F, y) => Math.abs(y - (F === A ? B : A).y) > FLOOR.band || B.x - A.x >= width() * SPAR.gap - 0.05;
+    const walkY = (F, to, most) => { const was = F.y; if (!stepY(F, to, most)) return false; if (!roomFor(F, F.y)) { F.y = was; return false; } return true; };
     // a step towards `to`, no longer than `most`: says whether it moved
     const step = (F, to, most) => {
       const d = to - F.x;
@@ -328,7 +377,7 @@ export function createHall(env) {
       env.sound('move', 0.6);
       sleep(SPAR.land, mine).then((ok) => {
         if (!ok || down || !on) return;
-        if (B.x - A.x <= width() * SPAR.reach) { hit(B, SPAR.jab, 1); return; }
+        if (B.x - A.x <= width() * SPAR.reach && level(A, B)) { hit(B, SPAR.jab, 1); return; }
         // it met nothing: said once in a while, not at every swing
         if (performance.now() - missed > 1600) { missed = performance.now(); pop(A.el, t('miss'), 'tier'); }
       });
@@ -362,7 +411,7 @@ export function createHall(env) {
       (won ? A : B).el.classList.add('win');
       pop(F.el, 'K.O.', 'tier ko');
       mark.textContent = `${score[0]} : ${score[1]}`;
-      mark.classList.add('tally');
+      mark.classList.add('scored');      // not 'tally': that is the score bar's name (bible.css), and its rules would reach the mark
       screen('ko');
       ding();
       env.sound('bell3');
@@ -386,6 +435,7 @@ export function createHall(env) {
         $('.ft-body', B.el).innerHTML = fighterHTML(B.an, '', true);
       }
       F.x = SPAR.home[won ? 1 : 0];
+      F.y = FLOOR.f;
       place(F);
       again(F.el, 'walk-in');
       foe = { does: 'wait', until: 0, took: 0, tookAt: 0 };
@@ -394,8 +444,11 @@ export function createHall(env) {
 
     // what the challenger does next
     function think(now, dt, w) {
-      const near = A.x + w * SPAR.gap;
-      const to = (x) => clamp(x, near, SPAR.right);
+      const near = A.x + (level(A, B) ? w * SPAR.gap : w * 0.2);
+      const to = (x) => clamp(x, near, ropeR(B.y));
+      // it comes level with the player as it closes in, a little slower than the player walks: a step aside while it
+      // draws back is a way out of its punch
+      if (foe.does === 'stalk' || foe.does === 'rush') walkY(B, A.y, FLOOR.walk * 0.55 * dt);
       switch (foe.does) {
         case 'stalk':       // comes to a step and a half off and waits there; crowded, it gives a little ground, no more
           if (B.x - A.x > w * 1.6) step(B, to(A.x + w * 1.6), SPAR.stalk * dt);
@@ -418,7 +471,7 @@ export function createHall(env) {
           if (now >= foe.until) {
             foe.does = 'open';
             foe.until = now + 520 + Math.random() * 380;
-            if (B.x - A.x <= w * SPAR.reach) hit(A, SPAR.hit, -1);
+            if (B.x - A.x <= w * SPAR.reach && level(A, B)) hit(A, SPAR.hit, -1);
           }
           break;
         case 'open':        // its guard is down for a moment after it has punched
@@ -429,7 +482,7 @@ export function createHall(env) {
           if (foe.took < 3) { foe.does = 'rush'; foe.until = now + 900; break; }
           // three in a row is enough: it gets out, or with the ropes at its back it hits out at once
           foe.took = 0;
-          if (B.x < SPAR.right - w * 0.5) { foe.does = 'flee'; foe.until = now + 300; } else { foe.does = 'wind'; foe.until = now + 240; again(B.el, 'wind'); }
+          if (B.x < ropeR(B.y) - w * 0.5) { foe.does = 'flee'; foe.until = now + 300; } else { foe.does = 'wind'; foe.until = now + 240; again(B.el, 'wind'); }
           break;
         case 'flee':
           step(B, to(A.x + w * 2.4), SPAR.flee * dt);
@@ -453,28 +506,35 @@ export function createHall(env) {
         for (const F of [A, B]) {
           if (!F.shove) continue;
           const d = Math.sign(F.shove) * Math.min(Math.abs(F.shove), SPAR.shove * dt);
-          F.x = clamp(F.x + d, SPAR.left, SPAR.right);
+          F.x = clamp(F.x + d, ropeL(F.y), ropeR(F.y));
           F.shove -= d;
           if (Math.abs(F.shove) < 0.05) F.shove = 0;
           moved = true;
         }
-        // the player's animal: to the pointer while it is over the ring, home when nothing is on
-        let goal = A.x;
-        if (inside && armed && aim !== null) goal = aim;
-        else if (!on) goal = SPAR.home[0];
-        const walked = step(A, clamp(goal, SPAR.left, B.x - w * SPAR.gap), SPAR.walk * dt);
+        // the player's animal: to the pointer while it is over the ring (along it and into it), home when nothing is on
+        const led = inside && armed && aim !== null;
+        let goal = A.x, goalY = A.y;
+        if (led) { goal = aim.x; goalY = aim.y; } else if (!on) { goal = SPAR.home[0]; goalY = FLOOR.f; }
+        const wentY = walkY(A, goalY, FLOOR.walk * dt);
+        const apart = level(A, B) ? w * SPAR.gap : w * 0.2;      // beside each other only if one stands deeper in the ring
+        const wentX = step(A, clamp(goal, ropeL(A.y), Math.max(ropeL(A.y), B.x - apart)), SPAR.walk * dt);
+        const walked = wentX || wentY;
         A.el.classList.toggle('go', walked);
         // the challenger
-        const before = B.x;
+        const before = B.x, beforeY = B.y;
         if (on) {
           if (now - heard <= SPAR.quiet) think(now, dt, w);
           else B.el.classList.remove('wind');
         } else {
           step(B, SPAR.home[1], SPAR.stalk * dt);
+          walkY(B, FLOOR.f, FLOOR.walk * 0.55 * dt);
         }
-        if (B.x - A.x < w * SPAR.gap) B.x = Math.min(SPAR.right, A.x + w * SPAR.gap);
-        if (B.x - A.x < w * SPAR.gap) A.x = B.x - w * SPAR.gap;
-        const ran = Math.abs(B.x - before) > 0.02;
+        B.x = clamp(B.x, ropeL(B.y), ropeR(B.y));
+        if (level(A, B)) {
+          if (B.x - A.x < w * SPAR.gap) B.x = Math.min(ropeR(B.y), A.x + w * SPAR.gap);
+          if (B.x - A.x < w * SPAR.gap) A.x = B.x - w * SPAR.gap;
+        }
+        const ran = Math.abs(B.x - before) > 0.02 || Math.abs(B.y - beforeY) > 0.02;
         B.el.classList.toggle('go', ran && !B.shove);
         moved = moved || walked || ran;
         place(A);
@@ -484,7 +544,7 @@ export function createHall(env) {
       if (on || down || moved || (inside && armed)) ticking = requestAnimationFrame(tick);
     }
 
-    const at = (e) => { const r = ring.getBoundingClientRect(); return r.width ? ((e.clientX - r.left) / r.width) * 100 : 50; };
+    const at = (e) => pointAt(ring, e);
     ring.addEventListener('pointermove', (e) => {
       inside = true;
       aim = at(e);
@@ -526,10 +586,11 @@ export function createHall(env) {
     run: 900,            // blows no further apart than this are one run
     heavy: 4,            // every so many blows of a run, a heavy one
     stay: 1400,          // with no pointer to lead it (a phone), the animal stays where it punched for this long
+    y: FLOOR.f,          // how deep in the ring the bag hangs
   };
   function bagPlay(mine) {
     const arena = $('#hall-arena', host), ring = $('#hall-ring', host);
-    const A = { el: $('#hall-a', host), x: SPAR.home[0], busy: 0 };
+    const A = { el: $('#hall-a', host), x: SPAR.home[0], y: FLOOR.f, busy: 0 };
     const bag = $('#hall-bag', host), swingEl = $('#hall-bag-swing', host), art = $('#hall-bag-art', host);
     let armed = !reduced;      // does the animal follow the pointer? (asked for less motion: only once the ring has been clicked)
     let inside = false;        // the pointer is over the ring
@@ -542,8 +603,9 @@ export function createHall(env) {
     const width = () => { const w = ring.clientWidth; return w ? ($('.fighter', A.el).offsetWidth / w) * 100 : 16; };
     // the bag's near side, in hundredths of the ring (from how it is laid out, not from where it has swung to)
     const side = () => { const w = ring.clientWidth; return w ? BAG.at - (art.offsetWidth / w) * 50 : BAG.at - 5; };
-    const stand = (w) => side() - w * BAG.stand;
-    const place = () => { A.el.style.left = `${A.x.toFixed(2)}%`; };
+    const reach = (w) => side() - w * BAG.stand;
+    const atBag = () => Math.abs(A.y - BAG.y) <= FLOOR.band;      // as deep in the ring as the bag hangs
+    const place = () => stand(A.el, A.x, A.y);
     function wake() {
       if (ticking || !live(mine)) return;
       last = performance.now();
@@ -579,7 +641,7 @@ export function createHall(env) {
       sleep(SPAR.land, mine).then((ok) => {
         if (!ok) return;
         const w = width();
-        if (stand(w) - A.x <= w * BAG.near) { strike(); return; }
+        if (reach(w) - A.x <= w * BAG.near && atBag()) { strike(); return; }
         if (performance.now() - missed > 1600) { missed = performance.now(); pop(A.el, t('miss'), 'tier'); }
       });
     }
@@ -589,22 +651,24 @@ export function createHall(env) {
       const dt = clamp((now - last) / 1000, 0, 0.05);
       last = now;
       const w = width();
-      const most = Math.max(SPAR.left, stand(w));
       // to the pointer while it is over the ring, up to the bag for a punch that is owed, home otherwise
-      let goal = SPAR.home[0];
-      if (queued) goal = most;
-      else if (inside && armed && aim !== null) goal = aim;
-      else if (now < stay) goal = A.x;
-      const to = clamp(goal, SPAR.left, most);
+      let goal = SPAR.home[0], goalY = FLOOR.f;
+      if (queued) { goal = 100; goalY = BAG.y; }
+      else if (inside && armed && aim !== null) { goal = aim.x; goalY = aim.y; }
+      else if (now < stay) { goal = A.x; goalY = A.y; }
+      const wentY = stepY(A, goalY, FLOOR.walk * dt);
+      const most = Math.max(ropeL(A.y), reach(w));
+      const to = clamp(goal, ropeL(A.y), most);
       const d = to - A.x;
-      const walked = Math.abs(d) >= 0.05;
-      if (walked) A.x += clamp(d, -SPAR.walk * dt, SPAR.walk * dt);
+      const wentX = Math.abs(d) >= 0.05;
+      if (wentX) A.x += clamp(d, -SPAR.walk * dt, SPAR.walk * dt);
+      const walked = wentX || wentY;
       A.el.classList.toggle('go', walked);
       place();
-      if (queued && most - A.x < 0.1) { queued = false; swing(); }      // it has walked all the way up
+      if (queued && most - A.x < 0.1 && Math.abs(A.y - BAG.y) < 0.2) { queued = false; swing(); }      // it has walked all the way up
       if (walked || queued || now < stay || (inside && armed)) ticking = requestAnimationFrame(tick);
     }
-    const at = (e) => { const r = ring.getBoundingClientRect(); return r.width ? ((e.clientX - r.left) / r.width) * 100 : 50; };
+    const at = (e) => pointAt(ring, e);
     ring.addEventListener('pointermove', (e) => { inside = true; aim = at(e); wake(); });
     const left = (e) => { inside = false; if (e.pointerType !== 'mouse') aim = null; wake(); };
     ring.addEventListener('pointerleave', left);
@@ -617,7 +681,7 @@ export function createHall(env) {
       const w = width();
       // within reach, or the pointer is leading the animal somewhere else: punch where it stands. A tap at the bag
       // from further off (a phone has no pointer to lead with): walk up first
-      if (stand(w) - A.x <= w * BAG.near || aim < stand(w) - w) { queued = false; swing(); } else queued = true;
+      if ((reach(w) - A.x <= w * BAG.near && atBag()) || aim.x < reach(w) - w) { queued = false; swing(); } else queued = true;
       wake();
     });
   }
@@ -659,11 +723,11 @@ export function createHall(env) {
     let heard = -1e9;          // when I last did anything
     let missed = 0;
     let last = 0;
-    const sent = { at: 0, x: null, f: 0, h: 1 };      // what I last said of where I am
+    const sent = { at: 0, x: null, y: null, f: 0, h: 1 };      // what I last said of where I am
     const say = (m) => { if (env.spar) env.spar(m); };
     const r1 = (x) => Math.round(x * 10) / 10;
     const width = () => { const el = $('.fighter', ring), w = ring.clientWidth; return el && w ? (el.offsetWidth / w) * 100 : 12; };
-    const place = (f) => { if (!f.el) return; f.el.style.left = `${f.x.toFixed(2)}%`; f.el.dataset.turn = f.face > 0 ? 'r' : 'l'; };
+    const place = (f) => { if (!f.el) return; stand(f.el, f.x, f.y); f.el.dataset.turn = f.face > 0 ? 'r' : 'l'; };
     const bar = (f) => { if (f.el) f.el.style.setProperty('--hp', `${Math.round((f.hp / LOBBY.hp) * 100)}%`); };
     // Nobody walks through anybody (two on one spot hide each other): a step stops short of whoever stands in its
     // way, as near as the two on the menu come to each other. Those who are down are stepped over.
@@ -673,12 +737,26 @@ export function createHall(env) {
       const gap = width() * SPAR.gap;
       let stop = to;
       for (const o of F.values()) {
-        if (o === f || o.down || !o.el || (o.x - f.x) * dir <= 0) continue;      // not in the way
+        if (o === f || o.down || !o.el || (o.x - f.x) * dir <= 0 || !level(o, f)) continue;      // not in the way (or deeper in the ring, or nearer: it is walked past)
         const lim = o.x - dir * gap;                                               // as near as I may come to it
         if ((stop - lim) * dir > 0) stop = (lim - f.x) * dir > 0 ? lim : f.x;
       }
       return stop;
     }
+    // the same, into the ring and out of it: a step in depth stops short of whoever stands beside me
+    function clearY(f, to) {
+      const dir = Math.sign(to - f.y);
+      if (!dir) return to;
+      const gap = width() * SPAR.gap;
+      let stop = to;
+      for (const o of F.values()) {
+        if (o === f || o.down || !o.el || Math.abs(o.x - f.x) >= gap || (o.y - f.y) * dir <= 0) continue;
+        const lim = o.y - dir * (FLOOR.band + 0.1);
+        if ((stop - lim) * dir > 0) stop = (lim - f.y) * dir > 0 ? lim : f.y;
+      }
+      return stop;
+    }
+    const goY = (f, goal, most) => stepY(f, mineToRun(f) ? clearY(f, goal) : goal, most);
     // (somebody else's animal is drawn where their page says it is: it was their page that kept it clear)
     const mineToRun = (f) => f === me || f.bot;
     const step = (f, goal, most) => { const d = (mineToRun(f) ? clear(f, goal) : goal) - f.x; if (Math.abs(d) < 0.05) return false; f.x += clamp(d, -most, most); return true; };
@@ -699,21 +777,22 @@ export function createHall(env) {
         const face = at[k].side === 'l' ? 1 : -1;
         let f = F.get(p.id);
         if (!f) {
-          f = { id: p.id, x: at[k].x, face, hp: LOBBY.hp, shove: 0, busy: 0, down: 0, to: at[k].x, away: false, riled: 0 };
+          f = { id: p.id, x: at[k].x, y: rowY(at[k].row), face, hp: LOBBY.hp, shove: 0, busy: 0, down: 0, to: at[k].x, toY: rowY(at[k].row), away: false, riled: 0 };
           F.set(p.id, f);
           came = true;
         }
         f.el = ring.querySelector(`.ft[data-id="${CSS.escape(p.id)}"]`);
         f.home = at[k].x;
+        f.homeY = rowY(at[k].row);
         f.homeFace = face;
         f.bot = !!p.bot;
-        if (!f.away) { f.x = f.home; f.face = face; }
+        if (!f.away) { f.x = f.home; f.y = f.homeY; f.face = face; }
         if (p.me) me = f;
         if (f.down && f.el) f.el.classList.add('ko');
         place(f);
         bar(f);
       });
-      if (me && sent.x === null) { sent.x = r1(me.x); sent.f = me.face; }
+      if (me && sent.x === null) { sent.x = r1(me.x); sent.y = r1(me.y); sent.f = me.face; }
       if (came && me && me.away) tell(true);      // whoever has just come in is told where I stand
       wake();
     }
@@ -722,11 +801,11 @@ export function createHall(env) {
     function tell(force) {
       if (!me) return true;
       const now = performance.now();
-      const x = r1(me.x), h = me.away ? 0 : 1;
-      if (!force && x === sent.x && me.face === sent.f && h === sent.h) return true;
+      const x = r1(me.x), y = r1(me.y), h = me.away ? 0 : 1;
+      if (!force && x === sent.x && y === sent.y && me.face === sent.f && h === sent.h) return true;
       if (!force && now - sent.at < LOBBY.every) return false;
-      sent.at = now; sent.x = x; sent.f = me.face; sent.h = h;
-      say(h ? { k: 'm', x, f: me.face, h: 1 } : { k: 'm', x, f: me.face });
+      sent.at = now; sent.x = x; sent.y = y; sent.f = me.face; sent.h = h;
+      say(h ? { k: 'm', x, y, f: me.face, h: 1 } : { k: 'm', x, y, f: me.face });
       return true;
     }
 
@@ -735,7 +814,7 @@ export function createHall(env) {
       const w = width();
       let best = null, near = Infinity;
       for (const o of F.values()) {
-        if (o === f || o.down || !o.el) continue;
+        if (o === f || o.down || !o.el || !level(o, f)) continue;
         const d = (o.x - f.x) * f.face;      // how far in front of it
         if (d < -w * 0.15 || d > w * SPAR.reach) continue;
         if (Math.abs(d) < near) { near = Math.abs(d); best = o; }
@@ -747,14 +826,14 @@ export function createHall(env) {
       const now = performance.now();
       if (!me || me.down || now < me.busy) return;
       me.busy = now + SPAR.cool;
-      if (aim !== null && Math.abs(aim - me.x) > 0.8) me.face = aim > me.x ? 1 : -1;
+      if (aim !== null && Math.abs(aim.x - me.x) > 0.8) me.face = aim.x > me.x ? 1 : -1;
       me.away = true;
       place(me);
       jab(me);
       env.sound('move', 0.6);
       if (!arena.classList.contains('known')) { arena.classList.add('known'); env.store.set('clack-bible-sparred', true); }
-      sent.at = now; sent.x = r1(me.x); sent.f = me.face; sent.h = 0;
-      say({ k: 'j', x: sent.x, f: me.face });
+      sent.at = now; sent.x = r1(me.x); sent.y = r1(me.y); sent.f = me.face; sent.h = 0;
+      say({ k: 'j', x: sent.x, y: sent.y, f: me.face });
       sleep(SPAR.land, mine).then((ok) => {
         if (!ok || !me || me.down) return;
         const got = inReach(me);
@@ -799,7 +878,9 @@ export function createHall(env) {
       t.down = 0;
       t.hp = LOBBY.hp;
       t.x = t.home;
+      t.y = t.homeY;
       t.to = t.home;
+      t.toY = t.homeY;
       t.face = t.homeFace;
       t.away = false;
       t.shove = 0;
@@ -831,7 +912,7 @@ export function createHall(env) {
           return sleep(SPAR.land, mine).then((ok3) => {
             if (!ok3 || b.down || at.down || !F.has(at.id)) return;
             const far = (at.x - b.x) * d;
-            if (far < -width() * 0.15 || far > width() * SPAR.reach) return;
+            if (far < -width() * 0.15 || far > width() * SPAR.reach || !level(at, b)) return;
             hit(at, d, b);
             say({ k: 'h', by: b.id, to: at.id, d, hp: at.hp });
           });
@@ -848,8 +929,9 @@ export function createHall(env) {
         if (m.h === 1) f.away = false;
         else if (Number.isFinite(m.x)) {
           f.to = clamp(m.x, SPAR.left, SPAR.right);
+          if (Number.isFinite(m.y)) f.toY = clamp(m.y, FLOOR.far, FLOOR.near);
           f.away = true;
-          if (Math.abs(f.to - f.x) > width() * 2) f.x = f.to;      // far from where I have it (I have just come in): it is put there, not walked there
+          if (Math.abs(f.to - f.x) > width() * 2) { f.x = f.to; f.y = f.toY; }      // far from where I have it (I have just come in): it is put there, not walked there
         }
         if (m.f === 1 || m.f === -1) f.face = m.f;
         place(f);
@@ -880,7 +962,7 @@ export function createHall(env) {
         if (f.down) { if (now >= f.down) rise(f); busy = true; continue; }
         if (f.shove) {      // being knocked back
           const d = Math.sign(f.shove) * Math.min(Math.abs(f.shove), SPAR.shove * dt);
-          const far = clamp(f.x + d, SPAR.left, SPAR.right);
+          const far = clamp(f.x + d, Math.min(f.x, ropeL(f.y)), Math.max(f.x, ropeR(f.y)));
           const to = mineToRun(f) ? clear(f, far) : far;
           f.shove = Math.abs(to - f.x) < Math.abs(d) - 0.01 ? 0 : f.shove - d;      // against the ropes, or against somebody: it goes no further
           f.x = to;
@@ -890,23 +972,26 @@ export function createHall(env) {
           busy = true;
           continue;
         }
-        let goal = f.x, speed = SPAR.walk, homing = false;
+        let goal = f.x, goalY = f.y, speed = SPAR.walk, homing = false;
         if (f === me) {
           if (led) {
-            goal = aim;
+            goalY = aim.y;
+            goal = clamp(aim.x, ropeL(f.y), ropeR(f.y));      // the ropes stand further in at the back
             f.away = true;
-            if (Math.abs(aim - f.x) > width() * LOBBY.turn) f.face = aim > f.x ? 1 : -1;
-          } else if (f.away && now - heard > LOBBY.idle) { goal = f.home; homing = true; }
+            if (Math.abs(aim.x - f.x) > width() * LOBBY.turn) f.face = aim.x > f.x ? 1 : -1;
+          } else if (f.away && now - heard > LOBBY.idle) { goal = f.home; goalY = f.homeY; homing = true; }
           busy = busy || f.away;      // left alone it goes home in a while: the clock is watched until then
         } else if (f.bot) {
-          if (f.away && now >= f.riled) { goal = f.home; homing = true; speed = SPAR.stalk; }
+          if (f.away && now >= f.riled) { goal = f.home; goalY = f.homeY; homing = true; speed = SPAR.stalk; }
           busy = busy || f.away;
         } else {
           goal = f.away ? f.to : f.home;
+          goalY = f.away ? f.toY : f.homeY;
           homing = !f.away;
           speed = SPAR.walk * 1.4;      // a little quicker than it walks there, so it keeps up
         }
-        const walked = step(f, clamp(goal, SPAR.left, SPAR.right), speed * dt);
+        const wentY = goY(f, goalY, FLOOR.walk * (speed / SPAR.walk) * dt);
+        const walked = step(f, clamp(goal, SPAR.left, SPAR.right), speed * dt) || wentY;
         if (homing && !walked) { f.away = false; f.face = f.homeFace; }
         f.el.classList.toggle('go', walked);
         place(f);
@@ -916,7 +1001,7 @@ export function createHall(env) {
       if (busy || !told || led) ticking = requestAnimationFrame(tick);
     }
 
-    const at = (e) => { const r = ring.getBoundingClientRect(); return r.width ? ((e.clientX - r.left) / r.width) * 100 : 50; };
+    const at = (e) => pointAt(ring, e);
     ring.addEventListener('pointermove', (e) => {
       inside = true;
       aim = at(e);
@@ -944,7 +1029,7 @@ export function createHall(env) {
   // plain: only the number (the door of a room, before I am in it: nothing there to scan or copy, and nobody to
   // spar with)
   function lineup({ code, people: list, plain = false, hp = 0 }) {
-    const key = `${plain ? 'door' : 'room'}/${code}/${lang()}`;
+    const key = `${plain ? 'door' : 'room'}/${code}`;
     const fresh = mode !== 'lineup' || shown !== key || !$('#hall-arena', host);
     if (fresh) {
       stop();
@@ -960,7 +1045,17 @@ export function createHall(env) {
         </div>`, '');
       $('#hall-jumbo', host).dataset.state = 'room';
     }
-    const now = JSON.stringify(list.map((p) => [p.id, p.name, p.an, !!p.me, !!p.host, !!p.bot]));
+    // in another language the words are put in again where they stand, and nobody walks in again (until
+    // 2026-12-16 the whole room was built anew, and every fighter walked back to its spot)
+    if (!fresh && worded !== lang()) {
+      const said = (sel, word) => { for (const el of host.querySelectorAll(sel)) el.textContent = t(word); };
+      said('.hall-room .hr-r small', 'room');
+      said('#copy span', 'copy');
+      said('.hall-hint', 'hint');
+      said('.ft-name .chip.gold', 'host');
+    }
+    worded = lang();
+    const now = JSON.stringify(list.map((p) => [p.id, p.name, p.an, !!p.me, !!p.host, !!p.bot, wearKey(p.w)]));
     if (now !== people) {
       people = now;
       const n = list.length;
@@ -978,7 +1073,7 @@ export function createHall(env) {
             ${p.me && !plain ? `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>` : ''}
             <p class="ft-name">${p.host ? `<i class="chip gold">${esc(t('host'))}</i>` : ''}<span>${esc(p.name)}</span></p>
             <div class="ft-bars">${hp ? '<i class="hpb"><u></u><b></b></i>' : ''}</div>
-            <div class="ft-body">${fighterHTML(p.an, '', true)}</div><span class="ft-pop"></span>
+            <div class="ft-body">${fighterHTML(p.an, '', true, p.w)}</div><span class="ft-pop"></span>
           </div>`;
       }).join('');
       seen = new Set(list.map((p) => p.id));

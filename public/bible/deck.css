@@ -192,6 +192,43 @@ html:not([lang="en"]) .ch-key[data-len="s"] { font-size: 16px; }
 .rod-pin.art .fighter { --f: 1.9px; }
 
 /* ---------- the punch ---------- */
+/* ---------- solo: the slider through the whole Bible (app.js: slideHTML) ----------
+   The line is the Bible: sixty-six stretches, each as long as its book has verses, in its family's colour, with a
+   dark seam where a book begins. The thumb is a tall lit marker over it. Before anything is chosen the thumb is
+   dark and rests at Genesis. */
+.slide { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: calc(var(--px) * 3); min-width: 0; padding: 0 calc(var(--ln) * 2) 0 var(--ln); }
+.slide-way { position: relative; min-width: 0; height: 44px; }
+.slide-books { position: absolute; left: 0; right: 0; top: 6px; height: 16px; display: flex; overflow: hidden; background: var(--pit, #1B2836); box-shadow: 0 0 0 var(--ln) var(--rim); }
+.slide-books i { min-width: 0; background: var(--c); box-shadow: inset 1px 0 0 0 rgba(19, 32, 47, 0.55); }
+.slide-names { position: absolute; left: 0; right: 0; top: 28px; height: 16px; font-size: 13px; line-height: 16px; color: #A9BCCD; pointer-events: none; }
+.slide-names span { position: absolute; left: var(--at); white-space: nowrap; }
+.slide-names span.end { left: auto; right: 0; }
+.slide-in { -webkit-appearance: none; appearance: none; position: absolute; left: 0; top: 0; width: 100%; height: 28px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.slide-in:focus, .slide-in:focus-visible { outline: none; }
+.slide-in::-webkit-slider-runnable-track { height: 28px; background: none; border: 0; box-shadow: none; }
+.slide-in::-moz-range-track { height: 28px; background: none; border: 0; box-shadow: none; }
+.slide-in::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 28px; margin: 0; border: 0; border-radius: 0; background: var(--lamp, #F6C544);
+  box-shadow: inset 0 -3px 0 0 #B5872B, inset 0 3px 0 0 #FBE49C, 0 0 0 var(--ln) var(--rim);
+}
+.slide-in::-moz-range-thumb {
+  width: 12px; height: 28px; border: 0; border-radius: 0; background: var(--lamp, #F6C544);
+  box-shadow: inset 0 -3px 0 0 #B5872B, inset 0 3px 0 0 #FBE49C, 0 0 0 var(--ln) var(--rim);
+}
+.slide-in.unset::-webkit-slider-thumb { background: #5A6B7C; box-shadow: inset 0 -3px 0 0 #3A4856, inset 0 3px 0 0 #7C8EA0, 0 0 0 var(--ln) var(--rim); }
+.slide-in.unset::-moz-range-thumb { background: #5A6B7C; box-shadow: inset 0 -3px 0 0 #3A4856, inset 0 3px 0 0 #7C8EA0, 0 0 0 var(--ln) var(--rim); }
+.slide-in:focus-visible::-webkit-slider-thumb { background: #FFF6CF; }
+.slide-in:focus-visible::-moz-range-thumb { background: #FFF6CF; }
+.slide-step {
+  display: grid; place-items: center; width: 44px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 0; background: #4C6379; color: var(--lamp, #F6C544); cursor: pointer;
+  box-shadow: inset 0 var(--ln) 0 0 #839EB2, inset 0 calc(var(--ln) * -1) 0 0 #314558, 0 0 0 var(--ln) var(--rim);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.slide-step.on svg, .slide-step.on .ico { transform: scaleX(-1); }
+.slide-step:active { translate: 0 var(--ln); }
+.slide-step:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--ln); }
+@media (hover: hover) and (pointer: fine) { .slide-step:hover { background: #587189; } }
+@media (max-width: 560px) { .slide { gap: calc(var(--px) * 2); } .slide-step { width: 40px; } .slide-names { font-size: 12px; } .slide-names span.end { display: none; } }      /* a phone's line is too short for Matthew and Revelation side by side */
 .deck-row { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
 .deck-row .btn { min-height: max(44px, calc(var(--px) * 12)); }
 .deck-row .btn[hidden] { display: none; }

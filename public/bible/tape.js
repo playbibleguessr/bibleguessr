@@ -1,19 +1,23 @@
-// Bible Guessr · the brawl's round summary ("the lane"): once a round is settled, where the verse is and where
-// everyone guessed. brawl.js hands it the round (the verse, and who said what) and it draws itself into the deck's
-// well; the look is in brawl.css ("the lane").
+// Bible Guessr · the brawl's round summary ("the lane"): once a round is settled, where everyone guessed.
+// brawl.js hands it the round (the verse, and who said what) and it draws itself into the deck's well; the look is
+// in brawl.css ("the lane").
 //
-// A player must be able to read three things off it in a second: where the verse is, where their own guess fell and
-// how far off that was, and where the others guessed. So:
-//   - The line is one plain bar, the whole Bible in order and to one scale: Genesis at its left end, Revelation at
-//     its right (both named beside it), and a verse takes the same room wherever it is. There is nothing else on it.
-//   - The verse is a gold post through the bar, its name on a plate at the post's head.
-//   - My own guess is over the bar: my fighter stands there alone, and beside it how far off I was. A white rule
-//     over the bar runs from my spot to the post.
-//   - Everyone else's guess is under the bar: each rival who answered stands there with its name, wired up to the
-//     very spot it guessed.
-//   - Whoever was nearest wears a crown and a gold name.
-// (Until 2026-12-12 the line was four coloured steps round the verse, each to its own scale; the user asked for one
-// plain bar, with their own guess over it and the others' under it.)
+// One plain bar is the whole Bible in order: Genesis at its left end, Revelation at its right.
+//   - The verse is marked on it by a thin gold post at its very place, and by nothing else: the hall's big screen
+//     already names it (the user, 2026-12-16, of a name plate that lay on the bar there: one thing too many).
+//   - My own guess comes from straight above: my animal's head, and a stem down to my mark on the bar.
+//   - Everyone else's guess comes from below: their heads in a row under the bar, each with its name and a wire up
+//     to its mark. Heads, not whole animals: they are read faster, and stay large in the little room there is.
+//   - Nothing is written about how far off anybody was, or who was nearest or furthest: where a head hangs says it.
+//   - They are shown one after another, the furthest from the verse first and the nearest last, each a little later
+//     than the one before (a roll that slows towards its end), in one to two seconds in all. A note sounds as each
+//     lands, a step higher every time; the last one, the nearest, is framed in gold, a gold line runs from its mark
+//     to the verse, and the post rings (brawl.js plays the sounds at the moments timing() names).
+// (The line's history: four coloured steps round the verse; from 2026-12-12 one plain bar that was the Bible in
+// order; on 2026-12-16 a bar of distances, the verse at its right end; the same evening the user asked for the
+// Bible in order again, simpler than before: one bar, the verse marked, me from above, the others from below,
+// heads for the animals, nothing written about distance, and a slower reveal from the furthest to the nearest. The
+// bar of distances is kept in archive/lane-distance-2026-12-16/.)
 const $ = (sel, el) => el.querySelector(sel);
 const $$ = (sel, el) => [...el.querySelectorAll(sel)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,97 +25,115 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const given = (x) => x !== null && x !== undefined;
 
 const INK = '#13202F';
-const MARK = '#FDF5D9';       // a guess's mark on the bar, my rule, my wire
-const WIRE = '#B9C3BF';       // a rival's wire
-const GOLD = '#F0C04A';       // the nearest rival's wire
-const ORDER = { exact: 0, heavy: 1, hit: 2, graze: 3, miss: 4, none: 5 };
-// The lane comes in four sizes, the biggest that fits the well is used. f: the fighters' scale (and fMax: how far
-// they may grow into whatever height is left over); nm, big: the two sizes of type; bar: how thick the bar is; lz:
-// the room for the wires between the bar and the rivals; sp: how far the post stands out under the bar; post, mark,
-// wire: how thick those are; pad: the room over my fighter for a crown; minW: the narrowest lane this size is used on.
+const MARK = '#FDF5D9';       // a rival's mark on the bar, and its wire
+const MINE = '#C6D858';       // mine: the colour my own name has everywhere
+// (gold is the verse's alone on the bar: the nearest's mark keeps its own colour, and only its frame and name turn gold)
+
+// Where each animal's head is in its standing picture (img/boxer-<key>.png; a dressed picture is the same one with
+// room added round it, wardrobe.js), in the picture's own pixels: the left and the top of a square, and its side.
+// Read off a grid laid over the user's pictures. Ears and hats may stand out of the square's top.
+const HEADS = {
+  corgi: [30, 5, 130], cat: [60, 0, 116], rabbit: [28, 30, 132], hamster: [22, 0, 126],
+  penguin: [36, 0, 112], panda: [31, 0, 126], frog: [47, 0, 108], duck: [54, 0, 108],
+  lion: [40, 0, 132], lamb: [30, 0, 130], fox: [58, 0, 130], raccoon: [58, 0, 126],
+  koala: [12, 0, 134], pig: [36, 0, 126], otter: [58, 0, 112], hedgehog: [62, 0, 118],
+};
+// The lane comes in two sizes of type; the heads are then as big as the height there is lets them be. A size is
+// taken if the heads need not shrink under KEEP of what it asks for (large type with heads a little smaller reads
+// better than large heads with small type); failing that, the first that fits at MIN, else the smaller.
+// tm, tr: how wide my head and a rival's are; nm: the names; zt: the words at the bar's ends; out: how far the post
+// stands out of the bar, over and under it;
+// bar: how thick the bar is; post, mark, wire: how thick those are; stem: between my head and the bar; minW: the
+// narrowest lane this size is used on.
 const SIZES = [
-  { key: 'xl', f: 3, fMax: 3.8, nm: 18, big: 24, bar: 20, lz: 28, sp: 9, post: 8, mark: 4, wire: 3, pad: 11, minW: 1080 },
-  { key: 'l', f: 2.3, fMax: 3.1, nm: 18, big: 24, bar: 16, lz: 24, sp: 8, post: 8, mark: 4, wire: 3, pad: 11, minW: 860 },
-  { key: 'm', f: 1.6, fMax: 2.3, nm: 12, big: 18, bar: 12, lz: 16, sp: 6, post: 6, mark: 2, wire: 2, pad: 8, minW: 560 },
-  { key: 's', f: 1.1, fMax: 1.6, nm: 12, big: 18, bar: 8, lz: 13, sp: 5, post: 4, mark: 2, wire: 2, pad: 6, minW: 0 },
+  { key: 'l', tm: 60, tr: 48, nm: 18, zt: 18, out: 6, bar: 24, post: 6, mark: 4, wire: 3, stem: 6, minW: 860 },
+  { key: 'm', tm: 48, tr: 40, nm: 12, zt: 12, out: 5, bar: 18, post: 4, mark: 4, wire: 2, stem: 5, minW: 0 },
 ];
-// the crown the nearest wears: nine pixels by six
-const CROWN = '<svg class="tape-crown" viewBox="0 0 9 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="#F0C04A" d="M0 0h1v2h1v1h1V2h1V0h1v2h1v1h1V2h1V0h1v5H0z"/><path fill="#F6DF9A" d="M0 0h1v1H0zM4 0h1v1H4zM8 0h1v1H8z"/><path fill="#B5872B" d="M0 5h9v1H0z"/></svg>';
-const P = 2;        // the ink rim round the bar
-const GAP = 5;      // between my row and my rule
+const KEEP = 0.75;
+const MIN = 0.6;
+const GROW = 1.3;
+const POP = 0.3;       // how much of a head's width is kept clear over it, for ears and a hat
+const EDGE = 5;        // the bar's first and last pixels are its rim: no mark stands there
+// the sparks the post throws when the nearest lands: where each one flies to, in pixels
+const SPARKS = [[-30, 4], [-26, -12], [-17, -26], [-6, -34], [7, -33], [18, -24], [27, -10], [30, 6]];
+// The reveal, in milliseconds. The first head sets off after LEAD; the last one sets off SPAN[n] later (n: how many
+// answered, 5 standing for any more); those between are spread so that the wait grows towards the end (EASE). A
+// head takes DROP to land.
+const LEAD = 200;
+const SPAN = [0, 0, 620, 900, 1150, 1380];
+const EASE = 1.35;
+const DROP = 240;
 
-// books: the Bible's books in order, each with ch (how many verses each of its chapters has); bookName(b),
-// t(key, vars): words; fighterHTML(an, cls): a fighter's picture.
-export function createTape({ books, bookName, t, fighterHTML }) {
-  const sizeOf = books.map((bk) => bk.ch.reduce((a, n) => a + n, 0));
-  const starts = [];
+// books: the Bible's books in order, each with ch (how many verses each of its chapters has); bookName(b);
+// t(key, vars): words; fighters: the animals (brawl.js FIGHTERS); fighterHTML(an, cls, punch, wear): one's picture.
+export function createTape({ books, bookName, fighters, fighterHTML }) {
+  // every verse's place in the Bible, counted from Genesis 1:1
+  const first = [];
   let total = 0;
-  for (const n of sizeOf) { starts.push(total); total += n; }
-  const oneChapter = (b) => books[b].ch.length === 1;
-  const chapterOf = (a) => (given(a.c) ? a.c : oneChapter(a.b) ? 1 : null);
-  // How far through the Bible an answer is, in verses (halves: the middle of a verse). An answer that names a whole
-  // book and no more stands in the middle of that book; a chapter and no verse, in the middle of the chapter.
-  function spot(a) {
-    const c = chapterOf(a);
-    if (c === null) return starts[a.b] + sizeOf[a.b] / 2;
-    let before = starts[a.b];
-    for (let k = 1; k < c; k++) before += books[a.b].ch[k - 1];
-    return before + (given(a.v) ? a.v - 0.5 : books[a.b].ch[c - 1] / 2);
+  for (const b of books) { first.push(total); total += b.ch.reduce((a, n) => a + n, 0); }
+  const chapterAt = (b, c) => first[b] + books[b].ch.slice(0, c - 1).reduce((a, n) => a + n, 0);
+  // where an answer is: a book alone is the middle of the book, a chapter alone the middle of the chapter
+  function placeOf(a) {
+    const ch = books[a.b].ch;
+    const c = given(a.c) ? clamp(a.c, 1, ch.length) : ch.length === 1 ? 1 : null;
+    if (c === null) return first[a.b] + (ch.reduce((x, n) => x + n, 0) - 1) / 2;
+    const n = ch[c - 1] || 1;
+    return chapterAt(a.b, c) + (given(a.v) ? clamp(a.v, 1, n) - 1 : (n - 1) / 2);
   }
-  // how far off an answer is, in the largest thing it differs by: books, else chapters, else verses
-  function awayText(a, ref) {
-    const say = (k, one, many) => (k === 1 ? t(one) : t(many, { n: k }));
-    if (a.tier === 'exact') return t('t_exact');      // the very verse (or the right book, with the Iron Fist)
-    if (a.b !== ref.b) return say(Math.abs(a.b - ref.b), 'awayBook', 'awayBooks');
-    const c = chapterOf(a);
-    if (c === null) return t('sameBook');
-    if (c !== ref.c) return say(Math.abs(c - ref.c), 'awayChap', 'awayChaps');
-    if (!given(a.v)) return t('sameChap');
-    if (a.v === ref.v) return t('t_exact');
-    return say(Math.abs(a.v - ref.v), 'awayVerse', 'awayVerses');
+  // Everyone in the round: at (their place), off (how many verses from the verse; full marks count as none, and
+  // stand on the verse itself), best (nearest of all; nobody when fewer than two answered), k (their turn in the
+  // reveal, the furthest first, and of two as near as each other mine last), d (when they set off).
+  function places(d) {
+    const ref = placeOf(d.ref);
+    const rows = d.who.map((q) => { const at = q.tier === 'exact' ? ref : placeOf(q); return { q, at, off: Math.abs(at - ref) }; });
+    const order = rows.slice().sort((a, b) => b.off - a.off || (a.q.me ? 1 : 0) - (b.q.me ? 1 : 0));
+    const n = order.length;
+    const least = n ? order[n - 1].off : 0;
+    const span = SPAN[Math.min(n, SPAN.length - 1)];
+    const out = new Map();
+    order.forEach((r, k) => out.set(r.q.id, { at: r.at, off: r.off, best: n >= 2 && r.off - least < 1e-9, k, d: Math.round(LEAD + (n > 1 ? span * Math.pow(k / (n - 1), EASE) : 0)) }));
+    return { ref, of: out, order: order.map((r) => r.q) };
   }
-  // Who was nearest: the best verdict, and among those the smallest miss. Nobody, when fewer than two answered.
-  function nearest(d) {
-    const best = new Set();
-    if (d.who.length < 2) return best;
-    const key = (q) => {
-      const ref = d.ref;
-      if (q.tier === 'exact') return [0, 0];
-      let far = Infinity;
-      if (q.b !== ref.b) far = Math.abs(q.b - ref.b);
-      else {
-        const c = chapterOf(q);
-        if (c !== null && c !== ref.c) far = Math.abs(c - ref.c);
-        else if (c !== null && given(q.v)) far = Math.abs(q.v - ref.v);
-      }
-      return [ORDER[q.tier] ?? 5, far];
-    };
-    const keys = d.who.map(key);
-    const top = keys.reduce((a, k) => (k[0] < a[0] || (k[0] === a[0] && k[1] < a[1]) ? k : a));
-    d.who.forEach((q, i) => { if (keys[i][0] === top[0] && keys[i][1] === top[1]) best.add(q.id); });
-    return best;
+  // The reveal's moments, in milliseconds from when the lane is drawn. lands: when each head lands, in the order
+  // they come; at: when the last one does; ring: whether the post rings then (somebody was nearest); mine: it was I.
+  function timing(d) {
+    const pl = places(d);
+    const lands = pl.order.map((q) => pl.of.get(q.id).d + DROP);
+    const me = d.who.find((q) => q.me);
+    return { n: lands.length, lands, at: lands.length ? lands[lands.length - 1] : 0, ring: lands.length >= 2, mine: !!(me && pl.of.get(me.id).best) };
   }
 
-  // d: { ref: { b, c, v }, truth: the words before the verse's name, who: [{ id, name, an, b, c, v (c and v may be
-  // null), tier ('exact' for full marks), me, out (a ghost), said (the answer in words) }] }
+  // an animal's head: its picture, cut to the head and hung in a small frame that the ears and the hat stand out of
+  function faceHTML(an, wear) {
+    const n = fighters.length;
+    const f = fighters[((Number(an) % n) + n) % n];
+    const [hx, hy, hs] = HEADS[f.key] || [0, 0, Math.min(f.w, f.h)];
+    // (a fighter's picture hangs in its box by its weight, --cx, not by its middle: brawl.css)
+    return `<span class="ln-face" style="--hs:${hs};--hx:${(-(hx + (0.5 - f.cx) * f.w)).toFixed(1)};--hy:${-hy}"><i class="ln-chip"></i><span class="ln-cut">${fighterHTML(an, '', false, wear)}</span></span>`;
+  }
+
+  // d: { ref: { b, c, v }, truth: the words before the verse's name, who: [{ id, name, an, w (what it wears), b, c, v
+  // (c and v may be null), tier ('exact' for full marks, else the server's verdict), me, out (a ghost), said (the
+  // answer in words) }] }
   function html(d) {
-    const best = nearest(d);
-    const who = d.who.map((q, k) => {
-      const cls = ['tape-who', q.me ? 'me' : '', q.out ? 'out' : '', best.has(q.id) ? 'best' : ''].filter(Boolean).join(' ');
-      return `<span class="${cls}" style="--k:${k}" title="${esc(`${q.name}: ${q.said}`)}">${best.has(q.id) ? CROWN : ''}${fighterHTML(q.an, 'mini')}${q.me ? '' : `<em class="tape-nm">${esc(q.name)}</em>`}</span>`;
+    const pl = places(d);
+    const tm = timing(d);
+    const who = d.who.map((q) => {
+      const r = pl.of.get(q.id);
+      const cls = ['ln-who', q.me ? 'me' : '', q.out ? 'out' : '', r.best ? 'best' : ''].filter(Boolean).join(' ');
+      return `<span class="${cls}" style="--d:${r.d}ms" title="${esc(`${q.name}: ${q.said}`)}">${faceHTML(q.an, q.w)}${q.me ? '' : `<em class="ln-nm">${esc(q.name)}</em>`}</span>`;
     }).join('');
-    const mine = d.who.find((q) => q.me);
     const name = `${bookName(d.ref.b)} ${d.ref.c}:${d.ref.v}`;
-    const label = `${d.truth} ${name}. ${d.who.map((q) => `${q.name}: ${q.said}`).join('; ')}`;
+    const label = `${d.truth} ${name}. ${pl.order.slice().reverse().map((q) => `${q.name}, ${q.said}`).join('; ')}`;
+    const sparks = SPARKS.map(([x, y]) => `<i style="--sx:${x}px;--sy:${y}px"></i>`).join('');
     return `
-      <div class="tape" id="tape" role="img" aria-label="${esc(label)}">
-        <i class="tape-bar"></i>
-        <i class="tape-post"></i>
-        <svg class="tape-wires" shape-rendering="crispEdges" aria-hidden="true"></svg>
+      <div class="lane${tm.ring ? ' ring' : ''}${tm.mine ? ' mine' : ''}" id="tape" role="img" aria-label="${esc(label)}" style="--t:${tm.at}ms">
+        <i class="ln-bar"><span class="ln-end a">${esc(bookName(0))}</span><span class="ln-end z">${esc(bookName(books.length - 1))}</span></i>
+        <svg class="ln-wires" shape-rendering="crispEdges" aria-hidden="true"></svg>
+        <i class="ln-link" hidden></i>
+        <i class="ln-post"></i>
         ${who}
-        ${mine ? `<b class="tape-away${mine.tier === 'exact' ? ' exact' : ''}"><i>${esc(t('me'))}</i><i>${esc(awayText(mine, d.ref))}</i></b>` : ''}
-        <b class="tape-flag"><i>${esc(name)}</i></b>
-        <span class="tape-end l">${esc(t('tapeFirst'))}</span><span class="tape-end r">${esc(t('tapeLast'))}</span>
+        <i class="ln-sparks" aria-hidden="true">${sparks}</i>
       </div>`;
   }
 
@@ -134,170 +156,161 @@ export function createTape({ books, bookName, t, fighterHTML }) {
     return out;
   }
 
-  // Everything on the lane, in pixels. room.h: how high the lane may be (the biggest size that fits is used).
+  // Everything on the lane, in pixels. room.h: how high the lane may be; room.spill: how far a hat may stand out of
+  // its top (into the well's own padding); room.words: a line of words the caller sets with my head (my verdict:
+  // brawl.js), { w: how wide it is, row: the height it takes if it has to go under the lane }. The line goes beside
+  // my head when there is room for it there, and the lane then has all of room.h; else under the lane.
+  // Returns where it goes: { under: true }, or { side: 'r' (it starts x from the lane's left) or 'l' (it ends x
+  // from the lane's right), x, top and size: where my head's square is, from the lane's top, and how big }.
   function lay(root, d, room = {}) {
-    if (!root || !d) return;
+    if (!root || !d) return null;
     const W = root.clientWidth;
-    if (W < 200) return;
-    const heads = $$('.tape-who', root);
-    const flag = $('.tape-flag', root);
-    const chip = $('.tape-away', root);
-    const post = $('.tape-post', root);
-    const bar = $('.tape-bar', root);
-    const svg = $('.tape-wires', root);
-    const ends = $$('.tape-end', root);
+    if (W < 200) return null;
+    const spill = room.spill || 0;
+    const words = room.words || null;
+    // laid out again after the reveal is over (the window changed size): nothing plays a second time
+    const now = performance.now();
+    if (!root.dataset.born) root.dataset.born = String(now);
+    else if (now - Number(root.dataset.born) > timing(d).at + 600) root.classList.add('still');
+    const heads = $$('.ln-who', root);
+    const post = $('.ln-post', root);
+    const bar = $('.ln-bar', root);
+    const link = $('.ln-link', root);
+    const svg = $('.ln-wires', root);
+    const sparks = $('.ln-sparks', root);
+    const ends = $$('.ln-end', root);
+    const pl = places(d);
     const mineAt = d.who.findIndex((q) => q.me);
     const mineEl = mineAt < 0 ? null : heads[mineAt];
     const rivalEls = heads.filter((el) => el !== mineEl);
+    root.classList.remove('dense');
 
-    // ----- which size -----
+    // ----- which size, and how big the heads -----
     let size = SIZES[SIZES.length - 1];
-    let rowH = 0;
-    let meH = 0;
-    let need = 0;
-    const fit = (sz, f) => {
-      root.dataset.size = sz.key;
-      root.style.setProperty('--head-f', `${f}px`);
-      root.style.setProperty('--nm', `${sz.nm}px`);
-      root.style.setProperty('--big', `${sz.big}px`);
-      rowH = rivalEls.reduce((a, el) => Math.max(a, el.offsetHeight), 0);
-      meH = Math.max(mineEl ? mineEl.offsetHeight : 0, flag.offsetHeight, chip ? chip.offsetHeight : 0);
-      need = sz.pad + meH + GAP + sz.wire + 3 + P + sz.bar + P + (rowH ? sz.lz + rowH : sz.sp + 2);
-    };
-    for (const sz of SIZES) {
-      if (W < sz.minW) continue;
+    let tm = 0;
+    let tr = 0;
+    let capH = 0;
+    let over = 0;
+    // The rivals stand side by side: none is wider than its share of the line, and a name longer than that is cut
+    // short (--nw).
+    const share = rivalEls.length ? Math.floor((W - 3 * (rivalEls.length - 1)) / rivalEls.length) : W;
+    root.style.setProperty('--nw', `${Math.max(20, share)}px`);
+    // (the top row: my head and the room over it; the foot: the wires, the rivals and their names)
+    const headTop = () => Math.max(0, Math.ceil(tm * POP) - spill);
+    const topOf = (sz) => (mineEl ? headTop() + tm + sz.stem : over + 3);
+    const fit = (sz, k, h) => {
       size = sz;
-      fit(sz, sz.f);
-      if (!room.h || need <= room.h) break;
-    }
-    // what height is left over goes to the fighters: they grow until the lane fills it
-    if (room.h && need < room.h) {
-      const r2 = (x) => Math.round(x * 100) / 100;
-      let f = r2(Math.min(size.fMax, size.f + Math.floor(((room.h - need) / 47) * 20) / 20));      // 47: two rows of fighters, a pixel of scale each
-      for (; f > size.f; f = r2(f - 0.05)) { fit(size, f); if (need <= room.h) break; }
-      if (f <= size.f) fit(size, size.f);
-    }
+      tm = mineEl ? Math.round(sz.tm * k) : 0;
+      tr = rivalEls.length ? Math.round(sz.tr * k) : 0;
+      root.dataset.size = sz.key;
+      root.style.setProperty('--tm', `${tm}px`);
+      root.style.setProperty('--tr', `${tr}px`);
+      root.style.setProperty('--nm', `${sz.nm}px`);
+      root.style.setProperty('--zt', `${sz.zt}px`);
+      capH = rivalEls.reduce((a, el) => Math.max(a, el.offsetHeight - tr), 0);      // the name under a rival's head
+      over = sz.out;
+      const foot = rivalEls.length ? over + 4 + Math.ceil(tr * POP) + tr + capH : over + 3;
+      return tr <= share && (!h || topOf(sz) + over + 2 + sz.bar + 2 + foot <= h);
+    };
+    const sizes = SIZES.filter((sz) => W >= sz.minW);
+    const choose = (h) => {
+      // the biggest heads a size can have here: 0 if it does not fit even at MIN
+      const most = (sz) => { for (let k = GROW; k >= MIN - 1e-9; k -= 0.05) if (fit(sz, k, h)) return k; return 0; };
+      for (const floor of [KEEP, MIN]) {
+        for (const sz of sizes) { const k = most(sz); if (k >= floor - 1e-9) { fit(sz, k, h); return; } }
+      }
+      fit(SIZES[SIZES.length - 1], MIN, h);
+    };
+    const xOf = (at) => Math.round(EDGE + (at / Math.max(1, total - 1)) * (W - 2 * EDGE));
+    const mineX = mineAt < 0 ? 0 : xOf(pl.of.get(d.who[mineAt].id).at);
+    const mineLeft = () => clamp(mineX - Math.round(tm / 2), 0, Math.max(0, W - tm));
+    const wordGap = () => Math.round(tm * 0.22);
+    // first as if the caller's words stood beside my head; if they have no room there, again with them under the lane
+    choose(room.h);
+    let below = !!words;
+    if (words && mineEl && Math.max(mineLeft(), W - mineLeft() - tm) - wordGap() >= words.w) below = false;
+    if (below && words && room.h) choose(room.h - words.row);
     const hw = size.post / 2;
 
-    // ----- left to right: the bar between the names of its two ends, everyone's spot on it -----
-    const lw = ends[0] ? ends[0].offsetWidth : 0;
-    const rw = ends[1] ? ends[1].offsetWidth : 0;
-    const bx = lw + 8;                                              // the bar's left end
-    const bw = Math.max(60, W - lw - rw - 16);                      // and how long it is
-    const xOf = (v) => bx + (v / total) * bw;
-    const at = spot(d.ref);
-    const tx = Math.round(clamp(xOf(at), bx + hw, bx + bw - hw));   // the middle of the post
-    const items = d.who.map((q, i) => {
-      const el = heads[i];
-      const exact = q.tier === 'exact';
-      const v = spot(q);
-      const side = v < at ? 0 : 1;                                  // which side of the post it guessed on
-      // a guess that was not the verse never stands on the post itself, however near it was: its mark shows beside it
-      let x = Math.round(xOf(v));
-      x = exact ? tx : clamp(side ? Math.max(x, tx + hw + size.mark) : Math.min(x, tx - hw - size.mark), bx + 1, bx + bw - 1);
-      return { q, el, exact, side, x, w: el.offsetWidth, h: el.offsetHeight };
-    });
-    const mine = mineAt < 0 ? null : items[mineAt];
-    const rivals = items.filter((it) => it !== mine).sort((a, b) => a.x - b.x);
-    // everyone looks towards the post
-    for (const it of items) it.el.classList.toggle('flip', it.exact ? it === mine && tx > W - tx : it.side === 1);
-    rivals.forEach((it) => { it.want = it.x - it.w / 2; });
-    spread(rivals, W, 2).forEach((left, i) => { rivals[i].left = left; rivals[i].hx = left + Math.round(rivals[i].w / 2); });
-
-    // ----- top to bottom: my row, my rule, the bar, the wires, the rivals -----
-    const yMe = size.pad;                                           // the top of my row
-    const feet = yMe + meH;                                         // and its foot
-    const yRule = feet + GAP;                                       // the white rule from my spot to the post
-    const barTop = yRule + size.wire + 3 + P;
+    // ----- top to bottom: my head, its stem, the bar, the wires, the rivals -----
+    const yMe = mineEl ? headTop() : 0;      // the top of my head's frame
+    const barTop = topOf(size) + over + 2;
     const barBot = barTop + size.bar;
-    const yRow = barBot + P + size.lz;                              // the rivals' heads
-    const height = rowH ? yRow + rowH : barBot + P + size.sp + 2;
+    const yRow = barBot + 2 + over + 4 + Math.ceil(tr * POP);              // the top of the rivals' frames
+    const height = rivalEls.length ? yRow + tr + capH : barBot + 2 + over + 3;
     root.style.height = `${height}px`;
-    bar.style.cssText = `left:${bx}px;top:${barTop}px;width:${bw}px;height:${size.bar}px`;
-    ends.forEach((el) => { el.style.top = `${barTop + Math.round((size.bar - el.offsetHeight) / 2)}px`; });
+    // how far a hat may stand out over its head: up to the well's edge for me, up to the bar for a rival
+    if (mineEl) mineEl.style.setProperty('--pop', `${yMe + spill}px`);
+    for (const el of rivalEls) el.style.setProperty('--pop', `${yRow - barBot - 1}px`);
+    bar.style.cssText = `left:0;top:${barTop}px;width:${W}px;height:${size.bar}px`;
 
-    // ----- under the bar: the rivals, their wires, their marks on the bar -----
+    // ----- left to right: the Bible, Genesis to Revelation -----
+    const tx = xOf(pl.ref);
+    const postTop = barTop - over;
+    const postBot = barBot + over;
+    post.style.cssText = `left:${tx - hw}px;top:${postTop}px;width:${size.post}px;height:${postBot - postTop}px`;
+    sparks.style.left = `${tx}px`;
+    sparks.style.top = `${postTop}px`;
+    // a name at the bar's end gives way to the post
+    for (const el of ends) el.hidden = false;
+    ends[0].hidden = tx - hw - 7 < ends[0].offsetLeft + ends[0].offsetWidth;
+    ends[1].hidden = tx + hw + 7 > ends[1].offsetLeft;
+    // where a stem or a wire meets the bar: on the post's end, for an answer that stands on the verse itself
+    const under = (x) => Math.abs(x - tx) <= hw + size.mark / 2 + 1;
+    const topAt = (x) => (under(x) ? postTop : barTop) - 2;
+    const footAt = (x) => (under(x) ? postBot : barBot) + 2;
+
+    const items = d.who.map((q, i) => { const el = heads[i]; const r = pl.of.get(q.id); return { q, el, r, x: xOf(r.at), w: el.offsetWidth }; });
+    const mine = mineAt < 0 ? null : items[mineAt];
+    const rivals = items.filter((it) => it !== mine).sort((a, b) => a.x - b.x || b.r.off - a.r.off);
+    // too many names for the line: the heads alone
+    if (rivals.length > 1 && rivals.reduce((a, it) => a + it.w, 0) + 3 * (rivals.length - 1) > W) {
+      root.classList.add('dense');
+      for (const it of rivals) it.w = it.el.offsetWidth;
+    }
+    rivals.forEach((it) => { it.want = it.x - it.w / 2; });
+    spread(rivals, W, 3).forEach((left, i) => { rivals[i].left = left; rivals[i].hx = left + Math.round(rivals[i].w / 2); });
+
     const ink = size.wire + 2;
+    const line = (path, col) => `<path d="${path}" stroke="${INK}" stroke-width="${ink}"/><path d="${path}" stroke="${col}" stroke-width="${size.wire}"/>`;
+    const notch = (x, col) => (under(x) ? '' : `<rect x="${x - size.mark / 2 - 1}" y="${barTop - 3}" width="${size.mark + 2}" height="${size.bar + 6}" fill="${INK}"/><rect x="${x - size.mark / 2}" y="${barTop - 2}" width="${size.mark}" height="${size.bar + 4}" fill="${col}"/>`);
     let wires = '';
-    const notch = (x, y0, y1, w, fill = MARK) => `<rect x="${x - w / 2 - 1}" y="${y0 - 1}" width="${w + 2}" height="${y1 - y0 + 2}" fill="${INK}"/><rect x="${x - w / 2}" y="${y0}" width="${w}" height="${y1 - y0}" fill="${fill}"/>`;
-    const yKnee = barBot + P + 5;      // where a wire leaves the bar's foot and turns towards its fighter
-    rivals.forEach((it, k) => {
+    // ----- under the bar: the rivals, each on a wire from its mark -----
+    const pop = Math.ceil(tr * POP);
+    rivals.forEach((it) => {
       it.el.style.left = `${it.left}px`;
       it.el.style.top = `${yRow}px`;
-      it.el.style.setProperty('--k', k);
-      const col = it.el.classList.contains('best') ? GOLD : WIRE;
-      const y0 = it.exact ? barBot + size.sp : barBot;
-      const path = `M${it.x} ${y0}V${Math.max(y0, yKnee)}L${it.hx} ${yRow - 3}V${yRow + 2}`;
-      const mark = it.exact ? '' : notch(it.x, barTop, barBot + 3, size.mark, col === GOLD ? GOLD : MARK);
-      wires += `<g class="w" style="--k:${k}"><path d="${path}" stroke="${INK}" stroke-width="${ink}"/><path d="${path}" stroke="${col}" stroke-width="${size.wire}"/>${mark}</g>`;
+      const col = MARK;
+      const y0 = footAt(it.x);
+      // (the wire ends behind the head: where the frame begins)
+      wires += `<g class="w" style="--d:${it.r.d}ms">${line(`M${it.x} ${y0 - 2}V${Math.min(y0 + 3, yRow - pop)}L${it.hx} ${yRow - pop + 2}V${yRow + Math.round(tr * 0.4)}`, col)}${notch(it.x, col)}</g>`;
     });
-
-    // ----- over the bar: the plate on the post's head, my fighter, how far off I was -----
-    const fw = flag.offsetWidth;
-    const fh = flag.offsetHeight;
-    // I stand on the side of the post I guessed on (spot on: the roomier side); the plate hangs on the other
-    const side = !mine ? -1 : mine.exact ? (W - tx >= tx ? 1 : 0) : mine.side;
-    const fl = side < 0 ? clamp(Math.round(tx - fw / 2), 0, Math.max(0, W - fw)) : side === 0 ? clamp(tx - hw, 0, Math.max(0, W - fw)) : clamp(tx + hw - fw, 0, Math.max(0, W - fw));
-    const fTop = yMe + Math.round((meH - fh) / 2);
-    flag.style.left = `${fl}px`;
-    flag.style.top = `${fTop}px`;
-    const pTop = fTop + fh - 2;
-    post.style.cssText = `left:${tx - hw}px;top:${pTop}px;width:${size.post}px;height:${barBot + size.sp - pTop}px`;
+    // ----- over the bar: my head, on a stem straight down to my mark -----
+    // (the caller's line of words goes beside it, on the side with more room)
+    let where = { under: true };
     if (mine) {
-      const w = mine.w;
-      const gap = size.key === 's' ? 4 : 8;
-      // what is left of the row on each side of the post and its plate
-      const free = [[0, Math.min(tx - hw - 3, fl - 4)], [Math.max(tx + hw + 3, fl + fw + 4), W]];
-      // my fighter: over my spot if it can be, and on my side of the post unless there is no room for it there
-      const home = free[side][1] - free[side][0] >= w ? side : 1 - side;
-      const [lo, hi] = free[home];
-      let sl = 0;
-      let cl = 0;
-      let cw = 0;
-      // How far off I was. Between me and the post where there is room (it reads as the rule's own label), else
-      // on my other side, else my fighter makes room for it, else beyond the plate. False: it fits nowhere.
-      const seat = () => {
-        cw = chip.offsetWidth;
-        sl = clamp(mine.x - Math.round(w / 2), lo, Math.max(lo, hi - w));
-        const inner = home === 0 ? hi - (sl + w) : sl - lo;          // the room between me and the post
-        const outer = home === 0 ? sl - lo : hi - (sl + w);
-        if (inner >= cw + 2 * gap) cl = home === 0 ? sl + w + Math.round((inner - cw) / 2) : lo + Math.round((inner - cw) / 2);
-        else if (outer >= cw + gap) cl = home === 0 ? sl - gap - cw : sl + w + gap;
-        else if (hi - lo >= w + gap + cw) {
-          // it goes at one end of the room and my fighter moves over: whichever end moves me less
-          const want = sl;
-          const atLo = lo + cw + gap;              // my place with it at the near end of the row
-          const atHi = hi - cw - gap - w;          // and with it at the far end
-          if (Math.abs(atLo - want) <= Math.abs(atHi - want)) { sl = atLo; cl = lo; } else { sl = atHi; cl = hi - cw; }
-        } else {
-          const [olo, ohi] = free[1 - home];
-          if (ohi - olo < cw) { cl = clamp(home === 0 ? sl - gap - cw : sl + w + gap, 0, Math.max(0, W - cw)); return false; }
-          cl = home === 0 ? olo : ohi - cw;
-        }
-        return true;
-      };
-      chip.classList.remove('tight');
-      if (!seat()) { chip.classList.add('tight'); seat(); }      // no room: it is written without "me"
-      const cx = sl + Math.round(w / 2);
+      const sl = mineLeft();
+      const cx = sl + Math.round(mine.w / 2);
       mine.el.style.left = `${sl}px`;
-      mine.el.style.top = `${feet - mine.h}px`;
-      chip.style.left = `${cl}px`;
-      chip.style.top = `${yMe + Math.round((meH - chip.offsetHeight) / 2)}px`;
-      // my mark runs through the bar and out of its top, the rule joins it to the post, a wire leads up to me
-      let own = '';
-      if (!mine.exact) {
-        const a = Math.min(mine.x, tx);
-        const b = Math.max(mine.x, tx);
-        own += `<rect x="${a - 1}" y="${yRule - 1}" width="${b - a + 2}" height="${size.wire + 2}" fill="${INK}"/><rect x="${a}" y="${yRule}" width="${b - a}" height="${size.wire}" fill="${MARK}"/>`;
-        own += notch(mine.x, yRule, barBot, size.mark + 2);
-        const lead = `M${mine.x} ${yRule + 1}L${cx} ${feet - 2}`;
-        own += `<path d="${lead}" stroke="${INK}" stroke-width="${ink}"/><path d="${lead}" stroke="${MARK}" stroke-width="${size.wire}"/>`;
-      }
-      wires += `<g class="w own">${own}</g>`;
+      mine.el.style.top = `${yMe}px`;
+      if (!below) where = W - (sl + tm) >= sl ? { side: 'r', x: sl + tm + wordGap(), top: yMe, size: tm } : { side: 'l', x: W - sl + wordGap(), top: yMe, size: tm };
+      const col = MINE;
+      const y1 = topAt(mine.x);
+      wires += `<g class="w own" style="--d:${mine.r.d}ms">${line(`M${cx} ${yMe + tm - 2}V${yMe + tm + 2}L${mine.x} ${Math.max(yMe + tm + 2, y1 - 3)}V${y1 + 2}`, col)}${notch(mine.x, col)}</g>`;
     }
     svg.setAttribute('viewBox', `0 0 ${W} ${height}`);
     svg.innerHTML = wires;
+
+    // ----- the gold line from the nearest's mark to the verse: along the bar's top if it is mine, else its foot -----
+    const last = pl.order.length >= 2 ? items.find((it) => it.q.id === pl.order[pl.order.length - 1].id) : null;
+    if (last && Math.abs(last.x - tx) > hw + 1) {
+      const a = Math.min(last.x, tx);
+      const b = Math.max(last.x, tx);
+      link.style.cssText = `left:${a}px;top:${last === mine ? barTop - 5 : barBot + 2}px;width:${b - a}px;transform-origin:${last.x < tx ? '0' : '100%'} 50%`;
+      link.hidden = false;
+    } else link.hidden = true;
+    return where;
   }
 
-  return { html, lay, awayText };
+  return { html, lay, timing };
 }

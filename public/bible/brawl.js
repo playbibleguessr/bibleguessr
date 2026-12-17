@@ -14,6 +14,7 @@ import { createRod } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
 import { createTape } from '/bible/tape.js';
 import { sound, haptic, icon, toast, medal } from '/js/arcade.js';
+import { setFighters, wearKey, dressed, PAD_X, PAD_T } from '/bible/wardrobe.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -42,13 +43,21 @@ export const FIGHTERS = [
   { key: 'otter', w: 225, h: 235, cx: 0.475, pw: 242, ph: 233, pcx: 0.44 }, { key: 'hedgehog', w: 221, h: 239, cx: 0.444, pw: 233, ph: 238, pcx: 0.421 },
 ];
 const F_UNIT = 12;      // picture pixels to one --f, the length a fighter is sized by (brawl.css)
-// `punch`: also hang the punch picture (only where the animal will throw one: in the ring)
-export function fighterHTML(an, cls = '', punch = false) {
+setFighters(FIGHTERS);
+// `punch`: also hang the punch picture (only where the animal will throw one: in the ring).
+// `wear`: what it has on, { fit: 'fit3' } (an outfit; wardrobe.js). A dressed animal's pictures are bigger than its
+// own (room for a cape and a hat): --gx and --gy say by how much, and a picture that has been swapped for the
+// dressed one is marked .gear (brawl.css). Until it has been fetched the plain one shows.
+export function fighterHTML(an, cls = '', punch = false, wear = null) {
   const n = FIGHTERS.length;
-  const f = FIGHTERS[((Number(an) % n) + n) % n];
-  const hit = punch ? `<img class="hit" src="/img/punch-${f.key}.png?v=3" alt="" width="${f.pw}" height="${f.ph}" draggable="false">` : '';
-  const vars = punch ? `;--pw:${(f.pw / f.w).toFixed(4)};--ph:${(f.ph / f.h).toFixed(4)};--pcx:${f.pcx}` : '';
-  return `<span class="fighter${cls ? ' ' + cls : ''}" style="--w:${(f.w / F_UNIT).toFixed(2)};--h:${(f.h / F_UNIT).toFixed(2)};--cx:${f.cx}${vars}"><img src="/img/boxer-${f.key}.png?v=3" alt="" width="${f.w}" height="${f.h}" draggable="false">${hit}</span>`;
+  const k = ((Number(an) % n) + n) % n;
+  const f = FIGHTERS[k];
+  const key = wearKey(wear);
+  const s = key ? dressed(k, 's', key) : null;
+  const p = key && punch ? dressed(k, 'p', key) : null;
+  const hit = punch ? `<img class="hit${p ? ' gear' : ''}"${key ? ' data-pose="p"' : ''} src="${p || `/img/punch-${f.key}.png?v=3`}" alt="" width="${f.pw}" height="${f.ph}" draggable="false">` : '';
+  const vars = (punch ? `;--pw:${(f.pw / f.w).toFixed(4)};--ph:${(f.ph / f.h).toFixed(4)};--pcx:${f.pcx}` : '') + (key ? `;--gx:${(PAD_X / f.w).toFixed(4)};--gy:${(PAD_T / f.h).toFixed(4)}` : '');
+  return `<span class="fighter${cls ? ' ' + cls : ''}"${key ? ` data-wear="${key}" data-an="${k}"` : ''} style="--w:${(f.w / F_UNIT).toFixed(2)};--h:${(f.h / F_UNIT).toFixed(2)};--cx:${f.cx}${vars}"><img${s ? ' class="gear"' : ''}${key ? ' data-pose="s"' : ''} src="${s || `/img/boxer-${f.key}.png?v=3`}" alt="" width="${f.w}" height="${f.h}" draggable="false">${hit}</span>`;
 }
 
 // The verse on the big screen is never cut by the screen's frame. It is set as large as the glass allows: a short
@@ -124,14 +133,13 @@ const T = {
     s_book: 'Oracle', s_fist: 'Ironfist', s_blank: 'Disarm', s_babel: 'Babel', s_dark: 'Eclipse', punchFist: 'Ironfist!',
     anyone: 'Random', e_cd: 'Cooling down: {n} more round', e_cds: 'Cooling down: {n} more rounds', cdLeft: 'Rounds left: {n}', e_mp: 'Needs {n} MP', e_early: 'Not ready yet', e_target: 'No rival left to hit',
     e_wait0: 'Wait for the verse to appear', e_waitHalf: 'Wait until half the verse is shown', e_waitPart: 'Wait until {n}% of the verse is shown', e_waitAll: 'Wait until the whole verse is shown', e_waitSecs: 'Wait {n}s after the verse appears', cost: '{n} MP',
-    awayBooks: '{n} books off', awayBook: '1 book off', awayChaps: '{n} chapters off', awayChap: '1 chapter off', awayVerses: '{n} verses off', awayVerse: '1 verse off', sameBook: 'Right book', sameChap: 'Right chapter', tapeFirst: 'Genesis', tapeLast: 'Revelation',
     e_closed: 'Too late', e_net: 'Lost connection for a moment. Try again', e_answered: "You've already punched", e_ghost: 'Ghosts can only use skills on rivals', e_used: 'Already used this round', e_either: 'Oracle and Ironfist: only one per round',
     e_dark: 'Your screen is dark. Unavailable this round',
     blanked: 'Disarmed! Only a bare slider is left', darked: 'Your screen has gone dark!', babeled: 'Your verse has been reversed!', fisted: 'Guess only the book. The right book scores full marks', full: 'Enough MP! Lit skills are ready',
     ghost: "You're a ghost now. Keep answering to earn MP, and use skills on the living.",
     target: 'Target', truth: 'It was',
     watching: 'Spectating', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
-    again: 'Play again', waitHost: 'Waiting for the host…', leave: 'Leave room',
+    again: 'Play again', waitHost: 'Waiting for the host…', leave: 'Leave room', share: 'Share your result',
     f_acc: 'Accuracy', f_sec: 'Avg. time', f_book: 'Correct books', f_exact: 'Correct verses', f_s: 's', rounds: 'Rounds: {n}',
     cpu: 'CPU {n}', me: 'You', hp: 'HP', mp: 'MP',
   },
@@ -143,14 +151,13 @@ const T = {
     s_book: '天启', s_fist: '铁拳', s_blank: '缴械', s_babel: '巴别', s_dark: '熄灯', punchFist: '铁拳！',
     anyone: '随机', e_cd: '冷却中，还要 {n} 回合', e_cds: '冷却中，还要 {n} 回合', cdLeft: '还要 {n} 回合', e_mp: '蓝不够，要 {n}', e_early: '经文再出一点才能用', e_target: '现在没人会中招',
     e_wait0: '经文出来才能用', e_waitHalf: '经文出到一半才能用', e_waitPart: '经文出到 {n}% 才能用', e_waitAll: '经文出完才能用', e_waitSecs: '经文出现 {n} 秒后才能用', cost: '{n} 蓝',
-    awayBooks: '差 {n} 卷', awayBook: '差 1 卷', awayChaps: '差 {n} 章', awayChap: '差 1 章', awayVerses: '差 {n} 节', awayVerse: '差 1 节', sameBook: '书卷对了', sameChap: '章对了', tapeFirst: '创世记', tapeLast: '启示录',
     e_closed: '来不及了', e_net: '网络卡了一下', e_answered: '你已经出拳了', e_ghost: '幽灵只能捣乱', e_used: '这回合用过了', e_either: '天启和铁拳一回合只能用一个',
     e_dark: '大屏幕熄灯了，这回合用不了',
     blanked: '被缴械了，只剩一根滑块！', darked: '你的大屏幕熄灯了！', babeled: '你的经文被倒过来了！', fisted: '只猜书卷，猜对就是满分', full: '蓝够了，亮着的技能可以用',
     ghost: '你变成幽灵了：接着答题攒蓝，放技能捣乱',
     target: '目标', truth: '出自',
     watching: '观战中', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
-    again: '再来一局', waitHost: '等房主…', leave: '退出房间',
+    again: '再来一局', waitHost: '等房主…', leave: '退出房间', share: '分享战绩',
     f_acc: '准确率', f_sec: '平均用时', f_book: '猜对书卷', f_exact: '猜对经文', f_s: '秒', rounds: '打了 {n} 回合',
     cpu: '电脑 {n}', me: '我', hp: '血', mp: '蓝',
   },
@@ -227,9 +234,13 @@ export function createBrawl(env) {
   let ticker = 0;
   let typing = 0;
   let fitter = null;      // watches the glass of the big screen, so the verse on it is sized again when it changes
+  // a font that comes in after the verse was sized changes how wide its words are (the pixel fonts load in pieces, as
+  // their letters are first used): size it again then (2026-12-16)
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const box = $('#say'); if (G && box && box.isConnected) fitSay(box); });
   let lastWarn = 0;
   let syncing = false;
   let deckH = 0;       // how tall the deck is while a verse is asked: it keeps that height, so the arena over it never jumps
+                      // (the tallest it has been this game; measured again for a new game and in a new language, 2026-12-16)
   window.addEventListener('resize', () => { deckH = 0; layTape(); });
   const timers = new Set();
   const after = (ms, fn) => { const id = setTimeout(() => { timers.delete(id); if (G) fn(); }, Math.max(0, ms)); timers.add(id); return id; };
@@ -240,7 +251,7 @@ export function createBrawl(env) {
 
   function fresh(cfg, list) {
     return {
-      cfg, pl: new Map(list.map((p) => [p.id, { id: p.id, name: p.name, an: p.an, bot: !!p.bot, hp: p.hp ?? cfg.hp, mp: p.mp ?? 0, alive: p.alive === undefined ? true : !!p.alive, in: !!p.in }])),
+      cfg, pl: new Map(list.map((p) => [p.id, { id: p.id, name: p.name, an: p.an, w: p.w && typeof p.w === 'object' ? p.w : null, bot: !!p.bot, hp: p.hp ?? cfg.hp, mp: p.mp ?? 0, alive: p.alive === undefined ? true : !!p.alive, in: !!p.in }])),
       ids: list.map((p) => p.id), r: 0, mult: 1, phase: 'intro', text: null, t0: 0, ends: 0, ms: cfg.seconds * 1000,
       sel: { b: null, c: null, v: null }, bare: false, tt: 0, aim: null, locked: null, blind: false,
       // fx: what has been done to me this round · hex: who is under which of the three · back: my verse is shown back
@@ -302,8 +313,10 @@ export function createBrawl(env) {
     if (!res.ok) { if (res.code === 'no_game' && G) { close(); env.stopped(); } return; }
     const s = res.snap;
     if (G && s.state === 'intro') return;      // its start has been heard since: nothing more to learn
+    const told = !!(G && G.toldFull);      // a word already said this game is not said again on coming back to the page
     close();
     G = fresh(s.cfg, s.pl);
+    G.toldFull = told;
     G.r = s.r;
     G.mult = s.mult;
     if (s.me && s.me.cd) G.cd = { ...s.me.cd };
@@ -325,6 +338,7 @@ export function createBrawl(env) {
 
   function begin(d) {
     close();
+    deckH = 0;
     G = fresh(d.cfg, d.pl);
     open();
     sound.play('start');
@@ -370,7 +384,7 @@ export function createBrawl(env) {
     const lead = Math.max(0, G.t0 - Date.now());
     if (lead > 250) { screen('card', 'round'); after(lead, () => { screen('on'); sound.play('tick'); lightRing(); }); } else screen('on');
     paintDeck();
-    if (d.r > 1) sound.play('turn');
+    if (d.r > 1 && !snap) sound.play('turn');      // not when the page has only caught up (back to the tab, back on the line)
     ticker = setInterval(tick, 100);
     tick();
     typing = requestAnimationFrame(type);
@@ -450,7 +464,7 @@ export function createBrawl(env) {
           <p class="ft-name"><span>${esc(nameOf(p))}</span></p>
           <div class="ft-bars"><i class="hpb"><u></u><b></b></i><i class="mpb"><b></b></i><i class="ft-hex"></i><i class="ft-up num"></i></div>
           <i class="ft-shock"></i>
-          <button class="ft-body" type="button" aria-label="${esc(nameOf(p))}">${fighterHTML(p.an, '', true)}</button>
+          <button class="ft-body" type="button" aria-label="${esc(nameOf(p))}">${fighterHTML(p.an, '', true, p.w)}</button>
           <span class="ft-pop"></span>
         </div>`;
     }).join('');
@@ -1054,7 +1068,7 @@ export function createBrawl(env) {
         const end = dir < 0 ? f.x : f.x + f.w;
         const far = Math.abs(end - at.x);
         if (far < 12) continue;
-        fly(bit(`fx-sweep${dir < 0 ? ' back' : ''}`, { top: `${Math.round(top)}px`, height: `${Math.round(foot - top)}px` }), [
+        fly(bit(`fx-sweep${dir < 0 ? ' leftward' : ''}`, { top: `${Math.round(top)}px`, height: `${Math.round(foot - top)}px` }), [
           { transform: `translateX(${at.x}px)`, opacity: 1 },
           { transform: `translateX(${end}px)`, opacity: 1, offset: 0.92 },
           { transform: `translateX(${end}px)`, opacity: 0 },
@@ -1073,7 +1087,7 @@ export function createBrawl(env) {
         const end = dir < 0 ? f.x : f.x + f.w;
         const far = Math.abs(end - at.x);
         if (far < 12) continue;
-        fly(bit(`fx-sweep turn${dir < 0 ? ' back' : ''}`, { top: `${Math.round(top)}px`, height: `${Math.round(foot - top)}px` }), [
+        fly(bit(`fx-sweep turn${dir < 0 ? ' leftward' : ''}`, { top: `${Math.round(top)}px`, height: `${Math.round(foot - top)}px` }), [
           { transform: `translateX(${at.x}px)`, opacity: 1 },
           { transform: `translateX(${end}px)`, opacity: 1, offset: 0.92 },
           { transform: `translateX(${end}px)`, opacity: 0 },
@@ -1249,7 +1263,7 @@ export function createBrawl(env) {
       $('#go').addEventListener('click', () => punch());
       paintKeys();
       const deck = $('.bw-deck', els.app);
-      if (!deckH) deckH = deck.offsetHeight;
+      deckH = Math.max(deckH, deck.offsetHeight);
       if (deckH) deck.style.minHeight = `${deckH}px`;
     } else if (G.phase === 'wait') {
       els.app.innerHTML = `
@@ -1281,15 +1295,16 @@ export function createBrawl(env) {
     const pending = G.ids.map((id) => G.pl.get(id)).filter((q) => !q.in).length;
     el.innerHTML = `
       <p class="said-ref"><span class="chip ${G.locked ? 'go' : 'warn'}">${icon(G.locked ? 'check' : 'cross', 18)}${t(G.locked ? (p.alive ? 'punched' : 'answered') : 'noPunch')}</span>${G.locked ? `<b>${G.blind ? '??' : esc(selText(G.locked))}</b>` : ''}</p>
-      ${p.alive && G.locked ? `<p class="said-aim"><small>${t('target')}</small>${target ? `${fighterHTML(target.an, 'mini')}<b>${esc(nameOf(target))}</b>` : `<b>${t('anyone')}</b>`}</p>` : ''}
+      ${p.alive && G.locked ? `<p class="said-aim"><small>${t('target')}</small>${target ? `${fighterHTML(target.an, 'mini', false, target.w)}<b>${esc(nameOf(target))}</b>` : `<b>${t('anyone')}</b>`}</p>` : ''}
       <p class="said-wait">${pending > 0 ? `<span class="blink">${t('waitAll')}</span>` : ''}</p>`;
   }
   // ---------- while the round is settled: the lane ----------
-  // Where the verse is and where everyone guessed, on one plain bar that is the whole Bible (tape.js): the verse a
-  // gold post, my own fighter over the bar with how far off I was, the rivals under it with their names, a crown on
-  // whoever was nearest.
+  // Where everyone guessed (tape.js): one plain bar that is the Bible, Genesis to Revelation, the verse marked on it
+  // in gold; my own guess hangs over the bar, the rivals' under it, each an animal's head. They are shown one after
+  // another, the furthest from the verse first and the nearest last; a note sounds as each lands, a step higher
+  // every time, and the post rings for the nearest.
   const given = (x) => x !== null && x !== undefined;
-  const tape = createTape({ books: bible.books, bookName, t, fighterHTML });
+  const tape = createTape({ books: bible.books, bookName, fighters: FIGHTERS, fighterHTML });
   // the round as the lane wants it: the verse, and everyone who answered (a ghost's answer too)
   function tapeData() {
     const d = G.result;
@@ -1297,32 +1312,76 @@ export function createBrawl(env) {
     const who = (d.ans || []).filter(([id, b]) => G.pl.has(id) && bible.books[b]).map(([id, b, c, v]) => {
       const q = G.pl.get(id);
       const a = { b, c: given(c) ? c : null, v: given(v) ? v : null };
-      return { id, name: nameOf(q), an: q.an, ...a, tier: tierOf.get(id) || 'miss', me: id === me.id, out: !q.alive, said: selText(a) };
+      return { id, name: nameOf(q), an: q.an, w: q.w, ...a, tier: tierOf.get(id) || 'miss', me: id === me.id, out: !q.alive, said: selText(a) };
     });
     return { ref: d.ref, truth: t('truth'), who };
   }
   // The lane is as big as the well lets it be: what is left of the well's height once a row of lines is under it.
+  // My own verdict (what it got, and what I said) is the one line of words that goes with the lane. It stands in
+  // the lane's top row, beside my head, wherever there is room for it there: the row is there anyway, and the lane
+  // gets the height the line would take under it (on a phone that is the difference between heads one can read and
+  // heads one cannot). On a narrow deck it is set in two short rows there, so that it nearly always fits. With no
+  // room beside the head, or no head of mine (I never punched), it goes under the lane.
+  // The verdict comes a moment after the lane is drawn, so its width is measured before it is there: the widest
+  // verdict there is, with what I said.
+  const TIERS = ['t_exact', 't_heavy', 't_hit', 't_graze', 't_miss', 't_none'];
   function layTape() {
     const el = $('#bw-sum');
     const root = el && $('#tape', el);
     if (!root || !G || !G.result) return;
     root.style.height = '0px';
-    const cs = getComputedStyle(el);
     const lines = $('#sum-lines', el);
-    // (on a phone the lines under it run to two rows, so two are kept free)
+    const tight = el.clientWidth < 560;
+    lines.style.cssText = '';
+    // how wide it would be beside the head
+    el.classList.remove('cap-l');
+    el.classList.add('cap');
+    el.classList.toggle('tight', tight);
+    const kept = lines.innerHTML;
+    const widest = TIERS.map((k) => t(k)).sort((a, b) => b.length - a.length)[0];
+    lines.innerHTML = `<li class="tier"><b>${esc(widest)}</b>${G.locked ? `<span>${esc(selText(G.locked))}</span>` : ''}</li>`;
+    const w = lines.firstElementChild.offsetWidth + 6;
+    lines.innerHTML = kept;
+    // how high it would be under the lane
+    el.classList.remove('cap');
+    const cs = getComputedStyle(el);
     const ls = getComputedStyle(lines);
     const lh = parseFloat(ls.lineHeight) || parseFloat(ls.fontSize) * 1.2;
-    const row = Math.max(lines.offsetHeight, Math.round(lh * (el.clientWidth < 560 ? 2 : 1)) + 2);
-    tape.lay(root, tapeData(), { h: el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (parseFloat(cs.rowGap) || 0) - row });
+    const pad = parseFloat(cs.paddingTop);
+    const row = Math.max(lines.offsetHeight, Math.round(lh) + 2) + (parseFloat(cs.rowGap) || 0);
+    // (a hat may stand out of the lane into the well's padding, not out of the well)
+    const at = tape.lay(root, tapeData(), { h: el.clientHeight - pad - parseFloat(cs.paddingBottom), spill: Math.max(0, pad - 2), words: { w, row } });
+    if (!at || at.under) return;
+    el.classList.add('cap');
+    el.classList.toggle('cap-l', at.side === 'l');
+    // (one row: level with the frame round my head; two rows: with the whole head)
+    const y = root.offsetTop + at.top + Math.round(at.size * (tight ? 0.5 : 0.67));
+    const side = at.side === 'r' ? `left:${root.offsetLeft + at.x}px` : `right:${el.clientWidth - root.offsetLeft - root.offsetWidth + at.x}px`;
+    lines.style.cssText = `top:${y}px;${side}`;
   }
-  // while the round is settled: the lane, and under it what my own answer was and what it got
+  // while the round is settled: the lane, and with it what my own answer was and what it got
   function paintSum() {
     const el = $('#bw-sum');
     if (!el || !G || !G.result) return;
     if (!$('#tape', el)) {
       el.classList.add('has-tape');
-      el.innerHTML = `${tape.html(tapeData())}<ul class="sum-lines" id="sum-lines"></ul>`;
+      const d = tapeData();
+      el.innerHTML = `${tape.html(d)}<ul class="sum-lines" id="sum-lines"></ul>`;
       layTape();
+      // The reveal is heard as well: a note as each head lands, climbing the scale so that the last note before the
+      // bell is always the same high one, and the bell itself for the nearest. Once for a round, however often the
+      // lane is drawn again; with reduced motion nothing moves, so only the bell.
+      const tm = tape.timing(d);
+      if (tm.n && G.rang !== G.result) {
+        G.rang = G.result;
+        const bell = () => { sound.play(tm.mine ? 'nearMe' : 'near'); if (tm.mine) buzz('ok'); };
+        if (reduced) { if (tm.ring) bell(); } else {
+          tm.lands.forEach((at, k) => {
+            if (tm.ring && k === tm.n - 1) after(at, bell);
+            else after(at, () => sound.note(Math.max(0, 9 - (tm.n - 2) + k), 0.8));
+          });
+        }
+      }
     }
     $('#sum-lines', el).innerHTML = G.sum.map((s) => `<li class="${s.cls}">${s.html}</li>`).join('');
   }
@@ -1547,23 +1606,33 @@ export function createBrawl(env) {
     els.stageIn.innerHTML = `
       <article class="dialog final-card bw-final">
         <span class="who"><span class="chip gold">${icon('crown', 18)}${t('winner')}</span></span>
-        <div class="bw-champ">${champ ? fighterHTML(champ.an, 'win') : ''}</div>
+        <div class="bw-champ">${champ ? fighterHTML(champ.an, 'win', false, champ.w) : ''}</div>
         <p class="bw-champ-name">${champ ? esc(nameOf(champ)) : ''}</p>
         <p class="final-sub"><span class="chip game">${t('rounds', { n: G.r })}</span></p>
       </article>`;
     els.app.innerHTML = `
       <div class="col final">
-        ${env.isHost() ? `<button class="btn wide" id="again" type="button">${t('again')}</button>` : `<p class="waiting"><span class="blink">${t('waitHost')}</span></p>`}
+        <div class="final-keys">
+          ${env.isHost() ? `<button class="btn wide" id="again" type="button">${t('again')}</button>` : `<p class="waiting"><span class="blink">${t('waitHost')}</span></p>`}
+          ${rows.some((f) => f.id === me.id) && env.share ? `<button class="btn alt" id="share" type="button">${t('share')}</button>` : ''}
+        </div>
         <section class="standings"><ol class="board bw-board">${rows.map((f) => {
     const p = G.pl.get(f.id);
     if (!p) return '';
-    return `<li class="${f.id === me.id ? 'me' : ''}"><span class="rank">${medal(f.place)}</span><span class="who">${fighterHTML(p.an, 'mini')}<span class="nm">${esc(nameOf(p))}</span></span><span class="sts">${stat(t('f_acc'), `${f.acc ?? 0}%`)}${stat(t('f_sec'), secs(f.sec))}${stat(t('f_book'), f.book ?? 0)}${stat(t('f_exact'), f.exact ?? 0)}</span></li>`;
+    return `<li class="${f.id === me.id ? 'me' : ''}"><span class="rank">${medal(f.place)}</span><span class="who">${fighterHTML(p.an, 'mini', false, p.w)}<span class="nm">${esc(nameOf(p))}</span></span><span class="sts">${stat(t('f_acc'), `${f.acc ?? 0}%`)}${stat(t('f_sec'), secs(f.sec))}${stat(t('f_book'), f.book ?? 0)}${stat(t('f_exact'), f.exact ?? 0)}</span></li>`;
   }).join('')}</ol></section>
         <div class="final-acts"><button class="back" id="back" type="button">${icon('back', 18)}${t('leave')}</button></div>
       </div>`;
     $('#back').addEventListener('click', () => env.leave());
     const again = $('#again');
     if (again) { again.addEventListener('click', () => env.again()); again.focus({ preventScroll: true }); }
+    // my own result, to pass on (share.js): my place and my four numbers, nobody else's
+    const shareKey = $('#share');
+    const mineRow = rows.find((f) => f.id === me.id), mineP = G.pl.get(me.id);
+    if (shareKey && mineRow && mineP) shareKey.addEventListener('click', () => env.share({
+      mode: 'brawl', an: mineP.an, wear: mineP.w, place: mineRow.place, of: rows.length,
+      acc: mineRow.acc ?? 0, sec: mineRow.sec ?? 0, book: mineRow.book ?? 0, exact: mineRow.exact ?? 0,
+    }));
   }
 
   // ---------- the keyboard ----------
@@ -1589,6 +1658,7 @@ export function createBrawl(env) {
   function render() {
     if (!G) return;
     if (G.phase === 'over') { renderFinal(); return; }
+    if (choosing()) deckH = 0;      // painted again (a new language): the keys are measured again as they are now
     paintRing();
     paintHud();
     paintScreen();

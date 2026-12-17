@@ -58,7 +58,7 @@ function loadBible(dataFile, levelsFile, cats) {
   return { books, chapters, total, refAt, chapterOf, ntStart, pools };
 }
 
-function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now }) {
+function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null }) {
   const B = loadBible(dataFile, levelsFile, cfg.cats);
   const games = new Map();      // 房间名 -> 这个房间正在打的一局
   const rnd = (a, b) => a + random() * (b - a);
@@ -227,6 +227,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (p.round.exact) p.stats.exact += 1;
       if (p.round.counts) {
         p.stats.n += 1;
+        if (p.ans) p.stats.said += 1;
         p.stats.acc += p.round.acc;
         p.stats.ms += p.round.used;
         if (rankOf(p.round.tier) >= rankOf('hit')) p.stats.book += 1;      // 书卷对了（普攻或重击）
@@ -325,6 +326,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     for (const p of g.players.values()) if (p.bot && !p.ans) botAnswer(g, p, true);
     const result = settle(g);
     g.state = result.win ? 'over' : 'show';
+    if (result.win) tellFinal(g);
     g.last = result;
     send(g, result);
     if (result.win) later(g, 15 * 60 * 1000, () => stop(g, false));       // 打完了：留一刻钟给大家看结果
@@ -465,6 +467,22 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   }
 
   // ---------- 谁是谁 ----------
+  // 这条连接登录的是哪个账号（server.js 在连接上记的 data.uid；没登录是 null）
+  const sockOf = (sid) => (sid && io.sockets && io.sockets.sockets ? io.sockets.sockets.get(sid) || null : null);
+  const uidOf = (sid) => { const s = sockOf(sid); return s && s.data && typeof s.data.uid === 'string' ? s.data.uid : null; };
+  // 一局打完：登录了的人，各自的成绩交给 onFinal 记到账号上（个人主页的数据）。电脑不记；中途被房主停掉的局也不记。
+  // 人还连着的按现在的登录算（中途退出登录就不记），已经走了的按开打时的算。
+  function tellFinal(g) {
+    if (!onFinal) return;
+    const t = now() - g.bornAt;
+    for (const p of g.players.values()) {
+      if (p.bot) continue;
+      const s = sockOf(p.sid);
+      const uid = s ? uidOf(p.sid) : p.uid;
+      if (!uid) continue;
+      try { onFinal(uid, { n: p.stats.n, acc: p.stats.acc, ms: p.stats.ms, book: p.stats.book, exact: p.stats.exact, said: p.stats.said, t, win: p.place === 1 }); } catch (e) { log('大乱斗：成绩没交出去：', e && e.message ? e.message : e); }
+    }
+  }
   // 上场的人按昵称旁的那个编号认（页面存在浏览器里的），断线重连换了连接也还是他
   function playerOf(g, socket) {
     for (const p of g.players.values()) if (p.sid === socket.id) return p;
@@ -480,7 +498,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const asking = g.state === 'ask';
     return {
       k: 'snap', cfg: pubOf(g), state: g.state, r: g.r, mult: multOf(g.r), ms: msOf(g),
-      pl: [...g.players.values()].map((q) => ({ id: q.id, name: q.name, an: q.an, bot: q.bot ? 1 : 0, hp: q.hp, mp: q.mp, alive: q.alive ? 1 : 0, in: q.ans ? 1 : 0, place: q.place })),
+      pl: [...g.players.values()].map((q) => ({ id: q.id, name: q.name, an: q.an, bot: q.bot ? 1 : 0, hp: q.hp, mp: q.mp, alive: q.alive ? 1 : 0, in: q.ans ? 1 : 0, place: q.place, ...(q.wear ? { w: q.wear } : {}) })),
       en: g.truth >= 0 ? text.en[g.truth] : '', zh: g.truth >= 0 ? text.zh[g.truth] : '',
       left: asking ? Math.max(0, g.endsAt - t) : 0,
       since: asking ? t - g.startAt : 0,                 // 负数：大屏幕还在报回合数，经文还没开始出
@@ -514,7 +532,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         if (!pr || typeof pr.id !== 'string' || typeof pr.n !== 'string' || !pr.n.trim() || pr.id.startsWith('~')) continue;
         const id = pr.id.slice(0, 16);
         if (seats.some((s) => s.id === id)) continue;
-        seats.push({ id, sid, name: clean(pr.n, 14), an: Number.isInteger(pr.an) ? ((pr.an % cfg.animals) + cfg.animals) % cfg.animals : -1, bot: false });
+        seats.push({ id, sid, name: clean(pr.n, 14), an: Number.isInteger(pr.an) ? ((pr.an % cfg.animals) + cfg.animals) % cfg.animals : -1, bot: false, uid: uidOf(sid), wear: wearOf(uidOf(sid)) || null });
       }
       if (seats.length > cfg.maxPlayers) return { ok: false, code: 'too_many' };
       const bots = Number.isInteger(p.bots) ? clamp(p.bots, 0, cfg.maxPlayers - seats.length) : 0;
@@ -531,15 +549,15 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const hp = (cfg.hpChoices || []).includes(p.hp) ? p.hp : cfg.hp;
       const seconds = (cfg.secondsChoices || []).includes(p.sec) ? p.sec : cfg.seconds;
       const g = {
-        hp, seconds, ms: seconds * 1000, type: { ...cfg.type, maxMs: typeCap(seconds * 1000) },
+        bornAt: now(), hp, seconds, ms: seconds * 1000, type: { ...cfg.type, maxMs: typeCap(seconds * 1000) },
         room: p.room, opts, pool: poolFor(opts), state: 'intro', r: 0, truth: -1, ref: null, startAt: 0, endsAt: 0,
         players: new Map(), used: new Set(), hex: { blank: new Set(), babel: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
       };
       for (const s of seats) {
-        g.players.set(s.id, { ...s, hp: g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, acc: 0, ms: 0, book: 0 } });
+        g.players.set(s.id, { ...s, hp: g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, acc: 0, ms: 0, book: 0 } });
       }
       games.set(p.room, g);
-      send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0 })), intro: cfg.anim.intro });
+      send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}) })), intro: cfg.anim.intro });
       later(g, cfg.anim.intro, () => nextRound(g));
       return { ok: true };
     });
@@ -576,7 +594,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind)) : { ok: false, code: 'not_playing' })));
   }
 
-  return { attach, games, _test: { judge, settle, accOf, cast, cdLeft, botAnswer, botSkill, typeMsOf, typeMinOf, bible: B } };
+  return { attach, games, _test: { judge, settle, tellFinal, accOf, cast, cdLeft, botAnswer, botSkill, typeMsOf, typeMinOf, bible: B } };
 }
 
 module.exports = { createBrawl };

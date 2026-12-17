@@ -43,6 +43,8 @@ export function createGym(env) {
   // · max: the game's full marks
   let G = null;
   let fitter = null;
+  // a font that comes in after the verse was sized changes how wide its words are: size it again then (2026-12-16)
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (G && G.text !== null) fitSay($('#say', host)); if (G && G.phase === 'show') fitAns(); });
   let typing = 0;
   let rising = 0;
   const timers = new Set();
@@ -68,7 +70,7 @@ export function createGym(env) {
             <i class="bag-pile" id="bag-pile" aria-hidden="true"></i>
             <div class="gym-bag" id="bag" data-grade="0" aria-hidden="true"><div class="bag-swing" id="bag-swing"><i class="bag-chain"></i><span class="bag-art" id="bag-art">${[0, 1, 2, 3, 4].map((k) => `<img data-g="${k}" src="/img/bag-${k}.png?v=3" alt="" draggable="false">`).join('')}</span><i class="bag-sand"></i></div></div>
             <span class="ft-pop gym-pop" id="bag-pop"></span>
-            <div class="ft me" id="gym-me" data-side="l" data-row="f" style="left:31%;--k:0"><div class="ft-body">${fighterHTML(env.fighter(), '', true)}</div></div>
+            <div class="ft me" id="gym-me" data-side="l" data-row="f" style="left:31%;--k:0"><div class="ft-body">${fighterHTML(env.fighter(), '', true, env.wear ? env.wear() : null)}</div></div>
           </div>
         </div>
       </div>`;
@@ -341,7 +343,7 @@ export function createGym(env) {
   return {
     ask, show,
     // the animal was changed while the arena is up
-    refresh() { const me = $('#gym-me .ft-body', host); if (me) me.innerHTML = fighterHTML(env.fighter(), '', true); },
+    refresh() { const me = $('#gym-me .ft-body', host); if (me) me.innerHTML = fighterHTML(env.fighter(), '', true, env.wear ? env.wear() : null); },
     close() { stopAll(); rising = 0; G = null; if (fitter) { fitter.disconnect(); fitter = null; } if (side) side.innerHTML = ''; },
   };
 }

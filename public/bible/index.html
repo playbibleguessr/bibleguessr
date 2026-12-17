@@ -49,6 +49,7 @@
 <link rel="stylesheet" href="/bible/deck.css">
 <link rel="stylesheet" href="/bible/hall.css">
 <link rel="stylesheet" href="/bible/skin.css">
+<link rel="stylesheet" href="/bible/shop.css">
 </head>
 <body data-view="menu">
 
@@ -63,11 +64,15 @@
 </noscript>
 
 <header class="bar" id="bar">
-  <a class="bar-home" href="/" style="visibility:hidden"><span>Quit</span></a>
-  <p class="bar-name" translate="no">Bible Guessr</p>
-  <div class="bar-tools">
+  <div class="bar-left">
+    <a class="bar-home" href="/" hidden><span>Quit</span></a>
     <button class="tb-btn tb-reach" id="tb-mail" type="button" data-paper="mail"></button>
     <button class="tb-btn tb-reach" id="tb-give" type="button" data-paper="give" hidden></button>
+  </div>
+  <p class="bar-name" translate="no">Bible Guessr</p>
+  <div class="bar-tools">
+    <button class="tb-btn tb-reach tb-acct" id="tb-acct" type="button" hidden></button>
+    <button class="tb-btn tb-reach tb-shop" id="tb-shop" type="button" hidden></button>
     <div class="seg" role="radiogroup" aria-label="Language">
       <button type="button" role="radio" data-lang="en" aria-checked="true">EN</button>
       <button type="button" role="radio" data-lang="zh" aria-checked="false" lang="zh-Hans">中文</button>

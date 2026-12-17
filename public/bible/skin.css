@@ -308,6 +308,10 @@ body::after {
 .skill .pix-art { width: 26px; height: 26px; margin: -1px 0; filter: saturate(0.5) brightness(0.8); }
 .skill.ready .pix-art, .skill:not(.poor):not(.cut):not(.cooling) .pix-art { filter: none; }
 .skill.cut .pix-art, .skill.cooling .pix-art { filter: saturate(0) brightness(0.6); opacity: 0.6; }
+/* while a skill counts down, the number stands where its picture was (brawl.css hides the old drawn-in-code icon
+   the same way). Left showing, picture, word and number made three things in a two-place key: it went onto a second
+   row, the key grew, the desk grew with it and the ring and the square shrank for that round (2026-12-16) */
+.skill.cooling.counting .pix-art { display: none; }
 .cp-ico .pix-art { width: 24px; height: 24px; }
 .power-cut .pix-art { width: 44px; height: 44px; animation: plug 1.2s steps(1, end) infinite; }
 
@@ -317,17 +321,23 @@ body::after {
    bag takes one. They are drawn on the ring's own box, so they keep to its foot at any size; where the ring is as
    wide as the hall (a phone) they are beyond its edge and not seen, and the menu has its two signs there instead.
    At the hall's own two edges stand a few things from the street (img/prop-*.png): they are only in a wide hall. */
+/* They are never cut by the hall's edge (2026-12-16: in a tall window the ring is as big as it gets and the room
+   beside it is narrower than the three of them). --room: what is left beside the ring. With room to spare they stand
+   as drawn, their inner edge just over the ring's corner; with less they first step in, up to a fifth of the ring's
+   height over its corner, and then stand closer to one another; with hardly any (a phone) they are not there. */
 .ring-box::before, .ring-box::after {
-  content: ""; position: absolute; bottom: 1%; z-index: 2; width: calc(var(--rh) * 0.62); height: calc(var(--rh) * 0.44); pointer-events: none;
+  --room: calc((100cqw - 100%) / 2);
+  content: ""; position: absolute; bottom: 1%; z-index: 2; height: calc(var(--rh) * 0.44); pointer-events: none;
+  width: clamp(0px, calc((var(--room) - var(--rh) * 0.22) * 999), min(calc(var(--rh) * 0.62), calc(var(--room) + var(--rh) * 0.19)));
   background-repeat: no-repeat; animation: fan-bob 1.4s steps(2, jump-none) infinite;
 }
 .ring-box::before {
-  right: calc(100% - var(--rh) * 0.03);
+  left: max(calc(var(--room) * -1), calc(var(--rh) * -0.59));
   background-image: url("/img/fan-rabbit.png?v=1"), url("/img/fan-dog.png?v=1"), url("/img/fan-cat.png?v=1");
   background-position: 96% 100%, 48% 86%, 2% 100%; background-size: auto 87%, auto 80%, auto 74%;
 }
 .ring-box::after {
-  left: calc(100% - var(--rh) * 0.03); animation-delay: -500ms;
+  right: max(calc(var(--room) * -1), calc(var(--rh) * -0.59)); animation-delay: -500ms;
   background-image: url("/img/fan-pig.png?v=1"), url("/img/fan-fox.png?v=1"), url("/img/fan-duck.png?v=1");
   background-position: 4% 100%, 52% 86%, 98% 100%; background-size: auto 71%, auto 79%, auto 67%;
 }
@@ -518,19 +528,26 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 @media (prefers-reduced-motion: reduce) { .bout-row[data-s="open"] .bout-lamp { animation: none; } }
 
 /* ---------- 20. the menu's small print and the papers it opens (2026-12-15) ----------
-   Under the hall, after the line about the Bible text: questions, a letter to us, the tip jar (only when the server
-   says where it leads), privacy and terms. Each of the first three opens a sheet of letter paper over the hall
+   Under the hall, after the line about the Bible text: questions, privacy and terms (the letter to us and support us
+   are keys in the top bar). Questions, the letter and support us open a sheet of letter paper over the hall
    (papers.js, a modal <dialog> inside #shell so the plates of .night apply). The sheet is the letter paper picture
-   (img/letter.png, W29) cut in nine: its corners keep the leaves as drawn, its edges and middle stretch. The same
-   three open from the things standing in the square by the signs (below). */
+   (img/letter.png, W29) cut in nine: its corners keep the leaves as drawn, its edges and middle stretch.
+   The two lines sit straight on the paving, which is light in one place and in shadow in the next, so they are
+   cream with a hard one-pixel navy rim all round, like the words on the signs: readable on either (2026-12-16,
+   the user found the old pale words hard to read). */
+.menu .source, .menu-links button, .menu-links a {
+  text-shadow: 1px 0 0 #1F2B3A, -1px 0 0 #1F2B3A, 0 1px 0 #1F2B3A, 0 -1px 0 #1F2B3A,
+    1px 1px 0 #1F2B3A, -1px 1px 0 #1F2B3A, 1px -1px 0 #1F2B3A, -1px -1px 0 #1F2B3A;
+}
+.menu .source { color: #EDE3B4; }
 .menu-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(var(--px) * 5); margin: 0; }
 .menu-links button, .menu-links a {
   display: inline-flex; align-items: center; min-height: 32px; margin: 0; padding: 0 2px; border: 0; background: none;
-  font: inherit; font-size: var(--t-xs); line-height: 1; color: #CDBB92; text-decoration: none; cursor: pointer;
+  font: inherit; font-size: var(--t-xs); line-height: 1; color: #FFF6DC; text-decoration: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .menu-links button[hidden] { display: none; }
-@media (hover: hover) and (pointer: fine) { .menu-links button:hover, .menu-links a:hover { color: #FFF6DC; } }
+@media (hover: hover) and (pointer: fine) { .menu-links button:hover, .menu-links a:hover { color: #F0C04A; } }
 .menu-links button:focus-visible, .menu-links a:focus-visible { outline: var(--ln) solid #F0C04A; outline-offset: 2px; }
 @media (pointer: coarse) { .menu-links button, .menu-links a { min-height: 40px; font-size: 14px; } }
 
@@ -540,6 +557,26 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
   border: 0; background: none; color: var(--paper-ink); overflow: visible;
 }
 .paper::backdrop { background: rgba(18, 22, 34, 0.62); }
+/* The sheet that passes a result on (share.js): the picture, the words that go with it, three keys, and the places
+   by name. The picture is 1200 x 630 and keeps that shape while it is being made. */
+.paper-share { width: min(640px, calc(100vw - 24px)); }
+.share { display: grid; gap: 12px; }
+.share-pic { aspect-ratio: 1200 / 630; display: grid; place-items: center; background: #26313F; box-shadow: 0 0 0 3px #2A2219; }
+.share-pic img { display: block; width: 100%; height: 100%; image-rendering: auto; }
+.share-pic span { color: #C9D6E2; font-size: 15px; }
+.share-pic.wait span { animation: blink 1s steps(2, jump-none) infinite; }
+.share-text { margin: 0; font-size: 15px; line-height: 1.5; color: var(--paper-ink); user-select: text; -webkit-user-select: text; }
+.share-keys { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
+.share-keys .btn { text-decoration: none; }
+.share-to { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.paper .share-to a {
+  display: inline-grid; place-items: center; min-height: 34px; padding: 2px 12px 4px; background: #2D5961; color: #FBF3DC; text-decoration: none; font-size: 15px; line-height: 1;
+  box-shadow: inset 0 -3px 0 0 #1B3A40;
+}
+.share-to a:active { translate: 0 2px; box-shadow: inset 0 -1px 0 0 #1B3A40; }
+.share-to a:focus-visible { outline: 3px solid #B8432D; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .share-to a:hover { background: #397079; } }
+@media (prefers-reduced-motion: reduce) { .share-pic.wait span { animation: none; } }
 /* The picture is 380 x 513 and its leaves reach 84 of its pixels in from each edge: those 84 are drawn 48px deep
    (--lw), over a border of only 16px, so the words may come in past the leaves along the sides. What has to keep
    clear of the leaves is only the four corners: the title row at the top and the empty foot of the sheet. */
@@ -599,7 +636,105 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 .give .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
 .give .paper-small { margin: 0; }
 
+/* the account (account.js): signing in, and the sheet of who I am */
+.acct { display: grid; gap: 14px; }
+.acct-agree { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; font-size: 15px; line-height: 1.5; cursor: pointer; }
+.acct-agree input { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin: 1px 0 0; border: 0; border-radius: 0; background: #FBF3DC; box-shadow: inset 0 0 0 2px #6B5A43; cursor: pointer; }
+.acct-agree input:checked { background: #2D5961; box-shadow: inset 0 0 0 2px #1F2B3A, inset 0 0 0 5px #FBF3DC; }
+.acct-agree input:focus-visible { outline: var(--ln) solid #B8432D; outline-offset: 2px; }
+.acct-ways { display: grid; gap: 10px; }
+.acct-way {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 8px 16px;
+  border: 0; border-radius: 0; font: inherit; font-size: var(--t-s); line-height: 1.2; cursor: pointer;
+  box-shadow: 0 0 0 2px #1F2B3A, 0 4px 0 2px rgba(31, 43, 58, 0.35);
+}
+.acct-way:active { translate: 0 2px; box-shadow: 0 0 0 2px #1F2B3A, 0 2px 0 2px rgba(31, 43, 58, 0.35); }
+.acct-way:focus-visible { outline: var(--ln) solid #B8432D; outline-offset: 3px; }
+.acct-google { background: #FFFFFF; color: #1F1F1F; }
+.acct-discord { background: #5865F2; color: #FFFFFF; }
+.acct-g { flex: none; }
+.acct-mail { display: grid; gap: 6px; }
+.acct-mail label { font-size: 15px; color: #3B3024; }
+.acct-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: stretch; }
+.acct .acct-row input {
+  width: 100%; min-width: 0; margin: 0; padding: 10px 12px; border: 0; border-radius: 0;
+  background: #FBF3DC; color: var(--paper-ink); font: inherit; font-size: var(--t-s); line-height: 1.5;
+  box-shadow: inset 0 0 0 2px #B9A170, inset 2px 3px 0 2px rgba(107, 90, 67, 0.18);
+}
+.acct .acct-row input::placeholder { color: #9C8A6A; }
+.acct .acct-row input:focus-visible { outline: var(--ln) solid #2D5961; outline-offset: 1px; }
+#acct-code { letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+.acct-row .btn { min-width: 112px; }
+.acct-link { justify-self: start; margin: 0; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 15px; color: #2D5961; text-decoration: underline; cursor: pointer; }
+.acct-link:focus-visible { outline: var(--ln) solid #2D5961; outline-offset: 2px; }
+/* why the sign-in sheet came up (the brawl's sign on the menu, for a guest) */
+.acct-why { margin: 0 0 4px; padding: 6px 10px 8px; background: #2D5961; color: #FBF3DC; font-size: 16px; line-height: 1.35; }
+.acct-say { min-height: 1.4em; margin: 0; font-size: 15px; line-height: 1.4; color: #B8432D; }
+/* my profile (account.js: meHTML). My animal, name, level and its bar; then my numbers set out like a fight card's
+   two corners, solo in red on the left and brawl in blue on the right of each name. No rules between the rows: every
+   other row is a shade darker. The pictures W31 / W35 (locker room, badge, gauge) take this over when they arrive. */
+.paper-me { width: min(600px, calc(100vw - 24px)); }
+.acct-me { gap: 12px; }
+.acct-who { display: flex; align-items: center; gap: 18px; }
+.acct-who img { display: block; width: auto; height: 120px; image-rendering: pixelated; flex: none; }
+.acct-id { display: grid; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.acct-name { min-width: 0; margin: 0; font-family: var(--disp); font-size: 30px; line-height: 1.1; overflow-wrap: anywhere; }
+.acct-lv { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 15px; line-height: 1; color: var(--paper-quiet); }
+.acct-lv b { font-weight: 400; font-size: 40px; line-height: 0.8; color: #B8432D; }
+.acct-xp { height: 16px; padding: 4px; background: #E2CC97; box-shadow: inset 0 0 0 2px #6B5A43; }
+.acct-xp i { display: block; width: calc(var(--part, 0) * 100%); height: 100%; background: repeating-linear-gradient(90deg, #2D5961 0 8px, transparent 8px 10px); }
+.acct-xpn { margin: 0; font-size: 18px; line-height: 1; color: var(--paper-quiet); }
+.acct-time { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 15px; color: var(--paper-quiet); }
+.acct-time b { font-weight: 400; font-size: var(--t-s); color: var(--paper-ink); }
+.tape { width: 100%; margin: 0; border-collapse: collapse; table-layout: fixed; text-align: center; }
+.tape thead th { padding: 0 0 4px; font-family: var(--disp); font-weight: 400; font-size: var(--t-m); line-height: 1; }
+.tape thead th:first-child, .tape tbody td:first-child { color: #B8432D; }
+.tape thead th:last-child, .tape tbody td:last-child { color: #2D5961; }
+.tape tbody tr:nth-child(odd) { background: rgba(107, 90, 67, 0.12); }
+.tape tbody th { padding: 6px 4px; font-weight: 400; font-size: 15px; line-height: 1.2; color: #3B3024; }
+.tape tbody td { padding: 6px 4px 4px; font-size: 32px; line-height: 0.9; }
+.tape small { margin-left: 2px; font-size: 0.55em; }
+.tape-none { color: #9C8A6A; }
+.acct-how { margin: 0; font-size: 14px; color: var(--paper-quiet); overflow-wrap: anywhere; }
+.acct-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; }
+.acct-del { color: #B8432D; }
+/* the sheet's two leaves (数据 / 好友): two words, the one that is up underlined thick; a count of waiting requests */
+.acct-tabs { display: flex; gap: 22px; }
+.acct-tabs button { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 2px 0 6px; border: 0; background: none; font-family: var(--disp); font-size: var(--t-m); line-height: 1; color: #9C8A6A; cursor: pointer; box-shadow: inset 0 -4px 0 0 transparent; }
+.acct-tabs button[aria-selected="true"] { color: var(--paper-ink); box-shadow: inset 0 -4px 0 0 #B8432D; }
+.acct-tabs button:focus-visible { outline: var(--ln) solid #2D5961; outline-offset: 3px; }
+.acct-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; background: #B8432D; color: #FBF3DC; font-weight: 400; font-size: 20px; line-height: 1; text-shadow: none; }
+/* friends */
+.fr { display: grid; gap: 10px; }
+.fr-code { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0; font-size: 15px; color: var(--paper-quiet); }
+.fr-code b { font-weight: 400; font-size: 34px; line-height: 0.9; letter-spacing: 0.06em; color: #2D5961; text-shadow: none; }
+#fr-in { text-transform: uppercase; letter-spacing: 0.12em; }
+#fr-in::placeholder { letter-spacing: 0; text-transform: none; }
+.acct-say.good { color: #2D5961; }
+.fr .acct-say { min-height: 0; }
+.fr .acct-say:empty { display: none; }
+.fr-h { display: flex; align-items: baseline; justify-content: space-between; margin: 6px 0 0; font-family: var(--disp); font-weight: 400; font-size: 22px; line-height: 1; color: #B8432D; }
+.fr-h span { font-size: 20px; color: var(--paper-quiet); }
+.fr-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.fr-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 4px 10px; }
+.fr-row:nth-child(odd) { background: rgba(107, 90, 67, 0.12); }
+.fr-row img { display: block; width: auto; height: 44px; image-rendering: pixelated; flex: none; }
+.fr-name { flex: 1 1 auto; min-width: 0; font-size: var(--t-s); line-height: 1.2; overflow-wrap: anywhere; }
+.fr-lv { flex: none; font-size: 14px; color: var(--paper-quiet); white-space: nowrap; }
+.fr-row .btn, .fr-row .acct-link { flex: none; }
+.fr-open { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; margin: -4px -10px; padding: 4px 10px; min-height: 56px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.fr-open:focus-visible { outline: var(--ln) solid #2D5961; outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .fr-open:hover .fr-name { color: #B8432D; } }
+.fr-none { margin: 0; font-size: 15px; color: #9C8A6A; }
+.fr-back { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+
 @media (max-width: 560px) {
+  .acct .acct-row input { font-size: 16px; }
+  .acct-who { gap: 12px; }
+  .acct-who img { height: 96px; }
+  .acct-name { font-size: 26px; }
+  .tape tbody td { font-size: 28px; }
+  .acct-row { grid-template-columns: minmax(0, 1fr); }
   .paper-in { --lw: 36px; border-width: 12px; padding: 18px 8px 22px; }
   .paper-head { padding: 6px 10px 4px 18px; }
   .paper-body { padding: 2px 16px 8px; font-size: 16px; }

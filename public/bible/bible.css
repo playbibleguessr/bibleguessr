@@ -11,6 +11,28 @@ body { position: relative; display: flex; flex-direction: column; min-height: 10
 body > .shell { position: relative; z-index: 1; }
 /* the language switch must not be squeezed narrower than its words when the bar is tight (a phone) */
 .bar .seg, .bar .tb-btn { flex: none; }
+/* the bar's left end (2026-12-16, the user's wish): the way out of a game, then the two keys that reach us; the
+   account, the purse, the language and the sound keep the right end */
+/* A friend asks me into their room (app.js: showInvite): a strip that lies over the bar and nothing else, so it can
+   never be over the verse. The friend's animal, who it is, and two keys. */
+.bar { position: relative; }
+.bar-invite {
+  position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: calc(var(--px) * 3);
+  padding: 0 calc(var(--px) * 3); background: #2D5961; color: #FBF3DC; box-shadow: inset 0 calc(var(--ln) * -1) 0 0 #1B3A40, inset 0 var(--ln) 0 0 #4B8791;
+  animation: invite-in 200ms steps(5, end);
+}
+@keyframes invite-in { from { translate: 0 -100%; } }
+.bar-invite .tb-face { display: block; flex: none; --f: calc(var(--px) * 0.36); }
+.bar-invite .tb-face .fighter, .bar .tb-acct .tb-face .fighter { animation: none; }
+.bar-invite .tb-face .fighter img, .bar .tb-acct .tb-face .fighter img { animation: none; }
+.bar-invite p { display: flex; align-items: baseline; gap: calc(var(--px) * 2); min-width: 0; margin: 0; font-size: var(--t-m); line-height: 1.1; white-space: nowrap; }
+.bar-invite p b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: #F6DC93; }
+.bar-invite p span { flex: none; }
+.bar-invite .btn { flex: none; min-height: 0; }
+.bar-invite .tb-btn { flex: none; }
+@media (prefers-reduced-motion: reduce) { .bar-invite { animation: none; } }
+.bar-left { justify-self: start; display: flex; align-items: center; gap: calc(var(--px) * 3); min-width: 0; }
+.bar-home[hidden] { display: none; }
 /* the two keys that reach us, beside the language and the sound (app.js: paintReach; the user's wish, 2026-12-15):
    写信给我们 and 支持我们, a little picture and the words; where the bar is short of room only the picture (the words
    stay for screen readers). Not while a round is being played: a slip there would cover the verse. */
@@ -20,13 +42,41 @@ body > .shell { position: relative; z-index: 1; }
 body[data-view="play"] .bar .tb-reach { display: none; }
 @media (max-width: 1099px) {
   .bar .tb-reach { width: calc(var(--px) * 9); padding: 0; }
-  .bar .tb-reach span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* only the key's own words: my animal in the account's key is a span too (.fighter), and it was folded away with
+     them, which left an empty key on a phone */
+  .bar .tb-reach > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* the account's key (account.js; app.js: paintAccount), first of the three. Signed out it is the one word 登录, which
+   has no picture and so is never folded away; signed in it is my animal and, where there is room, my name. */
+.bar .tb-acct[hidden] { display: none; }
+.bar .tb-acct:not(.in) { width: auto; padding: 0 calc(var(--px) * 1.5); color: #F0C04A; }
+.bar .tb-acct:not(.in) span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.bar .tb-acct .tb-face { display: block; flex: none; --f: calc(var(--px) * 0.32); }      /* my animal, in what it wears */
+/* on a phone the key is the animal alone: as large as the key will hold (the tallest animal is 272 / 12 lengths) */
+@media (max-width: 599px) { .bar .tb-acct .tb-face { --f: calc(var(--px) * 0.38); } }
+.bar .tb-acct.in > span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+/* a friend request is waiting: a red square at the key's corner */
+.bar .tb-acct { position: relative; }
+.bar .tb-acct.asks::after { content: ""; position: absolute; top: 2px; right: 0; width: 8px; height: 8px; background: #E45841; box-shadow: 0 0 0 2px #1F2B3A; }
 /* a phone: the four keys leave no room for the game's name beside them, so the bar keeps only its emblem (the words
    stay for screen readers; the hall's big screen says the name). In a round the two keys are put away and the name
    comes back. */
 @media (max-width: 419px) {
-  body:not([data-view="play"]) .bar-name { justify-self: start; gap: 0; font-size: 0; }
+  /* six keys on a phone (2026-12-16: the account's and the purse's came after this rule was written, and the emblem
+     ended up lying over my animal): the keys stand closer, and the emblem is there only while it has room. It is the
+     second thing in a row that wraps under a lid, so when the row is too short for it, it drops out of sight whole,
+     never half and never over a key. */
+  body:not([data-view="play"]) .bar { padding-inline: calc(var(--px) * 2); gap: var(--px); }
+  body:not([data-view="play"]) .bar-left, body:not([data-view="play"]) .bar-tools { gap: calc(var(--px) * 2); }
+  body:not([data-view="play"]) .bar .seg { margin-inline: 0; }
+  body:not([data-view="play"]) .bar .seg button { min-width: 0; padding-inline: calc(var(--px) * 1.5); }
+  body:not([data-view="play"]) .bar-name { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; height: 24px; gap: 0; font-size: 0; overflow: hidden; }
+  body:not([data-view="play"]) .bar-name::before { order: 1; flex: none; }
+  body:not([data-view="play"]) .bar-name::after { content: ""; flex: none; width: 1px; height: 24px; }      /* the first thing in the row: a row never wraps its first */
+}
+@media (max-width: 349px) {
+  body:not([data-view="play"]) .bar { padding-inline: var(--px); gap: 0; }
+  body:not([data-view="play"]) .bar-left, body:not([data-view="play"]) .bar-tools { gap: var(--px); }
 }
 
 .shell {
@@ -157,6 +207,12 @@ body[data-view="menu"] .bar-name { cursor: default; }
 .final-row { display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--px) * 3); }
 .final-num { font-size: 80px; line-height: 0.8; font-weight: 400; text-shadow: none; }
 .final-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--px) calc(var(--px) * 2); font-size: var(--t-s); }
+/* the last screen's two keys: again (or the wait for the host), and passing the result on */
+.final-keys { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(var(--px) * 4); }
+.final-keys .btn.wide { width: 100%; }
+.final-keys .waiting { margin: 0; }
+.final-keys > :only-child { grid-column: 1 / -1; }
+@media (max-width: 520px) { .final-keys { grid-template-columns: minmax(0, 1fr); gap: calc(var(--px) * 3); } .final-keys .btn { width: 100%; } }
 .final-acts { display: grid; gap: calc(var(--px) * 4); justify-items: start; }
 .final-acts .btn.wide, .final-acts .swap-box, .final-acts .waiting { justify-self: stretch; }
 .recap .board li { border-left: calc(var(--ln) * 2) solid var(--tier, var(--paper-2)); }

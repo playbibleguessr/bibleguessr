@@ -3,11 +3,21 @@
 // "presence" object (name, team, current guess). Nothing connects until a player opens multiplayer.
 let socket = null;
 
+let onInvited = null;      // what to do with a friend's invitation (app.js: onInvite)
 function connect() {
   if (socket) return socket;
   socket = window.io({ transports: ['websocket', 'polling'], reconnectionDelayMax: 5000 });
+  socket.on('invited', (m) => { if (onInvited) { try { onInvited(m); } catch (e) { console.error(e); } } });
   return socket;
 }
+
+// Which account this connection belongs to (so a finished brawl is written to my profile). A connection made while
+// signed in is known by its cookie; one made before is told here, with a one-use ticket from POST /auth/ticket
+// (null: signed out). Nothing to do while there is no connection: the next one carries the cookie.
+export function identify(ticket) {
+  if (socket && socket.connected) socket.emit('who', { t: ticket || null });
+}
+export const isLive = () => !!(socket && socket.connected);
 
 function whenConnected() {
   return new Promise((resolve) => {
@@ -18,6 +28,22 @@ function whenConnected() {
     s.once('connect', () => { clearTimeout(timer); resolve(true); });
   });
 }
+
+// ---------- friends on line, and asking one into my room (2026-12-16) ----------
+// Signed in, the page keeps its line to the server from the start (goLive), not only once a room is opened: that is
+// how the server knows who is on line, and how a friend's invitation reaches this page wherever it is.
+//   goLive()              connect now (the socket.io script must be loaded): resolves to whether it did
+//   palsOnline()          my friends who are on line now, as friend codes
+//   invite(room, code)    ask the friend with that code into the room I am in: { ok } or { ok: false, code }
+//   onInvite(fn)          fn({ from: { c, name, an, w }, code }) when a friend asks me into room `code`
+export const goLive = () => whenConnected();
+export function onInvite(fn) { onInvited = fn; }
+const ask = (event, data) => new Promise((resolve) => {
+  if (!socket || !socket.connected) { resolve({ ok: false, code: 'unavailable' }); return; }
+  socket.timeout(8000).emit(event, data, (err, res) => resolve(err || !res || typeof res !== 'object' ? { ok: false, code: 'unavailable' } : res));
+});
+export const palsOnline = async () => { const res = await ask('pals', {}); return res.ok && Array.isArray(res.on) ? res.on.filter((c) => typeof c === 'string') : []; };
+export const invite = (room, code) => ask('invite', { room, to: code });
 
 // Join a room. Resolves to the room, or throws { code } ('unavailable', 'room_full', 'busy', ...).
 // `first.ownerKey` is set when this join made us the host.
