@@ -29,7 +29,7 @@ const WORDS = {
     e_fail: "It didn't work. Try again in a moment.",
     ok: "You're signed in", denied: 'Sign-in was cancelled', fail: "Sign-in didn't go through. Try again.",
     how: 'Signed in with', w_google: 'Google', w_discord: 'Discord', w_email: 'email',
-    rename: 'Rename', name_ph: 'Your name', why_brawl: 'Sign in to play Brawl.',
+    rename: 'Rename', name_ph: 'Your name', why_brawl: 'Sign in to play Brawl.', why_shop: 'Sign in to enter the shop.',
     out: 'Sign out', outed: 'Signed out', del: 'Delete my account', del2: 'Click again to delete it for good. This cannot be undone.', deleted: 'Your account has been deleted',
   },
   zh: {
@@ -49,7 +49,7 @@ const WORDS = {
     e_fail: '没成功，过一会儿再试',
     ok: '登录好了', denied: '登录取消了', fail: '登录没成功，再试一次',
     how: '登录方式', w_google: 'Google', w_discord: 'Discord', w_email: '邮箱',
-    rename: '改名', name_ph: '你的名字', why_brawl: '大乱斗要先登录才能玩。',
+    rename: '改名', name_ph: '你的名字', why_brawl: '大乱斗要先登录才能玩。', why_shop: '商店要先登录才能进。',
     out: '退出登录', outed: '已退出登录', del: '删除我的账号', del2: '再点一次就永久删除，无法恢复', deleted: '账号已删除',
   },
 };
@@ -80,7 +80,8 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   let syncing = 0;
   let stats = null;         // my numbers, as GET /auth/stats last gave them (null: not known yet)
   let tab = 'me';           // which leaf of my sheet is up: 'me' (my card) | 'friends'
-  let why = '';             // what the sign-in sheet was opened for ('brawl': the menu's sign), said at its head
+  let why = '';             // what the sign-in sheet was opened for ('brawl': the menu's sign; 'shop': the shop's key), said at its head
+  const WHYS = ['brawl', 'shop'];
   let spent = '';           // the same, for the one telling (onChange) that follows a sign-in made from that sheet
   const WHY_KEY = 'bg-signin-why';      // kept for the trip to Google or Discord and back (this tab only)
   let naming = false;       // my name on my card is a field just now
@@ -446,7 +447,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     if (dlg) return;
     if (!user && !ways.google && !ways.discord && !ways.email) return;
     say = ''; sayGood = false; card = null; naming = false;
-    why = !user && reason === 'brawl' ? reason : '';
+    why = !user && WHYS.includes(reason) ? reason : '';
     tab = user && asks ? 'friends' : 'me';      // a request is waiting: the sheet opens on it
     dlg = document.createElement('dialog');
     dlg.className = user ? 'den' : 'paper paper-acct';
@@ -493,7 +494,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     const s = (links && links.signin) || {};
     ways = { google: s.google === true, discord: s.discord === true, email: s.email === true };
     // back from Google or Discord, signed in from the sheet the brawl's sign brought up: the app is told what for
-    try { if (back === 'ok' && me && me.user && sessionStorage.getItem(WHY_KEY) === 'brawl') spent = 'brawl'; sessionStorage.removeItem(WHY_KEY); } catch { /* no storage */ }
+    try { const kept = sessionStorage.getItem(WHY_KEY); if (back === 'ok' && me && me.user && WHYS.includes(kept)) spent = kept; sessionStorage.removeItem(WHY_KEY); } catch { /* no storage */ }
     settle(me && me.user ? me.user : null, me && me.asks, me);
     spent = '';
     if (back === 'ok' && user) toast(w('ok'));

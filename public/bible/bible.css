@@ -58,24 +58,23 @@ body[data-view="play"] .bar .tb-reach { display: none; }
 /* a friend request is waiting: a red square at the key's corner */
 .bar .tb-acct { position: relative; }
 .bar .tb-acct.asks::after { content: ""; position: absolute; top: 2px; right: 0; width: 8px; height: 8px; background: #E45841; box-shadow: 0 0 0 2px #1F2B3A; }
-/* a phone: the four keys leave no room for the game's name beside them, so the bar keeps only its emblem (the words
-   stay for screen readers; the hall's big screen says the name). In a round the two keys are put away and the name
-   comes back. */
+/* A phone has no room in the bar for the game's name or its emblem beside six keys (signed out, in English, two of
+   them are words: Sign in, Shop), and the emblem lay over the keys (the user's report, 2026-12-17: take the logo
+   off on a phone). So under 768 (the logo still met the keys at 600) the bar is its keys alone; the name stays for screen readers and the hall's big
+   screen says it. In a round, where the keys are put away, the name is back. */
+@media (max-width: 767px) {
+  body:not([data-view="play"]) .bar-name { justify-self: stretch; min-width: 0; height: 1px; overflow: hidden; clip-path: inset(50%); font-size: 0; pointer-events: none; }
+  body:not([data-view="play"]) .bar-name::before { display: none; }
+}
 @media (max-width: 419px) {
-  /* six keys on a phone (2026-12-16: the account's and the purse's came after this rule was written, and the emblem
-     ended up lying over my animal): the keys stand closer, and the emblem is there only while it has room. It is the
-     second thing in a row that wraps under a lid, so when the row is too short for it, it drops out of sight whole,
-     never half and never over a key. */
   body:not([data-view="play"]) .bar { padding-inline: calc(var(--px) * 2); gap: var(--px); }
   body:not([data-view="play"]) .bar-left, body:not([data-view="play"]) .bar-tools { gap: calc(var(--px) * 2); }
   body:not([data-view="play"]) .bar .seg { margin-inline: 0; }
   body:not([data-view="play"]) .bar .seg button { min-width: 0; padding-inline: calc(var(--px) * 1.5); }
-  body:not([data-view="play"]) .bar-name { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; height: 24px; gap: 0; font-size: 0; overflow: hidden; }
-  body:not([data-view="play"]) .bar-name::before { order: 1; flex: none; }
-  body:not([data-view="play"]) .bar-name::after { content: ""; flex: none; width: 1px; height: 24px; }      /* the first thing in the row: a row never wraps its first */
 }
 @media (max-width: 349px) {
   body:not([data-view="play"]) .bar { padding-inline: var(--px); gap: 0; }
+  .bar .tb-shop.tb-shop span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* a guest's shop key: the coin alone, the word has no room */
   body:not([data-view="play"]) .bar-left, body:not([data-view="play"]) .bar-tools { gap: var(--px); }
 }
 

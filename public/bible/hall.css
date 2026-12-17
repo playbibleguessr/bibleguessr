@@ -447,6 +447,23 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .rig[data-rig="room"] .choice button { min-height: 36px; }
 .rig[data-rig="room"] .rig-go { gap: var(--px); }
 .rig[data-rig="room"] .rig-start, .rig[data-rig="room"] .rig-go .waiting { min-height: 52px; }
+/* The note by the start key (two fighters are needed; fetching; an error) comes and goes while the room is up, and
+   the desk must not change height with it: the hall over the desk (the big screen and the ring) grew and shrank
+   with every CPU fighter added (the user's report, 2026-12-17). On a wide screen the note takes no room of its
+   own: it lies over the key, in its column. On a narrow one a band under the keys is kept for it. */
+@media (min-width: 900px) {
+  .rig[data-rig="room"] .rig-go { position: relative; }
+  .rig[data-rig="room"] .rig-go .status { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--px)); max-width: none; }
+}
+@media (min-width: 1200px) {      /* the settings are one row here and the desk's top row is empty at this end: the note may run to the left */
+  .rig[data-rig="room"] .rig-go .status { left: auto; width: max-content; max-width: 440px; justify-content: flex-end; text-align: right; }
+}
+@media (max-width: 899px) {
+  /* a band as wide as the desk under the two keys, two rows of words tall, there whether the note says anything or
+     not; the note hangs in it from the start key's corner */
+  .rig.console.console[data-rig="room"] { padding-bottom: calc(var(--px) * 3 + 50px); }      /* (said twice: a later rule sets the desk's padding at this width) */
+  .rig[data-rig="room"] .rig-go .status { position: absolute; top: calc(100% + var(--px)); right: 0; width: calc(100vw - 48px); height: 47px; overflow: hidden; align-items: flex-start; }
+}
 @media (min-width: 1300px) {
   .rig[data-rig="room"] .fighters button { min-height: 44px; }
   .rig[data-rig="room"] .fighters .fighter { --f: 1.7px; }

@@ -173,6 +173,7 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
     setTimeout(done, 140);
   }
   async function show() {
+    if (!account.user()) return;      // the signed-in only: the app sends a guest to the sign-in sheet instead
     if (dlg) return;
     dlg = document.createElement('dialog');
     dlg.className = 'shop';

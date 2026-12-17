@@ -652,6 +652,10 @@ account = createAccount({
     if (S.view === 'door') render();      // the door asks a guest for a name and an animal, and nobody else
     // signed in from the sheet the brawl's sign brought up: straight on to the rooms
     if (account && account.user() && account.reason() === 'brawl' && S.view === 'menu') { account.close(); attempt += 1; S.mode = 'brawl'; renderRooms(); }
+    // signed in from the sheet the shop's key brought up: on into the shop (never over a game)
+    else if (account && account.user() && account.reason() === 'shop' && shop && !['play', 'brawl', 'final'].includes(S.view)) { account.close(); shop.show(); }
+    // signed out with the shop open: it shuts
+    if (!signedIn() && shop && shop.isOpen()) shop.close();
   },
   fmt,
   figure: (an, wear, cls = '') => fighterHTML(an, cls, false, wear),
@@ -686,7 +690,12 @@ shop = createShop({
   figure: (an, wear) => fighterHTML(an, '', false, wear),
   animals: FIGHTERS, animalName: (k) => t('an_' + FIGHTERS[k].key), choose: pickFighter,
 });
-$('#tb-shop')?.addEventListener('click', () => { account.close(); shop.show(); });
+// The shop is for the signed-in only (the user's rule, 2026-12-17): a guest who presses its key gets the sign-in
+// sheet, which says why, and walks on into the shop once signed in.
+$('#tb-shop')?.addEventListener('click', () => {
+  if (needSignIn()) { sound.play('select'); account.close(); account.show('shop'); return; }
+  account.close(); shop.show();
+});
 paintShopKey();
 papers.links().then((url) => { if (url && $('#tb-give')) $('#tb-give').hidden = false; });
 const chat = createChat({ stage: $('#stage'), ring: stageIn, t: (key) => t(key), send: (text) => !!S.room && S.room.chat(text) });
