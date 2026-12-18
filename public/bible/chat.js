@@ -236,6 +236,23 @@ export function createChat({ stage, ring, t, send }) {
     bubble(who.id, text);
   }
 
+  // a line from the game itself (muted: what was typed was not passed on), no name, no bubble; the bar shakes its head
+  function notice(text) {
+    if (el.hidden || !text) return;
+    const p = document.createElement('p');
+    p.className = 'chat-line sys';
+    const s = document.createElement('span');
+    s.textContent = String(text);
+    p.appendChild(s);
+    log.appendChild(p);
+    while (log.children.length > KEEP) log.firstElementChild.remove();
+    setTimeout(() => p.classList.add('aged'), FRESH_MS);
+    setTimeout(() => p.classList.add('old'), STAY_MS);
+    watch();
+    log.scrollTop = log.scrollHeight;
+    bar.classList.remove('no'); void bar.offsetWidth; bar.classList.add('no');
+  }
+
   // on: there is a room. Off, the dock goes and everything said is forgotten.
   function show(on) {
     if (on) { if (el.hidden) { el.hidden = false; words(); } return; }
@@ -252,5 +269,5 @@ export function createChat({ stage, ring, t, send }) {
     for (const id of [...live.keys()]) drop(id);
   }
 
-  return { hear, show, words, get open() { return open; } };
+  return { hear, notice, show, words, get open() { return open; } };
 }

@@ -121,6 +121,7 @@ function resolveFile(pathname) {
   if (p === '/stakes/' || p === '/stakes/index.html') return { file: path.join(PUBLIC, 'stakes', 'index.html'), cache: 'no-cache', transform: fillStakes };
   if (p === '/privacy' || p === '/privacy/') return { file: path.join(PUBLIC, 'legal', 'privacy.html'), cache: 'no-cache' };
   if (p === '/terms' || p === '/terms/') return { file: path.join(PUBLIC, 'legal', 'terms.html'), cache: 'no-cache' };
+  if (p === '/admin' || p === '/admin/') return { file: path.join(PUBLIC, 'admin', 'index.html'), cache: 'no-store' };      // 站长后台（钥匙在接口那边把关）
   if (p === '/vendor/qrcode.js') return { file: require.resolve('qrcode-generator/qrcode.js'), cache: 'public, max-age=86400' };
   const file = path.normalize(path.join(PUBLIC, p));
   if (!file.startsWith(PUBLIC + path.sep) || !TYPES[path.extname(file)]) return null;
@@ -140,6 +141,8 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/bible/challenge' || url.pathname === '/bible/challenge/result') { if (challenges && challenges.handle(req, url, send, clientIp(req))) return undefined; return send(405, 'text/plain; charset=utf-8', 'Method Not Allowed'); }
   // 登录、会话、账号（accounts.js）：/auth/ 下面的都归它
   if (url.pathname.startsWith('/auth/')) return accounts.handle(req, res, url);
+  // 站长后台的接口（accounts.js 的「站长后台」；页面本身是 public/admin/）
+  if (url.pathname.startsWith('/admin/api/')) return accounts.handleAdmin(req, res, url);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain; charset=utf-8', 'Method Not Allowed');
   // 主菜单要知道的几件事：捐款罐通向哪里，配好了哪几种登录方式（一种都没配，页面上就没有「登录」）
   // 冠军之路的关卡表（road-config.js）：页面照着它画那 16 位拳手
@@ -451,6 +454,12 @@ io.on('connection', (socket) => {
     if (!room || !room.members.has(socket.id)) return;
     const text = tidyChat(p.text);
     const now = Date.now();
+    // 禁言着的账号：不转发，只告诉他自己（隔一会儿才再说一次）
+    const hushed = accounts.mutedNow(socket.data.uid);
+    if (hushed !== null) {
+      if (text && now - (socket.data.hushTold || 0) > 4000) { socket.data.hushTold = now; socket.emit('acct', { k: 'mute', u: hushed }); }
+      return;
+    }
     chatCredit = Math.min(CHAT_BURST, chatCredit + (now - chatAt) / CHAT_EVERY_MS);
     chatAt = now;
     if (!text || chatCredit < 1) return;
@@ -582,6 +591,16 @@ const accounts = createAccounts({
   mailFrom: process.env.MAIL_FROM || '',
   dev: process.env.AUTH_DEV === '1',
   mustLast: true,
+  adminKey: process.env.ADMIN_KEY || '',
+});
+// 后台要知道谁在线；封禁了一个正登着的账号：告诉他的每个页面（页面会重新载入，看到「已被封禁」），
+// 这些连接从此当没登录（比赛、好友在线都不再算他）
+accounts.adminWire({
+  online: () => [...online.keys()],
+  tell: (kind, id) => {
+    if (kind !== 'ban') return;
+    for (const s of [...(online.get(id) || [])]) { s.emit('acct', { k: 'ban' }); seen(s, null); s.data.uid = null; }
+  },
 });
 // 挑战链接（challenge.js）：和账号用同一个存储（Upstash，没接就是本机文件），30 天自己过期
 const challenges = BIBLE_TEXT ? require('./challenge.js').createChallenges({ kv: accounts.kv, total: BIBLE_TEXT.en.length, animals: require('./brawl-config.js').animals, log: console.log, allowedOrigin: process.env.ALLOWED_ORIGIN || '' }) : null;

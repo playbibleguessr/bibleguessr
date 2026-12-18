@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<meta name="theme-color" content="#112031">
+<title>Bible Guessr 后台</title>
+<link rel="icon" type="image/png" href="/img/icon-64.png?v=3">
+<!-- 站长后台（2026-12-18）：钥匙在服务器那边把关（accounts.js 的「站长后台」），这一页本身谁都能打开，但没有钥匙什么都看不到 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@vp-tw/cjk-web-fonts-fusion-pixel-font@0.0.1/dist/12px/proportional/zh_hans/Fusion-Pixel-12px-Proportional-Simplified-Chinese.css" rel="stylesheet">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header class="top">
+  <p class="mark"><img src="/img/icon-64.png?v=3" alt="" width="28" height="28"><span translate="no">Bible Guessr</span><b>后台</b></p>
+  <button class="key quiet" id="out" type="button" hidden>退出后台</button>
+</header>
+
+<main id="main">
+  <section class="gate" id="gate" hidden>
+    <h1>站长后台</h1>
+    <form id="gate-form" autocomplete="off">
+      <label for="key">后台钥匙</label>
+      <input id="key" type="password" autocomplete="current-password" spellcheck="false" required>
+      <button class="key go" type="submit">进入</button>
+    </form>
+    <p class="say" id="gate-say" role="status"></p>
+  </section>
+
+  <p class="say off" id="off" hidden>后台没有打开：在 Render 的环境变量里加上 ADMIN_KEY（至少 12 个字），重新部署以后就能用了。</p>
+
+  <div class="desk" id="desk" hidden>
+    <aside class="side">
+      <form class="find" id="find" autocomplete="off">
+        <label for="q">找玩家</label>
+        <div class="row">
+          <input id="q" type="text" placeholder="好友码或账号号" spellcheck="false" autocapitalize="characters">
+          <button class="key" type="submit">查找</button>
+        </div>
+        <p class="say" id="find-say" role="status"></p>
+      </form>
+      <div class="block">
+        <div class="head"><h2>在线玩家 <small id="on-n"></small></h2><button class="key quiet" id="on-again" type="button">刷新</button></div>
+        <ul class="people" id="on-list"></ul>
+      </div>
+    </aside>
+
+    <section class="card" id="card" aria-live="polite">
+      <p class="hint">在左边输入好友码查找玩家，或者从在线玩家里点一位。</p>
+    </section>
+  </div>
+
+  <section class="block log" id="log-box" hidden>
+    <div class="head"><h2>最近的操作</h2><button class="key quiet" id="log-again" type="button">刷新</button></div>
+    <ol class="log-list" id="log"></ol>
+  </section>
+</main>
+<script src="/admin/admin.js"></script>
+</body>
+</html>

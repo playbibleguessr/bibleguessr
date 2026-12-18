@@ -27,6 +27,7 @@ const WORDS = {
     e_agree: 'Tick the box above first', e_email: "That email address doesn't look right", e_busy: 'Too many tries. Wait a few minutes',
     e_send: "The email didn't go out. Try again in a moment", e_code: "That code isn't right", e_expired: 'That code has expired. Send a new one',
     e_fail: "It didn't work. Try again in a moment",
+    banEver: 'This account has been banned.', banTill: 'This account is banned until {d}.', banWhy: 'Reason: {w}.', banAsk: 'Questions? Write to us.',
     ok: "You're signed in", denied: 'Sign-in was cancelled', fail: "Sign-in didn't go through. Try again",
     how: 'Signed in with', w_google: 'Google', w_discord: 'Discord', w_email: 'email',
     rename: 'Rename', name_ph: 'Your name', why_brawl: 'Sign in to play Multiplayer.', why_shop: 'Sign in to enter the shop.', why_road: "Sign in to play Champion's Road.",
@@ -47,6 +48,7 @@ const WORDS = {
     e_agree: '请先勾选上面的选项', e_email: '这个邮箱好像不对', e_busy: '试得太多了，过几分钟再来',
     e_send: '邮件没发出去，过一会儿再试', e_code: '验证码不对', e_expired: '验证码过期了，重新发一个',
     e_fail: '没成功，过一会儿再试',
+    banEver: '这个账号已被封禁。', banTill: '这个账号被封禁到 {d}。', banWhy: '原因：{w}。', banAsk: '有疑问请写信给我们。',
     ok: '登录成功', denied: '登录取消了', fail: '登录没成功，再试一次',
     how: '登录方式', w_google: 'Google', w_discord: 'Discord', w_email: '邮箱',
     rename: '改名', name_ph: '你的名字', why_brawl: '多人模式要先登录才能玩。', why_shop: '商店要先登录才能进。', why_road: '冠军之路要先登录才能玩。',
@@ -264,6 +266,13 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     if (user) wireMe(); else wireSignIn();
     if (focus) $(focus, dlg)?.focus({ preventScroll: true });
   }
+  // a banned account (the owner's back office, 2026-12-18): until when, why, and where to ask
+  const banLine = (b) => {
+    const u = Number(b && b.u);
+    const when = u > 0 ? new Date(u).toLocaleString(lang() === 'zh' ? 'zh-CN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    const why = b && typeof b.w === 'string' ? b.w.replace(/[。.!！]+$/, '').slice(0, 200) : '';
+    return [when ? w('banTill', { d: when }) : w('banEver'), why ? w('banWhy', { w: why }) : '', w('banAsk')].filter(Boolean).join(lang() === 'zh' ? '' : ' ');
+  };
   const tell = (k) => { say = k || ''; const el = dlg && $('#acct-say', dlg); if (el) el.textContent = k ? w(k) : ''; };
 
   function wireSignIn() {
@@ -318,6 +327,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
         btn.disabled = false;
         if (d.ok && d.user) { step = 'start'; email = ''; say = ''; spent = why; close(); settle(d.user); spent = ''; pull(); sound('win'); toast(w('ok')); return; }
         if (d.error === 'expired') { step = 'start'; say = 'e_expired'; paint('#acct-email'); return; }
+        if (d.error === 'banned') { step = 'start'; email = ''; say = ''; close(); sound('wrong'); toast(banLine(d.banned), 9000); return; }
         field.value = '';
         field.focus();
         tell(d.error === 'busy' ? 'e_busy' : d.error === 'code' ? 'e_code' : 'e_fail');
@@ -496,7 +506,9 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     try { const kept = sessionStorage.getItem(WHY_KEY); if (back === 'ok' && me && me.user && WHYS.includes(kept)) spent = kept; sessionStorage.removeItem(WHY_KEY); } catch { /* no storage */ }
     settle(me && me.user ? me.user : null, me && me.asks, me);
     spent = '';
-    if (back === 'ok' && user) toast(w('ok'));
+    if (me && me.banned) toast(banLine(me.banned), 9000);
+    else if (back === 'banned') toast(w('banEver'), 6000);
+    else if (back === 'ok' && user) toast(w('ok'));
     else if (back === 'denied') toast(w('denied'));
     else if (back === 'age') { show(); if (!agreed()) tell('e_agree'); }
     else if (back === 'busy') toast(w('e_busy'), 3200);

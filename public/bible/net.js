@@ -4,10 +4,12 @@
 let socket = null;
 
 let onInvited = null;      // what to do with a friend's invitation (app.js: onInvite)
+let onAcct = null;         // the server about my account: { k: 'ban' } (banned just now) or { k: 'mute', u } (a line not passed on)
 function connect() {
   if (socket) return socket;
   socket = window.io({ transports: ['websocket', 'polling'], reconnectionDelayMax: 5000 });
   socket.on('invited', (m) => { if (onInvited) { try { onInvited(m); } catch (e) { console.error(e); } } });
+  socket.on('acct', (m) => { if (onAcct && m && typeof m === 'object') { try { onAcct(m); } catch (e) { console.error(e); } } });
   return socket;
 }
 
@@ -38,6 +40,7 @@ function whenConnected() {
 //   onInvite(fn)          fn({ from: { c, name, an, w }, code }) when a friend asks me into room `code`
 export const goLive = () => whenConnected();
 export function onInvite(fn) { onInvited = fn; }
+export function onAccount(fn) { onAcct = fn; }
 const ask = (event, data) => new Promise((resolve) => {
   if (!socket || !socket.connected) { resolve({ ok: false, code: 'unavailable' }); return; }
   socket.timeout(8000).emit(event, data, (err, res) => resolve(err || !res || typeof res !== 'object' ? { ok: false, code: 'unavailable' } : res));

@@ -621,6 +621,7 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .chat-line { flex: none; max-width: 100%; margin: 0; padding: 2px 8px 3px; font-size: var(--t-s); line-height: 1.25; color: #FFF9E1; background: rgb(17 28 39 / 0.9); overflow-wrap: anywhere; }
 .chat-line b { margin-right: 8px; font-weight: 400; color: #F0C04A; text-shadow: none; }      /* the name is told by its colour: the site's thickened bold muddies small Chinese */
 .chat-line.me b { color: #C6D858; }
+.chat-line.sys { color: #EA7E6A; }      /* the game's own line (muted) */
 .chat:not(.open) .chat-line.old, .chat:not(.open) .chat-line:nth-last-child(n + 5) { display: none; }
 .chat-bar { display: flex; align-items: stretch; gap: 4px; width: 100%; min-width: 0; }
 .chat-key, .chat-send {

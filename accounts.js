@@ -7,6 +7,7 @@
 //   GET  /auth/discord、/auth/discord/callback    同上
 //   POST /auth/email/start   { email, age: true, lang }    发验证码
 //   POST /auth/email/verify  { email, code }               验证码对了就登录
+// 站长后台（2026-12-18）在 /admin/api/ 下面，见文件后面「站长后台」那一节。
 //   POST /auth/me            { name, an }                  改名字、换小动物
 //   POST /auth/logout
 //   POST /auth/delete        { sure: true }                删除账号（账号、登录方式的对应关系、这次的会话，全删）
@@ -112,6 +113,7 @@ function createAccounts({
   dataDir, restUrl = '', restToken = '', siteUrl = '', allowedOrigin = '',
   google = {}, discord = {}, resendKey = '', mailFrom = '', codesPerDay = 90,
   dev = false, mustLast = false, log = console.log, now = Date.now, fetchFn = (...a) => fetch(...a), sendMail = null,
+  adminKey = '',
 } = {}) {
   const kv = createKv({ dataDir, restUrl, restToken, log, now, fetchFn });
   // Resend 的试用发信地址（…@resend.dev）只能发给站长自己：别人收不到验证码，所以用它时不开邮箱登录。
@@ -182,8 +184,22 @@ function createAccounts({
   });
 
   // ---------- 账号 ----------
-  const load = async (id) => { if (!/^[0-9a-f]{16}$/.test(String(id || ''))) return null; try { return JSON.parse(await kv.get(`bg:a:${id}`)); } catch { return null; } };
-  const save = (acct) => kv.set(`bg:a:${acct.id}`, JSON.stringify(acct));
+  // 封禁、禁言（站长后台定的，2026-12-18）：账号里 ban / mute = { u 到什么时候（毫秒；0 是一直）, w 原因, at 什么时候定的 }。
+  // 封禁了：这个账号登不进来，已经登着的也当没登录（还能不登录玩单人，和谁都一样）。
+  // 禁言了：房间里打的字服务器不转发。谁被禁言着，记一份在内存里（聊天那一下要马上知道，不能等数据库）：
+  // 每次读到账号都顺手更新。
+  const live = (x) => !!(x && typeof x === 'object' && (Number(x.u) === 0 || Number(x.u) > now()));
+  const hush = new Map();      // 账号号 -> 禁言到什么时候（0 是一直）
+  const noteHush = (acct) => { if (acct && live(acct.mute)) hush.set(acct.id, Number(acct.mute.u)); else if (acct) hush.delete(acct.id); };
+  const load = async (id) => {
+    if (!/^[0-9a-f]{16}$/.test(String(id || ''))) return null;
+    let acct = null;
+    try { acct = JSON.parse(await kv.get(`bg:a:${id}`)); } catch { return null; }
+    if (acct && typeof acct === 'object') noteHush(acct);
+    return acct;
+  };
+  const save = (acct) => { noteHush(acct); return kv.set(`bg:a:${acct.id}`, JSON.stringify(acct)); };
+  const banOf = (acct) => (acct && live(acct.ban) ? { u: Number(acct.ban.u), w: String(acct.ban.w || '') } : null);
   // 给页面看的样子：不带对方给的号，也不带邮箱的指纹
   const view = (acct) => ({
     id: acct.id, name: acct.name || '', an: Number.isInteger(acct.an) ? acct.an : null, since: acct.at,
@@ -221,8 +237,8 @@ function createAccounts({
     await kv.set(`bg:s:${sha(token)}`, JSON.stringify({ id: acct.id, t: now() }), SESSION_DAYS * 86400);
     return cookie(req, COOKIE, token, SESSION_DAYS * 86400);
   }
-  // 这次请求是谁：{ acct, token, renew }，没登录是 null
-  async function who(req) {
+  // 这次请求是谁：{ acct, token, renew }，没登录是 null。封禁着的账号也当没登录（evenBanned：/auth/me 要知道是封禁了）
+  async function who(req, evenBanned = false) {
     const token = cookies(req)[COOKIE];
     if (!token || !/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
     let s = null;
@@ -230,6 +246,7 @@ function createAccounts({
     if (!s || !s.id) return null;
     const acct = await load(s.id);
     if (!acct) return null;
+    if (!evenBanned && banOf(acct)) return null;
     return { acct, token, renew: now() - (Number(s.t) || 0) > RENEW_AFTER_MS };
   }
   const clear = (req) => [cookie(req, COOKIE, '', 0), cookie(req, STATE_COOKIE, '', 0, '/auth')];
@@ -298,7 +315,8 @@ function createAccounts({
       return go(res, home('fail'), drop);
     }
     const acct = await resolve(name, me.pid, me.email);
-    return go(res, home('ok'), [await openSession(req, acct), drop]);
+    // 封禁着的：照样给一次会话，只为了回到首页时 /auth/me 能说出封到什么时候、为什么（说完就把会话删了）
+    return go(res, home(banOf(acct) ? 'banned' : 'ok'), [await openSession(req, acct), drop]);
   }
 
   // ---------- 邮箱验证码 ----------
@@ -364,13 +382,17 @@ function createAccounts({
     }
     await kv.del(key);
     const acct = await resolve('email', eh, email);
+    const ban = banOf(acct);
+    if (ban) return json(res, 403, { error: 'banned', banned: ban });
     return json(res, 200, { ok: true, user: view(acct) }, await openSession(req, acct));
   }
 
   // ---------- 现在是谁、改名字、退出、删除 ----------
   async function me(req, res) {
-    const w = await who(req);
+    const w = await who(req, true);
     if (!w) return json(res, 200, { user: null });
+    const ban = banOf(w.acct);
+    if (ban) { await kv.del(`bg:s:${sha(w.token)}`); return json(res, 200, { user: null, banned: ban }, clear(req)); }
     let again = null;
     if (w.renew) { await kv.set(`bg:s:${sha(w.token)}`, JSON.stringify({ id: w.acct.id, t: now() }), SESSION_DAYS * 86400); again = cookie(req, COOKIE, w.token, SESSION_DAYS * 86400); }
     const st = await loadStats(w.acct.id).catch(() => null);
@@ -402,6 +424,8 @@ function createAccounts({
     if (w.acct.eh) keys.push(`bg:l:email:${w.acct.eh}`, `bg:c:${w.acct.eh}`);
     await kv.del(...keys);
     worn.delete(w.acct.id);
+    hush.delete(w.acct.id);
+    await adminForget(w.acct.id);      // 后台记录里关于这个账号的几笔也一起删（隐私页答应了「账号和这些信息会一起删掉」）
     log('账号：删除了一个');
     return json(res, 200, { ok: true }, clear(req));
   }
@@ -784,6 +808,164 @@ function createAccounts({
   // 有几个好友请求在等我答复（顶栏的小红点）
   const asksOf = async (id) => (await loadBook(id)).in.length;
 
+  // ---------- 站长后台（2026-12-18）----------
+  // 只有站长用：页面在 /admin/（public/admin/），接口在 /admin/api/ 下面。钥匙是环境变量 ADMIN_KEY（站长自己在 Render 里填，
+  // 至少 12 个字）；没填就整个后台不开，接口一律回 404。
+  // 拿钥匙换一次后台会话：令牌只放在内存里（服务器重启就要重新输钥匙），cookie 是 bg_adm（HttpOnly，只在 /admin 下面带）。
+  // 输错钥匙：同一个地方 15 分钟里最多试 5 次，全站一小时最多 30 次。
+  // 能做的事：查一个玩家（好友码或账号号），看在线的玩家，加减金币、加减经验，封禁 / 解封，禁言 / 解禁，清掉名字。
+  // 每做一件事记一笔（bg:adm:log，最近 300 笔：什么时候、做了什么、对哪个账号、多少、原因），后台页面上看得到。
+  const ADMIN_ON = typeof adminKey === 'string' && adminKey.length >= 12;
+  const ADMIN_COOKIE = 'bg_adm';
+  const ADMIN_HOURS = 12;
+  const adminTokens = new Map();      // 令牌的指纹 -> 到期的毫秒数
+  const adminTryIp = limiter(5, 900000, now);
+  const adminTryAll = limiter(30, 3600000, now);
+  const adminPerIp = limiter(600, 600000, now);
+  let onlineIds = () => [];
+  let tellSockets = () => {};
+  if (adminKey && !ADMIN_ON) log('后台：ADMIN_KEY 太短（至少 12 个字），后台先不开');
+  else if (ADMIN_ON) log('后台：已开（/admin/）');
+  const adminCookie = (req, value, maxAge) => `${ADMIN_COOKIE}=${value}; Path=/admin; Max-Age=${maxAge}; HttpOnly; SameSite=Strict${local(req) ? '' : '; Secure'}`;
+  const isAdmin = (req) => {
+    const token = cookies(req)[ADMIN_COOKIE];
+    if (!token || !/^[A-Za-z0-9_-]{20,80}$/.test(token)) return false;
+    const key = sha(token);
+    const until = adminTokens.get(key);
+    if (!until) return false;
+    if (until <= now()) { adminTokens.delete(key); return false; }
+    return true;
+  };
+  const tidyWhy = (v) => Array.from(String(v ?? '').replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 200).join('');
+  const intIn = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+  // 后台看到的一个玩家
+  async function adminCard(id) {
+    const acct = await load(id);
+    if (!acct) return null;
+    const [st, book] = await Promise.all([loadStats(id), loadBook(id)]);
+    return {
+      id, code: book.code, name: acct.name || '', an: Number.isInteger(acct.an) ? acct.an : null, since: acct.at,
+      methods: [...Object.keys(acct.m || {}), ...(acct.ec ? ['email'] : [])], mail: acct.mail || '',
+      coins: st.c, xp: st.xp, level: levelOf(st.xp), road: st.rd, games: st.s.g + st.b.g, wins: st.b.win, friends: book.fr.length,
+      ban: banOf(acct), mute: live(acct.mute) ? { u: Number(acct.mute.u), w: String(acct.mute.w || '') } : null,
+      online: onlineIds().includes(id),
+    };
+  }
+  async function adminNote(entry) {
+    let list = [];
+    try { list = JSON.parse(await kv.get('bg:adm:log')) || []; } catch { list = []; }
+    if (!Array.isArray(list)) list = [];
+    list.unshift({ t: now(), ...entry });
+    await kv.set('bg:adm:log', JSON.stringify(list.slice(0, 300)));
+  }
+  async function adminForget(id) {
+    let list;
+    try { list = JSON.parse(await kv.get('bg:adm:log')); } catch { return; }
+    if (!Array.isArray(list) || !list.some((e) => e && e.id === id)) return;
+    await kv.set('bg:adm:log', JSON.stringify(list.filter((e) => !e || e.id !== id)));
+  }
+  async function adminAct(body) {
+    const id = typeof body.id === 'string' && /^[0-9a-f]{16}$/.test(body.id) ? body.id : '';
+    if (!id) return { status: 400, out: { error: 'id' } };
+    const act = String(body.do || '');
+    const why = tidyWhy(body.why);
+    const acct = await load(id);
+    if (!acct) return { status: 404, out: { error: 'none' } };
+    let note = null;
+    if (act === 'coins' || act === 'xp') {
+      const n = intIn(body.n, -10000000, 10000000);
+      if (!n) return { status: 400, out: { error: 'n' } };
+      const got = await inTurn(id, async () => {
+        const st = await loadStats(id);
+        const key = act === 'coins' ? 'c' : 'xp';
+        const was = st[key];
+        st[key] = Math.min(1e9, Math.max(0, was + n));
+        await saveStats(id, st);
+        return st[key] - was;
+      });
+      note = { do: act, n: got };
+    } else if (act === 'ban' || act === 'mute') {
+      // 封禁按天（0 是一直），禁言按小时（0 是一直）
+      const span = act === 'ban' ? intIn(body.days, 0, 3650) : intIn(body.hours, 0, 87600);
+      if (span === null) return { status: 400, out: { error: 'span' } };
+      const u = span === 0 ? 0 : now() + span * (act === 'ban' ? 86400000 : 3600000);
+      acct[act] = { u, w: why, at: new Date(now()).toISOString() };
+      await save(acct);
+      note = { do: act, u, w: why };
+      if (act === 'ban') tellSockets('ban', id, { u, w: why });
+    } else if (act === 'unban' || act === 'unmute') {
+      const k = act === 'unban' ? 'ban' : 'mute';
+      if (!acct[k]) return { status: 200, out: { ok: true, player: await adminCard(id) } };
+      delete acct[k];
+      await save(acct);
+      note = { do: act };
+    } else if (act === 'name') {
+      acct.name = '';
+      await save(acct);
+      note = { do: 'name' };
+    } else return { status: 400, out: { error: 'do' } };
+    const card = await adminCard(id);
+    await adminNote({ id, code: card ? card.code : '', name: card ? card.name : '', ...note, ...(note.w === undefined && why ? { w: why } : {}) });
+    log(`后台：${act}（一个账号）`);
+    return { status: 200, out: { ok: true, player: card } };
+  }
+  async function adminHandle(req, res, url) {
+    const p = url.pathname;
+    try {
+      if (!ADMIN_ON) return json(res, 404, { error: 'off' });
+      if (!adminPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+      if (req.method === 'GET') {
+        if (p === '/admin/api/me') return json(res, 200, { in: isAdmin(req) });
+        if (!isAdmin(req)) return json(res, 401, { error: 'login' });
+        if (p === '/admin/api/find') {
+          const q = String(url.searchParams.get('q') || '').trim();
+          let id = /^[0-9a-f]{16}$/i.test(q) ? q.toLowerCase() : '';
+          if (!id) { const code = tidyCode(q); id = code ? String(await kv.get(`bg:fc:${code}`) || '') : ''; }
+          const card = id ? await adminCard(id) : null;
+          return card ? json(res, 200, { player: card }) : json(res, 404, { error: 'none' });
+        }
+        if (p === '/admin/api/online') {
+          const ids = [...new Set(onlineIds())].slice(0, 200);
+          const cards = (await Promise.all(ids.map((id) => adminCard(id).catch(() => null)))).filter(Boolean);
+          cards.sort((a, b) => (a.name || '~').localeCompare(b.name || '~'));
+          return json(res, 200, { players: cards });
+        }
+        if (p === '/admin/api/log') {
+          let list = [];
+          try { list = JSON.parse(await kv.get('bg:adm:log')) || []; } catch { list = []; }
+          return json(res, 200, { log: Array.isArray(list) ? list.slice(0, 100) : [] });
+        }
+        return json(res, 404, { error: 'none' });
+      }
+      if (req.method !== 'POST') return json(res, 405, { error: 'method' });
+      if (!sameOrigin(req)) return json(res, 403, { error: 'origin' });
+      let body = null;
+      try { body = await readJson(req); } catch (e) { return json(res, e.status || 400, { error: e.message }); }
+      if (p === '/admin/api/login') {
+        const ip = clientIp(req);
+        if (!adminTryIp(ip) || !adminTryAll('all')) return json(res, 429, { error: 'busy' });
+        if (typeof body.key !== 'string' || !same(sha(body.key), sha(adminKey))) { log('后台：有人输错了钥匙'); return json(res, 401, { error: 'key' }); }
+        for (const [k, until] of adminTokens) if (until <= now()) adminTokens.delete(k);
+        const token = rand(32);
+        adminTokens.set(sha(token), now() + ADMIN_HOURS * 3600000);
+        log('后台：登录了');
+        return json(res, 200, { ok: true }, adminCookie(req, token, ADMIN_HOURS * 3600));
+      }
+      if (p === '/admin/api/logout') {
+        const token = cookies(req)[ADMIN_COOKIE];
+        if (token) adminTokens.delete(sha(token));
+        return json(res, 200, { ok: true }, adminCookie(req, '', 0));
+      }
+      if (!isAdmin(req)) return json(res, 401, { error: 'login' });
+      if (p === '/admin/api/act') { const r = await adminAct(body); return json(res, r.status, r.out); }
+      return json(res, 404, { error: 'none' });
+    } catch (e) {
+      log(`后台：出错了（${p}）：${String(e && e.message).slice(0, 160)}`);
+      if (!res.headersSent) json(res, 500, { error: 'server' });
+      return undefined;
+    }
+  }
+
   // 服务器把 /auth/ 下面的请求都交到这里
   async function handle(req, res, url) {
     const p = url.pathname;
@@ -814,6 +996,16 @@ function createAccounts({
 
   return {
     handle,
+    // 站长后台的接口（/admin/api/）；server.js 告诉它谁在线（onlineIds），以及封禁了谁时怎么通知那个人的连接（tell）
+    handleAdmin: adminHandle,
+    adminWire: ({ online, tell }) => { if (typeof online === 'function') onlineIds = online; if (typeof tell === 'function') tellSockets = tell; },
+    // 这个账号现在禁言着吗：禁言到什么时候（0 是一直），没有就是 null（聊天时 server.js 来问，只看内存里的那一份）
+    mutedNow: (id) => {
+      if (typeof id !== 'string' || !hush.has(id)) return null;
+      const u = hush.get(id);
+      if (u !== 0 && u <= now()) { hush.delete(id); return null; }
+      return u;
+    },
     methods: () => ({ ...on }),
     // 别的模块（以后的数据、商店、好友）要知道这次请求是哪个账号时用
     userOf: async (req) => { const w = await who(req).catch(() => null); return w ? w.acct : null; },

@@ -14,7 +14,7 @@
 // /css/arcade.css and /js/arcade.js. bible.css only lays this game's screens out.
 import { createRod, SETS } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
-import { openRoom, identify, isLive, goLive, palsOnline, invite, onInvite } from '/bible/net.js';
+import { openRoom, identify, isLive, goLive, palsOnline, invite, onInvite, onAccount } from '/bible/net.js';
 import { lifeBehind } from '/js/life.js';
 import { sceneFrame, watchScene } from '/bible/scene.js';
 import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML } from '/bible/brawl.js';
@@ -188,7 +188,7 @@ const T = {
     askIn: 'Invite friends', ask: 'Invite', asked: 'Invited', offline: 'Offline', askNone: 'No friends yet. Add one with a friend code on your profile.',
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
-    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send',
+    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}',
     room: 'Room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
@@ -242,7 +242,7 @@ const T = {
     askIn: '邀请好友', ask: '邀请', asked: '已邀请', offline: '不在线', askNone: '还没有好友。到个人主页的「好友」里用好友码添加。',
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
-    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送',
+    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}',
     room: '房间号', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
@@ -2760,6 +2760,16 @@ async function acceptInvite(code) {
   if (err) pullRooms();
 }
 onInvite(showInvite);
+// The server about my account (2026-12-18, the owner's back office): banned just now, the page starts again and
+// /auth/me says so; muted, a line typed in a room was not passed on, and the chat says why.
+onAccount((m) => {
+  if (m.k === 'ban') { location.reload(); return; }
+  if (m.k === 'mute') {
+    const u = Number(m.u);
+    const when = u > 0 ? new Date(u).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    chat.notice(when ? t('mutedTill', { d: when }) : t('mutedEver'));
+  }
+});
 
 function wireRoomCard() {
   const link = roomLink();

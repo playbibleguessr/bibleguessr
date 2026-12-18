@@ -19,6 +19,7 @@ export const FAQ = {
     ['怎么加好友？', '登录后点最上面一栏自己的名字，翻到「好友」。把你的好友码发给朋友，或者输入朋友的好友码；对方接受后就是好友，可以互相看个人主页。'],
     ['金币怎么得？能买什么？', '登录以后每玩完一局都会得到金币，答得越准越多，多人模式拿第一还有加成，冠军之路上第一次打赢每一位拳手也有金币。点最上面一栏的金币进商店，可以给小动物换整套的衣服，比如牛仔、面包师、百夫长。金币只能靠玩游戏得到，不能用钱买；衣服只是好看，不影响比赛。早先卖过的帽子、拳套这些单件已经下架，买过的人金币已按原价退回。'],
     ['发现问题、有建议，或者有人捣乱？', '点页面最上面一栏的「写信给我们」，或者发邮件到 playbibleguessr@gmail.com。如果是有人在聊天里捣乱，写上房间号，我们会处理。'],
+    ['我被禁言或封禁了，怎么办？', '禁言是你在房间里打的字别人看不到；封禁是在一段时间里登不进来。这两样都是因为违反了条款里的规矩，提示里会写到什么时候为止（或者是永久的）和原因；有期限的，时间到了会自动解除。觉得弄错了，请写信给我们（playbibleguessr@gmail.com），我们会再看一遍。'],
   ],
   en: [
     ['How do I play?', 'A verse appears on the screen. Use the three keys below it to pick its book, chapter and verse. In solo there is also a slider under the keys that runs through the whole Bible: drag it to pick a verse. The slider and the keys always show the same pick.'],
@@ -38,5 +39,6 @@ export const FAQ = {
     ['How do I add a friend?', 'Sign in, press your name in the bar at the top and turn to “Friends”. Send your friend code to a friend, or type in theirs; once they accept, you are friends and can see each other’s profile.'],
     ['How do I get coins, and what are they for?', 'When you are signed in, every game you finish earns coins: more for closer guesses, a bonus for winning a multiplayer game, and a prize for the first win over each boxer on the Champion’s Road. Press the coin in the bar at the top to open the shop, where coins buy whole outfits for your animal, such as Cowboy, Baker or Centurion. Coins come only from playing and are never sold; outfits are just for looks and change nothing in a game. The single hats, gloves and other separate pieces sold earlier have been withdrawn, and the coins paid for them have been refunded in full.'],
     ['Found a bug, have an idea, or someone is causing trouble?', 'Use the “Write to us” button in the bar at the top of the page, or email playbibleguessr@gmail.com. If someone is causing trouble in chat, include the room number and we will look into it.'],
+    ['I was muted or banned. What now?', 'A mute means what you type in rooms is not shown to anyone else; a ban means you cannot sign in for a while. Both come from breaking the rules in the terms, and the message you see says until when (or that it is for good) and why. One with an end date ends by itself when the time is up. If you think we got it wrong, write to us (playbibleguessr@gmail.com) and we will look again.'],
   ],
 };

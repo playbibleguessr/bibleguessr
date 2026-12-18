@@ -1,0 +1,171 @@
+// 站长后台的页面（2026-12-18）。接口在 /admin/api/（accounts.js 的「站长后台」），这里只管显示和按键。
+// 别人的名字、原因这些字一律当纯文字放进页面（textContent），不当网页代码。
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const ANIMALS = ['柯基', '猫', '兔子', '仓鼠', '企鹅', '熊猫', '青蛙', '鸭子', '狮子', '小羊', '狐狸', '浣熊', '考拉', '小猪', '水獭', '刺猬'];
+  const WAYS = { google: 'Google', discord: 'Discord', email: '邮箱' };
+  const ACTS = { coins: '金币', xp: '经验', ban: '封禁', unban: '解封', mute: '禁言', unmute: '解除禁言', name: '清空名字' };
+  const fmt = (n) => Number(n || 0).toLocaleString('zh-CN');
+  const when = (ms) => new Date(ms).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
+  const until = (u) => (Number(u) === 0 ? '永久' : `到 ${when(u)}`);
+
+  // 小工具：做一个元素。kids 里的字当纯文字
+  function h(tag, attrs = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+    return el;
+  }
+
+  async function api(path, body) {
+    try {
+      const r = await fetch(`/admin/api/${path}`, body === undefined
+        ? { cache: 'no-store', credentials: 'same-origin' }
+        : { method: 'POST', cache: 'no-store', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401 && path !== 'login') { show('gate'); return { error: 'login' }; }
+      return { status: r.status, ...d };
+    } catch { return { error: 'net' }; }
+  }
+  const ERR = { net: '连不上服务器，再试一次', busy: '试得太多了，过一会儿再来', key: '钥匙不对', none: '没有找到这个玩家', n: '请填一个不为 0 的整数', span: '时长不对', server: '服务器出错了，再试一次', origin: '请从本站打开后台' };
+  const errText = (d) => ERR[d && d.error] || '没成功，再试一次';
+
+  // ---------- 进门 ----------
+  function show(which) {
+    $('#gate').hidden = which !== 'gate';
+    $('#off').hidden = which !== 'off';
+    $('#desk').hidden = which !== 'desk';
+    $('#log-box').hidden = which !== 'desk';
+    $('#out').hidden = which !== 'desk';
+    if (which === 'gate') setTimeout(() => $('#key').focus(), 0);
+  }
+  $('#gate-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter || $('#gate-form button');
+    btn.disabled = true;
+    const d = await api('login', { key: $('#key').value });
+    btn.disabled = false;
+    if (d.ok) { $('#key').value = ''; $('#gate-say').textContent = ''; enter(); return; }
+    $('#gate-say').textContent = errText(d);
+  });
+  $('#out').addEventListener('click', async () => { await api('logout', {}); current = null; paintCard(null); show('gate'); });
+
+  // ---------- 找人 ----------
+  let current = null;
+  async function open(q) {
+    $('#find-say').textContent = '';
+    const d = await api(`find?q=${encodeURIComponent(q)}`);
+    if (d.player) { current = d.player; paintCard(current); return true; }
+    if (d.error !== 'login') $('#find-say').textContent = errText(d);
+    return false;
+  }
+  $('#find').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = $('#q').value.trim();
+    if (!q) { $('#find-say').textContent = '请输入好友码（8 个字）或账号号（16 个字）'; return; }
+    open(q);
+  });
+
+  const nameOf = (p) => p.name || `（没起名字的${ANIMALS[p.an] ?? '玩家'}）`;
+  async function loadOnline() {
+    const list = $('#on-list');
+    const d = await api('online');
+    if (!d.players) return;
+    $('#on-n').textContent = String(d.players.length);
+    list.replaceChildren(...(d.players.length ? d.players.map((p) => h('li', {},
+      h('button', { type: 'button', class: 'person', on: { click: () => { current = p; paintCard(p); } } },
+        h('span', { class: 'p-name' }, nameOf(p)),
+        h('span', { class: 'p-meta' }, `${p.code || '—'} · ${p.level} 级`),
+        p.ban ? h('i', { class: 'tag bad' }, '封禁') : null,
+        p.mute ? h('i', { class: 'tag warn' }, '禁言') : null))) : [h('li', { class: 'none' }, '现在没有登录了的玩家在线')]));
+  }
+  $('#on-again').addEventListener('click', loadOnline);
+
+  // ---------- 一位玩家 ----------
+  async function act(body, ask = '') {
+    if (!current) return;
+    if (ask && !window.confirm(ask)) return;
+    const d = await api('act', { id: current.id, ...body });
+    if (d.player) { current = d.player; paintCard(current, d.ok ? `已完成：${ACTS[body.do] || ''}` : ''); loadLog(); loadOnline(); return; }
+    if (d.error !== 'login') paintCard(current, errText(d), true);
+  }
+  function paintCard(p, note = '', bad = false) {
+    const card = $('#card');
+    if (!p) { card.replaceChildren(h('p', { class: 'hint' }, '在左边输入好友码查找玩家，或者从在线玩家里点一位。')); return; }
+    const amount = (key, label, quick) => {
+      const input = h('input', { type: 'number', step: '1', inputmode: 'numeric', placeholder: '数量', 'aria-label': `${label}数量` });
+      const send = (sign) => {
+        const n = Math.trunc(Number(input.value));
+        if (!Number.isFinite(n) || n <= 0) { paintCard(current, '请填一个大于 0 的整数', true); return; }
+        act({ do: key, n: sign * n }, sign < 0 ? `从 ${nameOf(p)} 扣掉 ${fmt(n)} ${label}？` : '');
+      };
+      return h('div', { class: 'act' },
+        h('h3', {}, label),
+        h('div', { class: 'row' },
+          input,
+          h('button', { type: 'button', class: 'key go', on: { click: () => send(1) } }, '加'),
+          h('button', { type: 'button', class: 'key', on: { click: () => send(-1) } }, '扣')),
+        h('div', { class: 'chips' }, quick.map((n) => h('button', { type: 'button', class: 'chip', on: { click: () => act({ do: key, n }) } }, `+${fmt(n)}`))));
+    };
+    const why = h('input', { type: 'text', maxlength: '200', placeholder: '原因（玩家看得到，可以不填）', 'aria-label': '原因' });
+    const spans = (key, list, unit) => h('div', { class: 'chips' }, list.map(([n, label]) => h('button', {
+      type: 'button', class: `chip${key === 'ban' ? ' red' : ''}`,
+      on: { click: () => act({ do: key, [unit]: n, why: why.value }, key === 'ban' ? `封禁 ${nameOf(p)}（${label}）？封禁期间对方登不进来。` : '') },
+    }, label)));
+    card.replaceChildren(...[
+      h('div', { class: 'who' },
+        h('div', {},
+          h('h2', {}, nameOf(p)),
+          h('p', { class: 'meta' }, `${ANIMALS[p.an] ?? '—'} · ${p.level} 级 · 好友码 ${p.code || '还没有'}${p.online ? ' · 在线' : ''}`)),
+        h('div', { class: 'tags' }, p.ban ? h('i', { class: 'tag bad' }, `封禁 ${until(p.ban.u)}`) : null, p.mute ? h('i', { class: 'tag warn' }, `禁言 ${until(p.mute.u)}`) : null)),
+      h('dl', { class: 'facts' },
+        h('div', {}, h('dt', {}, '金币'), h('dd', {}, fmt(p.coins))),
+        h('div', {}, h('dt', {}, '经验'), h('dd', {}, fmt(p.xp))),
+        h('div', {}, h('dt', {}, '打过的局'), h('dd', {}, fmt(p.games))),
+        h('div', {}, h('dt', {}, '冠军之路'), h('dd', {}, `${p.road} / 16`)),
+        h('div', {}, h('dt', {}, '好友'), h('dd', {}, fmt(p.friends))),
+        h('div', {}, h('dt', {}, '注册'), h('dd', { class: 'txt' }, p.since ? new Date(Date.parse(p.since)).toLocaleDateString('zh-CN') : '—')),
+        h('div', { class: 'wide' }, h('dt', {}, '登录方式'), h('dd', {}, [p.methods.map((m) => WAYS[m] || m).join('、') || '—', p.mail ? `（${p.mail}）` : ''].join(''))),
+        h('div', { class: 'wide' }, h('dt', {}, '账号号'), h('dd', { class: 'mono' }, p.id))),
+      note ? h('p', { class: `say${bad ? ' bad' : ' good'}`, role: 'status' }, note) : null,
+      h('div', { class: 'acts' },
+        amount('coins', '金币', [100, 500, 1000]),
+        amount('xp', '经验', [500, 2000, 10000]),
+        h('div', { class: 'act wide' },
+          h('h3', {}, '禁言和封禁'),
+          why,
+          h('p', { class: 'sub' }, '禁言（房间里打的字别人看不到）'),
+          spans('mute', [[1, '1 小时'], [24, '1 天'], [168, '7 天'], [0, '永久']], 'hours'),
+          p.mute ? h('button', { type: 'button', class: 'key', on: { click: () => act({ do: 'unmute' }) } }, '解除禁言') : null,
+          h('p', { class: 'sub' }, '封禁（登不进来；正在线的会马上被请出去）'),
+          spans('ban', [[1, '1 天'], [7, '7 天'], [30, '30 天'], [0, '永久']], 'days'),
+          p.ban ? h('button', { type: 'button', class: 'key', on: { click: () => act({ do: 'unban' }) } }, '解封') : null),
+        h('div', { class: 'act wide' },
+          h('h3', {}, '名字'),
+          h('button', { type: 'button', class: 'key', disabled: !p.name, on: { click: () => act({ do: 'name' }, `清空 ${nameOf(p)} 的名字？对方可以再起一个。`) } }, '清空名字'))),
+    ].filter(Boolean));      // (replaceChildren would write an empty note as the word null)
+  }
+
+  // ---------- 记录 ----------
+  async function loadLog() {
+    const d = await api('log');
+    if (!d.log) return;
+    $('#log').replaceChildren(...(d.log.length ? d.log.map((e) => {
+      const what = e.do === 'coins' || e.do === 'xp' ? `${ACTS[e.do]} ${e.n > 0 ? '+' : ''}${fmt(e.n)}` : e.do === 'ban' || e.do === 'mute' ? `${ACTS[e.do]} ${until(e.u)}` : ACTS[e.do] || e.do;
+      return h('li', {},
+        h('time', {}, when(e.t)),
+        h('button', { type: 'button', class: 'link', on: { click: () => open(e.id) } }, e.name || e.code || e.id),
+        h('span', {}, what),
+        e.w ? h('span', { class: 'why' }, `「${e.w}」`) : null);
+    }) : [h('li', { class: 'none' }, '还没有操作')]));
+  }
+  $('#log-again').addEventListener('click', loadLog);
+
+  function enter() { show('desk'); loadOnline(); loadLog(); $('#q').focus(); }
+  api('me').then((d) => { if (d.status === 404) show('off'); else if (d.in) enter(); else show('gate'); });
+})();
