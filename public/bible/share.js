@@ -6,6 +6,11 @@
 //   复制文字  the words and the game's address, on the clipboard
 //   and a row of places by name, each a plain link to that place's own "share this" page, which opens in a new tab
 //   with the words and the address filled in. No logos: names only.
+//   微信 and Instagram (2026-12-17, the user's wish) have no such page: neither takes a picture or words from a web
+//   address. Their two keys do what does reach them. On a phone, the phone's own share sheet is opened with the
+//   picture, and the app is chosen there. On a computer the picture is saved as a file and the words are put on the
+//   clipboard, and one line under the keys says so. Inside WeChat's own browser (which can do neither) the line
+//   says to press and hold the picture. Nothing is sent to either company by this page.
 // What goes out: the result (a score, a place, the four numbers) and the game's address. Never the player's name,
 // and nothing leaves until the player presses one of the keys.
 // The picture is put together here from pictures the game already has (the square, the ring, the big screen, the
@@ -21,6 +26,11 @@ const WORDS = {
     title: 'Share your result', send: 'Share', save: 'Save picture', copy: 'Copy text', copied: 'Copied', close: 'Close',
     making: 'Making the picture…', failed: "The picture couldn't be made. The text can still be shared.",
     alt: 'A picture of the result',
+    wx: 'WeChat', ig: 'Instagram', savedPic: 'Picture saved', andCopied: ' and text copied',
+    wxGo: 'Open WeChat and send the picture to a friend, or post it to Moments.',
+    igGo: 'Open Instagram and pick this picture for a post or a story.',
+    wxHold: 'In WeChat, press and hold the picture above, then send it to a friend.',
+    notYet: 'The picture is still being made. Try again in a moment.',
     solo: 'Solo', brawl: 'Brawl', teams: 'Team Duel', royale: 'Battle Royale', teamWon: 'Team won', teamLost: 'Team lost', verses: 'Verses', outOf: 'Out of', rank: 'Title', fighters: 'fighters',
     place: '#{a}', acc: 'Accuracy', sec: 'Avg. time', book: 'Correct books', exact: 'Correct verses', s: 's',
     tag: 'Read a verse. Guess where it is from.',
@@ -34,6 +44,11 @@ const WORDS = {
     title: '分享战绩', send: '分享', save: '保存图片', copy: '复制文字', copied: '已复制', close: '关闭',
     making: '正在做图…', failed: '图没做出来，文字还是可以分享。',
     alt: '这一局战绩的图',
+    wx: '微信', ig: 'Instagram', savedPic: '图片已保存', andCopied: '，文字已复制',
+    wxGo: '打开微信，把图片发给朋友或发到朋友圈。',
+    igGo: '打开 Instagram，发帖或发限时动态时选这张图。',
+    wxHold: '在微信里：长按上面的图片，就能发送给朋友。',
+    notYet: '图片还在做，稍等一下再点。',
     solo: '单人', brawl: '大乱斗', teams: '队伍对决', royale: '大逃杀', teamWon: '我队获胜', teamLost: '我队惜败', verses: '题数', outOf: '满分', rank: '称号', fighters: '人',
     place: '第 {a} 名', acc: '准确率', sec: '平均用时', book: '猜对书卷', exact: '猜对经文', s: '秒',
     tag: '看一句经文，猜它的出处',
@@ -56,6 +71,9 @@ const PLACES = [
   { k: 'ln', name: 'LINE', url: (t, u) => `https://social-plugins.line.me/lineit/share?url=${u}&text=${t}` },
 ];
 
+// the two apps with no "share this" page of their own (see the head of this file)
+const APPS = ['wx', 'ig'];
+
 const load = (src) => new Promise((done, fail) => { const im = new Image(); im.decoding = 'async'; im.onload = () => done(im); im.onerror = () => fail(new Error(`no picture: ${src}`)); im.src = src; });
 
 // d: { mode: 'solo', an, wear, score, max, n, rank (words) } | { mode: 'brawl', an, wear, place, of, acc, sec, book, exact }
@@ -69,6 +87,7 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
   let data = null;
   let pic = null;        // { url, blob } once the picture is made; false if it could not be
   let turn = 0;
+  let note = '';         // the line under the places, once WeChat's or Instagram's key has been pressed
 
   const textOf = (d) => (d.mode === 'brawl'
     ? w(d.kind === 'teams' ? (d.won ? 't_teamWon' : 't_teamLost') : d.kind === 'royale' ? 't_royale' : 't_brawl', { a: d.place, b: d.of, acc: d.acc })
@@ -187,8 +206,10 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
           ${pic ? `<a class="btn small" data-do="save" href="${pic.url}" download="bible-guessr.png">${esc(w('save'))}</a>` : ''}
           <button class="btn small alt" type="button" data-do="copy">${icon('copy', 18)}<span>${esc(w('copy'))}</span></button>
         </div>
-        <div class="share-to">${places.map((p) => `<a href="${esc(p.url(t, u))}" target="_blank" rel="noopener noreferrer" translate="no">${esc(p.name)}</a>`).join('')}</div>
+        <div class="share-to">${(lang() === 'zh' ? APPS : [...APPS].reverse()).map((k) => `<button type="button" data-app="${k}" translate="no">${esc(w(k))}</button>`).join('')}${places.map((p) => `<a href="${esc(p.url(t, u))}" target="_blank" rel="noopener noreferrer" translate="no">${esc(p.name)}</a>`).join('')}</div>
+        <p class="share-note" id="share-note" role="status"${note ? '' : ' hidden'}>${esc(note)}</p>
       </div>`;
+    for (const b of dlg.querySelectorAll('[data-app]')) b.addEventListener('click', () => toApp(b.dataset.app, text));
     const send = $('[data-do="send"]', dlg);
     if (send) send.addEventListener('click', async () => {
       const out = { text, url: SITE };
@@ -206,6 +227,31 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
       catch { const r = document.createRange(); r.selectNodeContents($('#share-text', dlg)); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }      // the clipboard is not allowed here: the words are marked, to be copied by hand
     });
   }
+  // WeChat's key and Instagram's: see the head of this file
+  async function toApp(k, text) {
+    const say = (line) => { note = line; const el = dlg && $('#share-note', dlg); if (el) { el.textContent = line; el.hidden = !line; } };
+    if (!dlg) return;
+    if (/MicroMessenger/i.test(navigator.userAgent)) { sound('select'); say(w('wxHold')); return; }
+    if (!pic) { say(w(pic === false ? 'failed' : 'notYet')); return; }
+    sound('select');
+    // a phone: its own share sheet carries the picture to the app
+    const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    if (phone && navigator.share && pic.blob && typeof File === 'function') {
+      try {
+        const files = [new File([pic.blob], 'bible-guessr.png', { type: 'image/png' })];
+        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: `${text} ${SITE}` }); return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; /* this browser will not share a file: the picture is saved instead */ }
+    }
+    if (!dlg || !pic) return;
+    // otherwise: the picture as a file and the words on the clipboard, to be taken to the app by hand
+    const a = document.createElement('a');
+    a.href = pic.url; a.download = 'bible-guessr.png';
+    document.body.append(a); a.click(); a.remove();
+    let copied = false;
+    try { await navigator.clipboard.writeText(`${text} ${SITE}`); copied = true; } catch { /* the clipboard is not allowed here: the line says only what was done */ }
+    const stop = lang() === 'zh' ? '。' : '. ';
+    say(`${w('savedPic')}${copied ? w('andCopied') : ''}${stop}${w(k === 'wx' ? 'wxGo' : 'igGo')}`);
+  }
   function drop() { if (pic && pic.url) URL.revokeObjectURL(pic.url); pic = null; }
   function close() {
     turn += 1;
@@ -218,6 +264,7 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
   function show(d) {
     close();
     data = d;
+    note = '';
     const mine = (turn += 1);
     dlg = document.createElement('dialog');
     dlg.className = 'paper paper-share';
@@ -243,10 +290,11 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
     refresh() {
       if (!dlg || !data) return;
       const d = data, mine = (turn += 1);
+      note = '';
       drop();
       paint();
       make(d).then((p) => { if (turn === mine) { pic = p; paint(); } else URL.revokeObjectURL(p.url); }, () => { if (turn === mine) { pic = false; paint(); } });
     },
-    _test: { textOf, PLACES, SITE },
+    _test: { textOf, PLACES, APPS, SITE },
   };
 }

@@ -12,6 +12,15 @@
   background: linear-gradient(rgba(23, 26, 43, 0.5), rgba(23, 26, 43, 0.74) 55%, rgba(23, 26, 43, 0.84)), #2B2A3F url("/img/road.png?v=1") center 22% / cover no-repeat;
 }
 .road::backdrop { background: #17131C; }
+/* A bout on the road is fought in front of the same picture, as dark as it is here (2026-12-17, the user's wish):
+   the lane at night instead of the square by day. It is laid to cover the window and never moves; what lives in the
+   square (js/life.js: lanterns, leaves, birds) is not drawn over it. app.js setView puts data-bout on the body for
+   as long as the bout's screens are up. */
+body[data-hall][data-bout="road"]::before, :root[data-theme="dark"] body[data-hall][data-bout="road"]::before,
+body[data-hall][data-sq][data-bout="road"]::before, :root[data-theme="dark"] body[data-hall][data-sq][data-bout="road"]::before {
+  background: linear-gradient(rgba(23, 26, 43, 0.5), rgba(23, 26, 43, 0.74) 55%, rgba(23, 26, 43, 0.84)), #2B2A3F url("/img/road.png?v=1") center 22% / cover no-repeat;
+}
+body[data-bout="road"] > .life-hall { display: none; }
 .road img { image-rendering: pixelated; user-select: none; -webkit-user-drag: none; }
 .road-in { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; box-sizing: border-box; width: 100%; max-width: 1320px; height: 100%; margin: 0 auto; padding: 14px 22px 20px; }
 .road-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }

@@ -29,7 +29,7 @@ const WORDS = {
     e_fail: "It didn't work. Try again in a moment",
     ok: "You're signed in", denied: 'Sign-in was cancelled', fail: "Sign-in didn't go through. Try again",
     how: 'Signed in with', w_google: 'Google', w_discord: 'Discord', w_email: 'email',
-    rename: 'Rename', name_ph: 'Your name', why_brawl: 'Sign in to play Multiplayer.', why_shop: 'Sign in to enter the shop.',
+    rename: 'Rename', name_ph: 'Your name', why_brawl: 'Sign in to play Multiplayer.', why_shop: 'Sign in to enter the shop.', why_road: "Sign in to play Champion's Road.",
     out: 'Sign out', outed: 'Signed out', del: 'Delete my account', del2: 'Press again to delete it for good. This cannot be undone', deleted: 'Your account has been deleted',
   },
   zh: {
@@ -49,7 +49,7 @@ const WORDS = {
     e_fail: '没成功，过一会儿再试',
     ok: '登录成功', denied: '登录取消了', fail: '登录没成功，再试一次',
     how: '登录方式', w_google: 'Google', w_discord: 'Discord', w_email: '邮箱',
-    rename: '改名', name_ph: '你的名字', why_brawl: '多人模式要先登录才能玩。', why_shop: '商店要先登录才能进。',
+    rename: '改名', name_ph: '你的名字', why_brawl: '多人模式要先登录才能玩。', why_shop: '商店要先登录才能进。', why_road: '冠军之路要先登录才能玩。',
     out: '退出登录', outed: '已退出登录', del: '删除我的账号', del2: '再点一次就永久删除，无法恢复', deleted: '账号已删除',
   },
 };
@@ -81,7 +81,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   let stats = null;         // my numbers, as GET /auth/stats last gave them (null: not known yet)
   let tab = 'me';           // which leaf of my sheet is up: 'me' (my card) | 'friends'
   let why = '';             // what the sign-in sheet was opened for ('brawl': the menu's sign; 'shop': the shop's key), said at its head
-  const WHYS = ['brawl', 'shop'];
+  const WHYS = ['brawl', 'shop', 'road'];
   let spent = '';           // the same, for the one telling (onChange) that follows a sign-in made from that sheet
   const WHY_KEY = 'bg-signin-why';      // kept for the trip to Google or Discord and back (this tab only)
   let naming = false;       // my name on my card is a field just now

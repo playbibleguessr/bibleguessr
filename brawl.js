@@ -29,6 +29,7 @@ const TIERS = ['miss', 'graze', 'hit', 'heavy'];
 const rankOf = (tier) => TIERS.indexOf(tier);                 // 没作答是 -1，排在“打空”后面
 const LEVELS = ['easy', 'normal', 'hard'];
 const MODES = ['ffa', 'teams', 'royale'];
+const SCOPES = ['all', 'ot', 'nt', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'];      // 出题范围（见 spanOf）
 const SELF = ['book', 'fist'];                    // 给自己用的技能
 const FOE = ['blank', 'babel', 'dark'];           // 打别人的技能
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -67,7 +68,7 @@ function loadBible(dataFile, levelsFile, cats) {
   return { books, chapters, total, refAt, chapterOf, ntStart, pools };
 }
 
-function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, road = null, roadOf = () => null }) {
+function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, road = null, roadOf = () => null, needUser = () => false }) {
   const B = loadBible(dataFile, levelsFile, cfg.cats);
   const games = new Map();      // 房间名 -> 这个房间正在打的一局
   const rnd = (a, b) => a + random() * (b - a);
@@ -100,11 +101,25 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   const tmOf = (g) => (g.teams ? g.teams.map((t) => t.hp) : null);
 
   // ---------- 出题 ----------
+  // 这一局出题的范围是哪几卷（从第几卷到第几卷，两头都算）：
+  //   books  冠军之路每位对手自己的那一段
+  //   s      all 整本 · ot 旧约 · nt 新约 · c0…c7 八个大类里的一类（和判“擦边”用的是同一个分法，cfg.cats；
+  //          页面上叫摩西五经、历史书……，public/bible/app.js 的 SET_BOOKS；2026-12-17 用户要的）
+  function spanOf(opts) {
+    if (opts && Array.isArray(opts.books)) return opts.books;
+    const last = B.books.length - 1;
+    const m = /^c([0-7])$/.exec(String((opts && opts.s) || ''));
+    if (m) {
+      const mine = B.books.map((x, b) => b).filter((b) => B.books[b].cat === Number(m[1]));
+      if (mine.length) return [mine[0], mine[mine.length - 1]];
+    }
+    const nt = B.books.findIndex((bk) => bk.nt);
+    return opts && opts.s === 'nt' ? [nt, last] : opts && opts.s === 'ot' ? [0, nt - 1] : [0, last];
+  }
   function poolFor(opts) {
-    // books：只出这几卷（冠军之路每位对手自己的那一段）；没有就按新旧约
-    const span = Array.isArray(opts.books) ? opts.books : null;
-    const from = span ? B.books[span[0]].start : opts.s === 'nt' ? B.ntStart : 0;
-    const to = span ? B.books[span[1]].start + B.books[span[1]].n : opts.s === 'ot' ? B.ntStart : B.total;
+    const span = spanOf(opts);
+    const from = B.books[span[0]].start;
+    const to = B.books[span[1]].start + B.books[span[1]].n;
     let pool = (B.pools[LEVELS.indexOf(opts.d)] || [])
       .map(([a, n]) => [Math.max(a, from), Math.min(a + n, to)])
       .filter(([a, z]) => z > a)
@@ -529,11 +544,11 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const { ref } = g;
     const bk = B.books[ref.b];
     const n = B.chapterOf(ref.b, ref.c).n;
-    // 猜错书卷的时候猜哪一卷。冠军之路的对手只在自己那一段里猜（g.opts.books，和出题是同一段）：律法书的拳手猜错了
-    // 也还是律法书里的一卷，不会猜到启示录去（用户 2026-12-17 定的）。别的玩法是整本圣经。
+    // 猜错书卷的时候猜哪一卷：只在这一局出题的那一段里猜（spanOf）。冠军之路上律法书的拳手猜错了也还是律法书里的
+    // 一卷，不会猜到启示录去（用户 2026-12-17 定的）；房间里选了旧约、新约或者某一类，电脑对手也只在那里面猜。
     // 擦边：同一大类里的另一卷；打空：别的大类里的一卷。那一段里没有这样的书卷（整段只有一个大类，或者这一类只有
     // 一卷）：就在这一段里随便另挑一卷，判成什么由 judge 说了算。整段只有一卷：改猜这一卷的另一章
-    const span = g.opts && Array.isArray(g.opts.books) ? g.opts.books : [0, B.books.length - 1];
+    const span = spanOf(g.opts);
     let wrongBooks = [];
     if (tier === 'graze' || tier === 'miss') {
       const inSpan = B.books.map((x, b) => b).filter((b) => b !== ref.b && b >= span[0] && b <= span[1]);
@@ -629,6 +644,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (stage) {
         const mine = seats.filter((s) => s.sid === socket.id);
         if (!mine.length) return { ok: false, code: 'too_few' };
+        // 冠军之路只给登录了的人打（2026-12-17 用户定的：不登录只能玩单人）。needUser：这个站开了登录没有
+        if (needUser() && !mine[0].uid) return { ok: false, code: 'sign_in' };
         const reached = roadOf(mine[0].uid);
         if (Number.isInteger(reached) && p.road > reached) return { ok: false, code: 'locked' };
         seats.length = 0;
@@ -652,7 +669,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
       const old = games.get(p.room);
       if (old) stop(old, false);
-      const opts = stage ? { d: stage.d, s: 'all', books: stage.books } : { d: LEVELS.includes(p.d) ? p.d : 'easy', s: ['all', 'ot', 'nt'].includes(p.s) ? p.s : 'all' };
+      const opts = stage ? { d: stage.d, s: 'all', books: stage.books } : { d: LEVELS.includes(p.d) ? p.d : 'easy', s: SCOPES.includes(p.s) ? p.s : 'all' };
       // 血量和每回合秒数：房主用滑块选的，只认 brawl-config.js 里列出来的那几档（冠军之路是定好的）
       const hpList = (mode === 'teams' && cfg.teamHpChoices) || cfg.hpChoices || [];      // 队伍对决的档位更多（到 600）
       const hp = stage ? road.hp : hpList.includes(p.hp) ? p.hp : cfg.hp;
@@ -707,7 +724,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind)) : { ok: false, code: 'not_playing' })));
   }
 
-  return { attach, games, _test: { judge, settle, tellFinal, accOf, cast, cdLeft, botAnswer, botSkill, typeMsOf, typeMinOf, bible: B } };
+  return { attach, games, _test: { spanOf, judge, settle, tellFinal, accOf, cast, cdLeft, botAnswer, botSkill, typeMsOf, typeMinOf, bible: B } };
 }
 
 module.exports = { createBrawl };

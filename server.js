@@ -259,7 +259,9 @@ try {
   if (BIBLE_TEXT) brawl = createBrawl({ io, rooms, text: BIBLE_TEXT, dataFile: path.join(PUBLIC, 'bible', 'data.json'), levelsFile: path.join(PUBLIC, 'bible', 'levels.json'), cfg: require('./brawl-config.js'),
     // 一局打完，登录了的人的成绩记到账号上（个人主页的数据）
     onFinal: (uid, e) => { accounts.record(uid, Number.isInteger(e.road) ? 'road' : 'brawl', e); }, wearOf: (uid) => accounts.wearNow(uid),
-    road: require('./road-config.js'), roadOf: (uid) => accounts.roadNow(uid) });
+    road: require('./road-config.js'), roadOf: (uid) => accounts.roadNow(uid),
+    // 开了任何一种登录方式，冠军之路就只给登录了的人打
+    needUser: () => { const m = accounts.methods(); return !!(m.google || m.discord || m.email); } });
 } catch (e) { console.warn('圣经大乱斗没有启动：', e && e.message ? e.message : e); }
 
 // ---------- 大乱斗的房间表（2026-12-14）----------

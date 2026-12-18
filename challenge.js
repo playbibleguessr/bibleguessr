@@ -47,7 +47,7 @@ function createChallenges({ kv, total, animals = 16, now = Date.now, log = () =>
     const src = c && typeof c === 'object' ? c : {};
     return {
       d: ['easy', 'normal', 'hard'].includes(src.d) ? src.d : 'easy',
-      s: ['all', 'ot', 'nt'].includes(src.s) ? src.s : 'all',
+      s: ['all', 'ot', 'nt'].includes(src.s) || (typeof src.s === 'string' && /^c[0-7]$/.test(src.s)) ? src.s : 'all',      // c0…c7：八个大类里的一类
       t: Number.isInteger(src.t) && src.t > 0 && src.t <= 300 ? src.t : 0,
     };
   };

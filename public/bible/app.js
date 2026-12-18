@@ -164,7 +164,10 @@ const T = {
     more: 'More', l_faq: 'FAQ', l_mail: 'Write to us', l_give: 'Support us', l_privacy: 'Privacy', l_terms: 'Terms',
     level: 'Verse difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard',
     verses: 'Verses', nVerses: '{n} verses', time: 'Timer', t_0: 'No limit', secs: '{n}s', sampleTag: 'Sample',
-    scope: 'Testament', s_all: 'Both', s_ot: 'Old', s_nt: 'New',
+    scope: 'Books', s_all: 'All', s_ot: 'OT', s_nt: 'NT', s_more: 'More', setsTitle: 'Book sets',
+    set_0: 'Pentateuch', set_1: 'History', set_2: 'Poetry and wisdom', set_3: 'Major prophets', set_4: 'Minor prophets', set_5: 'Gospels and Acts', set_6: "Paul's letters", set_7: 'Letters and Revelation',
+    // (the same eight, short enough for the line over the keys, which is only as wide as the four keys)
+    setS_0: 'Pentateuch', setS_1: 'History', setS_2: 'Poetry', setS_3: 'Major prophets', setS_4: 'Minor prophets', setS_5: 'Gospels & Acts', setS_6: "Paul's letters", setS_7: 'Letters & Rev.',
     sc_all: 'Whole Bible', sc_ot: 'Old Testament', sc_nt: 'New Testament',
     start: 'Start', fetching: 'Loading…', e_verses: "Couldn't load the verses", retry: 'Try again',
     step: 'Verse {r}/{n}', score: 'Score', rank: 'Rank',
@@ -216,7 +219,9 @@ const T = {
     more: '更多', l_faq: '常见问题', l_mail: '写信给我们', l_give: '支持我们', l_privacy: '隐私', l_terms: '条款',
     level: '经文难度', d_easy: '简单', d_normal: '普通', d_hard: '困难',
     verses: '题数', nVerses: '{n} 题', time: '每题时间', t_0: '不限时', secs: '{n} 秒', sampleTag: '例题',
-    scope: '范围', s_all: '全本', s_ot: '旧约', s_nt: '新约',
+    scope: '范围', s_all: '全本', s_ot: '旧约', s_nt: '新约', s_more: '分类', setsTitle: '经文类别',
+    set_0: '摩西五经', set_1: '历史书', set_2: '诗歌智慧书', set_3: '大先知书', set_4: '小先知书', set_5: '福音书和使徒行传', set_6: '保罗书信', set_7: '普通书信和启示录',
+    setS_0: '摩西五经', setS_1: '历史书', setS_2: '诗歌智慧书', setS_3: '大先知书', setS_4: '小先知书', setS_5: '福音书和使徒行传', setS_6: '保罗书信', setS_7: '普通书信和启示录',
     sc_all: '全本', sc_ot: '旧约', sc_nt: '新约',
     start: '开始', fetching: '经文加载中…', e_verses: '经文没加载出来', retry: '再试一次',
     step: '第 {r}/{n} 题', score: '得分', rank: '排名',
@@ -444,7 +449,7 @@ function askHome() {
 barName.addEventListener('click', askHome);
 barName.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); askHome(); } });
 document.addEventListener('pointerdown', (e) => { if (homeAsk && e.target instanceof Node && !homeAsk.contains(e.target) && !barName.contains(e.target)) dropHomeAsk(); }, true);
-const paintBar = barTools({ onLang: (next) => { lang = next; dropHomeAsk(); paintHome(); paintReach(); paintAccount(); paintShopKey(); freeDeck(); render(); chat.words(); papers.refresh(); share.refresh(); if (account) account.refresh(); if (shop) shop.refresh(); } });
+const paintBar = barTools({ onLang: (next) => { lang = next; closeSpan(); dropHomeAsk(); paintHome(); paintReach(); paintAccount(); paintShopKey(); freeDeck(); render(); chat.words(); papers.refresh(); share.refresh(); if (account) account.refresh(); if (shop) shop.refresh(); } });
 window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(); scene.draw(); if (rod) rod.refresh(); brawl.refresh(); });
 
 // ---------- state ----------
@@ -461,7 +466,7 @@ const N_MIN = 3, N_MAX = 20, T_MIN = 10, T_MAX = 120, T_STEP = 5;
 function tidyCfg(c) {
   const src = c && typeof c === 'object' ? c : {};
   const n = Number.isFinite(src.n) ? Math.min(N_MAX, Math.max(N_MIN, Math.round(src.n))) : DEFAULT_CFG.n;
-  const s = ['all', 'ot', 'nt'].includes(src.s) ? src.s : 'all';
+  const s = ['all', 'ot', 'nt'].includes(src.s) || (typeof src.s === 'string' && /^c[0-7]$/.test(src.s)) ? src.s : 'all';      // c0 to c7: one of the eight sets of books
   const t0 = Number.isFinite(src.t) && src.t > 0 ? Math.min(T_MAX, Math.max(T_MIN, Math.round(src.t / T_STEP) * T_STEP)) : 0;
   const stepped = (v, min, max, step, or) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.min(max, Math.max(min, Math.round(Number(v) / step) * step)) : or);
   // pv: whether a room of mine is on the board of rooms ('pub') or can only be come to by its link ('priv')
@@ -501,6 +506,8 @@ function setView(v, css = v) {
   // (since 2026-12-11 the menus and the room are in the hall as well: hall.js puts on what happens there)
   const hall = true;
   document.body.dataset.hall = '';
+  // a bout on the Champion's Road is fought in the lane the road is shown in, at night (road.css; the user's wish, 2026-12-17)
+  if (S.road && v === 'brawl') document.body.dataset.bout = 'road'; else delete document.body.dataset.bout;
   if (css === 'play' || css === 'final') hallway.close();
   hud.classList.toggle('night', hall);
   const atBag = v === 'play' && S.mode === 'solo';
@@ -513,6 +520,7 @@ function setView(v, css = v) {
   paintHome();
   chat.show(!!S.room && !S.road);      // the chat is there whenever there is a room, on every screen of it (not in a bout on the road: nobody else is there)
   if (v !== 'menu') road.close();
+  if (css !== 'lobby') closeSpan();      // the tray of sets belongs to a desk: solo's is drawn anew each time, a room's stays while its desk is repainted
   if (fresh) { dropHomeAsk(); window.scrollTo(0, 0); }
   return fresh;
 }
@@ -681,6 +689,10 @@ account = createAccount({
     if (account && account.user() && account.reason() === 'brawl' && S.view === 'menu') { account.close(); attempt += 1; S.mode = 'brawl'; renderRooms(); }
     // signed in from the sheet the shop's key brought up: on into the shop (never over a game)
     else if (account && account.user() && account.reason() === 'shop' && shop && !['play', 'brawl', 'final'].includes(S.view)) { account.close(); shop.show(); }
+    // signed in from the sheet the road's sign brought up: on to the road
+    else if (account && account.user() && account.reason() === 'road' && S.view === 'menu') { account.close(); road.open(); }
+    // signed out with the road open: it shuts (the road is for the signed-in)
+    if (needSignIn()) road.close();
     // signed out with the shop open: it shuts
     if (!signedIn() && shop && shop.isOpen()) shop.close();
   },
@@ -742,7 +754,7 @@ const road = createRoad({
     return roadTable;
   },
   reached: async () => {
-    if (!signedIn()) return roadLocal();
+    if (!signedIn()) return needSignIn() ? 0 : roadLocal();      // (a guest's own count only where there is no signing in at all)
     try { const r = await fetch('/auth/stats', { cache: 'no-store', credentials: 'same-origin' }); const d = r.ok ? await r.json() : null; if (d && d.stats && Number.isInteger(d.stats.road)) { S.roadAt = d.stats.road; return d.stats.road; } } catch { /* what was known last will do */ }
     return Number.isInteger(S.roadAt) ? S.roadAt : 0;
   },
@@ -751,7 +763,7 @@ const road = createRoad({
 // What the road's sign on the menu says under its name: how many I have beaten, once that is known (an account's
 // is asked of the server once; a guest's is kept on this device), and how many there are until then.
 function roadSubText() {
-  const n = signedIn() ? (Number.isInteger(S.roadAt) ? S.roadAt : 0) : roadLocal();
+  const n = signedIn() ? (Number.isInteger(S.roadAt) ? S.roadAt : 0) : needSignIn() ? 0 : roadLocal();
   return n > 0 ? t('roadAt', { a: n, b: 16 }) : t('roadSub');
 }
 function paintRoadSign() { const el = $('#road-sign .hs-sub'); if (el && el.textContent !== roadSubText()) el.textContent = roadSubText(); }
@@ -814,8 +826,7 @@ const chat = createChat({ stage: $('#stage'), ring: stageIn, t: (key) => t(key),
 // Every verse at the chosen level, in the part of the Bible being played, is as likely as any other.
 // The rules: no verse twice in one game, and none of the few that have no English words.
 function chooseVerses(cfg) {
-  const from = cfg.s === 'nt' ? bible.ntStart : 0;
-  const to = cfg.s === 'ot' ? bible.ntStart : bible.total;
+  const [from, to] = scopeRange(cfg.s);
   let pool = (pools[LEVELS.indexOf(cfg.d)] || [])
     .map(([a, n]) => [Math.max(a, from), Math.min(a + n, to)])
     .filter(([a, z]) => z > a)
@@ -952,7 +963,8 @@ function renderMenu() {
   };
   // the third sign opens the Champion's Road over the menu (road.js); the fourth is a way in that is not open yet
   const roadSign = $('#road-sign');
-  if (roadSign) roadSign.onclick = () => { sound.play('select'); road.open(); };
+  // (since 2026-12-17 the road is for the signed-in, like the rooms: a guest gets the sign-in sheet, which says why)
+  if (roadSign) roadSign.onclick = () => { sound.play('select'); if (needSignIn()) { account.show('road'); return; } road.open(); };
   learnRoad();
   if (fresh) stepIn(app, stageIn);
 }
@@ -1099,6 +1111,80 @@ const T_OFF = T_MAX + T_STEP;
 const timeText = (v) => (v > T_MAX ? t('t_0') : t('secs', { n: v }));
 // how many books each of the eight sets has, Genesis to Revelation (the first five sets are the Old Testament)
 const SET_BOOKS = [5, 12, 5, 5, 12, 5, 13, 9];
+// Where the verses of a game come from (2026-12-17, the user's wish: every set of books can be chosen, in solo and
+// in a room): 'all', 'ot', 'nt', or one of the eight sets, 'c0' (the five books of Moses) to 'c7' (the other
+// letters and Revelation). They are the sets the strip under the keys is coloured by, and the ones a brawl calls
+// "the same group" (site/brawl.js reads the same words and has the same eight).
+const SET_SPAN = SET_BOOKS.map((n, k) => { const a = SET_BOOKS.slice(0, k).reduce((x, y) => x + y, 0); return [a, a + n - 1]; });
+const setOf = (s) => (typeof s === 'string' && /^c[0-7]$/.test(s) ? Number(s[1]) : -1);
+function scopeRange(s) {
+  const k = setOf(s);
+  if (k >= 0) { const [a, z] = SET_SPAN[k]; return [bible.starts[a], bible.starts[z] + bible.books[z].n]; }
+  return [s === 'nt' ? bible.ntStart : 0, s === 'ot' ? bible.ntStart : bible.total];
+}
+// the desk's own word for a set that is chosen (beside 范围), and its fourth key lit
+function paintSpan() {
+  const k = setOf(S.cfg.s);
+  const name = $('#span-name'), more = $('#span-more'), rodEl = $('.span-rod');
+  if (name) name.textContent = k >= 0 ? t('setS_' + k) : '';
+  if (more) more.setAttribute('aria-pressed', String(k >= 0));
+  if (rodEl) rodEl.dataset.s = S.cfg.s;
+  $$('.choice button[data-key="s"]').forEach((o) => o.setAttribute('aria-checked', String(o.dataset.val === S.cfg.s)));
+}
+// The eight sets, in a tray over the desk (the same board as the room's skill guide: it lies on the desk and takes
+// no room from it, so nothing behind moves). A key is the set's colour, its name, and its first and last book.
+let spanDone = null;
+function closeSpan(back = false) {
+  const el = $('#span-tray');
+  if (!el) return;
+  el.remove();
+  spanDone = null;
+  document.removeEventListener('keydown', spanKey, true);
+  document.removeEventListener('pointerdown', spanAway, true);
+  window.removeEventListener('resize', placeGuide);
+  window.removeEventListener('scroll', placeGuide);
+  const key = $('#span-more');
+  if (key) { key.setAttribute('aria-expanded', 'false'); if (back) key.focus({ preventScroll: true }); }      // (the page is not to jump to the key on a small phone)
+}
+function spanKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeSpan(true); } }
+function spanAway(e) {
+  const el = $('#span-tray');
+  if (el && e.target instanceof Node && !el.contains(e.target) && !(e.target instanceof Element && e.target.closest('#span-more'))) closeSpan();
+}
+function openSpan(onChange, onLive) {
+  if ($('#span-tray')) { closeSpan(true); return; }
+  closeGuide(); closeAsk();
+  const now = setOf(S.cfg.s);
+  const el = document.createElement('div');
+  el.className = 'guide console span-tray';
+  el.id = 'span-tray';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', t('setsTitle'));
+  el.innerHTML = `<div class="ch-head"><p class="ch-title"><span>${t('setsTitle')}</span></p><button class="ch-close" id="span-close" type="button" aria-label="${esc(t('close'))}">${icon('cross', 18)}</button></div>
+    <div class="set-keys" role="radiogroup" aria-label="${esc(t('setsTitle'))}">${SET_BOOKS.map((n, k) => `<button class="set-key" type="button" role="radio" data-set="${k}" aria-checked="${k === now}" style="--c:var(--set-${k})"><i aria-hidden="true"></i><b>${esc(t('set_' + k))}</b><small>${esc(bookName(SET_SPAN[k][0]))} – ${esc(bookName(SET_SPAN[k][1]))}</small></button>`).join('')}</div>`;
+  document.body.append(el);
+  spanDone = { onChange, onLive };
+  $('#span-close', el).addEventListener('click', () => closeSpan(true));
+  for (const b of $$('.set-key', el)) b.addEventListener('click', () => {
+    const done = spanDone;
+    S.cfg.s = `c${b.dataset.set}`;
+    store.set('clack-bible-cfg', S.cfg);
+    paintSpan();
+    sound.play('select');
+    buzz('tap');
+    closeSpan(true);
+    if (done && done.onLive) done.onLive('s', S.cfg.s);
+    if (done && done.onChange) done.onChange();
+  });
+  placeGuide();
+  document.addEventListener('keydown', spanKey, true);
+  document.addEventListener('pointerdown', spanAway, true);
+  window.addEventListener('resize', placeGuide);
+  window.addEventListener('scroll', placeGuide, { passive: true });
+  const key = $('#span-more');
+  if (key) key.setAttribute('aria-expanded', 'true');
+  ($('.set-key[aria-checked="true"]', el) || $('#span-close', el)).focus({ preventScroll: true });
+}
 // What a game is set by, as it stands on the desk under the hall (hall.css, .rig): each a word, what it stands at,
 // and a slider or a row of keys. Not editable: a guest's view of what the host has set.
 function optionsHTML(cfg, editable = true, fight = null) {
@@ -1114,8 +1200,14 @@ function optionsHTML(cfg, editable = true, fight = null) {
     </div>`;
   const tv = cfg.t || T_OFF;
   // which Testament: under its keys, the sixty-six books in the colours of their sets, lit where the verses come from
-  const scopeRow = row('s', t('scope'), [['all', t('s_all')], ['ot', t('s_ot')], ['nt', t('s_nt')]],
-    `<i class="span-rod" data-s="${cfg.s}" aria-hidden="true">${SET_BOOKS.map((n, k) => `<s style="flex:${n};background:var(--set-${k})"></s>`).join('')}</i>`);
+  // (the fourth key opens the tray of the eight sets, openSpan; a set that is chosen is named beside the word, and
+  // the key is lit. The keys keep their size whatever is chosen, so the desk never changes shape.)
+  const set = setOf(cfg.s);
+  const scopeRow = `
+    <div class="cell cell-pick cell-span"><span id="lab-s">${t('scope')}<em class="span-name" id="span-name">${set >= 0 ? esc(t('setS_' + set)) : ''}</em></span>
+      <div class="choice" role="radiogroup" aria-labelledby="lab-s">${[['all', t('s_all')], ['ot', t('s_ot')], ['nt', t('s_nt')]].map(([val, text]) => `<button type="button" role="radio" data-key="s" data-val="${val}" aria-checked="${cfg.s === val}" ${editable ? '' : 'disabled'}>${text}</button>`).join('')}<button class="span-more" id="span-more" type="button" aria-haspopup="dialog" aria-expanded="${$('#span-tray') ? 'true' : 'false'}" aria-pressed="${set >= 0}" ${editable ? '' : 'disabled'}><span>${t('s_more')}</span><i class="span-caret" aria-hidden="true"></i></button></div>
+      <i class="span-rod" data-s="${cfg.s}" aria-hidden="true">${SET_BOOKS.map((n, k) => `<s style="flex:${n};background:var(--set-${k})"></s>`).join('')}</i>
+    </div>`;
   // a brawl: how well known the verses are, which Testament, everyone's health (how long a game is), the seconds
   // in a round, and how many fighters the computer plays
   // First of all, how the room is played: the brawl, a team duel, a battle royale (the host's choice, 2026-12-17).
@@ -1140,12 +1232,14 @@ function wireOptions(onChange, onLive) {
     S.cfg[key] = b.dataset.val;
     store.set('clack-bible-cfg', S.cfg);
     $$(`.choice button[data-key="${key}"]`).forEach((o) => o.setAttribute('aria-checked', String(o === b)));
-    if (key === 's') { const lit = $('.span-rod'); if (lit) lit.dataset.s = b.dataset.val; }
+    if (key === 's') paintSpan();
     sound.play('select');
     buzz('tap');
     if (onLive) onLive(key, b.dataset.val);
     if (onChange) onChange();
   }));
+  const moreKey = $('#span-more');
+  if (moreKey) moreKey.addEventListener('click', () => openSpan(onChange, onLive));
   $$('.range').forEach((el) => {
     const key = el.dataset.key;
     const read = () => {
@@ -2479,10 +2573,10 @@ function guideAway(e) {
 }
 // where the tray lies: over the room's desk, whatever size the window has just become
 function placeGuide() {
-  const el = $('#guide-tray') || $('#ask-tray');      // the tray of friends to ask in lies in the same place (openAsk)
+  const el = $('#guide-tray') || $('#ask-tray') || $('#span-tray');      // the tray of friends to ask in lies in the same place (openAsk), and so does the tray of the sets of books (openSpan), which solo's desk has too
   if (!el) return;
-  const desk = $('.rig[data-rig="room"]');
-  if (!desk) { closeGuide(); closeAsk(); return; }
+  const desk = $('.rig[data-rig="room"]') || $('.rig[data-rig="solo"]');
+  if (!desk) { closeGuide(); closeAsk(); closeSpan(); return; }
   const r = desk.getBoundingClientRect();
   const vh = window.innerHeight;
   const foot = Math.max(0, vh - r.bottom);                           // a desk that runs below the window: the tray stands at the window's foot
@@ -2793,9 +2887,9 @@ function renderLobby() {
   // the key that opens the skill guide is drawn with the desk, so it is wired each time; a guide that is open stays
   // where the desk now is
   const guideKeyEl = $('#guide');
-  if (guideKeyEl) guideKeyEl.addEventListener('click', () => { closeAsk(); openGuide(); });
+  if (guideKeyEl) guideKeyEl.addEventListener('click', () => { closeAsk(); closeSpan(); openGuide(); });
   const askKeyEl = $('#ask-in');
-  if (askKeyEl) askKeyEl.addEventListener('click', openAsk);
+  if (askKeyEl) askKeyEl.addEventListener('click', () => { closeSpan(); openAsk(); });
   // the other team: my presence says so, the host's next word stands me on the other side for everyone
   const swapKey = $('#swap');
   if (swapKey) swapKey.addEventListener('click', () => {

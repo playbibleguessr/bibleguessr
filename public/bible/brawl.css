@@ -59,7 +59,7 @@ body[data-hall][data-view="play"] .hud .clock[hidden] { display: grid !important
 body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /* its line, also while it is empty */
 
 /* ---------- the arena: the big screen above, the ring below ---------- */
-.arena { position: relative; flex: 1 1 0; min-height: 216px; container-type: size; overflow-x: clip; }      /* clipped at the sides: the fighters walk in from beyond them */
+.arena { position: relative; flex: 1 1 0; min-height: 216px; container-type: size; container-name: arena; overflow-x: clip; }      /* clipped at the sides: the fighters walk in from beyond them */
 /* --crowd: the fewer there are in the ring, the bigger each stands (brawl.js and gym.js set it) */
 .arena > * { --f: clamp(2px, calc(min(0.78cqw, 0.9cqh) * var(--crowd, 1)), 5.2px); }
 /* the ring: its picture, as wide as the arena allows and never so tall that the screen has no room over it. Over
