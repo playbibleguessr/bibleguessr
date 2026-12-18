@@ -12,15 +12,29 @@
   background: linear-gradient(rgba(23, 26, 43, 0.5), rgba(23, 26, 43, 0.74) 55%, rgba(23, 26, 43, 0.84)), #2B2A3F url("/img/road.png?v=1") center 22% / cover no-repeat;
 }
 .road::backdrop { background: #17131C; }
-/* A bout on the road is fought in front of the same picture, as dark as it is here (2026-12-17, the user's wish):
-   the lane at night instead of the square by day. It is laid to cover the window and never moves; what lives in the
+/* A bout on the road is fought in a dark arena of its own (2026-12-18, the user's W65: an empty title-fight hall at
+   night, spotlights and banners), instead of the square by day. It is laid to cover the window and never moves; what lives in the
    square (js/life.js: lanterns, leaves, birds) is not drawn over it. app.js setView puts data-bout on the body for
    as long as the bout's screens are up. */
 body[data-hall][data-bout="road"]::before, :root[data-theme="dark"] body[data-hall][data-bout="road"]::before,
 body[data-hall][data-sq][data-bout="road"]::before, :root[data-theme="dark"] body[data-hall][data-sq][data-bout="road"]::before {
-  background: linear-gradient(rgba(23, 26, 43, 0.5), rgba(23, 26, 43, 0.74) 55%, rgba(23, 26, 43, 0.84)), #2B2A3F url("/img/road.png?v=1") center 22% / cover no-repeat;
+  background: linear-gradient(rgba(14, 12, 22, 0.08), rgba(14, 12, 22, 0.28) 60%, rgba(14, 12, 22, 0.5)), #14121C url("/img/road-arena.jpg?v=1") center 30% / cover no-repeat;
 }
 body[data-bout="road"] > .life-hall { display: none; }
+/* and nothing else stands about it (2026-12-18, the user's wish): no watching animals at the ring's corners, no
+   scooter, lamp post, drum or cart at the hall's edges. Only the two boxers, the ring and the big screen. */
+body[data-bout="road"] .ring-box::before, body[data-bout="road"] .ring-box::after,
+body[data-bout="road"] .arena::before, body[data-bout="road"] .arena::after { display: none; }
+/* the title fight's own screen (2026-12-18, the user's W67): black steel and gold, a crown in each corner and a run
+   of eight bulbs that repeats whole along the top and the foot. img/jumbo-road.png is cut in nine: 118 134 118 133
+   are how deep its four sides are in its own pixels; the frame's visible edge (92 of the 118 at the top and the foot,
+   118 at the sides) is as thick at the sides as the hall's screen is (1.73 --jb), so the glass keeps its size. */
+body[data-bout="road"] .jumbo {
+  border-image: url("/img/jumbo-road.png?v=1") 118 134 118 133 / calc(var(--jb) * 1.73) calc(var(--jb) * 1.965) calc(var(--jb) * 1.73) calc(var(--jb) * 1.95) / calc(var(--jb) * 0.349) calc(var(--jb) * 0.515) calc(var(--jb) * 0.369) calc(var(--jb) * 0.515) round;
+  background: #10121C padding-box;
+}
+body[data-bout="road"] .jumbo-glass { background: #10121C; }
+body[data-bout="road"] .jumbo[data-state="off"] .jumbo-glass { background: #0C0E16; }
 .road img { image-rendering: pixelated; user-select: none; -webkit-user-drag: none; }
 .road-in { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; box-sizing: border-box; width: 100%; max-width: 1320px; height: 100%; margin: 0 auto; padding: 14px 22px 20px; }
 .road-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }

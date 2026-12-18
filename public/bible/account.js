@@ -187,8 +187,9 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   // The server speaks of people by their friend code only (accounts.js: friends).
   const nameOf = (who) => who.name || animal(Number.isInteger(who.an) ? who.an : 0);
   const codeText = (c) => `${c.slice(0, 4)}-${c.slice(4)}`;
-  // a friend is a locker: shut, with their animal in front of it; a request that waits has its lamp lit
-  const rowIn = (who, door = 'shut') => `<span class="lk lk-${door}"><span class="lk-an">${standHTML(who.an, who.wear || null, 'mini')}</span></span><span class="fr-name" translate="no">${esc(nameOf(who))}</span><span class="fr-lv">${esc(w('lvn', { n: String(who.level) }))}</span>`;
+  // a friend is their animal as it is dressed now, with the name under it (2026-12-18, the user's wish: no lockers;
+  // a friend is added from the field above)
+  const rowIn = (who) => `<span class="fr-an">${standHTML(who.an, who.wear || null, 'mini')}</span><span class="fr-name" translate="no">${esc(nameOf(who))}</span><span class="fr-lv">${esc(w('lvn', { n: String(who.level) }))}</span>`;
   function friendsHTML() {
     if (card) {
       return `<div class="acct-foot"><button class="acct-link fr-back" type="button" id="fr-back">${icon('back', 14)}<span>${esc(w('tab_fr'))}</span></button><button class="acct-link acct-del" type="button" id="fr-remove">${esc(w(armed ? 'unfriend2' : 'unfriend'))}</button></div>
@@ -196,13 +197,12 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     }
     const b = book;
     const list = (people, tail, first = '') => `<ul class="fr-list">${first}${people.map((who) => `<li class="fr-row">${tail(who)}</li>`).join('')}</ul>`;
-    const open = `<li class="fr-row"><button class="fr-open" type="button" id="fr-new"><span class="lk lk-open"></span><span class="fr-name">${esc(w('add'))}</span></button></li>`;
     return `<p class="fr-code"><span>${esc(w('mycode'))}</span><b class="num" translate="no">${b ? codeText(b.code) : '–'}</b><button class="acct-link" type="button" id="fr-copy"${b ? '' : ' disabled'}>${esc(w('copy'))}</button></p>
         <form class="acct-mail" id="fr-add" novalidate><div class="acct-row"><input id="fr-in" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="${esc(w('code_ph'))}" aria-label="${esc(w('code_ph'))}"><button class="btn small" type="submit">${esc(w('add'))}</button></div></form>
         <p class="acct-say${sayGood ? ' good' : ''}" id="fr-say" role="status">${say ? esc(w(say)) : ''}</p>
-        ${b && b.asks.length ? `<h3 class="fr-h">${esc(w('asks'))}</h3>${list(b.asks, (who) => `${rowIn(who, 'lamp')}<button class="btn small" type="button" data-do="accept" data-c="${esc(who.c)}">${esc(w('accept'))}</button><button class="acct-link" type="button" data-do="decline" data-c="${esc(who.c)}">${esc(w('decline'))}</button>`)}` : ''}
+        ${b && b.asks.length ? `<h3 class="fr-h">${esc(w('asks'))}</h3>${list(b.asks, (who) => `${rowIn(who)}<button class="btn small" type="button" data-do="accept" data-c="${esc(who.c)}">${esc(w('accept'))}</button><button class="acct-link" type="button" data-do="decline" data-c="${esc(who.c)}">${esc(w('decline'))}</button>`)}` : ''}
         <h3 class="fr-h">${esc(w('tab_fr'))}${b ? `<span class="num">${b.friends.length} / ${b.max}</span>` : ''}</h3>
-        ${b ? list(b.friends, (who) => `<button class="fr-open" type="button" data-card="${esc(who.c)}">${rowIn(who)}</button>`, open) : `<p class="fr-none">&nbsp;</p>`}
+        ${b ? (b.friends.length ? list(b.friends, (who) => `<button class="fr-open" type="button" data-card="${esc(who.c)}">${rowIn(who)}</button>`) : `<p class="fr-none">${esc(w('none_fr'))}</p>`) : `<p class="fr-none">&nbsp;</p>`}
         ${b && b.sent.length ? `<h3 class="fr-h">${esc(w('sent'))}</h3>${list(b.sent, (who) => `${rowIn(who)}${mark('glass')}<button class="acct-link" type="button" data-do="cancel" data-c="${esc(who.c)}">${esc(w('cancel'))}</button>`)}` : ''}`;
   }
   function meHTML() {
@@ -396,7 +396,6 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       });
       return;
     }
-    $('#fr-new', dlg)?.addEventListener('click', () => { sound('select'); $('#fr-in', dlg).focus(); });
     const copy = $('#fr-copy', dlg);
     copy.addEventListener('click', async () => {
       if (!book) return;

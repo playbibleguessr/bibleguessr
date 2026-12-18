@@ -171,10 +171,13 @@ body::after {
 .hall-sign .hs-glass { height: calc(var(--sh) - var(--sk) * 0.461); }
 /* (the pennants stand higher than the eave does, and the string of lights hardly at all; what is written keeps
    inside the board's thin inner line, under the laurel's knot and under the lights) */
-/* the road board itself is as tall as the other signs (frame, board and legs make --sh): its laurel and its two
-   pennants stand above that line, as the picture draws them, and take no room from the board */
-.hall-sign[data-art="road"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.1678); padding: calc(var(--sw) * 0.045) calc(var(--sw) * 0.035) calc(var(--sw) * 0.05); }
-.hall-sign[data-art="soon"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.1745); padding: calc(var(--sw) * 0.06) calc(var(--sw) * 0.045) calc(var(--sw) * 0.04); }
+/* the road board and the plum board are exactly as big as the first two (2026-12-18, the user saw them taller):
+   the first two signs' frames are --sh less 0.1555 of --sw tall (their board, as drawn, starts at the frame's top),
+   so these two frames are as tall, less the frame's own two edges (0.075). The plum board's wood starts a hair
+   below its frame's top (0.0078), so its frame is that much taller. The laurel, the pennants and the lights stand
+   above the board's top line, as the pictures draw them, and take no room from the board. */
+.hall-sign[data-art="road"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.2305); padding: calc(var(--sw) * 0.045) calc(var(--sw) * 0.035) calc(var(--sw) * 0.05); }
+.hall-sign[data-art="soon"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.2227); padding: calc(var(--sw) * 0.06) calc(var(--sw) * 0.045) calc(var(--sw) * 0.04); }
 /* the plate that says it is coming hangs on the board's bottom edge, clear of the lights */
 .hall-sign[data-art="soon"] .hs-soon { top: auto; bottom: calc(var(--sw) * 0.0928); translate: -50% 50%; }
 .hall-sign .hs-post::before { display: none; }

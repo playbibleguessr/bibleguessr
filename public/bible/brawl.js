@@ -288,10 +288,12 @@ export function createBrawl(env) {
     els.stageIn.dataset.phase = 'brawl';
     els.hud.innerHTML = '';
     delete els.hud.dataset.teams;
+    // a Champion's Road bout has a ring of its own, the title fight's (img/ring-road.png, the user's W66, 2026-12-18);
+    // its backdrop and its screen are in road.css
     els.stageIn.innerHTML = `
       <div class="arena" id="arena">
         <div class="jumbo-spot"><i class="jumbo-rig"></i><div class="jumbo" id="jumbo" data-state="off"></div></div>
-        <div class="ring-box" id="field"><img class="ring-art" id="ring-art" src="/img/ring.png?v=3" alt="" draggable="false"><div class="ring" id="ring"></div></div>
+        <div class="ring-box" id="field"><img class="ring-art" id="ring-art" src="${G && Number.isInteger(G.cfg.road) ? '/img/ring-road.png?v=1' : '/img/ring.png?v=3'}" alt="" draggable="false"><div class="ring" id="ring"></div></div>
         <div class="arena-fx" id="fx" aria-hidden="true"></div>
       </div>`;
     paintRing();
