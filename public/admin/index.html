@@ -39,19 +39,31 @@
       <form class="find" id="find" autocomplete="off">
         <label for="q">找玩家</label>
         <div class="row">
-          <input id="q" type="text" placeholder="好友码或账号号" spellcheck="false" autocapitalize="characters">
+          <input id="q" type="text" placeholder="名字、好友码或账号号" spellcheck="false" autocapitalize="characters">
           <button class="key" type="submit">查找</button>
         </div>
         <p class="say" id="find-say" role="status"></p>
       </form>
       <div class="block">
-        <div class="head"><h2>在线玩家 <small id="on-n"></small></h2><button class="key quiet" id="on-again" type="button">刷新</button></div>
+        <div class="head">
+          <div class="seg" role="tablist" aria-label="玩家名单">
+            <button type="button" role="tab" id="tab-on" aria-selected="true">在线 <small id="on-n"></small></button>
+            <button type="button" role="tab" id="tab-all" aria-selected="false">全部玩家 <small id="all-n"></small></button>
+          </div>
+          <button class="key quiet" id="on-again" type="button">刷新</button>
+        </div>
+        <input class="filter" id="filter" type="search" placeholder="按名字筛选" spellcheck="false" autocomplete="off" aria-label="按名字筛选" hidden>
         <ul class="people" id="on-list"></ul>
+        <div class="pager" id="pager" hidden>
+          <button class="key quiet" id="prev" type="button">上一页</button>
+          <span id="page-at"></span>
+          <button class="key quiet" id="next" type="button">下一页</button>
+        </div>
       </div>
     </aside>
 
     <section class="card" id="card" aria-live="polite">
-      <p class="hint">在左边输入好友码查找玩家，或者从在线玩家里点一位。</p>
+      <p class="hint">在左边输入名字或好友码查找玩家，或者从名单里点一位。</p>
     </section>
   </div>
 

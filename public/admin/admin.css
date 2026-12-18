@@ -63,6 +63,16 @@ input[type="number"] { width: 9em; font-family: var(--f-num); font-size: 22px; l
 .none, .hint { font-size: 14px; color: var(--ink-3); }
 .tag { display: inline-block; padding: 1px 6px; font-style: normal; font-size: 13px; line-height: 1.4; color: #1A1411; background: var(--amber); }
 .tag.bad { background: var(--red-2); }
+.tag.on { background: var(--green); }
+/* the two lists: online / everyone */
+.seg { display: flex; gap: 4px; }
+.seg button { min-height: 34px; padding: 4px 12px; border: 0; font-size: 14px; color: var(--ink-3); background: transparent; box-shadow: 0 0 0 2px var(--line); cursor: pointer; }
+.seg button[aria-selected="true"] { color: #212E3D; background: var(--gold); box-shadow: 0 0 0 2px #0A121B; }
+.seg button[aria-selected="true"] small { color: #212E3D; }
+.seg small { font-family: var(--f-num); font-size: 17px; margin-left: 4px; color: var(--ink); }
+.filter { width: 100%; margin-bottom: 8px; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+.seg button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .card { display: grid; gap: 20px; padding: 20px 24px 24px; background: var(--bg-2); box-shadow: 0 0 0 2px #0A121B; min-height: 200px; align-content: start; }

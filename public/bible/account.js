@@ -16,10 +16,10 @@ const WORDS = {
     in: 'Sign in', me: 'Profile', close: 'Close',
     lv: 'Level', time: 'Play time', solo: 'Solo', brawl: 'Multi', acc: 'Accuracy', sec: 'Avg. time', book: 'Correct books', exact: 'Correct verses',
     games: 'Games', wins: 'Wins', t_h: '{h} h {m} min', t_m: '{m} min', s: 's', up: 'Level {n}!', earned: '+{n} coins',
-    tab_me: 'Stats', tab_fr: 'Friends', mycode: 'My friend code', copy: 'Copy', copied: 'Copied', code_ph: 'Friend code', add: 'Add',
+    tab_me: 'Stats', tab_fr: 'Friends', mycode: 'My friend code', copy: 'Copy', copied: 'Copied', code_ph: 'Friend code or name', add: 'Add',
     asks: 'Requests', accept: 'Accept', decline: 'Decline', sent: 'Waiting for a reply', cancel: 'Cancel', none_fr: 'No friends yet', lvn: 'Level {n}',
-    unfriend: 'Remove friend', unfriend2: 'Press again to remove', f_sent: 'Request sent', f_friends: "You're friends now", f_self: "That's your own code",
-    f_none: 'No one has that code', f_code: 'A friend code has 8 characters', f_full: 'Your friends list is full', f_theirs: 'Their friends list is full', f_gone: 'That request is gone',
+    unfriend: 'Remove friend', unfriend2: 'Press again to remove', f_sent: 'Request sent', f_friends: "You're friends now", f_self: "That's you",
+    f_none: 'No one has that friend code or name', f_code: 'Type a friend code or a name', f_full: 'Your friends list is full', f_theirs: 'Their friends list is full', f_gone: 'That request is gone',
     agree_a: "I'm 13 or older and agree to the ", agree_b: ' and the ', agree_c: '', terms: 'Terms', privacy: 'Privacy Policy',
     google: 'Sign in with Google', discord: 'Sign in with Discord',
     mail: 'Or with an email code', mail_ph: 'you@example.com', send: 'Send code',
@@ -30,17 +30,17 @@ const WORDS = {
     banEver: 'This account has been banned.', banTill: 'This account is banned until {d}.', banWhy: 'Reason: {w}.', banAsk: 'Questions? Write to us.',
     ok: "You're signed in", denied: 'Sign-in was cancelled', fail: "Sign-in didn't go through. Try again",
     how: 'Signed in with', w_google: 'Google', w_discord: 'Discord', w_email: 'email',
-    rename: 'Rename', name_ph: 'Your name', why_brawl: 'Sign in to play Multiplayer.', why_shop: 'Sign in to enter the shop.', why_road: "Sign in to play Champion's Road.",
+    rename: 'Rename', name_ph: 'Your name', taken: '“{n}” is taken. Try another name', reserved: 'Animal names are for players who are not signed in. Try another name', why_brawl: 'Sign in to play Multiplayer.', why_shop: 'Sign in to enter the shop.', why_road: "Sign in to play Champion's Road.",
     out: 'Sign out', outed: 'Signed out', del: 'Delete my account', del2: 'Press again to delete it for good. This cannot be undone', deleted: 'Your account has been deleted',
   },
   zh: {
     in: '登录', me: '个人主页', close: '关闭',
     lv: '等级', time: '游戏时长', solo: '单人', brawl: '多人', acc: '准确率', sec: '平均用时', book: '猜对书卷', exact: '猜对经文',
     games: '局数', wins: '胜场', t_h: '{h} 小时 {m} 分', t_m: '{m} 分钟', s: '秒', up: '升到 {n} 级了', earned: '+{n} 金币',
-    tab_me: '数据', tab_fr: '好友', mycode: '我的好友码', copy: '复制', copied: '已复制', code_ph: '输入好友码', add: '添加',
+    tab_me: '数据', tab_fr: '好友', mycode: '我的好友码', copy: '复制', copied: '已复制', code_ph: '好友码或名字', add: '添加',
     asks: '好友请求', accept: '接受', decline: '拒绝', sent: '等待对方答复', cancel: '撤回', none_fr: '还没有好友', lvn: '等级 {n}',
-    unfriend: '删除好友', unfriend2: '再点一次就删除', f_sent: '请求已发出', f_friends: '你们是好友了', f_self: '这是你自己的好友码',
-    f_none: '没有这个好友码', f_code: '好友码是 8 位', f_full: '你的好友已满', f_theirs: '对方的好友已满', f_gone: '这个请求已经不在了',
+    unfriend: '删除好友', unfriend2: '再点一次就删除', f_sent: '请求已发出', f_friends: '你们是好友了', f_self: '这是你自己',
+    f_none: '没有找到这个好友码或名字', f_code: '输入好友码或名字', f_full: '你的好友已满', f_theirs: '对方的好友已满', f_gone: '这个请求已经不在了',
     agree_a: '我已满 13 岁，并同意', agree_b: '和', agree_c: '', terms: '服务条款', privacy: '隐私政策',
     google: '用 Google 登录', discord: '用 Discord 登录',
     mail: '或者用邮箱验证码', mail_ph: 'you@example.com', send: '发验证码',
@@ -51,7 +51,7 @@ const WORDS = {
     banEver: '这个账号已被封禁。', banTill: '这个账号被封禁到 {d}。', banWhy: '原因：{w}。', banAsk: '有疑问请写信给我们。',
     ok: '登录成功', denied: '登录取消了', fail: '登录没成功，再试一次',
     how: '登录方式', w_google: 'Google', w_discord: 'Discord', w_email: '邮箱',
-    rename: '改名', name_ph: '你的名字', why_brawl: '多人模式要先登录才能玩。', why_shop: '商店要先登录才能进。', why_road: '冠军之路要先登录才能玩。',
+    rename: '改名', name_ph: '你的名字', taken: '「{n}」已经有人用了，换一个名字吧', reserved: '小动物的名字留给没登录的玩家，换一个名字吧', why_brawl: '多人模式要先登录才能玩。', why_shop: '商店要先登录才能进。', why_road: '冠军之路要先登录才能玩。',
     out: '退出登录', outed: '已退出登录', del: '删除我的账号', del2: '再点一次就永久删除，无法恢复', deleted: '账号已删除',
   },
 };
@@ -102,6 +102,18 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     } catch { return { ok: false, error: 'net' }; }
   };
 
+  // what the server said to a change of name or animal: the account as it now is. A name someone else has (or an
+  // animal's name) is refused (2026-12-18: names are one to a player): this browser goes back to the account's name.
+  function took(d) {
+    if (!d || !d.user || !user || d.user.id !== user.id) return;
+    const asked = local.name();
+    const had = user.name;
+    user = d.user;
+    if (user.name && user.name !== asked) local.take({ name: user.name });
+    const refused = d.error === 'taken' || d.error === 'reserved';
+    if (refused) { sound('wrong'); toast(w(d.error, { n: asked }), 4200); }
+    if (user.name !== had || refused) { onChange(); if (dlg && !naming) paint(); }
+  }
   // I am `u` now (or nobody). What the account holds wins; what it lacks it is given from this browser.
   function settle(u, waiting = 0, purse = null) {
     const was = user ? user.id : '';
@@ -116,9 +128,9 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       if (Number.isInteger(user.an)) mine.an = user.an;
       if (Object.keys(mine).length) local.take(mine);
       const give = {};
-      if (!user.name && local.name()) give.name = local.name();
+      if (!user.name && local.name()) { give.name = local.name(); give.auto = true; }
       if (!Number.isInteger(user.an)) give.an = local.an();
-      if (Object.keys(give).length) post('/auth/me', give).then((d) => { if (d.ok && d.user && user && d.user.id === user.id) user = d.user; });
+      if (Object.keys(give).length) post('/auth/me', give).then(took);
     }
     onChange();
   }
@@ -200,7 +212,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     const b = book;
     const list = (people, tail, first = '') => `<ul class="fr-list">${first}${people.map((who) => `<li class="fr-row">${tail(who)}</li>`).join('')}</ul>`;
     return `<p class="fr-code"><span>${esc(w('mycode'))}</span><b class="num" translate="no">${b ? codeText(b.code) : '–'}</b><button class="acct-link" type="button" id="fr-copy"${b ? '' : ' disabled'}>${esc(w('copy'))}</button></p>
-        <form class="acct-mail" id="fr-add" novalidate><div class="acct-row"><input id="fr-in" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="${esc(w('code_ph'))}" aria-label="${esc(w('code_ph'))}"><button class="btn small" type="submit">${esc(w('add'))}</button></div></form>
+        <form class="acct-mail" id="fr-add" novalidate><div class="acct-row"><input id="fr-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="${esc(w('code_ph'))}" aria-label="${esc(w('code_ph'))}"><button class="btn small" type="submit">${esc(w('add'))}</button></div></form>
         <p class="acct-say${sayGood ? ' good' : ''}" id="fr-say" role="status">${say ? esc(w(say)) : ''}</p>
         ${b && b.asks.length ? `<h3 class="fr-h">${esc(w('asks'))}</h3>${list(b.asks, (who) => `${rowIn(who)}<button class="btn small" type="button" data-do="accept" data-c="${esc(who.c)}">${esc(w('accept'))}</button><button class="acct-link" type="button" data-do="decline" data-c="${esc(who.c)}">${esc(w('decline'))}</button>`)}` : ''}
         <h3 class="fr-h">${esc(w('tab_fr'))}${b ? `<span class="num">${b.friends.length} / ${b.max}</span>` : ''}</h3>
@@ -243,9 +255,9 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     }).catch(() => {});
   }
   const F_SAY = { sent: 'f_sent', friends: 'f_friends', self: 'f_self', none: 'f_none', code: 'f_code', full: 'f_full', theirs: 'f_theirs', gone: 'f_gone', busy: 'e_busy' };
-  async function friendDo(what, code, quiet = false) {
+  async function friendDo(what, code, quiet = false, name = '') {
     const id = user ? user.id : '';
-    const d = await post('/auth/friends', { do: what, code });
+    const d = await post('/auth/friends', { do: what, code, ...(name ? { name } : {}) });
     if (!user || user.id !== id) return false;
     takeBook(d);
     sayGood = !!d.ok;
@@ -415,16 +427,17 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     field.addEventListener('input', () => { if (say) { say = ''; $('#fr-say', dlg).textContent = ''; } });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const code = field.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      // a friend code (8 letters and digits, dashes and spaces allowed) or a name: the server tries the code first
+      const typed = field.value.trim();
+      const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
       const btn = $('button[type="submit"]', form);
       if (btn.disabled) return;
-      if (code.length !== 8) { say = 'f_code'; sayGood = false; paint('#fr-in'); $('#fr-in', dlg).value = field.value; sound('wrong'); return; }
+      if (!typed) { say = 'f_code'; sayGood = false; paint('#fr-in'); sound('wrong'); return; }
       btn.disabled = true;
-      const done = await friendDo('add', code);
+      const done = await friendDo('add', code.length === 8 ? code : '', false, typed.slice(0, 20));
       if (!dlg || tab !== 'friends' || card) return;
-      const typed = field.value;
       paint('#fr-in');
-      if (!done) $('#fr-in', dlg).value = typed;
+      if (!done) $('#fr-in', dlg).value = field.value;
     });
     for (const b of dlg.querySelectorAll('.fr [data-do]')) b.addEventListener('click', async () => {
       b.disabled = true;
@@ -563,9 +576,9 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       syncing = setTimeout(() => {
         if (!user) return;
         const give = {};
-        if (local.name() && local.name() !== user.name) give.name = local.name();
+        if (local.name() && local.name() !== user.name) { give.name = local.name(); if (!user.name) give.auto = true; }
         if (local.an() !== user.an) give.an = local.an();
-        if (Object.keys(give).length) post('/auth/me', give).then((d) => { if (d.ok && d.user && user && d.user.id === user.id) user = d.user; });
+        if (Object.keys(give).length) post('/auth/me', give).then(took);
       }, 800);
     },
   };

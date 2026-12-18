@@ -17,6 +17,7 @@
 //   bg:l:<方式>:<对方给的号>   这个 Google / Discord 号、这个邮箱是哪个账号的
 //   bg:s:<令牌的指纹>         一次登录（会话），60 天不用就过期
 //   bg:c:<邮箱的指纹>         还没用掉的验证码（只存指纹），10 分钟过期，最多试 5 次
+//   bg:n:<名字的指纹>         这个名字是哪个账号的（2026-12-18 起名字不能重复，见下面「名字」）
 // 邮箱地址本身不存：只存它的 SHA-256 指纹（eh，用来认出「同一个邮箱」）和打了码的样子（mail，c***@gmail.com，
 // 给玩家自己看是哪个邮箱）。Google / Discord 给的名字、头像都不取、不存。
 // 同一个验证过的邮箱，不管从哪种方式进来，都是同一个账号。
@@ -83,6 +84,10 @@ function createKv({ dataDir, restUrl, restToken, log, now, fetchFn }) {
       set: (k, v, ttl = 0) => redis(ttl ? ['SET', k, v, 'EX', String(ttl)] : ['SET', k, v]),
       del: (...keys) => (keys.length ? redis(['DEL', ...keys]) : Promise.resolve(0)),
       mget: (keys) => (keys.length ? redis(['MGET', ...keys]) : Promise.resolve([])),
+      // 没有才写（名字登记用：两个人同时抢一个名字，只有一个写得进去）。写进去了回 true
+      setnx: async (k, v) => (await redis(['SET', k, v, 'NX'])) === 'OK',
+      // 一页一页列出某种键（后台列出所有玩家、第一次登记名字时用）。回 [下一页的游标（'0' 是完了）, 键]
+      scan: async (match, cursor = '0', count = 500) => { const r = await redis(['SCAN', String(cursor), 'MATCH', match, 'COUNT', String(count)]); return [String(r[0]), r[1] || []]; },
     };
   }
   // 没接 Upstash：内存 + 一个文件。Render 的磁盘一重新部署就清空，所以正式用一定要接 Upstash。
@@ -106,6 +111,8 @@ function createKv({ dataDir, restUrl, restToken, log, now, fetchFn }) {
     set: async (k, v, ttl = 0) => { map.set(k, [String(v), ttl ? now() + ttl * 1000 : 0]); save(); },
     del: async (...keys) => { for (const k of keys) map.delete(k); save(); },
     mget: async (keys) => keys.map((k) => { const row = map.get(k); return row && !(row[1] && row[1] <= now()) ? row[0] : null; }),
+    setnx: async (k, v) => { const row = map.get(k); if (row && !(row[1] && row[1] <= now())) return false; map.set(k, [String(v), 0]); save(); return true; },
+    scan: async (match, cursor = '0') => { const head = match.replace(/\*$/, ''); return ['0', cursor === '0' ? [...map.keys()].filter((k) => k.startsWith(head)) : []]; },
   };
 }
 
@@ -190,16 +197,114 @@ function createAccounts({
   // 每次读到账号都顺手更新。
   const live = (x) => !!(x && typeof x === 'object' && (Number(x.u) === 0 || Number(x.u) > now()));
   const hush = new Map();      // 账号号 -> 禁言到什么时候（0 是一直）
+  const noteName = (acct) => {
+    const was = names.get(acct.id);
+    names.set(acct.id, acct.name || '');
+    if (names.size > 20000) names.clear();
+    if (was !== undefined && was !== (acct.name || '')) namedHook(acct.id, acct.name || '');
+  };
   const noteHush = (acct) => { if (acct && live(acct.mute)) hush.set(acct.id, Number(acct.mute.u)); else if (acct) hush.delete(acct.id); };
   const load = async (id) => {
     if (!/^[0-9a-f]{16}$/.test(String(id || ''))) return null;
     let acct = null;
     try { acct = JSON.parse(await kv.get(`bg:a:${id}`)); } catch { return null; }
-    if (acct && typeof acct === 'object') noteHush(acct);
+    if (acct && typeof acct === 'object') { noteHush(acct); noteName(acct); }
     return acct;
   };
-  const save = (acct) => { noteHush(acct); return kv.set(`bg:a:${acct.id}`, JSON.stringify(acct)); };
+  const save = (acct) => { noteHush(acct); noteName(acct); return kv.set(`bg:a:${acct.id}`, JSON.stringify(acct)); };
   const banOf = (acct) => (acct && live(acct.ban) ? { u: Number(acct.ban.u), w: String(acct.ban.w || '') } : null);
+  // ---------- 名字（2026-12-18 起不能重复）----------
+  // 一个名字只能有一个账号用。比较时不分大小写、全角半角，也不管空格（「Ann」「ann」「A nn」算同一个）。
+  // bg:n:<整理后名字的指纹> -> 账号号；改名时先抢新名字（没有才写，两个人同时抢只有一个成），成了再放掉旧的。
+  // 十六只小动物的名字（中英文）和「CPU」「CPU 3」这种不给账号用：没起名字的游客默认就叫小动物的名字，房间里的电脑叫 CPU。
+  // 自动起名（auto：第一次登录时把这台浏览器上的名字给账号；以前重名的账号）碰上有人用了，就在后面加四位数字。
+  const ANIMAL_WORDS = ['柯基', '猫', '兔子', '仓鼠', '企鹅', '熊猫', '青蛙', '鸭子', '狮子', '小羊', '狐狸', '浣熊', '考拉', '小猪', '水獭', '刺猬',
+    'corgi', 'cat', 'rabbit', 'hamster', 'penguin', 'panda', 'frog', 'duck', 'lion', 'lamb', 'fox', 'raccoon', 'koala', 'pig', 'otter', 'hedgehog'];
+  const nameKey = (n) => tidyName(n).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+  const RESERVED = new Set(ANIMAL_WORDS.map(nameKey));
+  const reserved = (key) => RESERVED.has(key) || /^cpu\d{0,2}$/.test(key);
+  const nameSlot = (key) => `bg:n:${sha(key)}`;
+  const names = new Map();      // 账号号 -> 名字（读到、存过账号就记一下；房间里报名字时 server.js 来问，不能等数据库）
+  let namedHook = () => {};     // 名字变了告诉 server.js（它把这个人在房间里的名字换掉）
+  const heldCache = new Map();  // 名字 -> { id, x 到期 }：游客在房间里报名字时问「这是不是哪个账号的名字」，30 秒内不重复查
+  async function holderOf(name) {
+    const key = nameKey(name);
+    if (!key) return null;
+    const hit = heldCache.get(key);
+    if (hit && hit.x > now()) return hit.id;
+    const id = (await kv.get(nameSlot(key))) || null;
+    if (heldCache.size > 5000) heldCache.clear();
+    heldCache.set(key, { id, x: now() + 30000 });
+    return id;
+  }
+  // 给这个账号抢名字 key：成了回 true。登记着的账号已经没了、或者早就不叫这个名字了，算空的，可以拿
+  async function grab(id, key) {
+    const slot = nameSlot(key);
+    if (await kv.setnx(slot, id)) { heldCache.delete(key); return true; }
+    const holder = await kv.get(slot);
+    if (holder === id) return true;
+    const other = holder ? await load(holder) : null;
+    if (other && nameKey(other.name) === key) return false;
+    await kv.set(slot, id);
+    heldCache.delete(key);
+    return true;
+  }
+  async function letGo(id, name) {
+    const key = nameKey(name);
+    if (!key) return;
+    const slot = nameSlot(key);
+    if ((await kv.get(slot)) === id) await kv.del(slot);
+    heldCache.delete(key);
+  }
+  // 把账号的名字改成 wanted（还没存）。回 ''（成了）或者 'taken' / 'reserved'
+  async function claimName(acct, wanted, auto = false) {
+    const name = tidyName(wanted);
+    const key = nameKey(name);
+    const was = acct.name || '';
+    if (!key) { await letGo(acct.id, was); acct.name = ''; return ''; }
+    if (key === nameKey(was) && !reserved(key)) { await grab(acct.id, key); acct.name = name; return ''; }
+    let pick = '';
+    if (!reserved(key) && await grab(acct.id, key)) pick = name;
+    else if (!auto) return reserved(key) ? 'reserved' : 'taken';
+    else {
+      const stem = Array.from(name).slice(0, NAME_MAX - 4).join('').trim();
+      for (let k = 0; k < 12 && !pick; k++) {
+        const digits = String(crypto.randomInt(k < 8 ? 1000 : 100000, k < 8 ? 10000 : 1000000));
+        const tryName = `${stem}${digits}`.slice(-NAME_MAX);
+        const tryKey = nameKey(tryName);
+        if (!reserved(tryKey) && await grab(acct.id, tryKey)) pick = tryName;
+      }
+      if (!pick) return 'taken';
+    }
+    if (was && nameKey(was) !== nameKey(pick)) await letGo(acct.id, was);
+    acct.name = pick;
+    return '';
+  }
+  // 第一次开这个功能时（库里还没有 bg:n:ready）：把已有的账号按注册先后登记一遍。名字被更早的人用了、或者正好是小动物的名字的，
+  // 自动加四位数字。只做一次。
+  async function indexNames() {
+    if (await kv.get('bg:n:ready')) return;
+    const ids = [];
+    let cursor = '0';
+    do { const [next, keys] = await kv.scan('bg:a:*', cursor); cursor = next; for (const k of keys) ids.push(k.slice(5)); } while (cursor !== '0');
+    const accts = [];
+    for (let k = 0; k < ids.length; k += 200) {
+      const rows = await kv.mget(ids.slice(k, k + 200).map((id) => `bg:a:${id}`));
+      for (const row of rows) { const a = parse(row); if (a && a.id && a.name) accts.push(a); }
+    }
+    accts.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    let moved = 0;
+    for (const a of accts) {
+      const had = a.name;
+      a.name = '';
+      if (await claimName(a, had, true)) continue;
+      if (a.name !== had) moved += 1;
+      await save(a);
+    }
+    await kv.set('bg:n:ready', '1');
+    log(`账号：名字登记好了（${accts.length} 个有名字的账号${moved ? `，${moved} 个重名的后面加了数字` : ''}）`);
+  }
+
   // 给页面看的样子：不带对方给的号，也不带邮箱的指纹
   const view = (acct) => ({
     id: acct.id, name: acct.name || '', an: Number.isInteger(acct.an) ? acct.an : null, since: acct.at,
@@ -402,9 +507,11 @@ function createAccounts({
     const w = await who(req);
     if (!w) return json(res, 401, { error: 'signin' });
     if (!writePerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
-    if (typeof body.name === 'string') w.acct.name = tidyName(body.name);
     if (Number.isInteger(body.an) && body.an >= 0 && body.an < 64) w.acct.an = body.an;
+    let bad = '';
+    if (typeof body.name === 'string') bad = await inTurn(`n:${w.acct.id}`, () => claimName(w.acct, body.name, body.auto === true));
     await save(w.acct);
+    if (bad) return json(res, 409, { error: bad, user: view(w.acct) });
     return json(res, 200, { ok: true, user: view(w.acct) });
   }
   async function logout(req, res) {
@@ -423,8 +530,10 @@ function createAccounts({
     for (const [name, pid] of Object.entries(w.acct.m || {})) keys.push(`bg:l:${name}:${pid}`);
     if (w.acct.eh) keys.push(`bg:l:email:${w.acct.eh}`, `bg:c:${w.acct.eh}`);
     await kv.del(...keys);
+    await letGo(w.acct.id, w.acct.name);
     worn.delete(w.acct.id);
     hush.delete(w.acct.id);
+    names.delete(w.acct.id);
     await adminForget(w.acct.id);      // 后台记录里关于这个账号的几笔也一起删（隐私页答应了「账号和这些信息会一起删掉」）
     log('账号：删除了一个');
     return json(res, 200, { ok: true }, clear(req));
@@ -649,7 +758,7 @@ function createAccounts({
   // ---------- 好友（2026-12-16）----------
   // 每个账号一本好友簿，放在 bg:f:<账号号>：{ code 好友码, fr: 好友, in: 别人发来还没答复的请求, out: 自己发出去还没答复的 }（都是账号号）。
   // bg:fc:<好友码> -> 账号号。好友码是 8 个字（去掉了容易看错的 0 O 1 I L），第一次打开好友那一页时才生成。
-  // 加好友要对方答应：甲填乙的好友码发请求，乙接受了才互为好友；要是乙早就向甲发过请求，甲一填就直接成了。
+  // 加好友要对方答应：甲填乙的好友码（2026-12-18 起也可以填乙的名字）发请求，乙接受了才互为好友；要是乙早就向甲发过请求，甲一填就直接成了。
   // 给页面的东西里不带账号号，认人只用好友码。好友之间看得到对方的名字、小动物、等级和个人主页上的那些数；
   // 发了请求还没成好友的，双方只看得到名字、小动物和等级。
   // 一次要动两本好友簿的事（发请求、接受、删除…）两本都排队，按账号号从小到大排，所以不会互相卡住。
@@ -742,6 +851,7 @@ function createAccounts({
     return json(res, 200, { who: them, stats: statsView(await loadStats(fid)) });
   }
   // { do: 'add' | 'accept' | 'decline' | 'cancel' | 'remove', code }。回：{ ok, state, …最新的好友那一页 }
+  // 'add' 也可以给 name（对方的名字，不分大小写）：先按好友码找，找不到再按名字找。
   async function friendDo(req, res, body) {
     const w = await who(req);
     if (!w) return json(res, 401, { error: 'signin' });
@@ -750,9 +860,16 @@ function createAccounts({
     const act = String(body.do || '');
     if (!['add', 'accept', 'decline', 'cancel', 'remove'].includes(act)) return json(res, 400, { error: 'do' });
     const code = tidyCode(body.code);
-    if (!code) return json(res, 400, { error: 'code' });
+    const byName = act === 'add' && typeof body.name === 'string' ? nameKey(body.name) : '';
+    if (!code && !byName) return json(res, 400, { error: 'code' });
     if (act === 'add' && !askPerAcct(me)) return json(res, 429, { error: 'busy' });
-    const them = await kv.get(`bg:fc:${code}`);
+    let them = code ? await kv.get(`bg:fc:${code}`) : null;
+    if (!them && byName) {
+      const holder = await kv.get(nameSlot(byName));
+      const acct = holder ? await load(holder) : null;
+      if (acct && nameKey(acct.name) === byName) them = holder;
+      if (them && them !== me) await myBook(them);      // 按名字找到的人可能还没打开过好友页：先给他一个好友码，不然名单里显示不出来
+    }
     if (!them || !/^[0-9a-f]{16}$/.test(them) || !(await load(them))) return json(res, 404, { error: 'none' });
     if (them === me) return json(res, 400, { error: 'self' });
     await myBook(me);
@@ -813,7 +930,7 @@ function createAccounts({
   // 至少 12 个字）；没填就整个后台不开，接口一律回 404。
   // 拿钥匙换一次后台会话：令牌只放在内存里（服务器重启就要重新输钥匙），cookie 是 bg_adm（HttpOnly，只在 /admin 下面带）。
   // 输错钥匙：同一个地方 15 分钟里最多试 5 次，全站一小时最多 30 次。
-  // 能做的事：查一个玩家（好友码或账号号），看在线的玩家，加减金币、加减经验，封禁 / 解封，禁言 / 解禁，清掉名字。
+  // 能做的事：查一个玩家（好友码、名字或账号号），看在线的玩家和所有玩家，加减金币、加减经验，封禁 / 解封，禁言 / 解禁，清掉名字。
   // 每做一件事记一笔（bg:adm:log，最近 300 笔：什么时候、做了什么、对哪个账号、多少、原因），后台页面上看得到。
   const ADMIN_ON = typeof adminKey === 'string' && adminKey.length >= 12;
   const ADMIN_COOKIE = 'bg_adm';
@@ -838,18 +955,52 @@ function createAccounts({
   };
   const tidyWhy = (v) => Array.from(String(v ?? '').replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 200).join('');
   const intIn = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+  // 所有玩家（后台的「全部玩家」）：扫一遍账号，按注册先后排（新的在前），在内存里放一分钟
+  const PAGE = 50;
+  let rosterAt = 0, rosterList = [];
+  async function roster(fresh) {
+    if (!fresh && rosterAt > now() - 60000) return rosterList;
+    const ids = [];
+    let cursor = '0';
+    do { const [next, keys] = await kv.scan('bg:a:*', cursor); cursor = next; for (const k of keys) ids.push(k.slice(5)); } while (cursor !== '0');
+    const out = [];
+    for (let k = 0; k < ids.length; k += 200) {
+      const rows = await kv.mget(ids.slice(k, k + 200).map((id) => `bg:a:${id}`));
+      rows.forEach((row) => { const a = parse(row); if (a && /^[0-9a-f]{16}$/.test(String(a.id))) out.push({ id: a.id, at: String(a.at || ''), k: nameKey(a.name || '') }); });
+    }
+    out.sort((a, b) => b.at.localeCompare(a.at));
+    rosterList = out;
+    rosterAt = now();
+    return out;
+  }
+  // 一批玩家的样子，和 adminCard 一样，但一次从库里取
+  async function adminCards(ids) {
+    if (!ids.length) return [];
+    const [accts, stats, books] = await Promise.all([
+      kv.mget(ids.map((id) => `bg:a:${id}`)), kv.mget(ids.map((id) => `bg:t:${id}`)), kv.mget(ids.map((id) => `bg:f:${id}`)),
+    ]);
+    const on = new Set(onlineIds());
+    const out = [];
+    ids.forEach((id, k) => {
+      const acct = parse(accts[k]);
+      if (!acct) return;
+      out.push(cardFrom(id, acct, tidyStats(parse(stats[k])), tidyBook(parse(books[k])), on.has(id)));
+    });
+    return out;
+  }
+  const cardFrom = (id, acct, st, book, online) => ({
+    id, code: book.code, name: acct.name || '', an: Number.isInteger(acct.an) ? acct.an : null, since: acct.at,
+    methods: [...Object.keys(acct.m || {}), ...(acct.ec ? ['email'] : [])], mail: acct.mail || '',
+    coins: st.c, xp: st.xp, level: levelOf(st.xp), road: st.rd, games: st.s.g + st.b.g, wins: st.b.win, friends: book.fr.length,
+    ban: banOf(acct), mute: live(acct.mute) ? { u: Number(acct.mute.u), w: String(acct.mute.w || '') } : null,
+    online,
+  });
   // 后台看到的一个玩家
   async function adminCard(id) {
     const acct = await load(id);
     if (!acct) return null;
     const [st, book] = await Promise.all([loadStats(id), loadBook(id)]);
-    return {
-      id, code: book.code, name: acct.name || '', an: Number.isInteger(acct.an) ? acct.an : null, since: acct.at,
-      methods: [...Object.keys(acct.m || {}), ...(acct.ec ? ['email'] : [])], mail: acct.mail || '',
-      coins: st.c, xp: st.xp, level: levelOf(st.xp), road: st.rd, games: st.s.g + st.b.g, wins: st.b.win, friends: book.fr.length,
-      ban: banOf(acct), mute: live(acct.mute) ? { u: Number(acct.mute.u), w: String(acct.mute.w || '') } : null,
-      online: onlineIds().includes(id),
-    };
+    return cardFrom(id, acct, st, book, onlineIds().includes(id));
   }
   async function adminNote(entry) {
     let list = [];
@@ -900,6 +1051,7 @@ function createAccounts({
       await save(acct);
       note = { do: act };
     } else if (act === 'name') {
+      await letGo(id, acct.name);
       acct.name = '';
       await save(acct);
       note = { do: 'name' };
@@ -921,6 +1073,7 @@ function createAccounts({
           const q = String(url.searchParams.get('q') || '').trim();
           let id = /^[0-9a-f]{16}$/i.test(q) ? q.toLowerCase() : '';
           if (!id) { const code = tidyCode(q); id = code ? String(await kv.get(`bg:fc:${code}`) || '') : ''; }
+          if (!id && nameKey(q)) id = String(await kv.get(nameSlot(nameKey(q))) || '');
           const card = id ? await adminCard(id) : null;
           return card ? json(res, 200, { player: card }) : json(res, 404, { error: 'none' });
         }
@@ -929,6 +1082,15 @@ function createAccounts({
           const cards = (await Promise.all(ids.map((id) => adminCard(id).catch(() => null)))).filter(Boolean);
           cards.sort((a, b) => (a.name || '~').localeCompare(b.name || '~'));
           return json(res, 200, { players: cards });
+        }
+        if (p === '/admin/api/all') {
+          const list = await roster(url.searchParams.get('fresh') === '1');
+          const q = nameKey(url.searchParams.get('q') || '');
+          const hits = q ? list.filter((r) => r.k.includes(q)) : list;
+          const pages = Math.max(1, Math.ceil(hits.length / PAGE));
+          const page = Math.min(pages - 1, Math.max(0, Number.parseInt(url.searchParams.get('page'), 10) || 0));
+          const players = await adminCards(hits.slice(page * PAGE, page * PAGE + PAGE).map((r) => r.id));
+          return json(res, 200, { total: list.length, found: hits.length, page, pages, players });
         }
         if (p === '/admin/api/log') {
           let list = [];
@@ -976,6 +1138,15 @@ function createAccounts({
         if (p === '/auth/friends') return await friends(req, res);
         if (p === '/auth/shop') return await shop(req, res);
         if (p === '/auth/friend') return await friendCard(req, res, url);
+        if (p === '/auth/name') {
+          if (!friendPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+          const n = String(url.searchParams.get('n') || '').slice(0, 60);
+          const key = nameKey(n);
+          if (!key || reserved(key)) return json(res, 200, { free: true });
+          const holder = await kv.get(nameSlot(key));
+          const w = holder ? await who(req) : null;
+          return json(res, 200, { free: !holder || !!(w && w.acct.id === holder) });
+        }
         const m = /^\/auth\/(google|discord)(\/callback)?$/.exec(p);
         if (m) return m[2] ? await back(m[1], req, res, url) : start(m[1], req, res, url);
         return json(res, 404, { error: 'none' });
@@ -994,11 +1165,17 @@ function createAccounts({
     }
   }
 
+  if (lasting) indexNames().catch((e) => log(`账号：名字没登记完（下次启动再来）：${String(e && e.message).slice(0, 120)}`));
+
   return {
     handle,
     // 站长后台的接口（/admin/api/）；server.js 告诉它谁在线（onlineIds），以及封禁了谁时怎么通知那个人的连接（tell）
     handleAdmin: adminHandle,
-    adminWire: ({ online, tell }) => { if (typeof online === 'function') onlineIds = online; if (typeof tell === 'function') tellSockets = tell; },
+    adminWire: ({ online, tell, named }) => { if (typeof online === 'function') onlineIds = online; if (typeof tell === 'function') tellSockets = tell; if (typeof named === 'function') namedHook = named; },
+    // 名字（2026-12-18 起不能重复）：这个账号叫什么（内存里的那一份，不知道是 null）；一个名字是哪个账号的（游客在房间里报名字时问，
+    // 小动物的名字谁都能用，回 null）
+    nameNow: (id) => (typeof id === 'string' && names.has(id) ? names.get(id) : null),
+    heldBy: async (name) => { const key = nameKey(name); return !key || reserved(key) ? null : holderOf(name).catch(() => null); },
     // 这个账号现在禁言着吗：禁言到什么时候（0 是一直），没有就是 null（聊天时 server.js 来问，只看内存里的那一份）
     mutedNow: (id) => {
       if (typeof id !== 'string' || !hush.has(id)) return null;

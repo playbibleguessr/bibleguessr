@@ -67,36 +67,66 @@
   $('#find').addEventListener('submit', (e) => {
     e.preventDefault();
     const q = $('#q').value.trim();
-    if (!q) { $('#find-say').textContent = '请输入好友码（8 个字）或账号号（16 个字）'; return; }
+    if (!q) { $('#find-say').textContent = '请输入名字、好友码（8 个字）或账号号（16 个字）'; return; }
     open(q);
   });
 
   const nameOf = (p) => p.name || `（没起名字的${ANIMALS[p.an] ?? '玩家'}）`;
+  // the list on the left: who is online now, or every player (newest first, 50 to a page, filtered by name)
+  let view = 'on', page = 0, filterAt = 0;
+  const row = (p) => h('li', {},
+    h('button', { type: 'button', class: 'person', on: { click: () => { current = p; paintCard(p); if (innerWidth <= 760) $('#card').scrollIntoView({ block: 'start' }); } } },
+      h('span', { class: 'p-name' }, nameOf(p)),
+      h('span', { class: 'p-meta' }, `${p.code || '—'} · ${p.level} 级 · ${fmt(p.coins)} 金币`),
+      p.online && view === 'all' ? h('i', { class: 'tag on' }, '在线') : null,
+      p.ban ? h('i', { class: 'tag bad' }, '封禁') : null,
+      p.mute ? h('i', { class: 'tag warn' }, '禁言') : null));
   async function loadOnline() {
-    const list = $('#on-list');
     const d = await api('online');
     if (!d.players) return;
     $('#on-n').textContent = String(d.players.length);
-    list.replaceChildren(...(d.players.length ? d.players.map((p) => h('li', {},
-      h('button', { type: 'button', class: 'person', on: { click: () => { current = p; paintCard(p); } } },
-        h('span', { class: 'p-name' }, nameOf(p)),
-        h('span', { class: 'p-meta' }, `${p.code || '—'} · ${p.level} 级`),
-        p.ban ? h('i', { class: 'tag bad' }, '封禁') : null,
-        p.mute ? h('i', { class: 'tag warn' }, '禁言') : null))) : [h('li', { class: 'none' }, '现在没有登录了的玩家在线')]));
+    if (view !== 'on') return;
+    $('#on-list').replaceChildren(...(d.players.length ? d.players.map(row) : [h('li', { class: 'none' }, '现在没有登录了的玩家在线')]));
   }
-  $('#on-again').addEventListener('click', loadOnline);
+  async function loadAll(fresh = false) {
+    const q = $('#filter').value.trim();
+    const d = await api(`all?page=${page}&q=${encodeURIComponent(q)}${fresh ? '&fresh=1' : ''}`);
+    if (!d.players || view !== 'all' || q !== $('#filter').value.trim()) return;
+    page = d.page;
+    $('#all-n').textContent = String(d.total);
+    $('#on-list').replaceChildren(...(d.players.length ? d.players.map(row) : [h('li', { class: 'none' }, q ? '没有名字里带这几个字的玩家' : '还没有玩家')]));
+    $('#pager').hidden = d.pages <= 1;
+    $('#page-at').textContent = `${d.page + 1} / ${d.pages}${q ? `（找到 ${d.found} 位）` : ''}`;
+    $('#prev').disabled = d.page <= 0;
+    $('#next').disabled = d.page >= d.pages - 1;
+  }
+  function showList(which) {
+    view = which;
+    $('#tab-on').setAttribute('aria-selected', String(which === 'on'));
+    $('#tab-all').setAttribute('aria-selected', String(which === 'all'));
+    $('#filter').hidden = which !== 'all';
+    $('#pager').hidden = true;
+    $('#on-list').replaceChildren();
+    if (which === 'on') loadOnline(); else loadAll();
+  }
+  $('#tab-on').addEventListener('click', () => showList('on'));
+  $('#tab-all').addEventListener('click', () => { page = 0; showList('all'); });
+  $('#on-again').addEventListener('click', () => (view === 'on' ? loadOnline() : loadAll(true)));
+  $('#prev').addEventListener('click', () => { page = Math.max(0, page - 1); loadAll(); });
+  $('#next').addEventListener('click', () => { page += 1; loadAll(); });
+  $('#filter').addEventListener('input', () => { clearTimeout(filterAt); filterAt = setTimeout(() => { page = 0; loadAll(); }, 250); });
 
   // ---------- 一位玩家 ----------
   async function act(body, ask = '') {
     if (!current) return;
     if (ask && !window.confirm(ask)) return;
     const d = await api('act', { id: current.id, ...body });
-    if (d.player) { current = d.player; paintCard(current, d.ok ? `已完成：${ACTS[body.do] || ''}` : ''); loadLog(); loadOnline(); return; }
+    if (d.player) { current = d.player; paintCard(current, d.ok ? `已完成：${ACTS[body.do] || ''}` : ''); loadLog(); if (view === 'on') loadOnline(); else loadAll(); return; }
     if (d.error !== 'login') paintCard(current, errText(d), true);
   }
   function paintCard(p, note = '', bad = false) {
     const card = $('#card');
-    if (!p) { card.replaceChildren(h('p', { class: 'hint' }, '在左边输入好友码查找玩家，或者从在线玩家里点一位。')); return; }
+    if (!p) { card.replaceChildren(h('p', { class: 'hint' }, '在左边输入名字或好友码查找玩家，或者从名单里点一位。')); return; }
     const amount = (key, label, quick) => {
       const input = h('input', { type: 'number', step: '1', inputmode: 'numeric', placeholder: '数量', 'aria-label': `${label}数量` });
       const send = (sign) => {
@@ -166,6 +196,6 @@
   }
   $('#log-again').addEventListener('click', loadLog);
 
-  function enter() { show('desk'); loadOnline(); loadLog(); $('#q').focus(); }
+  function enter() { show('desk'); showList(view); loadLog(); api('all?page=0').then((d) => { if (d.total !== undefined) $('#all-n').textContent = String(d.total); }); $('#q').focus(); }
   api('me').then((d) => { if (d.status === 404) show('off'); else if (d.in) enter(); else show('gate'); });
 })();

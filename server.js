@@ -333,19 +333,22 @@ io.on('connection', (socket) => {
   // 这条连接是哪个账号：连上来时带着登录 cookie 的直接认；之后才登录（或退出）的，页面递一张条子来（'who'，见 accounts.js 的 ticket）
   socket.data.uid = null;
   let told = false;
-  // 认出账号（或换了账号、退出）以后：把这条连接在各个房间里的"穿着"改成服务器查到的那一份，告诉房间里的其他人
+  // 认出账号（或换了账号、退出、改了名字）以后：把这条连接在各个房间里的"穿着"和名字改成服务器查到的那一份，告诉房间里的其他人
   const dress = () => {
     const wear = accounts.wearNow(socket.data.uid);
+    const named = accounts.nameNow(socket.data.uid);
     for (const name of socket.data.rooms) {
       const room = rooms.get(name);
       const presence = room && room.members.get(socket.id);
       if (!presence) continue;
-      const had = JSON.stringify(presence.w || null);
+      const had = JSON.stringify([presence.w || null, presence.n]);
       delete presence.w;
       if (wear && Object.keys(wear).length) presence.w = wear;
-      if (JSON.stringify(presence.w || null) !== had) socket.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, presence, kind: 'update' });
+      if (named && typeof presence.n === 'string') presence.n = named;
+      if (JSON.stringify([presence.w || null, presence.n]) !== had) socket.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, presence, kind: 'update' });
     }
   };
+  socket.data.dress = dress;
   const know = (uid) => { seen(socket, uid); socket.data.uid = uid; (uid ? accounts.warm(uid) : Promise.resolve()).then(dress, () => {}); };
   accounts.userOf({ headers: socket.handshake.headers }).then((a) => { if (a && !told) know(a.id); }).catch(() => {});
   socket.on('who', (p) => { told = true; know(p && typeof p.t === 'string' ? accounts.redeem(p.t) : null); });
@@ -406,8 +409,23 @@ io.on('connection', (socket) => {
     delete presence.w;
     const wear = accounts.wearNow(socket.data.uid);
     if (wear && Object.keys(wear).length) presence.w = wear;
-    room.members.set(socket.id, presence);
-    socket.to(`r:${p.room}`).emit('peer', { room: p.room, peer: socket.id, presence, kind: 'update' });
+    // 名字（2026-12-18 起不能重复）：登录了的，用账号上的名字；没登录的游客不能用哪个账号的名字（小动物的名字谁都能用），
+    // 用了就换成「Guest 1234」。要去库里查，所以晚一点点才转告；这中间又报了新的，旧的就不转了。
+    const seq = (socket.data.pseq = (socket.data.pseq || 0) + 1);
+    const pass = () => {
+      if (seq !== socket.data.pseq || !room.members.has(socket.id)) return;
+      room.members.set(socket.id, presence);
+      socket.to(`r:${p.room}`).emit('peer', { room: p.room, peer: socket.id, presence, kind: 'update' });
+    };
+    const own = accounts.nameNow(socket.data.uid);
+    if (typeof presence.n !== 'string' || !presence.n.trim()) return pass();
+    if (own) { presence.n = own; return pass(); }
+    accounts.heldBy(presence.n).then((holder) => {
+      const mine = accounts.nameNow(socket.data.uid);      // the account may have been recognised in the meantime
+      if (mine) presence.n = mine;
+      else if (holder && holder !== socket.data.uid) presence.n = `Guest ${1000 + crypto.randomInt(9000)}`;
+      pass();
+    }, pass);
   });
 
   socket.on('emit', (p, ack) => {
@@ -597,6 +615,8 @@ const accounts = createAccounts({
 // 这些连接从此当没登录（比赛、好友在线都不再算他）
 accounts.adminWire({
   online: () => [...online.keys()],
+  // 一个账号改了名字：它开着的每条连接在房间里的名字都换掉
+  named: (id) => { for (const s of online.get(id) || []) if (s.data && typeof s.data.dress === 'function') s.data.dress(); },
   tell: (kind, id) => {
     if (kind !== 'ban') return;
     for (const s of [...(online.get(id) || [])]) { s.emit('acct', { k: 'ban' }); seen(s, null); s.data.uid = null; }

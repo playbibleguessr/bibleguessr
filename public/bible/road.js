@@ -170,13 +170,25 @@ export function createRoad(env) {
       </div>`;
   }
 
+  // Only what has changed is written: on an iPhone the page keeps its focus on the back key at the top (a tap does
+  // not move it), and Safari brings a focused key back into view when what is in it is written again, so choosing a
+  // boxer far down threw the page back to its top (2026-12-18, the user's phone). The page's place is kept as well.
+  const put = (el, prop, v) => { if (el && el[prop] !== v) el[prop] = v; };
   function paint() {
     if (!dlg) return;
+    const keep = [dlg.scrollTop, window.scrollY];
+    draw();
+    if (dlg.scrollTop !== keep[0]) dlg.scrollTop = keep[0];
+    if (window.scrollY !== keep[1]) window.scrollTo(window.scrollX, keep[1]);
+  }
+  function draw() {
     const body = $('.road-body', dlg);
-    $('.road-title', dlg).textContent = w('title');
-    $('.road-back span', dlg).textContent = w('back');
-    if (!table) { body.innerHTML = `<p class="road-wait${note ? ' error' : ''}">${esc(note || w('loading'))}</p>`; $('.road-rank', dlg).innerHTML = ''; return; }
-    $('.road-rank', dlg).innerHTML = `<img src="/img/crown.png?v=1" alt="" width="168" height="130" draggable="false"><b>${esc(reached > 0 ? titleOf(reached - 1) : w('none'))}</b><span class="num">${esc(w('of', { a: reached, b: table.stages.length }))}</span>`;
+    put($('.road-title', dlg), 'textContent', w('title'));
+    put($('.road-back span', dlg), 'textContent', w('back'));
+    if (!table) { body.innerHTML = `<p class="road-wait${note ? ' error' : ''}">${esc(note || w('loading'))}</p>`; put($('.road-rank', dlg), 'innerHTML', ''); return; }
+    const rank = $('.road-rank', dlg);
+    const rankHTML = `<img src="/img/crown.png?v=1" alt="" width="168" height="130" draggable="false"><b>${esc(reached > 0 ? titleOf(reached - 1) : w('none'))}</b><span class="num">${esc(w('of', { a: reached, b: table.stages.length }))}</span>`;
+    if (rank.dataset.html !== rankHTML) { rank.innerHTML = rankHTML; rank.dataset.html = rankHTML; }
     // the pyramid is kept while it stays the same: choosing a boxer only moves the mark, so no medal jumps
     const peak = $('.road-peak', body);
     const sig = `${lang()}|${reached}`;
@@ -211,6 +223,7 @@ export function createRoad(env) {
       if (k === pick) return;
       pick = k; result = result && result.stage === k ? result : null; note = '';
       env.sound('move');
+      node.focus({ preventScroll: true });      // the focus goes where the finger went, not left on the back key at the top
       paint();
       again($('.road-bill', dlg), 'swap');
       return;

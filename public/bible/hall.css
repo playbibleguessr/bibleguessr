@@ -54,15 +54,15 @@
    are on, so all of it is inside the glass on any screen. --mk is how tall the name's letters are: the name is
    4.93 of them wide, and what is under it is set no wider than the name. */
 .hall-name { container-type: size; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2cqw, 26px); padding: clamp(3px, 1.6cqh, 14px) calc(var(--px) * 3); overflow: hidden; }
-.hn-emblem { flex: none; display: block; width: auto; height: min(78cqh, 22cqw, 190px); aspect-ratio: 381 / 373; user-select: none; -webkit-user-drag: none; }
-.hn-words { --mk: min(13cqw, 46cqh, 92px); display: grid; justify-items: start; gap: clamp(2px, 4cqh, 12px); min-width: 0; }
-html[lang^="zh"] .hn-words { --mk: min(13cqw, 60cqh, 92px); }
+.hn-emblem { flex: none; display: block; width: auto; height: min(78cqh, 22cqw); aspect-ratio: 381 / 373; user-select: none; -webkit-user-drag: none; }
+.hn-words { --mk: min(13cqw, 46cqh); display: grid; justify-items: start; gap: clamp(2px, 4cqh, 12px); min-width: 0; }
+html[lang^="zh"] .hn-words { --mk: min(13cqw, 60cqh); }
 .hn-mark { margin: 0; font-family: var(--disp); font-weight: 400; font-size: var(--mk); line-height: 0.74; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: #F0C04A; text-shadow: 0 var(--px) 0 #6E4816, 0 0 calc(var(--px) * 5) rgba(240, 192, 74,  0.35); }
-.hn-tag { margin: 0; font-size: clamp(12px, calc(var(--mk) * 0.5), 28px); line-height: 1.15; white-space: nowrap; color: #FFF9E1; }
+.hn-tag { margin: 0; font-size: clamp(12px, calc(var(--mk) * 0.5), max(28px, calc(var(--mk) * 0.337))); line-height: 1.15; white-space: nowrap; color: #FFF9E1; }
 /* the English line is longer than the name: on two even lines under it, and on one where the glass is wide and low */
-html[lang="en"] .hn-tag { width: 0; min-width: 100%; font-size: clamp(11px, calc(var(--mk) * 0.44), 22px); white-space: normal; text-wrap: balance; }
+html[lang="en"] .hn-tag { width: 0; min-width: 100%; font-size: clamp(11px, calc(var(--mk) * 0.44), max(22px, calc(var(--mk) * 0.265))); white-space: normal; text-wrap: balance; }
 @container (min-aspect-ratio: 5 / 1) {
-  .hn-words, html[lang^="zh"] .hn-words { --mk: min(13cqw, 66cqh, 92px); }
+  .hn-words, html[lang^="zh"] .hn-words { --mk: min(13cqw, 66cqh); }
   html[lang="en"] .hn-tag { font-size: clamp(11px, calc(var(--mk) * 0.235), 22px); }
 }
 /* somebody is down */
@@ -139,7 +139,10 @@ body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; h
 .menu > .status:empty { display: none; }
 @media (min-width: 900px) {
   body[data-view="menu"] .shell { padding-top: calc(var(--px) * 4); padding-bottom: calc(var(--px) * 3); }
-  body[data-view="menu"] .stage { height: max(420px, min(calc(100dvh - var(--bar-h) - 90px), 900px)); }      /* 90: the shell's padding (16 + 12), its gap (8) and the two lines of small print (54); at 84 the page was 6px taller than the window and could be scrolled */
+  body[data-view="menu"] .stage { height: max(420px, calc(100dvh - var(--bar-h) - 90px)); }      /* 90: the shell's padding (16 + 12), its gap (8) and the two lines of small print (54); at 84 the page was 6px taller than the window and could be scrolled */
+  /* a big window (2026-12-18, the user's full screen left the lower third empty): the hall is as tall as the window,
+     however tall, and as wide as it needs to be for the screen, the ring and the signs to grow with it */
+  body[data-view="menu"] .shell { max-width: max(1440px, 160dvh); }
 }
 
 /* ---------- the menu's four ways in: signs standing in the hall (hall.js: putSigns) ---------- */
@@ -149,14 +152,17 @@ body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; h
    the ring is. (They are set on the hall's children: its own cq units would be its parent's.) */
 .hall-title.signed > * {
   --sgap: clamp(8px, 1.2cqw, 20px);
-  --sw: min(calc((100cqw - var(--sgap) * 5) / 4), 250px); --zone: clamp(150px, 33cqh, 244px);
+  /* (the caps are those of a hall 900 px tall, and grow with a taller one: 27.8cqh is 250 px there; the floor is
+     as tall as a sign is wide, so the signs keep their shape on a tall, narrow window) */
+  --sw: min(calc((100cqw - var(--sgap) * 5) / 4), max(250px, 27.8cqh)); --zone: clamp(150px, 33cqh, max(244px, calc(var(--sw) * 0.976)));
   --sh: calc(var(--zone) - var(--px) * 2.5);
   /* --crest: the Champion's Road board is as tall as the others, and its laurel and pennants stand above it: the
      ring stands back by that much more, so they never reach the verse ribbon or the bell */
   --crest: max(0px, calc(var(--sw) * 0.108 - 8px));
-  --rw: min(100cqw, calc((72cqh - var(--zone) - var(--crest)) * 2.208), 1100px);
+  --rw: min(100cqw, calc((72cqh - var(--zone) - var(--crest)) * 2.208), max(1100px, 122cqh));
+  --f: clamp(2px, calc(min(0.78cqw, 0.9cqh) * var(--crowd, 1.3)), max(7.5px, calc(var(--rw) * 0.0088)));
 }
-.hall-title.signed .jumbo-spot { height: clamp(104px, 27cqh, 240px); }
+.hall-title.signed .jumbo-spot { width: min(96cqw, max(700px, 78cqh)); height: clamp(104px, 27cqh, max(240px, 26.7cqh)); }
 .hall-title.signed .ring-box { --rh: calc(var(--rw) / 2.208); width: var(--rw); bottom: calc(var(--zone) + var(--crest)); }
 .hall-signs { position: absolute; left: 0; right: 0; bottom: calc(var(--px) * 2.5); z-index: 60; display: grid; grid-template-columns: repeat(4, var(--sw)); justify-content: center; align-items: end; gap: var(--sgap); pointer-events: none; }
 .hall-sign {
@@ -177,25 +183,25 @@ body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; h
 .hs-glass::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255, 249, 225,  0.045) 3px 4px); }
 .hs-pair { container-type: size; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; }
 /* (as large as the row is tall, but never so large that the pair is wider than the board: a narrow, tall board cut them at the sides) */
-.hs-pair .fighter, .hs-pair .mini-bag { --f: clamp(1.2px, min(calc(100cqh / 27), calc(100cqw / 46)), 3.3px); }
+.hs-pair .fighter, .hs-pair .mini-bag { --f: clamp(1.2px, min(calc(100cqh / 27), calc(100cqw / 46)), max(3.3px, calc(var(--sw) * 0.0132))); }
 .hs-pair .fighter + .fighter { margin-left: calc(var(--px) * 1.5); scale: -1 1; }
 /* the road's sign: the belt beside me. The big room's: me between two others, who look at me */
-.hs-pair .hs-belt { display: block; width: auto; height: min(62cqh, 64px, 26cqw); margin: 0 0 6cqh calc(var(--px) * 1.5); image-rendering: pixelated; }
+.hs-pair .hs-belt { display: block; width: auto; height: min(62cqh, max(64px, calc(var(--sw) * 0.256)), 26cqw); margin: 0 0 6cqh calc(var(--px) * 1.5); image-rendering: pixelated; }
 .hs-pair.crowd .fighter + .fighter { margin-left: calc(var(--px) * -0.5); scale: 1 1; }
 .hs-pair.crowd .fighter:last-child { scale: -1 1; }
-.hs-pair.crowd .fighter { --f: clamp(1.2px, min(calc(100cqh / 27), calc(100cqw / 62)), 3.3px); }
-.hs-pair.crowd .fighter:not(:nth-child(2)) { --f: clamp(1px, min(calc(100cqh / 33), calc(100cqw / 76)), 2.6px); }
+.hs-pair.crowd .fighter { --f: clamp(1.2px, min(calc(100cqh / 27), calc(100cqw / 62)), max(3.3px, calc(var(--sw) * 0.0132))); }
+.hs-pair.crowd .fighter:not(:nth-child(2)) { --f: clamp(1px, min(calc(100cqh / 33), calc(100cqw / 76)), max(2.6px, calc(var(--sw) * 0.0104))); }
 /* a short phone: when the words leave the fighters less than a head's height, the sign is words only */
 /* (a board too low for the animals used to leave them out, here; since 2026-12-17 a low board lays them beside its small words instead and always draws them: skin.css, "a phone's boards") */
 .hs-pair .mini-bag { display: block; width: calc(var(--f) * 9); height: calc(var(--f) * 15); margin-left: calc(var(--px) * 2); background: linear-gradient(to right, #E97863 0 22%, #C8523E 22% 66%, #90453C 66%); box-shadow: 0 0 0 2px #212E3D, inset 0 6px 0 -2px #3E4C5E, inset 0 -6px 0 -2px #3E4C5E; }
 /* a name is one line, as big as the sign's width lets its letters be (--n: how many it has, hall.js) */
-.hs-name { display: flex; align-items: center; gap: 0.3em; font-size: min(clamp(18px, calc(var(--sw) * 0.15), 38px), calc(var(--sw) * 0.8 / (var(--n, 4) + 0.9))); line-height: 1.05; font-weight: 400; white-space: nowrap; color: #F0C04A; text-shadow: 0 var(--ln) 0 #6E4816; }
-html[lang="en"] .hs-name { font-family: var(--disp); font-size: min(clamp(24px, calc(var(--sw) * 0.2), 46px), calc(var(--sw) * 0.84 / (var(--n, 4) * 0.46 + 1))); line-height: 0.8; letter-spacing: 0.04em; text-transform: uppercase; }
+.hs-name { display: flex; align-items: center; gap: 0.3em; font-size: min(clamp(18px, calc(var(--sw) * 0.15), max(38px, calc(var(--sw) * 0.152))), calc(var(--sw) * 0.8 / (var(--n, 4) + 0.9))); line-height: 1.05; font-weight: 400; white-space: nowrap; color: #F0C04A; text-shadow: 0 var(--ln) 0 #6E4816; }
+html[lang="en"] .hs-name { font-family: var(--disp); font-size: min(clamp(24px, calc(var(--sw) * 0.2), max(46px, calc(var(--sw) * 0.184))), calc(var(--sw) * 0.84 / (var(--n, 4) * 0.46 + 1))); line-height: 0.8; letter-spacing: 0.04em; text-transform: uppercase; }
 /* the lamp that says "press": a lime arrowhead beside the name, on and off */
 .hs-name::before { content: ""; flex: none; width: 0.42em; height: 0.56em; background: #BAC94F; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 @media (prefers-reduced-motion: no-preference) { .hs-name::before { animation: hs-lamp 1s steps(1, end) infinite; } }
 @keyframes hs-lamp { 0%, 59% { opacity: 1; } 60%, 100% { opacity: 0; } }
-.hs-sub { max-width: 100%; overflow: hidden; font-size: clamp(12px, calc(var(--sw) * 0.068), 18px); line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; color: #C0BCA3; }
+.hs-sub { max-width: 100%; overflow: hidden; font-size: clamp(12px, calc(var(--sw) * 0.068), max(18px, calc(var(--sw) * 0.072))); line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; color: #C0BCA3; }
 /* its post and its foot, on the hall's floor */
 .hs-post { position: relative; display: block; width: calc(var(--px) * 3); height: clamp(10px, 3cqh, 26px); margin-top: calc(var(--ln) * -1); background: linear-gradient(to right, #566677 0 34%, #344353 34% 67%, #212E3D 67%); }
 .hs-post::before { content: ""; position: absolute; left: 50%; bottom: calc(var(--px) * -1); width: calc(var(--sw) * 0.46); height: var(--px); translate: -50% 0; background: linear-gradient(to right, #566677 0 20%, #344353 20% 80%, #212E3D 80%); box-shadow: 0 var(--ln) 0 0 #112031; }
@@ -217,7 +223,7 @@ html[lang="en"] .hs-name { font-family: var(--disp); font-size: min(clamp(24px, 
 /* a way in that is not open yet: the sign is dull and cannot be pressed, and a small lit plate on its top edge
    says so */
 .hall-sign.soon .hs-name::before { display: none; }
-.hs-soon { position: absolute; left: 50%; top: 0; z-index: 2; translate: -50% -55%; padding: 3px 8px 2px; font-style: normal; font-size: clamp(11px, calc(var(--sw) * 0.07), 15px); line-height: 1.1; white-space: nowrap; color: #2A2219; background: #F0C04A; box-shadow: 0 0 0 2px #13202F, inset 0 2px 0 0 #F8DC8A, inset 0 -2px 0 0 #A9772A; }
+.hs-soon { position: absolute; left: 50%; top: 0; z-index: 2; translate: -50% -55%; padding: 3px 8px 2px; font-style: normal; font-size: clamp(11px, calc(var(--sw) * 0.07), max(15px, calc(var(--sw) * 0.06))); line-height: 1.1; white-space: nowrap; color: #2A2219; background: #F0C04A; box-shadow: 0 0 0 2px #13202F, inset 0 2px 0 0 #F8DC8A, inset 0 -2px 0 0 #A9772A; }
 /* a phone: two rows of two, and the screen above is not so tall */
 @container (max-width: 599px) {
   .hall-title.signed > * {
@@ -664,3 +670,13 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
   /* the lamp is for phones only: on a wide screen what was said stands over the field anyway */
   .chat.unread:not(.open) .chat-dot { display: block; }
 }
+
+/* ---------- leaves drifting over the menu (leaves.js; the user's picture W68) ---------- */
+/* the far ones behind the hall's screen, ring and signs, the near ones in front of all of it, under the top bar;
+   neither catches a click */
+.sky-leaves { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; contain: strict; }
+.sky-leaves.near { z-index: 2; }
+.sky-leaves[hidden] { display: none; }
+.sky-leaves i { position: absolute; left: 0; top: 0; display: block; background: url("/img/leaves.png?v=1") 0 0 no-repeat; will-change: transform; }
+.sky-leaves.far i { filter: brightness(0.82) saturate(0.9); }
+@media (prefers-reduced-motion: reduce) { .sky-leaves { display: none; } }
