@@ -114,7 +114,7 @@ p, h1, h2, h3, ol, ul, figure { margin: 0; }
 ol, ul { padding: 0; list-style: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:disabled { cursor: default; }
+button:disabled, .btn.is-off { cursor: default; }
 img, canvas, svg { display: block; }
 canvas.px, img.px, .px-art { image-rendering: pixelated; image-rendering: crisp-edges; }
 ::selection { background: var(--ink); color: var(--paper); }
@@ -206,8 +206,8 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
     var(--lift) var(--lift) 0 0 var(--drop);
   transition: transform 60ms steps(2, end);
 }
-.btn:active:not(:disabled), .btn.down { --lift: 0px; transform: translate(var(--ln), var(--ln)); }
-.btn:disabled { --fill: var(--paper-2); --lo: var(--paper-2); --hi: var(--paper-2); color: var(--ink-2); --lift: 0px; transform: translate(var(--ln), var(--ln)); }
+.btn:active:not(:disabled):not(.is-off), .btn.down { --lift: 0px; transform: translate(var(--ln), var(--ln)); }
+.btn:disabled, .btn.is-off { --fill: var(--paper-2); --lo: var(--paper-2); --hi: var(--paper-2); color: var(--ink-2); --lift: 0px; transform: translate(var(--ln), var(--ln)); }
 .btn.alt { --fill: var(--paper); --lo: var(--paper-2); --hi: var(--paper); color: var(--ink); }
 .btn.game { --fill: var(--game); --lo: var(--game-lo); color: #212E3D; }
 .btn.warn { --fill: var(--warn); --lo: var(--warn-lo); color: #212E3D; }
@@ -217,7 +217,7 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
 .btn svg { flex: none; }
 /* the cursor that points at whatever is in focus or under the pointer */
 @media (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled) { --hi: #FFF9E1; }
+  .btn:hover:not(:disabled):not(.is-off) { --hi: #FFF9E1; }
 }
 :is(:root[data-theme="dark"], .night) .btn.alt { --fill: var(--paper-2); --lo: var(--paper); --hi: #526B81; }
 

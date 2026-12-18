@@ -236,7 +236,7 @@ html[lang="en"] .hs-name { font-family: var(--disp); font-size: min(clamp(24px, 
 html[data-game="bible"] .bar-name::before { width: 24px; height: 24px; background: url("/img/emblem.png?v=3") center / contain no-repeat; }
 /* the bell on the key that starts a room's fight: struck while the key is down */
 .btn .btn-bell { display: block; flex: none; width: auto; height: 30px; margin: -5px 0; pointer-events: none; }
-.btn:active:not(:disabled) .btn-bell { content: url("/img/bell-ring.png?v=3"); }
+.btn:active:not(:disabled):not(.is-off) .btn-bell { content: url("/img/bell-ring.png?v=3"); }
 
 /* ---------- the room's column: who you are ---------- */
 .me-card .field { margin-bottom: calc(var(--px) * 3); }
@@ -338,7 +338,8 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .span-rod s { display: block; min-width: 0; transition: filter 120ms steps(3, end); }
 .span-rod s:nth-child(6) { margin-left: var(--px); }
 .span-rod[data-s="ot"] s:nth-child(n+6), .span-rod[data-s="nt"] s:nth-child(-n+5) { filter: brightness(0.22) saturate(0.5); }
-.span-rod[data-s="c0"] s:not(:nth-child(1)), .span-rod[data-s="c1"] s:not(:nth-child(2)), .span-rod[data-s="c2"] s:not(:nth-child(3)), .span-rod[data-s="c3"] s:not(:nth-child(4)), .span-rod[data-s="c4"] s:not(:nth-child(5)), .span-rod[data-s="c5"] s:not(:nth-child(6)), .span-rod[data-s="c6"] s:not(:nth-child(7)), .span-rod[data-s="c7"] s:not(:nth-child(8)) { filter: brightness(0.22) saturate(0.5); }
+/* the sets that are not in play (any number of them can be chosen, 2026-12-18): app.js marks each one off */
+.span-rod s.off { filter: brightness(0.22) saturate(0.5); }
 /* One set of books (2026-12-17): the fourth key opens the tray of the eight sets and is lit while one of them is
    chosen; the set's name stands beside the word 范围. The word's line never makes the cell wider than its keys
    (width 0, then as wide as the cell), so choosing a set with a long name moves nothing on the desk. */
@@ -365,6 +366,9 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .set-key[aria-checked="true"] { color: #212E3D; background: var(--lamp, #F0C04A); box-shadow: inset 0 var(--ln) 0 0 #F6DC93, inset 0 calc(var(--ln) * -1) 0 0 #B5872B, 0 0 0 var(--ln) var(--rim, #1A1411); }
 .set-key[aria-checked="true"] small { color: #5C4517; }
 .set-key:active { translate: 0 var(--ln); }
+/* the tray's title says that more than one can be lit: a small word after it */
+.span-tray .ch-title { display: flex; align-items: baseline; gap: calc(var(--px) * 2); min-width: 0; }
+.span-tray .set-any { flex: none; font-size: var(--t-xs); line-height: 1; color: #C9B48E; white-space: nowrap; }
 .set-key:focus-visible { outline: var(--ln) solid #FFF9E1; outline-offset: var(--ln); }
 @media (hover: hover) and (pointer: fine) { .set-key:not([aria-checked="true"]):hover { background: #397079; } }
 

@@ -46,9 +46,9 @@ body::after {
     calc(var(--ln) + var(--lift)) var(--lift) 0 0 var(--drop),
     var(--lift) var(--lift) 0 0 var(--drop);
 }
-.night .btn:not(.alt):not(:disabled) { text-shadow: 0 1px 0 rgba(255, 246, 214, 0.35); }
+.night .btn:not(.alt):not(:disabled):not(.is-off) { text-shadow: 0 1px 0 rgba(255, 246, 214, 0.35); }
 .night .btn.warn { --fill: #D9553C; --lo: #A23A28; color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
-.night .btn.warn:disabled, .night .btn:disabled { text-shadow: none; }
+.night .btn.warn:disabled, .night .btn:disabled, .night .btn.is-off { text-shadow: none; }
 .night .btn.punch:not(:disabled) { --fill: #D9553C; --lo: #A23A28; --hi: #E97B60; color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
 
 /* ---------- 4. the console: a ringside counter of old boards, with enamel keys on it ----------
@@ -123,7 +123,7 @@ body::after {
 .rig .fighters button { background: #4F3B2E; }
 @media (hover: hover) and (pointer: fine) { .rig .fighters button:not([aria-checked="true"]):hover { background: #2D5961; } }
 .rig-name input::placeholder { color: #8FA3A6; }
-.night .rig-start:not(:disabled) { --fill: #D9553C; --lo: #A23A28; --hi: #E97B60; color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
+.night .rig-start:not(:disabled):not(.is-off) { --fill: #D9553C; --lo: #A23A28; --hi: #E97B60; color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
 .rig-go .status { color: #F3E3B8; }
 
 /* ---------- 5. the menu's four signs: shop signs standing in the square ----------
@@ -236,7 +236,7 @@ body::after {
 .hn-tag { text-shadow: 0 var(--ln) 0 rgba(9, 19, 31, 0.7); }
 
 /* ---------- 7. on the counter: what cannot be pressed yet is bare board, and a name is written in a dark slot ---------- */
-.night .console .btn:disabled { --fill: #574334; --lo: #43322A; --hi: #725944; --edge: #1A1411; color: #B8A07E; text-shadow: none; }
+.night .console .btn:disabled, .night .console .btn.is-off { --fill: #574334; --lo: #43322A; --hi: #725944; --edge: #1A1411; color: #B8A07E; text-shadow: none; }
 .rig-name input { background: var(--pit); box-shadow: inset 0 var(--px) 0 0 #0D1820, 0 var(--ln) 0 0 var(--pit-lip), 0 calc(var(--ln) * -1) 0 0 var(--rim), calc(var(--ln) * -1) 0 0 0 var(--rim), var(--ln) 0 0 0 var(--rim); }
 
 /* ---------- 8. the brawl's own things on the counter ---------- */
@@ -307,8 +307,8 @@ body::after {
 .night .btn.small { border-image-width: 10px; }
 .night .btn.alt { --plate: url("/img/plate-wood.png?v=1"); color: #F3E3B8; text-shadow: 0 var(--ln) 0 rgba(26, 20, 17, 0.7); }
 .night .btn.game { --plate: url("/img/plate-teal.png?v=1"); color: #FFF6DC; text-shadow: 0 var(--ln) 0 #1E3F48; }
-.night .btn.warn, .night .btn.punch:not(:disabled), .night .rig-start:not(:disabled) { --plate: url("/img/plate-red.png?v=1"); color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
-.night .btn:disabled, .night .console .btn:disabled { --plate: url("/img/plate-wood.png?v=1"); color: #B8A07E; text-shadow: none; filter: saturate(0.75) brightness(0.9); }
+.night .btn.warn, .night .btn.punch:not(:disabled), .night .rig-start:not(:disabled):not(.is-off) { --plate: url("/img/plate-red.png?v=1"); color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
+.night .btn:disabled, .night .console .btn:disabled, .night .btn.is-off, .night .console .btn.is-off { --plate: url("/img/plate-wood.png?v=1"); color: #B8A07E; text-shadow: none; filter: saturate(0.75) brightness(0.9); }
 @media (hover: hover) and (pointer: fine) { .night .btn:hover:not(:disabled) { filter: brightness(1.07); } }
 /* the three keys a verse is picked with */
 .pick {
