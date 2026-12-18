@@ -233,16 +233,24 @@ export function barTools({ onLang = () => {}, snd = '#tb-sound' } = {}) {
 }
 
 // ---------- every press makes a sound ----------
-// One listener for the whole page: anything that looks like a key gives a blip when it is pressed (unless it says
-// data-blip="off": it makes a sound of its own).
-const PRESSABLE = '.btn, .cart, .mode-card, .choice button, .seg button, .tb-btn, .icon-btn, .switch, .quiet, .back, .bar-home, [data-blip]';
+// One listener for the whole page: every key gives its sound the moment it is pressed down (2026-12-18: sounds made
+// by a click came only when the button was let go, and were heard late). A key that says data-blip="off" makes a
+// sound of its own, and so do a few that are not keys to be clicked (a skill, the ringside bell). sound.js skips the
+// same key sound when the key's own click asks for it a moment later, and learns which of its three a key makes.
+const PRESSABLE = '.btn, .cart, .mode-card, .choice button, .seg button, .tb-btn, .icon-btn, .switch, .quiet, .back, .bar-home, button, [role="button"], [data-blip]';
+const OWN_SOUND = '.skill, .hall-bell';
+const keyKind = (el) => `${el.tagName}.${el.id ? '#' + el.id : ''}.${typeof el.className === 'string' ? el.className.replace(/\s+/g, '.') : ''}`;
 document.addEventListener('pointerdown', (e) => {
   sound.unlock();
+  sound.unpress();
+  if (e.button > 0) return;
   const el = e.target.closest && e.target.closest(PRESSABLE);
-  if (!el || el.disabled || el.dataset.blip === 'off' || el.getAttribute('aria-current') === 'true') return;
-  sound.play(el.matches('.btn:not(.alt):not(.small), .cart, .mode-card') ? 'select' : el.matches('.back, .quiet, .bar-home') ? 'back' : 'move');
+  if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true' || el.dataset.blip === 'off' || el.matches(OWN_SOUND) || el.getAttribute('aria-current') === 'true') return;
+  sound.press(keyKind(el), el.matches('.btn:not(.alt):not(.small), .cart, .mode-card, .hall-sign') ? 'select' : el.matches('.back, .quiet, .bar-home, .paper-x, .ch-close, [class*="back"]') ? 'back' : 'move');
   if (el.matches('.btn, .cart, .mode-card')) haptic('tap');
 }, { passive: true });
+// once the click has been answered (its handlers have run), a key sound asked for is made again
+document.addEventListener('click', () => setTimeout(() => sound.unpress(), 0), true);
 document.addEventListener('keydown', () => sound.unlock(), { once: true });
 
 // ---------- the games, and taking a room from one to another ----------

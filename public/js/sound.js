@@ -10,8 +10,15 @@ let master = null;
 let noiseBuf = null;
 let noiseOut = null;
 let bright = null;   // straight to the speaker, round the filter: only the bell uses it
-let lastBlip = 0;
+let lastBlip = -1;   // when the last small blip was made (ms, the page's clock: the sound's own clock stands still at 0 until it has started)
 let vmul = 1;   // how loud the effect being scheduled right now is, 0 to 1
+// A key sounds the moment it is pressed down, not when the finger or the button comes up (2026-12-18: the user heard
+// every sound late). The page tells this module of a press (press()); the key's own click a moment later then asks
+// for its little key sound (move, select, back) again, and that second one is not made. Which of the three a kind of
+// key makes is learned from its first click, so the press sounds as the key always did.
+const KEY_SOUNDS = new Set(['move', 'select', 'back']);
+const learned = new Map();      // a kind of key (its class) -> the key sound its click asks for
+let pressed = null;             // { kind } from the press until just after its click
 
 const stored = (() => { try { return localStorage.getItem('clack-sound'); } catch { return null; } })();
 // C major pentatonic from C4
@@ -29,7 +36,7 @@ function tone(type, f0, f1, dur, vol, at = 0) {
   o.frequency.setValueAtTime(f0, t);
   if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   vol *= vmul;
-  const rise = Math.min(0.012, dur * 0.3);
+  const rise = Math.min(0.004, dur * 0.3);      // struck at once: a slow rise is heard as late
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(vol, t + rise);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -99,8 +106,8 @@ const FX = {
   // moving the cursor, pressing a small key
   move: () => tone('sine', 392, 0, 0.06, 0.09),
   // choosing something
-  select: () => { bar(N.E4, 0.12, 0.11); bar(N.A4, 0.2, 0.11, 0.07); },
-  back: () => { bar(N.E4, 0.12, 0.1); bar(N.C4, 0.2, 0.1, 0.07); },
+  select: () => { bar(N.E4, 0.12, 0.11); bar(N.A4, 0.2, 0.11, 0.04); },
+  back: () => { bar(N.E4, 0.12, 0.1); bar(N.C4, 0.2, 0.1, 0.04); },
   // a slider looks closer at what is under its thumb, or steps back from it (Bible Guessr's rod)
   zoomIn: () => { tone('triangle', N.E4, N.E5, 0.17, 0.1); tone('sine', N.A5, 0, 0.1, 0.07, 0.13); },
   zoomOut: () => { tone('triangle', N.E5, N.E4, 0.17, 0.1); tone('sine', N.A3, 0, 0.12, 0.08, 0.13); },
@@ -111,7 +118,7 @@ const FX = {
   right: () => { run([N.G4, N.C5, N.E5], 0.3, 0.12, 0.085); tone('sine', N.C4, 0, 0.5, 0.08); },
   wrong: () => { tone('sine', N.A3, N.G3, 0.22, 0.16); tone('sine', 165, 147, 0.3, 0.14, 0.16); },
   // points arriving
-  coin: () => { bar(N.E5, 0.14, 0.1); bar(N.A5, 0.34, 0.1, 0.08); },
+  coin: () => { bar(N.E5, 0.14, 0.1); bar(N.A5, 0.34, 0.1, 0.045); },
   // losing health
   hurt: () => { hiss(0.16, 0.5, 0, 0.5); tone('sine', 170, 70, 0.26, 0.26); },
   heal: () => run([N.G4, N.C5, N.G5], 0.3, 0.1, 0.09),
@@ -121,8 +128,8 @@ const FX = {
   // something heavy coming down
   land: () => { hiss(0.09, 0.45, 0, 0.35); tone('sine', 130, 55, 0.2, 0.36); },
   drop: () => tone('sine', 440, 110, 0.34, 0.14),
-  join: () => { bar(N.G4, 0.14, 0.1); bar(N.C5, 0.26, 0.1, 0.08); },
-  turn: () => { bar(N.D5, 0.14, 0.1); bar(N.G5, 0.3, 0.1, 0.09); },
+  join: () => { bar(N.G4, 0.14, 0.1); bar(N.C5, 0.26, 0.1, 0.045); },
+  turn: () => { bar(N.D5, 0.14, 0.1); bar(N.G5, 0.3, 0.1, 0.05); },
   win: () => { run([N.C4, N.E4, N.G4, N.C5, N.E5, N.G5], 0.4, 0.11, 0.11); tone('sine', N.C4 / 2, 0, 1.1, 0.14, 0.44); },
   lose: () => run([N.G4, N.E4, N.D4, N.C4], 0.42, 0.11, 0.2),
   // one screen wiping into the next
@@ -163,7 +170,7 @@ export const sound = {
   unlock() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       // everything goes through one low-pass filter: it takes the edge off whatever is left
       const soften = ctx.createBiquadFilter();
       soften.type = 'lowpass';
@@ -196,15 +203,28 @@ export const sound = {
 
   play(name, v = 1) {
     if (!ctx || !this.enabled || !FX[name]) return;
+    if (pressed && KEY_SOUNDS.has(name)) { learned.set(pressed.kind, name); pressed = null; return; }      // already heard at the press
+    if (ctx.state === 'suspended') ctx.resume();
     if (name === 'type' || name === 'move' || name === 'tick') {
-      const now = ctx.currentTime;
-      if (now - lastBlip < 0.025) return;   // a burst stays a rattle
+      const now = performance.now();
+      if (lastBlip >= 0 && now - lastBlip < 25) return;   // a burst stays a rattle
       lastBlip = now;
     }
     vmul = Math.max(0, Math.min(1.5, v));
     FX[name]();
     vmul = 1;
   },
+
+  // a key of this kind was pressed down just now: its sound is made now (the one its click asked for last time, or
+  // `guess`), and the same sound asked for by its click is then skipped
+  press(kind, guess) {
+    pressed = null;
+    if (!ctx || !this.enabled) return;
+    this.play(learned.get(kind) || guess);
+    pressed = { kind };
+  },
+  // the click that followed the press has been answered (or there was none): nothing more is skipped
+  unpress() { pressed = null; },
 
   // one note of the scale
   note(step, v = 1) {
