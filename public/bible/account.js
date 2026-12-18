@@ -573,6 +573,8 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     // the shop: how many coins I have (null for a guest) and what I wear; the shop tells me when either changes
     coins: () => coins,
     wear: () => wear,
+    // just my coins changed (a leaf caught on the menu): nothing else is read again or told
+    coinsAre(n) { if (user && Number.isFinite(n)) { coins = n; if (dlg && tab === 'me') paint(); } },
     purse(p) { if (!user || !p) return; if (Number.isFinite(p.coins)) coins = p.coins; if (p.wear && typeof p.wear === 'object') wear = { ...p.wear }; if (dlg && tab === 'me') paint(); onChange(); },
     pull,
     // is there anything to show a key for: someone signed in, or a way to sign in

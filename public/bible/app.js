@@ -189,7 +189,7 @@ const T = {
     askIn: 'Invite friends', ask: 'Invite', asked: 'Invited', offline: 'Offline', askNone: 'No friends yet. Add one with a friend code on your profile.',
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
-    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name',
+    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
     room: 'Room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
@@ -243,7 +243,7 @@ const T = {
     askIn: '邀请好友', ask: '邀请', asked: '已邀请', offline: '不在线', askNone: '还没有好友。到个人主页的「好友」里用好友码添加。',
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
-    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧',
+    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
     room: '房间号', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
@@ -381,7 +381,37 @@ const pageBack = { paint() {} };      // the page's backdrop is the picture of t
 lifeBehind(document.body, 'study', { on: () => !('hall' in document.body.dataset) });      // and this is what moves in it
 watchScene();      // the square's picture is hung by its ground line, under the ring (scene.js)
 lifeBehind(document.body, 'arena', { on: () => 'hall' in document.body.dataset, cls: 'life-hall', frame: sceneFrame });   // a fight is fought in the square: lanterns, leaves, birds
-leavesOnMenu();      // and on the menu, leaves drift through the air (leaves.js)
+leavesOnMenu({ onCatch: catchLeaf, can: () => Date.now() - leafAt > 1100 });      // and on the menu, leaves drift through the air (leaves.js)
+
+// A leaf caught on the menu is one coin for the signed-in (the server counts it, at most 30 a day: accounts.js leafDo).
+// The coin is heard and shown at once ("+1" rising from where the leaf was); the purse in the bar follows the server's
+// answer. A guest's leaf just bursts, and once a visit they are told that signing in turns leaves into coins.
+let leafAt = 0, leafLeft = null, leafTold = false;
+function catchLeaf(x, y) {
+  leafAt = Date.now();
+  sound.unlock();
+  if (!signedIn()) {
+    sound.play('move');
+    if (!leafTold) { leafTold = true; toast(t('leafIn'), 2600); }
+    return;
+  }
+  if (leafLeft === 0) { sound.play('move'); toast(t('leafDone'), 2600); return; }
+  sound.play('coin');
+  const gain = document.createElement('b');
+  gain.className = 'leaf-gain num';
+  gain.setAttribute('aria-hidden', 'true');
+  gain.innerHTML = `${shopIcon('coin')}+1`;
+  gain.style.left = `${Math.round(x)}px`;
+  gain.style.top = `${Math.round(y)}px`;
+  document.body.append(gain);
+  setTimeout(() => gain.remove(), 1000);
+  fetch('/auth/leaf', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', credentials: 'same-origin' })
+    .then((r) => r.json().catch(() => ({}))).then((d) => {
+      if (Number.isFinite(d.left)) leafLeft = d.left;
+      if (Number.isFinite(d.coins) && account) { account.coinsAre(d.coins); paintShopKey(); }
+      if (d.error === 'enough') { gain.remove(); toast(t('leafDone'), 2600); }
+    }).catch(() => {});
+}
 
 // The book is a picture too: shut on the menus, open while a verse is being asked. It takes whatever room the
 // stage has left over (bible.css sizes it), and steps aside when there is none.

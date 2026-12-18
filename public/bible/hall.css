@@ -680,3 +680,12 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .sky-leaves i { position: absolute; left: 0; top: 0; display: block; background: url("/img/leaves.png?v=1") 0 0 no-repeat; will-change: transform; }
 .sky-leaves.far i { filter: brightness(0.82) saturate(0.9); }
 @media (prefers-reduced-motion: reduce) { .sky-leaves { display: none; } }
+
+/* a caught leaf's coin: "+1" with the coin rises from where the leaf was and fades (app.js catchLeaf) */
+.leaf-gain { position: fixed; z-index: 29; display: inline-flex; align-items: center; gap: 4px; pointer-events: none; transform: translate(-50%, -50%);
+  font-weight: 400; font-size: 32px; line-height: 1; color: #F6CF5A; white-space: nowrap;
+  text-shadow: 2px 0 #3A2414, -2px 0 #3A2414, 0 2px #3A2414, 0 -2px #3A2414, 2px 2px #3A2414;
+  animation: leaf-gain 1s steps(10, end) both; }
+.leaf-gain .sico { width: 26px; height: 26px; vertical-align: 0; filter: drop-shadow(2px 2px 0 #3A2414); }
+@keyframes leaf-gain { 0% { transform: translate(-50%, -50%); opacity: 1; } 60% { opacity: 1; } 100% { transform: translate(-50%, calc(-50% - 44px)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .leaf-gain { animation: none; } }

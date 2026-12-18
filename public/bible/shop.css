@@ -196,7 +196,12 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 .den-badge b { position: absolute; left: 0; right: 0; top: 39%; translate: 0 -54%; text-align: center; font-weight: 400; font-size: 40px; line-height: 1; color: #FFF3C8; text-shadow: 2px 2px 0 #14514D; }
 .den .acct-name { grid-area: name; align-self: end; font-size: 34px; }
 .den-gauge { grid-area: gauge; position: relative; width: 100%; max-width: 300px; aspect-ratio: 309 / 72; background: url("/img/me-gauge.png?v=1") center / 100% 100% no-repeat; }
-.den-gauge i { position: absolute; left: 5%; top: 23%; bottom: 25%; width: calc(var(--part, 0) * 76%); background: repeating-linear-gradient(90deg, #7AD08A 0 8px, #55B274 8px 10px); }
+/* The green fill lies exactly in the picture's dark slot (pixels 18–253 across, 18–53 down, of 309 × 72), one plain
+   bar with a light top and a dark bottom row, its left end cut in the same pixel steps as the slot's corners so no
+   corner of it shows outside (2026-12-18, the user: no squares, nothing sticking out). --r is where it ends. */
+.den-gauge i { --r: calc(var(--part, 0) * 100%); position: absolute; left: calc(18 / 309 * 100%); top: calc(18 / 72 * 100%); width: calc(236 / 309 * 100%); height: calc(36 / 72 * 100%);
+  background: linear-gradient(180deg, #A4E2AA 0 12%, #69C27F 12% 76%, #479E63 76% 100%);
+  clip-path: polygon(min(3.39%, var(--r)) 0, var(--r) 0, var(--r) 100%, min(5.51%, var(--r)) 100%, min(5.51%, var(--r)) 88.89%, min(1.69%, var(--r)) 88.89%, min(1.69%, var(--r)) 77.78%, 0 77.78%, 0 22.22%, min(1.69%, var(--r)) 22.22%, min(1.69%, var(--r)) 11.11%, min(3.39%, var(--r)) 11.11%); }
 .den .acct-xpn { grid-area: xp; align-self: start; }
 .den .acct-time { grid-area: time; margin-top: 4px; }
 

@@ -575,6 +575,7 @@ function createAccounts({
   // 所以这些数只给自己看。以后要是拿它排名，单人得改成服务器出题判题。
   // 经验：每答一题 10 点 + 准确度 × 90 点；大乱斗拿第一再加 XP_WIN。第 L 级要攒够 100 × (L − 1) × (L + 2) 点。
   const ACC_HALF = 700, VERSES = 31102, XP_WIN = 150, LEVEL_MAX = 99;
+  const LEAF_DAY = 30, LEAF_GAP = 1000;      // 叶子：一天最多捡几片，两片之间至少隔多少毫秒（leafDo）
   const SOLO_ROUNDS_MAX = 20, ROUND_MS_MAX = 120000, ROUND_T_MAX = 150000;
   const xpFor = (level) => 100 * (level - 1) * (level + 2);
   const levelOf = (xp) => { let l = 1; while (l < LEVEL_MAX && xp >= xpFor(l + 1)) l += 1; return l; };
@@ -582,7 +583,8 @@ function createAccounts({
   const num = (v, max) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
   const tidyStats = (raw) => {
     // rd：冠军之路打到第几关了（打赢了几位，0 到 ROAD_STAGES）
-    const st = { xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0 };
+    // lf：今天在主菜单上捡了几片叶子（d 哪一天，UTC；n 几片）
+    const st = { xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0, lf: { d: '', n: 0 } };
     if (!raw || typeof raw !== 'object') return st;
     if (raw.c !== undefined) st.c = Math.floor(num(raw.c, 1e9));
     if (Array.isArray(raw.own)) {
@@ -593,6 +595,7 @@ function createAccounts({
     for (const k of KINDS) { const id = raw.on && raw.on[k]; if (typeof id === 'string' && ITEM.has(id) && ITEM.get(id).kind === k && st.own.includes(id)) st.on[k] = id; }
     st.xp = Math.floor(num(raw.xp, 1e9));
     st.rd = Math.floor(num(raw.rd, ROAD.stages));
+    if (raw.lf && typeof raw.lf.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lf.d)) st.lf = { d: raw.lf.d, n: Math.floor(num(raw.lf.n, LEAF_DAY)) };
     for (const m of ['s', 'b']) for (const k of Object.keys(st[m])) st[m][k] = k === 'acc' ? num(raw[m] && raw[m][k], 1e9) : Math.floor(num(raw[m] && raw[m][k], 1e13));
     return st;
   };
@@ -708,6 +711,26 @@ function createAccounts({
       return { ok: true, coins: st.c, own: st.own, on: st.on };
     });
     return json(res, out.error ? (['owned', 'poor', 'locked'].includes(out.error) ? 409 : 400) : 200, out);
+  }
+  // 主菜单上飘的叶子：登录了的人点中一片，得 1 金币（2026-12-18 用户要的）。叶子是页面自己画的，服务器分不清是手点的
+  // 还是脚本点的，所以这样限住：一天最多 LEAF_DAY 片（按 UTC 的日期算），一个账号两片之间至少隔 LEAF_GAP 毫秒。
+  const leafPerAcct = limiter(1, LEAF_GAP, now);
+  async function leafDo(req, res) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!leafPerAcct(w.acct.id)) return json(res, 429, { error: 'busy' });
+    const id = w.acct.id;
+    const out = await inTurn(id, async () => {
+      const st = await loadStats(id);
+      const day = new Date(now()).toISOString().slice(0, 10);
+      if (st.lf.d !== day) st.lf = { d: day, n: 0 };
+      if (st.lf.n >= LEAF_DAY) return { error: 'enough', coins: st.c, left: 0 };
+      st.lf.n += 1;
+      st.c = Math.min(1e9, st.c + 1);
+      await saveStats(id, st);
+      return { ok: true, coins: st.c, left: LEAF_DAY - st.lf.n };
+    });
+    return json(res, out.error ? 429 : 200, out);
   }
   // 单人打完一局，页面报上来：{ t 这一局用了多少毫秒, rounds: [{ d 差了几节（没答是 null）, ms 这一题用了多少毫秒, bk 书卷对了没有 }] }
   async function soloDone(req, res, body) {
@@ -1156,7 +1179,7 @@ function createAccounts({
       }
       if (req.method !== 'POST') return json(res, 405, { error: 'method' });
       if (!sameOrigin(req)) return json(res, 403, { error: 'origin' });
-      const route = { '/auth/email/start': emailStart, '/auth/email/verify': emailVerify, '/auth/me': update, '/auth/logout': logout, '/auth/delete': remove, '/auth/stats': soloDone, '/auth/ticket': ticket, '/auth/friends': friendDo, '/auth/shop': shopDo }[p];
+      const route = { '/auth/email/start': emailStart, '/auth/email/verify': emailVerify, '/auth/me': update, '/auth/logout': logout, '/auth/delete': remove, '/auth/stats': soloDone, '/auth/ticket': ticket, '/auth/friends': friendDo, '/auth/shop': shopDo, '/auth/leaf': leafDo }[p];
       if (!route) return json(res, 404, { error: 'none' });
       let body = null;
       try { body = await readJson(req); } catch (e) { return json(res, e.status || 400, { error: e.message }); }
