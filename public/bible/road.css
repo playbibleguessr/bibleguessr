@@ -52,8 +52,11 @@ body[data-bout="road"] .jumbo[data-state="off"] .jumbo-glass { background: #0C0E
 /* ---------- the pyramid ---------- */
 /* --u: how wide one medal is: as wide as six in a row allow and as tall as five rows allow (a medal with its
    ribbons is 1.546 times as tall as it is wide) */
-.road-peak { container-type: size; display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); align-items: end; min-width: 0; min-height: 0; padding: 8px 0 4px; }
-.road-row { --u: min(calc((100cqw - 40px) / 6), calc((100cqh - 56px) / 5 / 1.56), 112px); position: relative; display: flex; justify-content: center; align-items: flex-end; gap: calc(var(--u) * 0.08); padding-bottom: 8px; }
+/* (2026-12-18, the user: on a big screen the pyramid reached the window's foot) the rows stand close together and the
+   whole pyramid stands in the middle of its half, beside the card, with room above and below: a medal is at most
+   0.74 of what five rows would allow, and never wider than 84 px */
+.road-peak { container-type: size; display: grid; grid-template-rows: repeat(5, auto); align-content: center; align-items: end; row-gap: 6px; min-width: 0; min-height: 0; padding: 8px 0 4px; }
+.road-row { --u: min(calc((100cqw - 40px) / 6), calc((100cqh - 56px) / 5 / 1.56 * 0.74), 84px); position: relative; display: flex; justify-content: center; align-items: flex-end; gap: calc(var(--u) * 0.08); padding-bottom: 8px; }
 /* each row stands on a step, wider row by row: the road climbs to the champion */
 .road-row::after { content: ""; position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * (var(--n) + 0.5) + var(--u) * 0.08 * (var(--n) - 1)); height: 6px; translate: -50% 0; background: #5B4636; box-shadow: inset 0 2px 0 0 #8A6A4E, 0 2px 0 0 #1A1411; }
 .road-row[data-row="0"] { --n: 2.1; } .road-row[data-row="1"] { --n: 2; } .road-row[data-row="2"] { --n: 3; } .road-row[data-row="3"] { --n: 4; } .road-row[data-row="4"] { --n: 6; }

@@ -1142,10 +1142,13 @@ function createAccounts({
           if (!friendPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
           const n = String(url.searchParams.get('n') || '').slice(0, 60);
           const key = nameKey(n);
-          if (!key || reserved(key)) return json(res, 200, { free: true });
+          if (!key) return json(res, 200, { free: true });
+          // an animal's name is free to a guest and kept from an account (why: so a page can say which)
+          if (reserved(key)) return json(res, 200, (await who(req)) ? { free: false, why: 'reserved' } : { free: true });
           const holder = await kv.get(nameSlot(key));
           const w = holder ? await who(req) : null;
-          return json(res, 200, { free: !holder || !!(w && w.acct.id === holder) });
+          const free = !holder || !!(w && w.acct.id === holder);
+          return json(res, 200, free ? { free } : { free, why: 'taken' });
         }
         const m = /^\/auth\/(google|discord)(\/callback)?$/.exec(p);
         if (m) return m[2] ? await back(m[1], req, res, url) : start(m[1], req, res, url);

@@ -189,7 +189,7 @@ const T = {
     askIn: 'Invite friends', ask: 'Invite', asked: 'Invited', offline: 'Offline', askNone: 'No friends yet. Add one with a friend code on your profile.',
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
-    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is taken. Try another',
+    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name',
     room: 'Room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
@@ -243,7 +243,7 @@ const T = {
     askIn: '邀请好友', ask: '邀请', asked: '已邀请', offline: '不在线', askNone: '还没有好友。到个人主页的「好友」里用好友码添加。',
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
-    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '这个名字已经有人用了，换一个吧',
+    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧',
     room: '房间号', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
@@ -291,12 +291,16 @@ const myWear = () => (account ? account.wear() : null);      // what my animal h
 // Names are one to a player (2026-12-18): a signed-in player's goes through the account (account.js says no if it is
 // taken); a guest may not go by a name some account holds. Animal names are everyone's. Asked of the server; if it
 // cannot be reached the guest goes in, and the server has the last word in the room anyway.
+// (Signed in, the server counts my own name as free to me, and says no to an animal's: nameWhy says which.)
+let nameWhy = '';
 async function nameFree(n) {
-  if (signedIn() || !n) return true;
+  nameWhy = '';
+  if (!n) return true;
   try {
     const r = await fetch(`/auth/name?n=${encodeURIComponent(n)}`, { cache: 'no-store', credentials: 'same-origin' });
     const d = r.ok ? await r.json() : null;
-    return !d || d.free !== false;
+    if (d && d.free === false) { nameWhy = d.why === 'reserved' ? 'nameAnimal' : 'nameTaken'; return false; }
+    return true;
   } catch { return true; }
 }
 function setName(name) {
@@ -2344,7 +2348,7 @@ function renderDoor(code) {
       if (S.view !== 'door') return;
       btn.disabled = false;
       note.className = 'status error';
-      note.innerHTML = `${icon('cross', 18)}<span>${esc(t('nameTaken'))}</span>`;
+      note.innerHTML = `${icon('cross', 18)}<span>${esc(t(nameWhy || 'nameTaken'))}</span>`;
       sound.play('wrong');
       if (nick) { nick.focus(); nick.select(); }
       return;
@@ -2978,7 +2982,7 @@ function renderLobby() {
   if (nick) {
     nick.addEventListener('change', async () => {
       const wanted = String(nick.value || t('an_' + FIGHTERS[fighter].key)).trim().slice(0, 14);
-      if (!(await nameFree(wanted))) { nick.value = me.name; toast(t('nameTaken')); sound.play('wrong'); return; }
+      if (!(await nameFree(wanted))) { nick.value = me.name; toast(t(nameWhy || 'nameTaken')); sound.play('wrong'); return; }
       setName(wanted);
       nick.value = me.name;
       if (!S.room) return;

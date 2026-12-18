@@ -30,7 +30,7 @@ const WORDS = {
     banEver: 'This account has been banned.', banTill: 'This account is banned until {d}.', banWhy: 'Reason: {w}.', banAsk: 'Questions? Write to us.',
     ok: "You're signed in", denied: 'Sign-in was cancelled', fail: "Sign-in didn't go through. Try again",
     how: 'Signed in with', w_google: 'Google', w_discord: 'Discord', w_email: 'email',
-    rename: 'Rename', name_ph: 'Your name', taken: '“{n}” is taken. Try another name', reserved: 'Animal names are for players who are not signed in. Try another name', why_brawl: 'Sign in to play Multiplayer.', why_shop: 'Sign in to enter the shop.', why_road: "Sign in to play Champion's Road.",
+    rename: 'Rename', name_ph: 'Your name', taken: 'That name is already in use', reserved: 'Animal names are for players who are not signed in. Try another name', why_brawl: 'Sign in to play Multiplayer.', why_shop: 'Sign in to enter the shop.', why_road: "Sign in to play Champion's Road.",
     out: 'Sign out', outed: 'Signed out', del: 'Delete my account', del2: 'Press again to delete it for good. This cannot be undone', deleted: 'Your account has been deleted',
   },
   zh: {
@@ -51,7 +51,7 @@ const WORDS = {
     banEver: '这个账号已被封禁。', banTill: '这个账号被封禁到 {d}。', banWhy: '原因：{w}。', banAsk: '有疑问请写信给我们。',
     ok: '登录成功', denied: '登录取消了', fail: '登录没成功，再试一次',
     how: '登录方式', w_google: 'Google', w_discord: 'Discord', w_email: '邮箱',
-    rename: '改名', name_ph: '你的名字', taken: '「{n}」已经有人用了，换一个名字吧', reserved: '小动物的名字留给没登录的玩家，换一个名字吧', why_brawl: '多人模式要先登录才能玩。', why_shop: '商店要先登录才能进。', why_road: '冠军之路要先登录才能玩。',
+    rename: '改名', name_ph: '你的名字', taken: '该名称已被使用', reserved: '小动物的名字留给没登录的玩家，换一个名字吧', why_brawl: '多人模式要先登录才能玩。', why_shop: '商店要先登录才能进。', why_road: '冠军之路要先登录才能玩。',
     out: '退出登录', outed: '已退出登录', del: '删除我的账号', del2: '再点一次就永久删除，无法恢复', deleted: '账号已删除',
   },
 };
@@ -87,6 +87,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   let spent = '';           // the same, for the one telling (onChange) that follows a sign-in made from that sheet
   const WHY_KEY = 'bg-signin-why';      // kept for the trip to Google or Discord and back (this tab only)
   let naming = false;       // my name on my card is a field just now
+  let nameNote = '';        // why the name just typed was not taken ('taken' or 'reserved'), said under it
   let book = null;          // my friends, as GET /auth/friends last gave them: { code, friends, asks, sent, max }
   let card = null;          // the friend whose card is up: { who, stats }
   let asks = 0;             // how many friend requests wait for my answer (the dot on the bar's key)
@@ -102,6 +103,15 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     } catch { return { ok: false, error: 'net' }; }
   };
 
+  // may I go by this name? '' if so, else why not ('taken', 'reserved'); if the server cannot be asked, '' (it has
+  // the last word when the name is sent, took() below)
+  async function nameCheck(n) {
+    try {
+      const r = await fetch(`/auth/name?n=${encodeURIComponent(n)}`, { cache: 'no-store', credentials: 'same-origin' });
+      const d = r.ok ? await r.json() : null;
+      return d && d.free === false ? (d.why === 'reserved' ? 'reserved' : 'taken') : '';
+    } catch { return ''; }
+  }
   // what the server said to a change of name or animal: the account as it now is. A name someone else has (or an
   // animal's name) is refused (2026-12-18: names are one to a player): this browser goes back to the account's name.
   function took(d) {
@@ -111,7 +121,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     user = d.user;
     if (user.name && user.name !== asked) local.take({ name: user.name });
     const refused = d.error === 'taken' || d.error === 'reserved';
-    if (refused) { sound('wrong'); toast(w(d.error, { n: asked }), 4200); }
+    if (refused) { sound('wrong'); nameNote = d.error; toast(w(d.error, { n: asked }), 4200); }
     if (user.name !== had || refused) { onChange(); if (dlg && !naming) paint(); }
   }
   // I am `u` now (or nobody). What the account holds wins; what it lacks it is given from this browser.
@@ -180,13 +190,14 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     const nameHTML = !mine ? esc(name)
       : naming ? `<input class="den-name-in" id="acct-name-in" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(w('name_ph'))}" placeholder="${esc(w('name_ph'))}" value="${esc(name)}">`
         : `<span>${esc(name)}</span><button class="acct-link den-rename" type="button" id="acct-rename">${esc(w('rename'))}</button>`;
+    const noteHTML = mine && nameNote ? `<small class="den-name-note" role="alert">${esc(w(nameNote))}</small>` : '';
     const part = st && st.need ? Math.max(0, Math.min(1, st.into / st.need)) : 0;
     const xp = st && st.need ? `${fmt(st.into)} / ${fmt(st.need)}` : '';
     return `<div class="den-hero">
           <div class="den-stand"><img class="den-stage" src="/img/shop-stage.png?v=1" alt="" width="288" height="168" draggable="false"><div class="den-me">${standHTML(an, on || (st && st.wear) || null)}</div></div>
           <div class="den-id">
             <p class="den-badge"><span class="sr">${esc(w('lv'))}</span><b class="num">${st ? st.level : '–'}</b></p>
-            <p class="acct-name" translate="no">${nameHTML}</p>
+            <p class="acct-name" translate="no">${nameHTML}${noteHTML}</p>
             <div class="den-gauge" role="img" aria-label="${xp}"><i style="--part:${part.toFixed(3)}"></i></div>
             <p class="acct-xpn num">${xp || '&nbsp;'}</p>
             <p class="acct-time"><span>${esc(w('time'))}</span><b>${st ? esc(timeText(st.time)) : '–'}</b></p>
@@ -359,21 +370,37 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     if (tab === 'friends') { wireFriends(); return; }
     // my name: a press on 改名 makes it a field; Enter, or leaving the field, keeps what was typed (nothing typed: as it was)
     const ren = $('#acct-rename', dlg);
-    if (ren) ren.addEventListener('click', () => { naming = true; sound('select'); paint('#acct-name-in'); const f = $('#acct-name-in', dlg); if (f) f.select(); });
+    if (ren) ren.addEventListener('click', () => { naming = true; nameNote = ''; sound('select'); paint('#acct-name-in'); const f = $('#acct-name-in', dlg); if (f) f.select(); });
     const field = $('#acct-name-in', dlg);
     if (field) {
       let kept = false;
-      const keep = (save) => {
+      // a name someone else has (or an animal's) is not taken: 该名称已被使用 is said under the name, and with Enter
+      // the field stays open with what was typed, to be changed; on leaving the field the name stays as it was
+      const keep = async (save, enter = false) => {
         if (kept) return;
         kept = true;
-        naming = false;
         const v = field.value.trim().slice(0, 14);
-        if (save && v && v !== local.name() && local.rename) local.rename(v);
+        if (save && v && v !== local.name() && local.rename) {
+          const why = await nameCheck(v);
+          if (!dlg || tab !== 'me') return;
+          if (why) {
+            nameNote = why;
+            naming = enter;
+            sound('wrong');
+            paint(enter ? '#acct-name-in' : undefined);
+            const f = enter ? $('#acct-name-in', dlg) : null;
+            if (f) { f.value = v; f.select(); }
+            return;
+          }
+          nameNote = '';
+          naming = false;
+          local.rename(v);
+        } else { naming = false; nameNote = ''; }
         if (dlg) paint();
       };
       field.addEventListener('keydown', (e) => {
         if (e.isComposing) return;
-        if (e.key === 'Enter') { e.preventDefault(); keep(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); keep(false); }
+        if (e.key === 'Enter') { e.preventDefault(); keep(true, true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); keep(false); }
       });
       field.addEventListener('blur', () => keep(true));
     }
@@ -468,7 +495,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   function show(reason = '') {
     if (dlg) return;
     if (!user && !ways.google && !ways.discord && !ways.email) return;
-    say = ''; sayGood = false; card = null; naming = false;
+    say = ''; sayGood = false; card = null; naming = false; nameNote = '';
     why = !user && WHYS.includes(reason) ? reason : '';
     tab = user && asks ? 'friends' : 'me';      // a request is waiting: the sheet opens on it
     dlg = document.createElement('dialog');
