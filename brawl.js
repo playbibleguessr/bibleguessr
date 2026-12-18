@@ -529,6 +529,18 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const { ref } = g;
     const bk = B.books[ref.b];
     const n = B.chapterOf(ref.b, ref.c).n;
+    // 猜错书卷的时候猜哪一卷。冠军之路的对手只在自己那一段里猜（g.opts.books，和出题是同一段）：律法书的拳手猜错了
+    // 也还是律法书里的一卷，不会猜到启示录去（用户 2026-12-17 定的）。别的玩法是整本圣经。
+    // 擦边：同一大类里的另一卷；打空：别的大类里的一卷。那一段里没有这样的书卷（整段只有一个大类，或者这一类只有
+    // 一卷）：就在这一段里随便另挑一卷，判成什么由 judge 说了算。整段只有一卷：改猜这一卷的另一章
+    const span = g.opts && Array.isArray(g.opts.books) ? g.opts.books : [0, B.books.length - 1];
+    let wrongBooks = [];
+    if (tier === 'graze' || tier === 'miss') {
+      const inSpan = B.books.map((x, b) => b).filter((b) => b !== ref.b && b >= span[0] && b <= span[1]);
+      const fit = inSpan.filter((b) => (B.books[b].cat === bk.cat) === (tier === 'graze'));
+      wrongBooks = fit.length ? fit : inSpan;
+      if (!wrongBooks.length) tier = 'hit';
+    }
     let a = { b: ref.b, c: ref.c, v: ref.v };
     if (tier === 'heavy') {
       if (n < 2) a.v = ref.v;
@@ -537,10 +549,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (bk.ch.length < 2) a.v = n > 1 ? (ref.v > 1 ? ref.v - 1 : ref.v + 1) : ref.v;
       else { let c = 1 + Math.floor(random() * bk.ch.length); if (c === ref.c) c = c > 1 ? c - 1 : c + 1; a = { b: ref.b, c, v: null }; }
     } else if (tier === 'graze' || tier === 'miss') {
-      const others = B.books.map((x, b) => b).filter((b) => b !== ref.b && (B.books[b].cat === bk.cat) === (tier === 'graze'));
-      // 这一类里没有别的书卷（使徒行传、启示录）：猜到别的类去
-      const pickFrom = others.length ? others : B.books.map((x, b) => b).filter((b) => b !== ref.b);
-      a = { b: pickOne(pickFrom), c: null, v: null };
+      a = { b: pickOne(wrongBooks), c: null, v: null };
     }
     if (late) p.ans = noted(p, a, Math.min(now(), g.endsAt)); else answer(g, p, a);
   }

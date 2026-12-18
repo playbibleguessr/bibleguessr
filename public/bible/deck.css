@@ -338,6 +338,8 @@ html:not([lang="en"]) .ch-key[data-len="s"] { font-size: 16px; }
 @media (max-width: 560px) {
   .gym-top { gap: calc(var(--px) * 2); }
   .gym-top .skills { grid-template-columns: repeat(2, minmax(84px, 1fr)); }
-  .gym-top .skill { padding: 3px calc(var(--px) * 4) 2px var(--px); }
+  /* the price sits in the corner, 20 px wide: the name must end before it */
+  .gym-top .skill { padding: 3px 22px 2px var(--px); }
+  html[lang="en"] .gym-top .skills { grid-template-columns: repeat(2, minmax(98px, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .gym-top .skill.nope, .gym-top .bw-bars.gain .bw-bar.mp i b { animation: none; } }

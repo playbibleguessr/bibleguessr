@@ -151,10 +151,13 @@ body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; h
   --sgap: clamp(8px, 1.2cqw, 20px);
   --sw: min(calc((100cqw - var(--sgap) * 5) / 4), 250px); --zone: clamp(150px, 33cqh, 244px);
   --sh: calc(var(--zone) - var(--px) * 2.5);
-  --rw: min(100cqw, calc((72cqh - var(--zone)) * 2.208), 1100px);
+  /* --crest: the Champion's Road board is as tall as the others, and its laurel and pennants stand above it: the
+     ring stands back by that much more, so they never reach the verse ribbon or the bell */
+  --crest: max(0px, calc(var(--sw) * 0.108 - 8px));
+  --rw: min(100cqw, calc((72cqh - var(--zone) - var(--crest)) * 2.208), 1100px);
 }
 .hall-title.signed .jumbo-spot { height: clamp(104px, 27cqh, 240px); }
-.hall-title.signed .ring-box { --rh: calc(var(--rw) / 2.208); width: var(--rw); bottom: var(--zone); }
+.hall-title.signed .ring-box { --rh: calc(var(--rw) / 2.208); width: var(--rw); bottom: calc(var(--zone) + var(--crest)); }
 .hall-signs { position: absolute; left: 0; right: 0; bottom: calc(var(--px) * 2.5); z-index: 60; display: grid; grid-template-columns: repeat(4, var(--sw)); justify-content: center; align-items: end; gap: var(--sgap); pointer-events: none; }
 .hall-sign {
   position: relative; display: grid; justify-items: center; width: var(--sw); margin: 0; padding: 0; border: 0;
@@ -218,6 +221,7 @@ html[lang="en"] .hs-name { font-family: var(--disp); font-size: min(clamp(24px, 
   .hall-title.signed > * {
     --sw: min(calc(50cqw - var(--sgap) * 1.5), 250px); --zone: clamp(206px, 45cqh, 330px);
     --sh: calc((var(--zone) - var(--px) * 2.5 - var(--sgap)) / 2);
+    --crest: 0px;
     --rw: min(100cqw, calc((72cqh - var(--zone)) * 2.208), 1100px);
   }
   .hall-title.signed .jumbo-spot { height: clamp(100px, 24cqh, 240px); }
@@ -517,6 +521,19 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 /* a desk with nobody to choose at it (signed in, or a guest who chose at the door): its first row is only the keys */
 .rig[data-rig="room"] .rig-me.bare { grid-template-columns: minmax(0, 1fr); grid-template-areas: "gd"; }
 .rig-me.bare .rig-keys { flex-wrap: wrap; }
+/* The desk's note, at the free end of the row of keys: one key tall whatever it says (two rows of words at most),
+   so the desk keeps its height, and never over a setting. */
+.rig-keys > .status { flex: 1 1 0; align-self: center; justify-content: flex-end; min-width: 0; height: 38px; min-height: 0; margin: 0; line-height: 1.04; text-align: right; color: #F3E3B8; }
+.rig-keys > .status.error { color: #EA7E6A; }
+@media (max-width: 899px) {
+  /* a phone's row of keys is full: the note has the band kept for it under the start key */
+  .rig-keys > .status { position: absolute; left: calc(var(--px) * 3); right: calc(var(--px) * 3); bottom: calc(var(--px) * 3); z-index: 6; height: 47px; align-items: flex-start; justify-content: center; line-height: 1.3; text-align: center; }      /* (over the two keys' own ground, which is laid a little past them) */
+}
+/* A slider in a room is one length wherever it stands: alone on a row it ran the whole width of the desk (the CPU
+   fighters, the user's report, 2026-12-17). */
+/* a slider shares its row as before, but one left alone on a row stops at a slider's length and does not run the width of the desk */
+@media (min-width: 900px) { .rig[data-rig="room"] .cell-range { max-width: 180px; } }
+@media (max-width: 899px) { .rig[data-rig="room"] .cell-range { max-width: calc((100% - var(--px) * 5) / 2); } }
 .guide .ch-head { min-height: 38px; }
 .guide .ch-close { width: 38px; height: 38px; }
 .gd-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--px) * 3) calc(var(--px) * 6); }

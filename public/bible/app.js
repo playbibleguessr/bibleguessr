@@ -2734,13 +2734,21 @@ function renderLobby() {
   // and animal (my card, the shop); a guest chose at the door. The desk's first row is its keys: asking friends in
   // (signed in), the host's switch, the skill guide. Only where the server offers no way to sign in at all is the
   // old row still here, or nobody could say who they are.
+  // (a team duel with everybody on one side cannot start: the desk says what to do about it)
+  const sides = cfg.gm === 'teams' ? lineupOf() : null;
+  const lopsided = !!sides && seats >= 2 && (!sides.some((p) => p.tm === 0) || !sides.some((p) => p.tm === 1));
+  const noteHTML = `<p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : S.isHost && !teamsOk ? t(fight ? 'needTwo' : 'needTeams') : S.isHost && lopsided ? t('oneTeam') : ''}</p>`;
+  // The note (two fighters are needed; fetching; an error) has the free end of the desk's row of keys: beside the
+  // start key it lay over the settings once they took two rows (the user's report, 2026-12-17).
+  const bare = !!(fight && account && account.offered());
   const keysHTML = `<div class="rig-keys">
           ${signedIn() ? `<button class="rig-guide rig-ask" id="ask-in" type="button" aria-haspopup="dialog" aria-expanded="${$('#ask-tray') ? 'true' : 'false'}">${pix('users', 18)}<span>${t('askIn')}</span></button>` : ''}
           ${S.isHost ? visKeyHTML() : ''}
           <button class="rig-guide" id="guide" type="button" aria-haspopup="dialog" aria-expanded="${$('#guide-tray') ? 'true' : 'false'}">${icon('info', 18)}<span>${t('guide')}</span></button>
           <button class="rig-guide rig-swap" id="swap" type="button" data-team="${myTm === 1 ? 1 : 0}" ${cfg.gm === 'teams' ? '' : 'tabindex="-1" aria-hidden="true" style="visibility:hidden"'}><i class="swap-dot" aria-hidden="true"></i><span>${t('swap')}</span></button>
+          ${noteHTML}
         </div>`;
-  const pickerHTML = !fight ? '' : account && account.offered() ? `
+  const pickerHTML = !fight ? '' : bare ? `
       <div class="rig-me bare">${keysHTML}</div>` : `
       <div class="rig-me">
         <label class="rig-name" for="nick"><span>${t('fighter')}</span><input class="well" id="nick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(t('name'))}" placeholder="${esc(t('namePh'))}" value="${esc(me.name)}"></label>
@@ -2750,10 +2758,6 @@ function renderLobby() {
           <button class="rig-guide" id="guide" type="button" aria-haspopup="dialog" aria-expanded="${$('#guide-tray') ? 'true' : 'false'}">${icon('info', 18)}<span>${t('guide')}</span></button>
         </div>
       </div>`;
-  // (a team duel with everybody on one side cannot start: the desk says what to do about it)
-  const sides = cfg.gm === 'teams' ? lineupOf() : null;
-  const lopsided = !!sides && seats >= 2 && (!sides.some((p) => p.tm === 0) || !sides.some((p) => p.tm === 1));
-  const noteHTML = `<p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : S.isHost && !teamsOk ? t(fight ? 'needTwo' : 'needTeams') : S.isHost && lopsided ? t('oneTeam') : ''}</p>`;
   paintLineup();
   // A brawl's room: who I am, what the host has set (a guest sees it and cannot move it), and the bell.
   // (The rooms with a score are no longer offered: their markup is the other branch, as it was.)
@@ -2766,7 +2770,7 @@ function renderLobby() {
         ${S.isHost
     ? `<button class="btn rig-start" id="start" type="button" ${teamsOk && !lopsided && !host.starting ? '' : 'disabled'}><img class="btn-bell" src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false">${t('startGame')}</button>`
     : `<p class="waiting"><span class="blink">${t('waitStart')}</span></p>`}
-        ${noteHTML}
+        ${bare ? '' : noteHTML}
       </div>
     </div>` : `
     <div class="col lobby">
