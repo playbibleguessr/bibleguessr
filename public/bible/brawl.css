@@ -838,3 +838,50 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 @container (min-width: 760px) { .ft-say { max-width: min(46cqw, 264px); padding: 4px 9px 5px; font-size: 18px; line-height: 20px; } }
 @media (prefers-reduced-motion: no-preference) { .ft-say:not(.still) { animation: say-in 140ms steps(3, end); } }
 @keyframes say-in { from { opacity: 0; scale: 0.6; } }
+
+/* ---------- the three ways to play a room (2026-12-17) ----------
+   A team duel: one health bar a team, over its own side of the ring (red on the left, blue on the right: the ring's
+   own corners). Nobody has a bar of their own there, nor in a battle royale, which has no health at all. */
+/* Where they lie (2026-12-17): in the strip over the arena, as its second line, under the round and the clock and
+   over the big screen: red to the left and blue to the right, each over the side its team stands on, the way a
+   fighting game has them. They used to hang on the ring's top edge, where they lay on the big screen and on the
+   names of the back row. The strip is two lines tall for the whole of a team duel, so nothing moves when a bar
+   is hit; a lobby has no bars (its names say the teams). */
+.hud-row { display: contents; }
+body[data-hall][data-view="play"] .hud[data-teams] { row-gap: calc(var(--px) * 1.5); padding-bottom: calc(var(--px) * 1.5); }
+.team-bars { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(10px, 4%, 44px); min-width: 0; pointer-events: none; }
+.team-bar { --c: #E45841; --c-hi: #F08D7A; --c-lo: #8F3A32; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; margin: 2px 4px; padding: 3px 6px 3px 3px; font-size: 12px; line-height: 1; color: #FFF9E1; background: #13202F; box-shadow: 0 0 0 2px #13202F, 0 0 0 4px #3D5063; }
+.team-bar[data-team="1"] { --c: #4F8FDB; --c-hi: #8DBBEE; --c-lo: #2C528A; direction: rtl; padding: 3px 3px 3px 6px; }
+.team-bar[data-team="1"] > * { direction: ltr; }
+.tb-name { padding: 4px 7px 3px; font-weight: 400; white-space: nowrap; color: #13202F; background: var(--c); box-shadow: inset 0 2px 0 0 var(--c-hi), inset 0 -2px 0 0 var(--c-lo); }
+.tb-meter { position: relative; display: block; height: 14px; background: #2B3A4B; box-shadow: inset 0 2px 0 0 #1B2532; overflow: hidden; }
+/* both drain towards the middle of the hall: the red bar's left end and the blue bar's right end stay full */
+.tb-meter u, .tb-meter b { position: absolute; inset: 0 auto 0 0; width: var(--hp, 100%); }
+.team-bar[data-team="1"] .tb-meter u, .team-bar[data-team="1"] .tb-meter b { inset: 0 0 0 auto; }
+.tb-meter u { background: #FFF9E1; transition: width 640ms linear 320ms; }
+.tb-meter b { background: var(--c); box-shadow: inset 0 3px 0 0 var(--c-hi), inset 0 -3px 0 0 var(--c-lo); transition: width 120ms steps(3, end); }
+.tb-num { min-width: 2.2em; font-size: 22px; line-height: 0.7; text-align: center; }
+.team-bar.mine .tb-name::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; vertical-align: 1px; background: #C6D858; box-shadow: 0 0 0 1px #13202F; }
+.team-bar.down { filter: grayscale(0.7) brightness(0.8); }
+.team-bar.struck { animation: tb-struck 260ms steps(4, end); }
+@keyframes tb-struck { 0% { filter: brightness(1.9); } 100% { filter: none; } }
+@media (min-width: 760px) {
+  .team-bar { gap: 8px; padding: 3px 8px 3px 3px; font-size: 14px; }
+  .team-bar[data-team="1"] { padding: 3px 3px 3px 8px; }
+  .tb-name { padding: 4px 9px 3px; }
+  .tb-meter { height: 16px; }
+  .tb-num { font-size: 26px; }
+}
+@media (max-width: 420px) { .team-bars { gap: 8px; } .tb-name { padding: 3px 5px 2px; } }
+.arena[data-mode="teams"] .ft .hpb, .arena[data-mode="royale"] .ft .hpb { display: none; }
+/* whose side a fighter is on: the plate under the name is the team's colour (in the room and in the fight) */
+.arena[data-mode="teams"] .ft[data-team="0"] .ft-name span { background: #8E3229; box-shadow: inset 0 -2px 0 0 #E45841; }
+.arena[data-mode="teams"] .ft[data-team="1"] .ft-name span { background: #27508F; box-shadow: inset 0 -2px 0 0 #4F8FDB; }
+.arena[data-mode="teams"] .ft.me[data-team] .ft-name span { color: #E2F08A; }
+.bw-bars[data-mode="royale"] .bw-bar.hp { visibility: hidden; }
+/* the end of a team duel: the winning team stands on the card together; the board marks each row's team */
+.bw-champ.many { grid-auto-flow: column; justify-content: center; gap: calc(var(--px) * 4); }
+.bw-champ.many .fighter { --f: clamp(2.6px, calc(22px / var(--n, 2)), 5px); }
+.team-dot { display: block; width: 14px; height: 14px; background: #E45841; box-shadow: 0 0 0 2px #13202F; }
+.bw-board li[data-team="1"] .team-dot { background: #4F8FDB; }
+@media (prefers-reduced-motion: reduce) { .team-bar.struck { animation: none; } .tb-meter u { transition: none; } }

@@ -13,6 +13,14 @@
 //   begin 开打 · round 新回合（带经文）· in 有人出拳了 · fx 有人放了技能 · result 这回合的结算 · stop 收场
 //
 // 数值（血量、伤害、倍率、技能耗蓝……）全部在 brawl-config.js。
+//
+// 玩法（2026-12-17，房主开局时选，g.mode）：
+//   ffa     大乱斗：每人一条血，各打各的，最后站着的赢（原来唯一的玩法）
+//   teams   队伍对决：两队，每队共用一条血（g.teams[k].hp）。拳打在对面那一队的血条上，哪一队的血先空就输。
+//           队友之间打不着，捣乱的技能也只打对面。血条空之前没有人倒下
+//   royale  大逃杀：没有血。每回合猜得离正确答案最远的那一个出局，变成幽灵（没出拳的算最远，有几个出局几个）；
+//           剩最后一个就是赢家。猜得最近的那位出拳把出局的打倒
+// 冠军之路（g.road 是第几关）：一个玩家对一个电脑拳手的 ffa，对手的血、命中率、出题范围在 road-config.js。
 'use strict';
 
 const fs = require('fs');
@@ -20,6 +28,7 @@ const fs = require('fs');
 const TIERS = ['miss', 'graze', 'hit', 'heavy'];
 const rankOf = (tier) => TIERS.indexOf(tier);                 // 没作答是 -1，排在“打空”后面
 const LEVELS = ['easy', 'normal', 'hard'];
+const MODES = ['ffa', 'teams', 'royale'];
 const SELF = ['book', 'fist'];                    // 给自己用的技能
 const FOE = ['blank', 'babel', 'dark'];           // 打别人的技能
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -58,7 +67,7 @@ function loadBible(dataFile, levelsFile, cats) {
   return { books, chapters, total, refAt, chapterOf, ntStart, pools };
 }
 
-function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null }) {
+function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, road = null, roadOf = () => null }) {
   const B = loadBible(dataFile, levelsFile, cfg.cats);
   const games = new Map();      // 房间名 -> 这个房间正在打的一局
   const rnd = (a, b) => a + random() * (b - a);
@@ -70,7 +79,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     roundStep: cfg.roundStep, speedBonus: cfg.speedBonus, behindBonus: cfg.behindBonus || 0, maxRounds: cfg.maxRounds,
     tiers: cfg.tiers, skills: cfg.skills, cats: cfg.cats, anim: cfg.anim,
   };
-  const pubOf = (g) => ({ ...pub, hp: g.hp, seconds: g.seconds, type: g.type });
+  const pubOf = (g) => ({ ...pub, hp: g.hp, seconds: g.seconds, type: g.type, mode: g.mode || 'ffa', teamHp: g.teamHp || 0, road: Number.isInteger(g.road) ? g.road : null });
   // 一回合多少毫秒；整节经文最多用多久出完（回合短的时候跟着缩短，不然字还没出完时间就到了）
   const msOf = (g) => g.ms || cfg.seconds * 1000;
   const typeCap = (ms) => Math.min(cfg.type.maxMs, Math.round(ms * (cfg.type.share || 1)));
@@ -87,11 +96,15 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   const multOf = (r) => Math.round((1 + cfg.roundStep * (r - 1)) * 100) / 100;
   const here = (g, p) => { const room = rooms.get(g.room); return !!room && !!p.sid && room.members.has(p.sid); };
   const rowsOf = (g) => [...g.players.values()].map((p) => [p.id, p.hp, p.mp, p.alive ? 1 : 0]);
+  // 队伍对决里两队各剩多少血（别的玩法是 null）
+  const tmOf = (g) => (g.teams ? g.teams.map((t) => t.hp) : null);
 
   // ---------- 出题 ----------
   function poolFor(opts) {
-    const from = opts.s === 'nt' ? B.ntStart : 0;
-    const to = opts.s === 'ot' ? B.ntStart : B.total;
+    // books：只出这几卷（冠军之路每位对手自己的那一段）；没有就按新旧约
+    const span = Array.isArray(opts.books) ? opts.books : null;
+    const from = span ? B.books[span[0]].start : opts.s === 'nt' ? B.ntStart : 0;
+    const to = span ? B.books[span[1]].start + B.books[span[1]].n : opts.s === 'ot' ? B.ntStart : B.total;
     let pool = (B.pools[LEVELS.indexOf(opts.d)] || [])
       .map(([a, n]) => [Math.max(a, from), Math.min(a + n, to)])
       .filter(([a, z]) => z > a)
@@ -179,10 +192,11 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
   // ---------- 结算：只动数字，不碰网络。返回要发给页面的那份结果 ----------
   // 落后加成：打的人的血比挨打的人少多少。页面上对手头顶的“+32%”是同一条算式（public/bible/brawl.js 的 upOf）
-  const upOf = (g, mine, theirs) => 1 + (cfg.behindBonus || 0) * clamp((theirs - mine) / (g.hp || cfg.hp), 0, 1);
+  const upOf = (g, mine, theirs, full = g.hp || cfg.hp) => 1 + (cfg.behindBonus || 0) * clamp((theirs - mine) / full, 0, 1);
   function settle(g) {
     const { ref, r } = g;
-    const mult = 1 + cfg.roundStep * (r - 1);
+    const mode = g.mode || 'ffa';
+    const mult = mode === 'royale' ? 1 : 1 + cfg.roundStep * (r - 1);
     const ms = msOf(g);
     const pl = [...g.players.values()];
     const startHp = new Map(pl.map((p) => [p.id, p.hp]));
@@ -196,7 +210,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const pow = p.alive ? j.base * mult * speed : 0;
       // 结算界面的四个数用的：counts 这一回合算不算数（回合开始时还站着，或者倒下以后照样出了拳；
       // 倒下以后不再出拳的回合不算，免得把人越拖越低）、acc 猜得多准、used 从经文出现到出拳用了多少毫秒（没出拳算整个回合）
+      // far：离正确答案多少节（大逃杀按它排谁最远；没出拳是无穷远，用铁拳猜对书卷是 0）
       p.round = { tier: j.tier, exact: !!j.exact, mp: j.mp, raw: Math.round(pow), pow, taken: 0, at: p.ans ? p.ans.at : Infinity,
+        far: p.ans ? (j.exact ? 0 : Math.abs(posOf(p.ans) - posOf(ref))) : Infinity,
         counts: p.alive || !!p.ans, acc: accOf(p.ans, ref, j), used: ms - left };
     }
 
@@ -204,18 +220,90 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const order = fighters.filter((p) => p.round.raw > 0)
       .sort((a, b) => rankOf(b.round.tier) - rankOf(a.round.tier) || b.round.raw - a.round.raw || a.round.at - b.round.at);
     const hits = [];
-    for (const a of order) {
-      let t = a.aim ? g.players.get(a.aim) : null;
-      if (!t || t === a || !fighters.includes(t)) t = defaultTarget(g, a, fighters);
-      if (!t) continue;
-      // 落后加成：回合开始时自己的血比对方少多少（占开局满血的几成），这一拳就重几成。大家同时出拳，所以都按回合开始时的血算
-      const up = upOf(g, startHp.get(a.id), startHp.get(t.id));
-      const d = Math.min(Math.round(a.round.pow * up), Math.max(0, cfg.capPerRound - t.round.taken));      // 一回合最多掉这么多血
-      t.round.taken += d;
-      t.hp = Math.max(0, t.hp - d);
-      a.stats.dmg += d;
-      a.stats.best = Math.max(a.stats.best, d);
-      hits.push({ f: a.id, t: t.id, d, tier: a.round.tier, hp: t.hp, up: Math.round(up * 100) / 100 });
+    // 同时倒下的人谁排前面：这回合命中等级高的，再比回合开始时的血
+    const better = (a, b) => rankOf(b.round.tier) - rankOf(a.round.tier) || startHp.get(b.id) - startHp.get(a.id) || b.round.raw - a.round.raw || a.round.at - b.round.at;
+    let fallen = [];
+    let win = null;
+    let winTeam = -1;
+
+    if (mode === 'teams') {
+      // 队伍对决：拳打在对面那一队共用的血条上。点了对面的谁，就冲着谁打（只是演出来的样子）；没点就随便挑一个
+      const T = g.teams;
+      const startT = T.map((t) => t.hp);
+      const dealt = [0, 0];
+      const takenT = [0, 0];
+      for (const a of order) {
+        const foes = fighters.filter((p) => p.team !== a.team);
+        let t = a.aim ? g.players.get(a.aim) : null;
+        if (!t || !foes.includes(t)) t = foes.length ? pickOne(foes) : null;
+        if (!t) continue;
+        // 落后加成按两队的血差算；一队一回合最多掉 capPerRound × 这一队的人数
+        const up = upOf(g, startT[a.team], startT[t.team], g.teamHp);
+        const d = Math.min(Math.round(a.round.pow * up), Math.max(0, cfg.capPerRound * T[t.team].n - takenT[t.team]));
+        takenT[t.team] += d;
+        t.round.taken += d;
+        T[t.team].hp = Math.max(0, T[t.team].hp - d);
+        dealt[a.team] += d;
+        a.stats.dmg += d;
+        a.stats.best = Math.max(a.stats.best, d);
+        hits.push({ f: a.id, t: t.id, d, tier: a.round.tier, hp: T[t.team].hp, up: Math.round(up * 100) / 100 });
+      }
+      const dead = T.map((t) => t.hp <= 0);
+      // 两队一起空：这回合打得多的那一队赢，剩一滴血（一样多：回合开始时血多的）
+      if (dead[0] && dead[1]) { winTeam = dealt[0] === dealt[1] ? (startT[0] >= startT[1] ? 0 : 1) : (dealt[0] > dealt[1] ? 0 : 1); T[winTeam].hp = 1; }
+      else if (dead[0] || dead[1]) winTeam = dead[0] ? 1 : 0;
+      else if (cfg.maxRounds && r >= cfg.maxRounds) winTeam = T[0].hp === T[1].hp ? (dealt[0] >= dealt[1] ? 0 : 1) : (T[0].hp > T[1].hp ? 0 : 1);
+      for (const p of pl) p.hp = T[p.team].hp;      // 每个人身上的血就是自己那一队的血
+      if (winTeam >= 0) {
+        for (const p of pl) p.place = p.team === winTeam ? 1 : 2;
+        if (T[1 - winTeam].hp <= 0) { fallen = pl.filter((p) => p.team !== winTeam); for (const p of fallen) { p.alive = false; p.out = r; } }
+        win = pl.find((p) => p.team === winTeam) || null;
+      }
+    } else {
+      if (mode === 'royale') {
+        // 大逃杀：没出拳的全出局；都出了拳，就是离得最远的那一个（一样远：出拳晚的）。总要有人留下
+        const said = fighters.filter((p) => p.ans);
+        let outs = [];
+        if (!said.length) outs = fighters.length > 1 ? [pickOne(fighters)] : [];
+        else {
+          outs = fighters.filter((p) => !p.ans);
+          if (!outs.length && fighters.length > 1) outs = [fighters.slice().sort((x, y) => y.round.far - x.round.far || y.round.at - x.round.at)[0]];
+        }
+        // 留下的人里猜得最近的那位出拳，把出局的打倒
+        const best = fighters.filter((p) => !outs.includes(p)).sort((x, y) => x.round.far - y.round.far || x.round.at - y.round.at)[0];
+        for (const o of outs) {
+          o.hp = 0;
+          if (best) hits.push({ f: best.id, t: o.id, d: 0, tier: best.round.tier === 'none' ? 'miss' : best.round.tier, hp: 0, up: 1, out: 1 });
+        }
+      } else {
+        for (const a of order) {
+          let t = a.aim ? g.players.get(a.aim) : null;
+          if (!t || t === a || !fighters.includes(t)) t = defaultTarget(g, a, fighters);
+          if (!t) continue;
+          // 落后加成：回合开始时自己的血比对方少多少（占开局满血的几成），这一拳就重几成。大家同时出拳，所以都按回合开始时的血算
+          const up = upOf(g, startHp.get(a.id), startHp.get(t.id));
+          const d = Math.min(Math.round(a.round.pow * up), Math.max(0, cfg.capPerRound - t.round.taken));      // 一回合最多掉这么多血
+          t.round.taken += d;
+          t.hp = Math.max(0, t.hp - d);
+          a.stats.dmg += d;
+          a.stats.best = Math.max(a.stats.best, d);
+          hits.push({ f: a.id, t: t.id, d, tier: a.round.tier, hp: t.hp, up: Math.round(up * 100) / 100 });
+        }
+      }
+      // 倒下的人。同时倒下：这回合命中等级高的排前面，再比回合开始时的血
+      fallen = fighters.filter((p) => p.hp <= 0).sort(better);
+      const standing = fighters.filter((p) => p.hp > 0);
+      if (standing.length === 1) win = standing[0];
+      else if (standing.length === 0 && fallen.length) { win = fallen.shift(); win.hp = 1; }      // 一起倒下的人里最好的那个站着，剩一滴血
+      else if (standing.length > 1 && cfg.maxRounds && r >= cfg.maxRounds) {
+        // 打满了还没分出胜负：到此为止，按血排名次（血一样多，这回合打得好的排前面）
+        standing.sort((a, b) => b.hp - a.hp || better(a, b));
+        standing.forEach((p, k) => { p.place = k + 1; });
+        win = standing[0];
+      }
+      const ahead = standing.length + (win && standing.length === 0 ? 1 : 0);
+      fallen.forEach((p, k) => { p.alive = false; p.out = r; p.place = ahead + k + 1; });
+      if (win) win.place = 1;
     }
 
     // 回蓝：答题的（答得越近越多）+ 挨打的（这回合被打掉的血越多越多；回合倍率不算在里面，所以前后期攒得一样快）。
@@ -234,23 +322,6 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       }
     }
 
-    // 倒下的人。同时倒下：这回合命中等级高的排前面，再比回合开始时的血
-    const better = (a, b) => rankOf(b.round.tier) - rankOf(a.round.tier) || startHp.get(b.id) - startHp.get(a.id) || b.round.raw - a.round.raw || a.round.at - b.round.at;
-    const fallen = fighters.filter((p) => p.hp <= 0).sort(better);
-    const standing = fighters.filter((p) => p.hp > 0);
-    let win = null;
-    if (standing.length === 1) win = standing[0];
-    else if (standing.length === 0 && fallen.length) { win = fallen.shift(); win.hp = 1; }      // 一起倒下的人里最好的那个站着，剩一滴血
-    else if (standing.length > 1 && cfg.maxRounds && r >= cfg.maxRounds) {
-      // 打满了还没分出胜负：到此为止，按血排名次（血一样多，这回合打得好的排前面）
-      standing.sort((a, b) => b.hp - a.hp || better(a, b));
-      standing.forEach((p, k) => { p.place = k + 1; });
-      win = standing[0];
-    }
-    const ahead = standing.length + (win && standing.length === 0 ? 1 : 0);
-    fallen.forEach((p, k) => { p.alive = false; p.out = r; p.place = ahead + k + 1; });
-    if (win) win.place = 1;
-
     const A = cfg.anim;
     const per = hits.length > 5 ? A.hitFast : A.hit;
     const playMs = A.reveal + A.tiers + hits.length * per
@@ -262,15 +333,18 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       ans: pl.filter((p) => p.ans).map((p) => [p.id, p.ans.b, p.ans.c, p.ans.v]),
       hits,
       pl: rowsOf(g),
+      ...(g.teams ? { tm: tmOf(g) } : {}),
       ko: fallen.map((p) => p.id),
       win: win ? win.id : null,
+      ...(winTeam >= 0 ? { wt: winTeam } : {}),
       playMs,
-      final: win ? pl.slice().sort((a, b) => a.place - b.place).map((p) => ({
+      final: win ? pl.slice().sort((a, b) => a.place - b.place || b.stats.acc - a.stats.acc).map((p) => ({
         // 结算界面每个人的四个数：acc 准确率（百分之几）、sec 平均每题用了几秒（一位小数）、book 猜对书卷的回合数
         // （书卷对了就算，章和节也对的当然也算，用铁拳猜对的也算）、exact 正好猜中那一节的回合数（铁拳猜对书卷按游戏规则是满分，也算）。
         // dmg 和 best（总伤害、最强一击）页面现在不显示了，数还留着
         id: p.id, place: p.place, out: p.out, exact: p.stats.exact, book: p.stats.book, dmg: p.stats.dmg, best: p.stats.best,
         acc: accPct(p.stats), sec: p.stats.n ? Math.round(p.stats.ms / p.stats.n / 100) / 10 : 0,
+        ...(g.teams ? { tm: p.team } : {}),
       })) : null,
     };
   }
@@ -311,7 +385,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     g.last = null;
     g.closing = false;
     for (const p of g.players.values()) { p.ans = null; p.aim = null; p.round = null; p.fx = {}; }
-    send(g, { k: 'round', r: g.r, mult: multOf(g.r), en: text.en[g.truth], zh: text.zh[g.truth], ms, lead: cfg.leadMs, typed: g.typeMs, pl: rowsOf(g) });
+    send(g, { k: 'round', r: g.r, mult: multOf(g.r), en: text.en[g.truth], zh: text.zh[g.truth], ms, lead: cfg.leadMs, typed: g.typeMs, pl: rowsOf(g), ...(g.teams ? { tm: tmOf(g) } : {}) });
     g.roundTimer = later(g, cfg.leadMs + ms + cfg.graceMs, () => finish(g));
     for (const p of g.players.values()) if (p.bot) planBot(g, p);
   }
@@ -393,7 +467,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (kind === 'book') { p.fx.book = g.ref.b; out.b = g.ref.b; }
       else p.fx.fist = true;                                      // 从现在起这一回合他只交书卷（answer 里的 noted）
     } else {
-      const hit = [...g.players.values()].filter((t) => t !== p && t.alive && !t.ans && !g.hex[kind].has(t.id));
+      const hit = [...g.players.values()].filter((t) => t !== p && t.alive && !t.ans && !g.hex[kind].has(t.id) && !(g.teams && t.team === p.team));
       if (!hit.length) return { ok: false, code: 'target' };       // 都出拳了，或者都已经中过这一招：不白扣蓝
       for (const t of hit) { g.hex[kind].add(t.id); t.fx[kind] = true; }
       fx.to = hit.map((t) => t.id);
@@ -409,12 +483,15 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // ---------- 电脑对手 ----------
   function planBot(g, p) {
     // 电脑打谁：有时随便挑一个还站着的，其余时候打血最多的
-    if (p.alive) {
-      const foes = [...g.players.values()].filter((t) => t !== p && t.alive);
-      const t = random() < cfg.bot.randomAim ? (foes.length ? pickOne(foes) : null) : topTarget(g, p);
+    // （队伍对决：对面随便一个；大逃杀不用挑）
+    if (p.alive && g.mode !== 'royale') {
+      const foes = [...g.players.values()].filter((t) => t !== p && t.alive && !(g.teams && t.team === p.team));
+      const t = g.teams || random() < cfg.bot.randomAim ? (foes.length ? pickOne(foes) : null) : topTarget(g, p);
       if (t) p.aim = t.id;
     }
-    const at = cfg.leadMs + msOf(g) * rnd(cfg.bot.answerFrom, cfg.bot.answerTo);
+    // 冠军之路的对手有自己的快慢（p.pace）
+    const pace = p.pace || [cfg.bot.answerFrom, cfg.bot.answerTo];
+    const at = cfg.leadMs + msOf(g) * rnd(pace[0], pace[1]);
     g.botTimers.push(later(g, at, () => { botAnswer(g, p, false); }));
     // 蓝够了：也许放一个技能（放哪个见 botSkill）。什么时候放：这个技能能用了以后，再过一小会儿
     const kind = botSkill(p, g);
@@ -432,7 +509,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const can = (p.alive ? [...SELF, ...FOE] : FOE).filter((k) => !g || cdLeft(g, p, k) === 0);
     if (!can.length) return null;
     if (!can.includes(p.want)) p.want = pickOne(can);
-    if (p.mp < cfg.skills[p.want].cost || random() >= cfg.bot.cast) return null;
+    if (p.mp < cfg.skills[p.want].cost || random() >= (Number.isFinite(p.castP) ? p.castP : cfg.bot.cast)) return null;
     const kind = p.want;
     p.want = null;
     return kind;
@@ -441,7 +518,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // 用了“铁拳”的只交书卷：抽到书卷对的（普攻或重击），就是满分
   function botAnswer(g, p, late) {
     if (g.state !== 'ask' || p.ans) return;
-    const odds = cfg.bot.odds;
+    const odds = p.odds || cfg.bot.odds;      // 冠军之路的对手有自己的命中率
     let roll = random();
     let tier = 'miss';
     for (const name of TIERS.slice().reverse()) { if (roll < odds[name]) { tier = name; break; } roll -= odds[name]; }
@@ -461,7 +538,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       else { let c = 1 + Math.floor(random() * bk.ch.length); if (c === ref.c) c = c > 1 ? c - 1 : c + 1; a = { b: ref.b, c, v: null }; }
     } else if (tier === 'graze' || tier === 'miss') {
       const others = B.books.map((x, b) => b).filter((b) => b !== ref.b && (B.books[b].cat === bk.cat) === (tier === 'graze'));
-      a = { b: pickOne(others), c: null, v: null };
+      // 这一类里没有别的书卷（使徒行传、启示录）：猜到别的类去
+      const pickFrom = others.length ? others : B.books.map((x, b) => b).filter((b) => b !== ref.b);
+      a = { b: pickOne(pickFrom), c: null, v: null };
     }
     if (late) p.ans = noted(p, a, Math.min(now(), g.endsAt)); else answer(g, p, a);
   }
@@ -480,7 +559,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const s = sockOf(p.sid);
       const uid = s ? uidOf(p.sid) : p.uid;
       if (!uid) continue;
-      try { onFinal(uid, { n: p.stats.n, acc: p.stats.acc, ms: p.stats.ms, book: p.stats.book, exact: p.stats.exact, said: p.stats.said, t, win: p.place === 1 }); } catch (e) { log('大乱斗：成绩没交出去：', e && e.message ? e.message : e); }
+      try { onFinal(uid, { n: p.stats.n, acc: p.stats.acc, ms: p.stats.ms, book: p.stats.book, exact: p.stats.exact, said: p.stats.said, t, win: p.place === 1, ...(Number.isInteger(g.road) ? { road: g.road } : {}) }); } catch (e) { log('大乱斗：成绩没交出去：', e && e.message ? e.message : e); }
     }
   }
   // 上场的人按昵称旁的那个编号认（页面存在浏览器里的），断线重连换了连接也还是他
@@ -498,7 +577,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const asking = g.state === 'ask';
     return {
       k: 'snap', cfg: pubOf(g), state: g.state, r: g.r, mult: multOf(g.r), ms: msOf(g),
-      pl: [...g.players.values()].map((q) => ({ id: q.id, name: q.name, an: q.an, bot: q.bot ? 1 : 0, hp: q.hp, mp: q.mp, alive: q.alive ? 1 : 0, in: q.ans ? 1 : 0, place: q.place, ...(q.wear ? { w: q.wear } : {}) })),
+      pl: [...g.players.values()].map((q) => ({ id: q.id, name: q.name, an: q.an, bot: q.bot ? 1 : 0, hp: q.hp, mp: q.mp, alive: q.alive ? 1 : 0, in: q.ans ? 1 : 0, place: q.place, ...(q.wear ? { w: q.wear } : {}), ...(g.teams ? { tm: q.team } : {}), ...(q.max ? { mx: q.max } : {}) })),
+      ...(g.teams ? { tm: tmOf(g) } : {}),
       en: g.truth >= 0 ? text.en[g.truth] : '', zh: g.truth >= 0 ? text.zh[g.truth] : '',
       left: asking ? Math.max(0, g.endsAt - t) : 0,
       since: asking ? t - g.startAt : 0,                 // 负数：大屏幕还在报回合数，经文还没开始出
@@ -532,32 +612,56 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         if (!pr || typeof pr.id !== 'string' || typeof pr.n !== 'string' || !pr.n.trim() || pr.id.startsWith('~')) continue;
         const id = pr.id.slice(0, 16);
         if (seats.some((s) => s.id === id)) continue;
-        seats.push({ id, sid, name: clean(pr.n, 14), an: Number.isInteger(pr.an) ? ((pr.an % cfg.animals) + cfg.animals) % cfg.animals : -1, bot: false, uid: uidOf(sid), wear: wearOf(uidOf(sid)) || null });
+        seats.push({ id, sid, name: clean(pr.n, 14), an: Number.isInteger(pr.an) ? ((pr.an % cfg.animals) + cfg.animals) % cfg.animals : -1, bot: false, uid: uidOf(sid), wear: wearOf(uidOf(sid)) || null, tm: pr.tm === 0 || pr.tm === 1 ? pr.tm : -1 });
       }
+      // 冠军之路：只有房主自己上场，对手是那一关的电脑拳手。登录了的人只能打自己打到的那一关和以前的
+      const stage = road && Number.isInteger(p.road) ? road.stageOf(p.road) : null;
+      if (p.road !== undefined && !stage) return { ok: false, code: 'invalid_argument' };
+      if (stage) {
+        const mine = seats.filter((s) => s.sid === socket.id);
+        if (!mine.length) return { ok: false, code: 'too_few' };
+        const reached = roadOf(mine[0].uid);
+        if (Number.isInteger(reached) && p.road > reached) return { ok: false, code: 'locked' };
+        seats.length = 0;
+        seats.push(mine[0], { id: '~r', sid: null, name: 'CPU', an: stage.an, bot: true, max: stage.hp, odds: stage.odds, castP: stage.cast, pace: stage.pace });
+      }
+      const mode = stage ? 'ffa' : MODES.includes(p.m) ? p.m : 'ffa';
       if (seats.length > cfg.maxPlayers) return { ok: false, code: 'too_many' };
-      const bots = Number.isInteger(p.bots) ? clamp(p.bots, 0, cfg.maxPlayers - seats.length) : 0;
+      const bots = stage ? 0 : Number.isInteger(p.bots) ? clamp(p.bots, 0, cfg.maxPlayers - seats.length) : 0;
       for (let k = 0; k < bots; k++) seats.push({ id: `~b${k + 1}`, sid: null, name: `CPU ${k + 1}`, an: -1, bot: true });
       if (seats.length < cfg.minPlayers) return { ok: false, code: 'too_few' };
+      // 队伍对决：每个人在房间里选的那一队（presence 的 tm：0 或 1）；没选的和电脑补到人少的那一队。两队都要有人
+      if (mode === 'teams') {
+        const count = [0, 0];
+        for (const s of seats) if (s.tm === 0 || s.tm === 1) count[s.tm] += 1;
+        for (const s of seats) if (s.tm !== 0 && s.tm !== 1) { s.tm = count[0] <= count[1] ? 0 : 1; count[s.tm] += 1; }
+        if (!count[0] || !count[1]) return { ok: false, code: 'one_team' };
+      }
       // 没挑角色的人和电脑，先用还没人用的
       const free = Array.from({ length: cfg.animals }, (_, n) => n).filter((n) => !seats.some((s) => s.an === n));
       for (const s of seats) if (s.an < 0) s.an = free.length ? free.shift() : Math.floor(random() * cfg.animals);
 
       const old = games.get(p.room);
       if (old) stop(old, false);
-      const opts = { d: LEVELS.includes(p.d) ? p.d : 'easy', s: ['all', 'ot', 'nt'].includes(p.s) ? p.s : 'all' };
-      // 血量和每回合秒数：房主用滑块选的，只认 brawl-config.js 里列出来的那几档
-      const hp = (cfg.hpChoices || []).includes(p.hp) ? p.hp : cfg.hp;
-      const seconds = (cfg.secondsChoices || []).includes(p.sec) ? p.sec : cfg.seconds;
+      const opts = stage ? { d: stage.d, s: 'all', books: stage.books } : { d: LEVELS.includes(p.d) ? p.d : 'easy', s: ['all', 'ot', 'nt'].includes(p.s) ? p.s : 'all' };
+      // 血量和每回合秒数：房主用滑块选的，只认 brawl-config.js 里列出来的那几档（冠军之路是定好的）
+      const hpList = (mode === 'teams' && cfg.teamHpChoices) || cfg.hpChoices || [];      // 队伍对决的档位更多（到 600）
+      const hp = stage ? road.hp : hpList.includes(p.hp) ? p.hp : cfg.hp;
+      const seconds = stage ? road.seconds : (cfg.secondsChoices || []).includes(p.sec) ? p.sec : cfg.seconds;
+      // 队伍对决：房主滑块上的血量就是每队的血量（两队一样多，不再乘以人数；2026-12-17 用户定的）
+      const teamN = mode === 'teams' ? [0, 1].map((k) => seats.filter((s) => s.tm === k).length) : null;
+      const teamHp = teamN ? hp : 0;
       const g = {
+        mode, teamHp, teams: teamN ? teamN.map((n) => ({ hp: teamHp, n })) : null, road: stage ? p.road : null,
         bornAt: now(), hp, seconds, ms: seconds * 1000, type: { ...cfg.type, maxMs: typeCap(seconds * 1000) },
         room: p.room, opts, pool: poolFor(opts), state: 'intro', r: 0, truth: -1, ref: null, startAt: 0, endsAt: 0,
         players: new Map(), used: new Set(), hex: { blank: new Set(), babel: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
       };
       for (const s of seats) {
-        g.players.set(s.id, { ...s, hp: g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, acc: 0, ms: 0, book: 0 } });
+        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, acc: 0, ms: 0, book: 0 } });
       }
       games.set(p.room, g);
-      send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}) })), intro: cfg.anim.intro });
+      send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}), ...(teamN ? { tm: s.tm } : {}), ...(s.max ? { mx: s.max } : {}) })), intro: cfg.anim.intro });
       later(g, cfg.anim.intro, () => nextRound(g));
       return { ok: true };
     });

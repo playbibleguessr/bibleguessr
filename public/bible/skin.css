@@ -126,22 +126,38 @@ body::after {
 .night .rig-start:not(:disabled) { --fill: #D9553C; --lo: #A23A28; --hi: #E97B60; color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
 .rig-go .status { color: #F3E3B8; }
 
-/* ---------- 5. the menu's two signs: shop signs standing in the square ----------
+/* ---------- 5. the menu's four signs: shop signs standing in the square ----------
    Two pictures: a vermilion board under a little tiled eave with a paper lantern at each end (img/sign-l.png), and
-   a teal enamel board with a row of bulbs along its top (img/sign-r.png), each on its own two legs. A sign is cut
+   a teal enamel board with a row of bulbs along its top (img/sign-r.png), each on its own two legs. The third and
+   fourth signs have pictures of their own (2026-12-17, the user's W63 and W64): a navy board with a laurel and a
+   crown on its top edge and a pennant at each corner for the Champion's Road (img/sign-road.png), and a plum
+   board under a string of lights and bunting for the way in that is not open yet (img/sign-soon.png). Those two
+   were made wider first (assets-in/remap.swift: plain columns of the picture repeated or stretched) so that the
+   picture is exactly as wide as the sign at the size it is drawn: the laurel, the pennants and the lights keep
+   their shape and only the plain middle of the board gives when the sign is short. A sign is cut
    in nine so its board can be as tall as what is written on it: the corners keep the eave, the lanterns, the bulbs
    and the legs as drawn, and only the plain middle of the board stretches. The board is exactly as wide as the
    sign was (--sw); what stands out from it (eave, lanterns, legs) hangs outside, and the legs take the old post's
    place. In each rule: how deep the four sides are cut in the picture's own pixels, then those depths, then how far
    the picture stands out, both in parts of --sw. */
-.hall-sign { --sk: var(--sw); }
+/* the frame is drawn at half the sign's width (--sk), so that the board has room for what is on it */
+.hall-sign { --sk: calc(var(--sw) * 0.5); }
 .hall-sign .hs-case {
   border: solid transparent; border-width: calc(var(--sk) * 0.075);
   background: none;
   border-image: url("/img/sign-l.png?v=1") 140 125 120 125 fill / calc(var(--sk) * 0.343) calc(var(--sk) * 0.306) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.125) calc(var(--sk) * 0.093) calc(var(--sk) * 0.186) calc(var(--sk) * 0.103) stretch;
 }
-.hall-sign[data-side="r"] .hs-case {
+.hall-sign[data-art="r"] .hs-case {
   border-image: url("/img/sign-r.png?v=1") 75 95 124 95 fill / calc(var(--sk) * 0.178) calc(var(--sk) * 0.225) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.05) 0 calc(var(--sk) * 0.185) 0 stretch;
+}
+/* the two signs with a picture of their own: every depth is a part of the sign's whole width (--sw), because the
+   picture is drawn exactly as wide as the sign. Top, sides, bottom; then how far the pennants, the lights and the
+   legs stand out. */
+.hall-sign[data-art="road"] .hs-case {
+  border-image: url("/img/sign-road.png?v=2") 102 72 99 72 fill / calc(var(--sw) * 0.1984) calc(var(--sw) * 0.14) calc(var(--sw) * 0.1925) / calc(var(--sw) * 0.1138) calc(var(--sw) * 0.0525) calc(var(--sw) * 0.0928) stretch;
+}
+.hall-sign[data-art="soon"] .hs-case {
+  border-image: url("/img/sign-soon.png?v=2") 90 60 108 60 fill / calc(var(--sw) * 0.1456) calc(var(--sw) * 0.0971) calc(var(--sw) * 0.1748) / calc(var(--sw) * 0.0068) calc(var(--sw) * 0.001) calc(var(--sw) * 0.0927) calc(var(--sw) * 0.0058) stretch;
 }
 .hall-sign .hs-glass, .hall-sign:disabled .hs-glass { background: none; box-shadow: none; }
 .hall-sign .hs-glass::after { background: none; }
@@ -150,13 +166,15 @@ body::after {
 .hall-sign .hs-sub { color: rgba(255, 243, 207, 0.86); }
 /* the legs are in the picture: the old post only keeps their room, and its shadow lies on the ground */
 .hall-sign .hs-post { height: calc(var(--sk) * 0.186); margin-top: 0; background: none; }
-/* a narrow hall, where the two stand side by side in front of the ring: the frame is drawn at half the size
-   (--sk), and the board is as tall as the floor kept for the signs leaves once the eave, the frame and the legs are
-   taken off, so the whole sign stands on that floor as the old one did and nothing of it covers the ring */
-@container (max-width: 899px) {
-  .hall-sign { --sk: calc(var(--sw) * 0.5); }
-  .hall-sign .hs-glass { height: calc(var(--zone) - var(--sk) * 0.461 - var(--px) * 2.5); }
-}
+/* the board is as tall as the sign is (--sh) once the eave, the frame and the legs are taken off, so the whole
+   sign stands on the floor kept for it and nothing of it covers the ring */
+.hall-sign .hs-glass { height: calc(var(--sh) - var(--sk) * 0.461); }
+/* (the pennants stand higher than the eave does, and the string of lights hardly at all; what is written keeps
+   inside the board's thin inner line, under the laurel's knot and under the lights) */
+.hall-sign[data-art="road"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.2816); padding: calc(var(--sw) * 0.045) calc(var(--sw) * 0.035) calc(var(--sw) * 0.05); }
+.hall-sign[data-art="soon"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.1745); padding: calc(var(--sw) * 0.06) calc(var(--sw) * 0.045) calc(var(--sw) * 0.04); }
+/* the plate that says it is coming hangs on the board's bottom edge, clear of the lights */
+.hall-sign[data-art="soon"] .hs-soon { top: auto; bottom: calc(var(--sw) * 0.0928); translate: -50% 50%; }
 .hall-sign .hs-post::before { display: none; }
 .hall-sign .hs-post::after { bottom: calc(var(--px) * -1.5); width: calc(var(--sw) * 0.86); height: calc(var(--px) * 3); background: rgba(52, 56, 98, 0.34); }
 @media (hover: hover) and (pointer: fine) {
@@ -166,6 +184,8 @@ body::after {
 .hall-sign:active:not(:disabled) .hs-glass { background: none; }
 .hall-sign:active:not(:disabled) .hs-case { filter: brightness(0.93); }
 .hall-sign:disabled .hs-case { filter: saturate(0.4) brightness(0.82); }
+.hall-sign.soon:disabled .hs-case { filter: saturate(0.85) brightness(0.92); }
+.hall-sign.soon:disabled .hs-glass > * { opacity: 0.8; }
 
 /* ---------- 6. words that stand on a picture: a dark foot under them ---------- */
 .hn-tag { text-shadow: 0 var(--ln) 0 rgba(9, 19, 31, 0.7); }
@@ -746,3 +766,56 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
   .paper[open] .paper-in { animation: paper-in 180ms steps(4, end); }
 }
 @keyframes paper-in { from { translate: 0 18px; } }      /* no fade: a hidden page never runs it, and the sheet must not be left unseen */
+
+/* ---------- the three ways to play (2026-12-17) ---------- */
+/* the board of rooms: how each room is played, after its number */
+.bout-who { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 10px; }
+.bout-who b { grid-column: 1 / -1; }
+.bout-who small.bout-mode { justify-self: start; padding: 3px 6px 2px; font-family: var(--body); font-size: var(--t-xs); line-height: 1; color: #13202F; background: #F0C04A; }
+.bout-who small.bout-mode::before { content: none; }
+.bout-row[data-s="play"] .bout-who small.bout-mode { color: #13202F; background: #B7C4D2; }
+/* the desk: the key that changes my team wears my team's colour; a setting with no say in this mode is dull */
+.swap-dot { flex: none; display: block; width: 10px; height: 10px; margin-right: 2px; background: #E45841; box-shadow: 0 0 0 var(--ln) #13202F; }
+.rig-swap[data-team="1"] .swap-dot { background: #4F8FDB; }
+.cell-range.idle label, .cell-range.idle .val { opacity: 0.45; }
+.cell-range.idle .range { opacity: 0.4; }
+
+/* ---------- a challenge by link (2026-12-17) ---------- */
+/* the last screen's keys: again, pass the result on, challenge a friend; the link, once made, on a line of its own */
+.final-keys:has(#dare) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(var(--px) * 3); }
+.final-keys:has(#dare) > .btn.wide, .final-keys:has(#dare) > .waiting { grid-column: 1 / -1; }
+.final-keys:has(#dare) .btn { width: 100%; min-width: 0; }
+/* English names are longer than the two half-width keys on a phone: there the keys stand one under the other */
+@media (max-width: 479px) {
+  html[lang="en"] .final-keys:has(#dare) { grid-template-columns: minmax(0, 1fr); }
+}
+.dare-link { grid-column: 1 / -1; margin: 0; padding: calc(var(--px) * 2) calc(var(--px) * 3); overflow: hidden; font-size: 24px; line-height: 0.9; white-space: nowrap; text-overflow: ellipsis; color: #F0C04A; background: #13202F; user-select: all; -webkit-user-select: all; }
+.dare-link[hidden] { display: none; }
+/* the door: the big screen says whose challenge it is, what they scored, and on what */
+.hall-room.hall-room.dare-glass .hr-r { grid-auto-flow: row; justify-items: center; align-content: center; gap: clamp(2px, 5cqh, 10px); text-align: center; }
+.hall-room.hall-room.dare-glass .hr-r small { display: block; max-width: 100%; overflow: hidden; font-size: clamp(13px, 17cqh, 20px); line-height: 1.05; white-space: nowrap; text-overflow: ellipsis; color: #EDE5C8; }
+.hall-room.hall-room.dare-glass .hr-r small:last-child { font-size: clamp(12px, 14cqh, 16px); color: #C0BCA3; }
+.hall-room.hall-room.dare-glass .hr-code { font-size: min(84px, 44cqh); letter-spacing: 0.04em; }
+/* the end of a challenge: the two of us side by side */
+.final-card.dare-card { padding-top: calc(var(--px) * 7); }
+.dare-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: calc(var(--px) * 4); width: 100%; }
+.dare-side { display: grid; justify-items: center; gap: calc(var(--px) * 2); min-width: 0; margin: 0; }
+.dare-side .fighter { --f: 3.4px; }
+.dare-pair > .dare-side:last-of-type .fighter { scale: -1 1; }
+.dare-side .final-num { font-size: 56px; color: #B7C4D2; }
+.dare-side.won .final-num { color: #F0C04A; }
+.dare-name { max-width: 100%; overflow: hidden; font-weight: 400; font-size: var(--t-s); line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; color: #EDE5C8; }
+.dare-name.me { color: #C6D858; }
+.dare-vs { align-self: center; font-family: var(--disp); font-style: normal; font-size: 40px; line-height: 0.8; color: #E45841; }
+@media (max-width: 599px) { .dare-side .fighter { --f: 2.4px; } .dare-side .final-num { font-size: 40px; } .dare-vs { font-size: 28px; } .dare-pair { gap: calc(var(--px) * 2); } }
+/* everyone who took it */
+.dare-rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--px) * 3); }
+.dare-rows li.me { --tier: #C6D858; }
+.dare-who { display: flex; align-items: center; gap: calc(var(--px) * 2); min-width: 0; }
+.dare-who b { min-width: 0; overflow: hidden; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+.dare-who .fighter.mini { flex: none; margin: -2px 0; }
+.dare-who .chip { flex: none; }
+.dare-rows .pts { font-size: 28px; line-height: 0.8; }
+/* verse by verse: what the one who sent it got, under mine */
+.recap .pts .dare-pts { display: block; max-width: 9em; margin-top: 3px; overflow: hidden; font-family: var(--body); font-size: var(--t-xs); line-height: 1.1; text-align: right; white-space: nowrap; text-overflow: ellipsis; color: #93A3B8; }
+.recap .pts .dare-pts.more { color: #E9A08F; }

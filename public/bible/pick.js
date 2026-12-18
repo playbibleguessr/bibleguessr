@@ -191,6 +191,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     }
     more();
     document.addEventListener('pointerdown', outside, true);
+    trayW = window.innerWidth;
     window.addEventListener('resize', shutNow);
     if (!follow) { sound.play('zoomIn'); buzz('tap'); }
     paint();
@@ -210,7 +211,9 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     open = null;
     return true;
   }
-  const shutNow = () => { if (shut()) paint(); };
+  // (a phone's address bar sliding away is a "resize" too: the tray stays open unless the page's width changed)
+  let trayW = 0;
+  const shutNow = (e) => { if (e && e.type === 'resize' && window.innerWidth === trayW) return; if (shut()) paint(); };
   function close(back = true) {
     const lv = open;
     if (!shut()) return false;

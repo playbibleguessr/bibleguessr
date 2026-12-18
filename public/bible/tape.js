@@ -32,7 +32,7 @@ const MINE = '#C6D858';       // mine: the colour my own name has everywhere
 // Where each animal's head is in its standing picture (img/boxer-<key>.png; a dressed picture is the same one with
 // room added round it, wardrobe.js), in the picture's own pixels: the left and the top of a square, and its side.
 // Read off a grid laid over the user's pictures. Ears and hats may stand out of the square's top.
-const HEADS = {
+export const HEADS = {
   corgi: [30, 5, 130], cat: [60, 0, 116], rabbit: [28, 30, 132], hamster: [22, 0, 126],
   penguin: [36, 0, 112], panda: [31, 0, 126], frog: [47, 0, 108], duck: [54, 0, 108],
   lion: [40, 0, 132], lamb: [30, 0, 130], fox: [58, 0, 130], raccoon: [58, 0, 126],

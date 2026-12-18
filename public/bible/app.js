@@ -25,6 +25,7 @@ import { createPapers } from '/bible/papers.js';
 import { createAccount } from '/bible/account.js';
 import { createShop, shopIcon } from '/bible/shop.js';
 import { createShare } from '/bible/share.js';
+import { createRoad } from '/bible/road.js';
 import { dressed, ready, PAD_X } from '/bible/wardrobe.js';
 import { wearKey } from '/bible/wardrobe.js';
 import { sound, haptic, icon, avatar, ditherBehind, themeVar, countTo, toast, barTools, getLang, playerName, swapMenu, wireSwap, followRoom, arrival, medal, trophy } from '/js/arcade.js';
@@ -153,22 +154,26 @@ const noteOf = (place) => { const n = notes.get(place); return n && typeof n.en 
 // ---------- words ----------
 const T = {
   en: {
-    home: 'All games', quit: 'Quit', back: 'Back', leaveAgain: 'Press again to quit', homeAsk: 'Back to the menu?',
+    home: 'All games', quit: 'Quit', back: 'Back', leaveAgain: 'Press again to quit', homeAsk: 'Back to the main menu?',
     title: 'Where is it written?',
     tag: 'The closer the guess, the harder the punch', soloSub: 'Hit the bag',
     why_hit: 'Right book', why_heavy: 'Right chapter', why_best: 'Right verse', p_hit: 'Hit', p_heavy: 'Heavy hit', p_best: 'Spot on!',
     solo: 'Solo', multi: 'Multiplayer', best: 'Best {n}', seats: '2 to 24 players',
     scaleH: 'Verses off → points', exact: 'Exact',
     source: '{t} · {n} verses',
-    more: 'More', l_faq: 'Questions', l_mail: 'Write to us', l_give: 'Support us', l_privacy: 'Privacy', l_terms: 'Terms',
+    more: 'More', l_faq: 'FAQ', l_mail: 'Write to us', l_give: 'Support us', l_privacy: 'Privacy', l_terms: 'Terms',
     level: 'Verse difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard',
     verses: 'Verses', nVerses: '{n} verses', time: 'Timer', t_0: 'No limit', secs: '{n}s', sampleTag: 'Sample',
     scope: 'Testament', s_all: 'Both', s_ot: 'Old', s_nt: 'New',
     sc_all: 'Whole Bible', sc_ot: 'Old Testament', sc_nt: 'New Testament',
-    start: 'Start', fetching: 'Loading…', e_verses: "Couldn't load the verses.", retry: 'Try again',
+    start: 'Start', fetching: 'Loading…', e_verses: "Couldn't load the verses", retry: 'Try again',
     step: 'Verse {r}/{n}', score: 'Score', rank: 'Rank',
     book: 'Book', chapter: 'Chapter', verse: 'Verse', close: 'Close', ot: 'OT', nt: 'NT', ntLine: 'New Testament',
-    punch: 'Punch!', slide: 'Slide through the whole Bible', stepBack: 'One verse back', stepOn: 'One verse on',
+    road: "Champion's Road", quitBout: 'Quit', roadSub: '16 boxers', roadAt: '{a} of {b} beaten', party: 'Party', partySub: 'Dozens in one room', soon: 'Coming soon',
+    dare: 'Challenge a friend', dareAgain: 'Copy link', dareMaking: 'Creating link…', dareCopied: 'Link copied. Send it to a friend', dareFail: "Couldn't create the link. Try again", dareText: 'I scored {score} on these {n} verses in Bible Guessr. Can you beat me?',
+    dareFrom: "{name}'s challenge", dareSet: '{n} verses, {d}', dareGo: 'Take the challenge', dareGone: 'This challenge has expired', dareWin: 'You win by {x}', dareLose: '{x} behind', dareTie: "It's a tie", dareBoard: 'Everyone who took this challenge', dareYou: 'You', darePass: 'Pass it on',
+    punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_fist: 'Ironfist', skTip_book: 'Tells you which book the verse is from', skTip_fist: 'Guess only the book. The right book scores full marks', skCost: '{n} MP',
+    slide: 'Slide through the whole Bible', stepBack: 'One verse back', stepOn: 'One verse forward',
     locked: 'Locked in', waitingFor: 'Waiting for {n}…', waitingAll: 'Everyone is in', noGuess: 'No guess',
     v_exact: 'Bullseye!', v_chapter: 'Right chapter', v_book: 'Right book', v_close: 'Close', v_warm: 'Warm', v_far: 'Far off', v_lost: 'Way off', v_none: "Time's up",
     youSaid: 'You guessed {x}', away1: '1 verse off', away: '{n} verses off',
@@ -179,22 +184,24 @@ const T = {
     name: 'Name', namePh: 'Up to 14 characters', create: 'Create room', join: 'Join', code: 'Room number',
     askIn: 'Invite friends', ask: 'Invite', asked: 'Invited', offline: 'Offline', askNone: 'No friends yet. Add one with a friend code on your profile.',
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
-    inviteYou: 'invites you to a brawl', inviteGo: 'Join', inviteNo: 'Not now',
-    guide: "Skills", guideFail: "Can't reach the server. Try again.", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send',
+    inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
+    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send',
     room: 'Room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
     team0: 'Red', team1: 'Blue', joinTeam: 'Join {x}', wins: '{x} wins', tie: "It's a tie",
-    e_name: 'Enter a name first', e_code: 'Room numbers have 4 digits', e_none: 'Room not found', e_full: 'That room is full', e_net: "Can't reach the server. Try again.",
-    connecting: 'Connecting…', hostGone: 'The host left. The room is closed.', leave: 'Leave room',
+    e_name: 'Enter a name first', e_code: 'Room numbers have 4 digits', e_none: 'Room not found', e_full: 'That room is full', e_net: "Can't reach the server. Try again",
+    connecting: 'Connecting…', hostGone: 'The host left. The room is closed', leave: 'Leave room',
     reconnecting: 'Connection lost. Reconnecting…',
-    sample: 'In the beginning God created the heaven and the earth.', sampleRef: 'Genesis 1:1',
+    sample: 'In the beginning God created the heavens and the earth.', sampleRef: 'Genesis 1:1',
     bookBtn: 'Flip to another verse',
-    hpOpt: 'Health', secOpt: 'Round time', hpChip: '{n} HP', enter: 'Enter room', toMenu: 'Main menu',
+    hpOpt: 'Health', hpTeam: 'Team health', secOpt: 'Round time', hpChip: '{n} HP', enter: 'Enter room', toMenu: 'Main menu',
     vis: 'Show this room on the room board', v_pub: 'Public', v_priv: 'Private',
     rb_new: 'Create room', rb_join: 'Join', rb_watch: 'Watch', rb_full: 'Full', rb_round: 'Round {n}', rb_none: 'No rooms open yet', rb_open: 'Waiting for fighters', rb_play: 'Fighting now',
-    brawl: 'Brawl', brawlSub: '2 to 8 fighters', m_brawl: 'Brawl', fighter: 'Your fighter', bots: 'CPU fighters', cpu: 'CPU {n}', cpus: 'CPU ×{n}',
-    needTwo: 'You need 2 to 8 fighters: add CPU fighters or invite friends', e_brawl: "Couldn't start the brawl. Try again.",
+    brawl: 'Multiplayer', brawlSub: '2 to 8 players', m_brawl: 'Multiplayer',
+    gm: 'Mode', gm_ffa: 'Brawl', gm_teams: 'Team Duel', gm_royale: 'Battle Royale', swap: 'Switch teams', oneTeam: 'Both teams need a fighter: switch teams or add CPU fighters',
+    fighter: 'Your fighter', bots: 'CPU fighters', cpu: 'CPU {n}', cpus: 'CPU ×{n}',
+    needTwo: 'You need 2 to 8 fighters: add CPU fighters or invite friends', e_brawl: "Couldn't start the game. Try again",
     an_corgi: 'Corgi', an_cat: 'Cat', an_rabbit: 'Rabbit', an_hamster: 'Hamster', an_penguin: 'Penguin', an_panda: 'Panda', an_frog: 'Frog', an_duck: 'Duck',
     an_lion: 'Lion', an_lamb: 'Lamb', an_fox: 'Fox', an_raccoon: 'Raccoon', an_koala: 'Koala', an_pig: 'Pig', an_otter: 'Otter', an_hedgehog: 'Hedgehog',
   },
@@ -211,13 +218,17 @@ const T = {
     verses: '题数', nVerses: '{n} 题', time: '每题时间', t_0: '不限时', secs: '{n} 秒', sampleTag: '例题',
     scope: '范围', s_all: '全本', s_ot: '旧约', s_nt: '新约',
     sc_all: '全本', sc_ot: '旧约', sc_nt: '新约',
-    start: '开始', fetching: '取经文…', e_verses: '经文没取到', retry: '再试一次',
+    start: '开始', fetching: '经文加载中…', e_verses: '经文没加载出来', retry: '再试一次',
     step: '第 {r}/{n} 题', score: '得分', rank: '排名',
     book: '书卷', chapter: '章', verse: '节', close: '关闭', ot: '旧约', nt: '新约', ntLine: '新约',
-    punch: '出拳！', slide: '在整本圣经里滑动选经文', stepBack: '上一节', stepOn: '下一节',
+    road: '冠军之路', quitBout: '退出', roadSub: '16 位拳手', roadAt: '已打赢 {a}/{b}', party: '聚会模式', partySub: '几十人同场', soon: '即将推出',
+    dare: '挑战朋友', dareAgain: '复制链接', dareMaking: '正在生成链接…', dareCopied: '链接已复制，发给朋友吧', dareFail: '链接没生成出来，再试一次', dareText: '这 {n} 节经文我在 Bible Guessr 拿了 {score} 分，你能赢我吗？',
+    dareFrom: '{name} 的战书', dareSet: '{n} 题，{d}', dareGo: '接受挑战', dareGone: '这封战书已经过期了', dareWin: '你赢了 {x} 分', dareLose: '差 {x} 分', dareTie: '打平了', dareBoard: '这封战书的战绩', dareYou: '我', darePass: '转发战书',
+    punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_fist: '铁拳', skTip_book: '直接告诉你是哪一卷书', skTip_fist: '只猜书卷，猜对就是满分', skCost: '{n} 蓝',
+    slide: '在整本圣经里滑动选经文', stepBack: '上一节', stepOn: '下一节',
     locked: '已确定', waitingFor: '等 {n} 人…', waitingAll: '都答完了', noGuess: '没作答',
     v_exact: '正中！', v_chapter: '同一章', v_book: '同一卷', v_close: '就在隔壁', v_warm: '不算远', v_far: '差远了', v_lost: '南辕北辙', v_none: '时间到',
-    youSaid: '你猜 {x}', away1: '差 1 节', away: '差 {n} 节',
+    youSaid: '你猜的是 {x}', away1: '差 1 节', away: '差 {n} 节',
     about: '这节经文', g_from: '出自',
     next: '下一题', finish: '看结果', waitHost: '等房主…',
     outOf: '满分 {n}', newBest: '新纪录！', again: '再来一局', recap: '逐题回顾', place: '第 {a} 名，共 {b} 人',
@@ -225,7 +236,7 @@ const T = {
     name: '昵称', namePh: '最多 14 个字', create: '创建房间', join: '加入', code: '房间号',
     askIn: '邀请好友', ask: '邀请', asked: '已邀请', offline: '不在线', askNone: '还没有好友。到个人主页的「好友」里用好友码添加。',
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
-    inviteYou: '邀请你去大乱斗', inviteGo: '加入', inviteNo: '先不去',
+    inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
     guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送',
     room: '房间号', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
@@ -236,11 +247,13 @@ const T = {
     reconnecting: '断线了，重连中…',
     sample: '起初，神创造天地。', sampleRef: '创世记 1:1',
     bookBtn: '翻到另一节',
-    hpOpt: '血量', secOpt: '每回合时间', hpChip: '{n} 血', enter: '进入房间', toMenu: '回主菜单',
-    vis: '房间出现在房间板上', v_pub: '公开', v_priv: '不公开',
-    rb_new: '创建房间', rb_join: '加入', rb_watch: '观战', rb_full: '满了', rb_round: '第 {n} 回合', rb_none: '还没有人开房间', rb_open: '等人中', rb_play: '对战中',
-    brawl: '大乱斗', brawlSub: '2–8 人对战', m_brawl: '大乱斗', fighter: '你的拳手', bots: '电脑对手', cpu: '电脑 {n}', cpus: '电脑 ×{n}',
-    needTwo: '要 2–8 个拳手：加电脑对手，或者叫人进来', e_brawl: '没开起来，再试一次',
+    hpOpt: '血量', hpTeam: '队伍血量', secOpt: '每回合时间', hpChip: '{n} 血', enter: '进入房间', toMenu: '回主菜单',
+    vis: '在房间列表里显示这个房间', v_pub: '公开', v_priv: '不公开',
+    rb_new: '创建房间', rb_join: '加入', rb_watch: '观战', rb_full: '已满', rb_round: '第 {n} 回合', rb_none: '还没有人开房间', rb_open: '等人中', rb_play: '对战中',
+    brawl: '多人模式', brawlSub: '2–8 人对战', m_brawl: '多人模式',
+    gm: '玩法', gm_ffa: '大乱斗', gm_teams: '队伍对决', gm_royale: '大逃杀', swap: '换队', oneTeam: '两队都要有人：换队，或者加电脑对手',
+    fighter: '你的拳手', bots: '电脑对手', cpu: '电脑 {n}', cpus: '电脑 ×{n}',
+    needTwo: '需要 2–8 位拳手：加电脑对手，或者邀请好友', e_brawl: '没开起来，再试一次',
     an_corgi: '柯基', an_cat: '猫', an_rabbit: '兔子', an_hamster: '仓鼠', an_penguin: '企鹅', an_panda: '熊猫', an_frog: '青蛙', an_duck: '鸭子',
     an_lion: '狮子', an_lamb: '小羊', an_fox: '狐狸', an_raccoon: '浣熊', an_koala: '考拉', an_pig: '小猪', an_otter: '水獭', an_hedgehog: '刺猬',
   },
@@ -379,7 +392,7 @@ let leaveArmed = 0;
 const inGame = () => S.view === 'play' || !!S.room;
 function disarmLeave() { clearTimeout(leaveArmed); leaveArmed = 0; }
 function paintHome() {
-  const label = t(inGame() ? (S.room ? 'leave' : 'quit') : 'home');
+  const label = t(inGame() ? (S.road ? 'quitBout' : S.room ? 'leave' : 'quit') : 'home');
   $('span', barHome).textContent = label;
   barHome.setAttribute('aria-label', label);
   barHome.hidden = !inGame();      // this is the only game: outside one there is nowhere to go back to
@@ -437,10 +450,13 @@ window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(
 // ---------- state ----------
 // n: how many verses, s: which part of the Bible, t: seconds per verse (0 = no limit), d: how well known the verses are
 // A brawl's two own settings: how much health everyone starts with, and how many seconds a round lasts. The choices
-// are the server's (hpChoices and secondsChoices in site/brawl-config.js): keep the two lists the same.
-const HP_MIN = 50, HP_MAX = 300, HP_STEP = 50;
+// are the server's (hpChoices, teamHpChoices and secondsChoices in site/brawl-config.js): keep the lists the same.
+// In a team duel the health is a whole team's, and goes up to 600 (the user's rule, 2026-12-17).
+const HP_MIN = 50, HP_MAX = 300, HP_TEAM_MAX = 600, HP_STEP = 50;
+const hpMax = (gm) => (gm === 'teams' ? HP_TEAM_MAX : HP_MAX);
 const SEC_MIN = 10, SEC_MAX = 60, SEC_STEP = 5;
 const DEFAULT_CFG = { n: 5, s: 'all', t: 0, d: 'easy', hp: 150, sec: 20 };
+const GAME_MODES = ['ffa', 'teams', 'royale'];
 const N_MIN = 3, N_MAX = 20, T_MIN = 10, T_MAX = 120, T_STEP = 5;
 function tidyCfg(c) {
   const src = c && typeof c === 'object' ? c : {};
@@ -449,7 +465,9 @@ function tidyCfg(c) {
   const t0 = Number.isFinite(src.t) && src.t > 0 ? Math.min(T_MAX, Math.max(T_MIN, Math.round(src.t / T_STEP) * T_STEP)) : 0;
   const stepped = (v, min, max, step, or) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.min(max, Math.max(min, Math.round(Number(v) / step) * step)) : or);
   // pv: whether a room of mine is on the board of rooms ('pub') or can only be come to by its link ('priv')
-  return { n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: stepped(src.hp, HP_MIN, HP_MAX, HP_STEP, DEFAULT_CFG.hp), sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec), pv: src.pv === 'priv' ? 'priv' : 'pub' };
+  // gm: how a room is played ('ffa' the brawl, 'teams' a team duel, 'royale' a battle royale: site/brawl.js)
+  const gm = GAME_MODES.includes(src.gm) ? src.gm : 'ffa';
+  return { gm, n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: stepped(src.hp, HP_MIN, hpMax(gm), HP_STEP, DEFAULT_CFG.hp), sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec), pv: src.pv === 'priv' ? 'priv' : 'pub' };
 }
 const S = {
   view: '',              // menu | setup | entry | lobby | play | final | brawl
@@ -493,7 +511,8 @@ function setView(v, css = v) {
   $('#book-btn').setAttribute('aria-label', t('bookBtn'));
   if (css !== 'play') { rimOff(); rod = null; dropPicker(); delete stageIn.dataset.phase; scene.set('shut'); }
   paintHome();
-  chat.show(!!S.room);      // the chat is there whenever there is a room, on every screen of it
+  chat.show(!!S.room && !S.road);      // the chat is there whenever there is a room, on every screen of it (not in a bout on the road: nobody else is there)
+  if (v !== 'menu') road.close();
   if (fresh) { dropHomeAsk(); window.scrollTo(0, 0); }
   return fresh;
 }
@@ -508,9 +527,11 @@ function render() {
   else if (S.view === 'entry') { const nick = $('#nick') ? $('#nick').value : null; renderEntry(doorCode); if (nick !== null) $('#nick').value = nick; }
   else if (S.view === 'door') { const typed = $('#nick') ? $('#nick').value : null; renderDoor(doorCode); if (typed !== null && $('#nick')) $('#nick').value = typed; }
   else if (S.view === 'lobby') { if (S.st) renderLobby(); else renderHolding(); }
+  else if (S.view === 'dare') renderDare(dareAt);
   else if (S.view === 'final') renderFinal(true);
   else if (S.view === 'play') renderPlay();
   else if (S.view === 'brawl') brawl.render();
+  if (road.isOpen()) road.refresh();
 }
 
 // ---------- solo, in the hall ----------
@@ -540,10 +561,14 @@ const brawl = createBrawl({
   lang: () => lang, room: () => S.room, isHost: () => S.isHost,
   show: (css) => setView('brawl', css),
   // the server called the brawl off: back to the room
-  stopped: () => { if (!S.room) return; if (S.st && S.st.ph === 'lobby') renderLobby(); else renderHolding(); },
+  stopped: () => { if (!S.room) return; if (S.road) { leaveGame(); return; } if (S.st && S.st.ph === 'lobby') renderLobby(); else renderHolding(); },
   leave: () => leaveGame(),
   again: () => hostToLobby(),
   share: (d) => share.show(d),
+  // a bout on the Champion's Road: what its boxer is called, how many stages there are, and what happens when it ends
+  rivalName: (k) => road.nameOf(k),
+  roadStages: () => road.stages(),
+  roadFinal: (d) => roadDone(d),
 });
 
 // ---------- the room's chat ----------
@@ -639,6 +664,8 @@ account = createAccount({
     paintAccount(); paintShopKey(); tellConnection().then(paintWear);
     stayLive();
     if (!signedIn()) dropInvite();
+    if (!signedIn() || !wasSignedIn) S.roadAt = null;      // the road's progress is an account's: another's is never shown
+    learnRoad();
     // Signed out: the animal chosen in the shop belongs to the account, not to this browser. A guest is whichever
     // animal the lot gives (the user's rule, 2026-12-16), so one is drawn now, as on a first visit.
     if (wasSignedIn && !signedIn() && !S.room) {
@@ -697,6 +724,89 @@ $('#tb-shop')?.addEventListener('click', () => {
   account.close(); shop.show();
 });
 paintShopKey();
+
+// ---------- the Champion's Road (road.js; 2026-12-17; the menu's third sign opens it) ----------
+// Sixteen boxers, one after another. The page is road.js; a bout is a brawl of two that the server runs (site/brawl.js)
+// in a room for one, which nobody else can enter and no board lists. How far I have come is my account's; a guest's
+// is kept here on the device (and wins no coins).
+let roadTable = null;
+const roadLocal = () => Math.min(16, Math.max(0, Math.round(Number(store.get('bg-road', 0))) || 0));
+const road = createRoad({
+  host: () => $('#shell') || document.body, lang: () => lang, icon, sound: (k) => sound.play(k), fmt,
+  fighterHTML, fighters: FIGHTERS, bible, coin: shopIcon('coin'),
+  me: () => ({ an: fighter, wear: myWear(), name: me.name }),
+  signedIn: () => signedIn(),
+  table: async () => {
+    if (roadTable) return roadTable;
+    try { const r = await fetch('/bible/road', { cache: 'no-cache' }); const d = r.ok ? await r.json() : null; if (d && Array.isArray(d.stages)) roadTable = d; } catch { /* the page says it could not be loaded */ }
+    return roadTable;
+  },
+  reached: async () => {
+    if (!signedIn()) return roadLocal();
+    try { const r = await fetch('/auth/stats', { cache: 'no-store', credentials: 'same-origin' }); const d = r.ok ? await r.json() : null; if (d && d.stats && Number.isInteger(d.stats.road)) { S.roadAt = d.stats.road; return d.stats.road; } } catch { /* what was known last will do */ }
+    return Number.isInteger(S.roadAt) ? S.roadAt : 0;
+  },
+  fight: (k) => roadFight(k),
+});
+// What the road's sign on the menu says under its name: how many I have beaten, once that is known (an account's
+// is asked of the server once; a guest's is kept on this device), and how many there are until then.
+function roadSubText() {
+  const n = signedIn() ? (Number.isInteger(S.roadAt) ? S.roadAt : 0) : roadLocal();
+  return n > 0 ? t('roadAt', { a: n, b: 16 }) : t('roadSub');
+}
+function paintRoadSign() { const el = $('#road-sign .hs-sub'); if (el && el.textContent !== roadSubText()) el.textContent = roadSubText(); }
+async function learnRoad() {
+  if (signedIn() && !Number.isInteger(S.roadAt) && !S.roadAsked) {
+    S.roadAsked = true;
+    try { const r = await fetch('/auth/stats', { cache: 'no-store', credentials: 'same-origin' }); const d = r.ok ? await r.json() : null; if (d && d.stats && Number.isInteger(d.stats.road)) S.roadAt = d.stats.road; } catch { /* the sign says how many boxers there are */ }
+    S.roadAsked = false;
+  }
+  paintRoadSign();
+}
+async function roadFight(k) {
+  const mine = ++attempt;
+  if (!(await loadIo())) return 'fail';
+  const before = signedIn() ? (Number.isInteger(S.roadAt) ? S.roadAt : 0) : roadLocal();
+  for (let tries = 0; tries < 8; tries++) {
+    const code = String(1000 + Math.floor(Math.random() * 9000));
+    let room;
+    try { room = await openRoom(`bg-${code}`, null, { solo: true }); } catch { return 'fail'; }
+    if (mine !== attempt) { room.leave(); return ''; }
+    if (!room.first.ownerKey) { room.leave(); continue; }      // somebody has this number
+    room.presence({ id: me.id, n: me.name || t('an_' + FIGHTERS[fighter].key), an: fighter });
+    S.room = room; S.code = ''; S.isHost = true; S.st = null; S.mode = 'brawl';
+    S.road = { k, before };
+    room.on('bw', (data) => { if (S.room === room) brawl.on(data); });
+    room.onConnection((up) => { if (S.room !== room) return; netFlag.hidden = up; netFlag.textContent = t('reconnecting'); if (up && S.view === 'brawl') brawl.sync(); });
+    const res = await room.send('bw:start', { road: k });
+    if (S.room !== room) return '';
+    if (!res || !res.ok) { roadQuit(); return res && res.code === 'locked' ? 'locked' : 'fail'; }
+    road.close();
+    return '';
+  }
+  return 'fail';
+}
+// out of the bout's room, without a word to anybody (there is nobody else in it)
+function roadQuit() {
+  const room = S.room;
+  S.road = null; S.room = null; S.st = null; S.isHost = false; S.code = '';
+  netFlag.hidden = true;
+  brawl.close();
+  if (room) { room.send('bw:stop'); setTimeout(() => room.leave(), 200); }
+}
+// the bout is over: back to the menu, with the road open on how it went
+function roadDone(d) {
+  const info = S.road;
+  roadQuit();
+  if (!signedIn() && d.win && d.stage === roadLocal()) store.set('bg-road', d.stage + 1);
+  const first = !!(d.win && info && d.stage === info.before);
+  if (signedIn() && first) S.roadAt = d.stage + 1;
+  S.play = null;
+  S.mode = 'solo';
+  renderMenu();
+  road.open({ stage: d.stage, win: !!d.win, rounds: d.rounds, first });
+  if (account && signedIn()) setTimeout(() => account.pull(true), 800);      // the coins a first win gave: my purse is read again
+}
 papers.links().then((url) => { if (url && $('#tb-give')) $('#tb-give').hidden = false; });
 const chat = createChat({ stage: $('#stage'), ring: stageIn, t: (key) => t(key), send: (text) => !!S.room && S.room.chat(text) });
 
@@ -804,15 +914,18 @@ function scaleHTML() {
   const steps = [0, 100, 350, 700, 1400, 2800];
   return `<ol class="scale">${steps.map((d) => `<li><b class="num">${fmt(scoreFor(d))}</b><i style="--h:${Math.max(1, Math.round((scoreFor(d) / TOP) * 14))}"></i><span>${d === 0 ? t('exact') : fmt(d)}</span></li>`).join('')}</ol>`;
 }
-// The menu is the hall itself. The two ways in (solo, a brawl) are two lit signs standing beside the ring, which
+// The menu is the hall itself. The four ways in (solo, multiplayer, the Champion's Road, and one that is not open
+// yet) are four signs standing in front of the ring, which
 // hall.js draws; under the hall there is only a line of small print, and what went wrong if something did. A room is
 // joined by its link or its code to scan (renderDoor), so there is no box for a room's number here (2026-12-12).
 function renderMenu() {
   const fresh = setView('menu');
   const best = store.get('clack-bible-best', null);
   hallway.attract({ signs: [
-    { id: 'solo', name: t('solo'), sub: best && best.total > 0 ? t('best', { n: fmt(best.total) }) : t('soloSub'), with: 'bag' },
-    { id: 'create', name: t('brawl'), sub: t('brawlSub'), with: 'rival' },
+    { id: 'solo', name: t('solo'), sub: best && best.total > 0 ? t('best', { n: fmt(best.total) }) : t('soloSub'), with: 'bag', art: 'l' },
+    { id: 'create', name: t('brawl'), sub: t('brawlSub'), with: 'rival', art: 'r' },
+    { id: 'road-sign', name: t('road'), sub: roadSubText(), with: 'belt', art: 'road' },
+    { id: 'party-sign', name: t('party'), sub: t('partySub'), with: 'crowd', art: 'soon', soon: t('soon') },
   ] });
   app.innerHTML = `
     <div class="col menu">
@@ -837,6 +950,10 @@ function renderMenu() {
     if (needSignIn()) { sound.play('select'); account.show('brawl'); return; }      // a guest: the sign-in sheet, which says why
     attempt += 1; S.mode = 'brawl'; renderRooms();
   };
+  // the third sign opens the Champion's Road over the menu (road.js); the fourth is a way in that is not open yet
+  const roadSign = $('#road-sign');
+  if (roadSign) roadSign.onclick = () => { sound.play('select'); road.open(); };
+  learnRoad();
   if (fresh) stepIn(app, stageIn);
 }
 
@@ -861,7 +978,7 @@ function boutHTML(r, max) {
   return `
     <li class="bout-row" data-s="${r.s}">
       <i class="bout-lamp" aria-hidden="true"></i>
-      <p class="bout-who"><b>${esc(r.h.slice(0, 14))}</b><small class="num" translate="no">${r.c}</small></p>
+      <p class="bout-who"><b>${esc(r.h.slice(0, 14))}</b><small class="num" translate="no">${r.c}</small><small class="bout-mode">${t('gm_' + (GAME_MODES.includes(r.m) ? r.m : 'ffa'))}</small></p>
       <div class="bout-ring" aria-hidden="true">${r.f.slice(0, max).map((an) => fighterHTML(an, 'mini')).join('')}${playing ? '' : '<i class="bout-seat"></i>'.repeat(Math.max(0, max - r.f.length))}</div>
       <b class="bout-n num">${playing ? esc(t('rb_round', { n: Math.max(1, Number(r.r) || 1) })) : `${Math.min(Number(r.n) || 0, max)}/${max}`}</b>
       ${key}
@@ -986,9 +1103,10 @@ const SET_BOOKS = [5, 12, 5, 5, 12, 5, 13, 9];
 // and a slider or a row of keys. Not editable: a guest's view of what the host has set.
 function optionsHTML(cfg, editable = true, fight = null) {
   const pct = (v, min, max) => `${((v - min) / (max - min)) * 100}%`;
-  const slider = (key, label, min, max, step, value, text) => `
-    <div class="cell cell-range"><label for="opt-${key}">${label}</label><b class="val" id="val-${key}">${text}</b>
-      <input class="range" type="range" id="opt-${key}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}" aria-valuetext="${esc(text)}" style="--fill-to:${pct(value, min, max)}" ${editable ? '' : 'disabled'}>
+  // (off: this setting has no say in the mode chosen, so nobody can move it: health in a battle royale)
+  const slider = (key, label, min, max, step, value, text, off = false) => `
+    <div class="cell cell-range${off ? ' idle' : ''}"><label for="opt-${key}">${label}</label><b class="val" id="val-${key}">${off ? '–' : text}</b>
+      <input class="range" type="range" id="opt-${key}" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}" aria-valuetext="${esc(text)}" style="--fill-to:${pct(value, min, max)}" ${editable && !off ? '' : 'disabled'}>
     </div>`;
   const row = (key, label, choices, more = '') => `
     <div class="cell cell-pick"><span id="lab-${key}">${label}</span>
@@ -1000,10 +1118,12 @@ function optionsHTML(cfg, editable = true, fight = null) {
     `<i class="span-rod" data-s="${cfg.s}" aria-hidden="true">${SET_BOOKS.map((n, k) => `<s style="flex:${n};background:var(--set-${k})"></s>`).join('')}</i>`);
   // a brawl: how well known the verses are, which Testament, everyone's health (how long a game is), the seconds
   // in a round, and how many fighters the computer plays
+  // First of all, how the room is played: the brawl, a team duel, a battle royale (the host's choice, 2026-12-17).
   if (fight) {
-    return row('d', t('level'), LEVELS.map((d) => [d, t('d_' + d)]))
+    return row('gm', t('gm'), GAME_MODES.map((m) => [m, t('gm_' + m)]))
+      + row('d', t('level'), LEVELS.map((d) => [d, t('d_' + d)]))
       + scopeRow
-      + slider('hp', t('hpOpt'), HP_MIN, HP_MAX, HP_STEP, cfg.hp, String(cfg.hp))
+      + slider('hp', t(cfg.gm === 'teams' ? 'hpTeam' : 'hpOpt'), HP_MIN, hpMax(cfg.gm), HP_STEP, cfg.hp, String(cfg.hp), cfg.gm === 'royale')
       + slider('sec', t('secOpt'), SEC_MIN, SEC_MAX, SEC_STEP, cfg.sec, t('secs', { n: cfg.sec }))
       + (fight.max > 0 ? slider('bots', t('bots'), 0, fight.max, 1, Math.min(fight.n, fight.max), String(Math.min(fight.n, fight.max))) : '');
   }
@@ -1094,7 +1214,7 @@ async function startSolo() {
     sound.play('wrong');
     return;
   }
-  solo = { ids, r: 0, t0: Date.now() };
+  solo = { ids, r: 0, t0: Date.now(), mp: SOLO_MP.start, cfg: { ...S.cfg } };
   // which animal does the punching this time: my own if I am signed in; for a guest, any but the last one
   soloFighter = signedIn() ? fighter : (soloFighter + 1 + Math.floor(Math.random() * (FIGHTERS.length - 1))) % FIGHTERS.length;
   S.mode = 'solo';
@@ -1111,7 +1231,15 @@ function soloLock(guess) {
   // the middle be the very verse, it is still one verse off.
   const part = !!S.play.locked && S.play.locked.v === null;
   const d = guess === null ? 0 : Math.max(Math.abs(guess - truth), part ? 1 : 0);
-  const mine = guess === null ? null : { g: guess, d, s: scoreFor(d) };
+  // Ironfist: the book alone was asked of me, and the right book is full marks (how far off stays what it was)
+  const fisted = !!S.play.fist && guess !== null && bible.refAt(guess).b === bible.refAt(truth).b;
+  const mine = guess === null ? null : { g: guess, d, s: fisted ? TOP : scoreFor(d) };
+  // what this answer gives back to the mana bar: the bar fills once the answer is up
+  if (solo) {
+    const gain = soloGain(truth, S.play.locked, !!S.play.fist);
+    solo.was = solo.mp;
+    solo.mp = Math.min(SOLO_MP.cap, solo.mp + gain);
+  }
   reveal({ truth, mine, others: [] });
   loadNote(solo.ids[solo.r + 1]);   // the note about the next verse, while this answer is being read
 }
@@ -1148,8 +1276,240 @@ function finishGame() {
     }
     store.set('clack-bible-record', rec);
     if (account && sheet.length) account.report({ t: solo && solo.t0 ? Date.now() - solo.t0 : 0, rounds: sheet });
+    if (solo && solo.duel) { ownCfg(); dareReport(solo); }
   }
   renderFinal();
+}
+
+// ---------- solo: a challenge by link (2026-12-17) ----------
+// After a game the last screen has a key that makes a link (/#c-CODE). A friend who opens it plays the same verses
+// with the same settings, and at the end the two results stand side by side; everyone who took it is on a short
+// board. Nobody needs to be here at the same time. The server keeps the verses' numbers, the settings, and for each
+// player a name, an animal and the points per verse, for thirty days (site/challenge.js; the privacy page says so).
+// Names are put in as text.
+const hashDare = () => (location.hash.match(/^#c-([a-z2-9]{7})$/) || [])[1];
+const dareSum = (sc) => sc.reduce((a, b) => a + b, 0);
+const dareName = () => me.name || t('an_' + FIGHTERS[soloFighter].key);
+const dareLink = (code) => `${location.origin}/#c-${code}`;
+async function dareCall(path, body) {
+  try {
+    const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+    const data = await res.json().catch(() => null);
+    return res.ok && data && Array.isArray(data.ids) ? data : { error: res.status === 404 ? 'gone' : 'fail' };
+  } catch { return { error: 'fail' }; }
+}
+// what the server sent, looked over before it is used: verses that are in this Bible, scores as long as the verses
+function tidyDare(d) {
+  if (!d || typeof d.c !== 'string' || !Array.isArray(d.ids) || !d.ids.length || d.ids.length > 20) return null;
+  if (!d.ids.every((i) => Number.isInteger(i) && i >= 0 && i < bible.total)) return null;
+  const who = (p) => (p && typeof p.n === 'string' && Array.isArray(p.sc) && p.sc.length === d.ids.length && p.sc.every((x) => Number.isInteger(x))
+    ? { n: p.n.slice(0, 14), an: Number.isInteger(p.an) && p.an >= 0 && p.an < FIGHTERS.length ? p.an : 0, sc: p.sc } : null);
+  const by = who(d.by);
+  if (!by) return null;
+  return { c: d.c, ids: d.ids, cfg: tidyCfg({ ...S.cfg, ...(d.cfg || {}), n: d.ids.length }), by, rs: (Array.isArray(d.rs) ? d.rs : []).map(who).filter(Boolean) };
+}
+// the key on the last screen: make the link (once for a game), then hand it on
+async function dareSend(btn) {
+  if (!solo || btn.disabled) return;
+  const say = (word) => { const el = $('span', btn); if (el) el.textContent = t(word); };
+  if (!solo.dare) {
+    btn.disabled = true;
+    say('dareMaking');
+    const d = solo.duel
+      ? { c: solo.duel.c }      // a challenge I took is passed on as it is
+      : await dareCall('/bible/challenge', { ids: solo.ids, cfg: { d: solo.cfg.d, s: solo.cfg.s, t: solo.cfg.t }, by: { n: dareName(), an: soloFighter, sc: S.rounds.map((r) => r.s) } });
+    btn.disabled = false;
+    if (S.view !== 'final') return;
+    if (!d || d.error || !d.c) { say(solo.duel ? 'darePass' : 'dare'); sound.play('wrong'); toast(t('dareFail'), 2600); return; }
+    solo.dare = d.c;
+  }
+  const url = dareLink(solo.dare);
+  const text = t('dareText', { score: fmt(S.total), n: solo.ids.length });
+  say('dareAgain');
+  const line = $('#dare-link');
+  if (line) { line.textContent = url.replace(/^https?:\/\//, ''); line.hidden = false; }
+  // a phone's own share sheet where there is one; anywhere else the link goes on the clipboard (and is on screen
+  // to be copied by hand if the clipboard is not allowed)
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text, url }); return; } catch { /* closed, or not allowed: the clipboard next */ } }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); sound.play('select'); toast(t('dareCopied'), 2600); } catch { /* the link is on screen */ }
+}
+// my result on a challenge I took goes to its board, once
+async function dareReport(game) {
+  const duel = game.duel;
+  if (!duel || duel.sent) return;
+  duel.sent = true;
+  duel.mine = { n: dareName(), an: soloFighter, sc: S.rounds.map((r) => r.s) };
+  const d = tidyDare(await dareCall('/bible/challenge/result', { c: duel.c, me: duel.mine }));
+  if (!d || solo !== game) return;
+  duel.rs = d.rs;
+  duel.posted = true;
+  const el = $('#dare-board');
+  if (el && S.view === 'final') el.innerHTML = dareBoardHTML(duel);
+}
+// everyone on a challenge: who made it, who took it, best first; mine is marked
+function dareBoardHTML(duel) {
+  const rows = [{ ...duel.by, by: true }, ...duel.rs.map((p) => ({ ...p }))];
+  // until the server has my result (or if it never takes it), I am on the board from what I have here
+  if (duel.mine && !duel.posted) rows.push({ ...duel.mine, me: true });
+  else if (duel.mine) { const k = rows.findIndex((p) => !p.by && p.n === duel.mine.n && p.an === duel.mine.an && dareSum(p.sc) === dareSum(duel.mine.sc)); if (k >= 0) rows[k].me = true; }
+  rows.sort((a, b) => dareSum(b.sc) - dareSum(a.sc));
+  return `<h3>${t('dareBoard')}</h3><ol class="board dare-rows">${rows.map((p, k) => `
+    <li class="${p.me ? 'me' : ''}"><span class="rank">${k + 1}</span><span class="dare-who">${fighterHTML(p.an, 'mini', false, p.me ? myWear() : null)}<b>${esc(p.n)}</b>${p.me ? `<i class="chip go">${t('dareYou')}</i>` : ''}</span><span class="pts num">${fmt(dareSum(p.sc))}</span></li>`).join('')}</ol>`;
+}
+// The door of a challenge: who sent it and what they scored on the big screen, the two of us in the ring, one key.
+let dareAt = '';
+async function renderDare(code) {
+  dareAt = code;
+  const d = tidyDare(await dareCall(`/bible/challenge?c=${encodeURIComponent(code)}`));
+  if (dareAt !== code || S.room || S.view === 'play' || S.view === 'brawl') return;
+  if (!d) { dareAt = ''; history.replaceState(null, '', location.pathname); S.notice = t('dareGone'); renderMenu(); return; }
+  const fresh = setView('dare', 'lobby');
+  S.mode = 'solo';
+  const total = dareSum(d.by.sc);
+  const signed = signedIn();
+  let animal = t('an_' + FIGHTERS[fighter].key);
+  const glass = `<div class="hall-room plain dare-glass"><div class="hr-r"><small>${esc(t('dareFrom', { name: d.by.n }))}</small><p class="hr-code num">${fmt(total)}</p><small>${esc(t('dareSet', { n: d.ids.length, d: t('d_' + d.cfg.d) }))}</small></div></div>`;
+  const stand = (name) => hallway.lineup({ code: `c-${code}`, plain: true, glass, people: [{ id: me.id, name: name || animal, an: fighter, me: true, w: myWear() }, { id: 'dare-by', name: d.by.n, an: d.by.an }] });
+  stand(me.name);
+  app.innerHTML = `
+    <div class="col lobby door">
+      <section class="panel tight door-card">
+        ${signed || me.name ? '' : `<label class="field"><span>${t('name')}</span><input id="nick" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(animal)}" value=""></label>`}
+        <button class="btn wide" id="enter" type="button">${t('dareGo')}</button>
+      </section>
+      <p class="status" id="error" role="alert"></p>
+      <button class="back" id="back" type="button">${icon('back', 18)}${t('toMenu')}</button>
+    </div>`;
+  const nick = $('#nick');
+  const btn = $('#enter');
+  const go = async () => {
+    if (btn.disabled) return;
+    if (nick && nick.value.trim()) setName(nick.value);
+    btn.disabled = true;
+    const note = $('#error');
+    note.className = 'status';
+    note.innerHTML = `<span class="caret">${t('fetching')}</span>`;
+    const ok = await loadVerses(d.ids);
+    if (S.view !== 'dare' || dareAt !== code) return;
+    if (!ok) { btn.disabled = false; note.className = 'status error shake'; note.innerHTML = `${icon('cross', 18)}<span>${t('e_verses')}</span>`; sound.play('wrong'); return; }
+    dareAt = '';
+    history.replaceState(null, '', location.pathname);
+    S.cfg = d.cfg;      // this game is played as the challenge was (my own settings come back with the score)
+    solo = { ids: d.ids, r: 0, t0: Date.now(), mp: SOLO_MP.start, cfg: d.cfg, duel: d };
+    soloFighter = fighter;
+    S.newBest = false; S.rounds = []; S.total = 0;
+    freeDeck();
+    sound.play('start');
+    beginRound({ r: 0, n: solo.ids.length, q: solo.ids[0], ends: deadline(S.cfg.t) });
+  };
+  btn.addEventListener('click', go);
+  if (nick) {
+    nick.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } });
+    nick.addEventListener('input', () => stand(nick.value.trim().slice(0, 14)));
+  }
+  $('#back').addEventListener('click', () => { dareAt = ''; history.replaceState(null, '', location.pathname); ownCfg(); renderMenu(); });
+  if (fresh) stepIn(app, stageIn);
+  btn.focus({ preventScroll: true });
+}
+
+// ---------- solo: mana and the two skills for myself (2026-12-17) ----------
+// Solo is where the brawl is practised: an answer gives mana back by how near it was, as in the brawl (same chapter
+// 40 to 55, same book 30, same part of the Bible 20, anything else 10, none for no answer: site/brawl-config.js,
+// tiers), and two of the brawl's skills can be bought with it, at the brawl's price. Oracle tells the book; Ironfist
+// asks for the book alone and gives full marks for the right one. One of the two in a verse, as in the brawl. A game
+// starts with one skill's worth, so the first verse can already try one. An Ironfist's right book gives back what a
+// right book gives (30), not a bullseye's 55: it must not pay for itself.
+const SOLO_MP = { cap: 200, start: 50, cost: 50, heavy: 40, heavyMax: 55, hit: 30, graze: 20, miss: 10 };
+const SOLO_SKILLS = ['book', 'fist'];
+function soloGain(truth, said, fist) {
+  if (!said || said.b === null) return 0;
+  const ref = bible.refAt(truth);
+  if (said.b === ref.b) {
+    if (fist || said.c !== ref.c) return SOLO_MP.hit;
+    if (said.v === null) return SOLO_MP.heavy;
+    const n = bible.books[ref.b].ch[ref.c - 1];
+    const near = Math.min(1, Math.max(0, n > 1 ? 1 - Math.abs(said.v - ref.v) / (n - 1) : 1));
+    return Math.round(SOLO_MP.heavy + (SOLO_MP.heavyMax - SOLO_MP.heavy) * near);
+  }
+  return bible.books[said.b].g === bible.books[ref.b].g ? SOLO_MP.graze : SOLO_MP.miss;
+}
+// The bar and the two keys: over the three keys while a verse is asked, and over the answer too (where the bar fills
+// with what the answer gave back and the keys rest), so the deck is the same from the one to the other.
+function soloTopHTML(asking) {
+  if (S.mode !== 'solo' || !solo) return '';
+  const p = S.play;
+  const mp = asking ? solo.mp : solo.was ?? solo.mp;
+  const keys = SOLO_SKILLS.map((k) => `<button class="skill" type="button" data-kind="${k}" data-blip="off" title="${esc(t('skTip_' + k))}" aria-label="${esc(`${t('sk_' + k)}, ${t('skCost', { n: SOLO_MP.cost })}. ${t('skTip_' + k)}`)}"><img class="pix-art" src="/img/sk-${k}.png?v=1" alt="" width="24" height="24" draggable="false"><span>${t('sk_' + k)}</span><i class="cost num">${SOLO_MP.cost}</i></button>`).join('');
+  return `
+        <div class="bw-top gym-top" id="gym-top"${asking ? '' : ' data-rest="1"'}>
+          <div class="bw-bars" id="solo-bars" style="--mp:${(mp / SOLO_MP.cap) * 100}%"><p class="bw-bar mp"><small>${t('mana')}</small><i><b></b></i><span class="num" id="solo-mp">${mp}</span></p></div>
+          <div class="skills" id="solo-skills">${keys}</div>
+        </div>`;
+}
+function paintSoloTop() {
+  const p = S.play;
+  const top = $('#gym-top');
+  if (!top || !solo || !p) return;
+  const asking = p.phase === 'ask';
+  const used = p.gift !== null && p.gift !== undefined ? 'book' : p.fist ? 'fist' : null;
+  for (const b of $$('.skill', top)) {
+    const k = b.dataset.kind;
+    const poor = solo.mp < SOLO_MP.cost;
+    b.classList.toggle('fired-on', used === k);
+    b.classList.toggle('cut', !asking || (used !== null && used !== k));
+    b.classList.toggle('poor', asking && used === null && poor);
+    b.classList.toggle('ready', asking && used === null && !poor);
+    b.setAttribute('aria-disabled', String(!asking || used !== null || poor));
+  }
+}
+function soloSkill(k) {
+  const p = S.play;
+  if (S.mode !== 'solo' || !solo || !p || p.phase !== 'ask' || !SOLO_SKILLS.includes(k)) return;
+  const key = $(`#gym-top .skill[data-kind="${k}"]`);
+  const used = (p.gift !== null && p.gift !== undefined) || p.fist;
+  if (used || solo.mp < SOLO_MP.cost) {
+    sound.play('wrong');
+    buzz('bad');
+    if (key && !reduced) { key.classList.remove('nope'); void key.offsetWidth; key.classList.add('nope'); }
+    return;
+  }
+  solo.mp -= SOLO_MP.cost;
+  if (k === 'book') {
+    // Oracle: the book is told and its key is locked on it; chapter and verse are still mine to find
+    p.gift = bible.refAt(p.q).b;
+    if (p.sel.b !== p.gift) { p.sel.b = p.gift; p.sel.c = bible.books[p.gift].ch.length === 1 ? 1 : null; p.sel.v = null; }
+  } else {
+    // Ironfist: the book alone is asked for
+    p.fist = true;
+    p.sel.c = null; p.sel.v = null;
+  }
+  p.guess = guessOf(p.sel);
+  if (picker) { picker.close(false); picker.set({ sel: p.sel, gift: p.gift ?? null, only: !!p.fist }); }
+  paintSlideSkill();
+  if (slidePut) slidePut();
+  paintKeys();
+  // the price comes off the bar, and what it cost goes up off the number
+  const bars = $('#solo-bars');
+  const num = $('#solo-mp');
+  if (bars) bars.style.setProperty('--mp', `${(solo.mp / SOLO_MP.cap) * 100}%`);
+  if (num) {
+    num.textContent = String(solo.mp);
+    if (!reduced) { const gone = document.createElement('i'); gone.className = 'mp-spent num'; gone.textContent = `-${SOLO_MP.cost}`; num.parentElement.append(gone); setTimeout(() => gone.remove(), 950); }
+  }
+  if (key) { key.classList.remove('fired'); void key.offsetWidth; key.classList.add('fired'); }
+  paintSoloTop();
+  sound.play(k === 'book' ? 'right' : 'land');
+  buzz('ok');
+}
+// the slider under a skill: Oracle lights the told book's stretch of the strip (the thumb stays inside it); Ironfist
+// leaves the strip as it is (the thumb then only names a book)
+function paintSlideSkill() {
+  const p = S.play;
+  const strip = $('.slide-books');
+  if (!p || !strip) return;
+  const told = p.gift ?? null;
+  strip.classList.toggle('told', told !== null);
+  [...strip.children].forEach((el, k) => el.classList.toggle('lit', k === told));
 }
 
 // ---------- a round: asking ----------
@@ -1160,7 +1520,7 @@ let ticker = 0;
 let lastWarn = 0;
 function beginRound({ r, n, q, ends }) {
   clearInterval(ticker);
-  S.play = { r, n, q, ends, at: Date.now(), phase: 'ask', sel: { b: null, c: null, v: null }, guess: null, result: null, failed: false, locked: null };
+  S.play = { r, n, q, ends, at: Date.now(), phase: 'ask', sel: { b: null, c: null, v: null }, guess: null, result: null, failed: false, locked: null, gift: null, fist: false };
   lastWarn = 0;
   const fresh = setView('play');
   scene.set('open');
@@ -1344,9 +1704,12 @@ function wireSlide() {
   let lastBook = p.sel.b;
   const take = (i) => {
     if (S.play !== p || p.phase !== 'ask') return;
-    const r = bible.refAt(Math.min(last, Math.max(0, Math.round(i))));
-    p.sel.b = r.b; p.sel.c = r.c; p.sel.v = r.v;
-    if (picker) { picker.close(false); picker.set({ sel: p.sel }); }
+    // Oracle told the book: the thumb stays inside it. Ironfist: the thumb names a book and no more.
+    const lo = p.gift !== null ? bible.starts[p.gift] : 0;
+    const hi = p.gift !== null ? bible.starts[p.gift] + bible.books[p.gift].n - 1 : last;
+    const r = bible.refAt(Math.min(hi, Math.max(lo, Math.round(i))));
+    p.sel.b = r.b; p.sel.c = p.fist ? null : r.c; p.sel.v = p.fist ? null : r.v;
+    if (picker) { picker.close(false); picker.set({ sel: p.sel, gift: p.gift, only: p.fist }); }
     p.guess = guessOf(p.sel);
     paintKeys();
     put();
@@ -1357,7 +1720,9 @@ function wireSlide() {
   for (const b of $$('.slide-step')) {
     const step = Number(b.dataset.step);
     let timer = 0;
-    const once = () => take(p.sel.b === null ? (step > 0 ? 0 : last) : Number(input.value) + step);
+    // (Ironfist: a press goes to the next book, since a verse on would name the same one)
+    const hop = () => { const b = Math.min(bible.books.length - 1, Math.max(0, p.sel.b + step)); return bible.starts[b]; };
+    const once = () => take(p.sel.b === null ? (step > 0 ? 0 : last) : p.fist ? hop() : Number(input.value) + step);
     const stop = () => { clearTimeout(timer); timer = 0; };
     b.addEventListener('pointerdown', (e) => {
       if (e.button) return;
@@ -1381,13 +1746,16 @@ function paintDeck() {
   if (!p) return;
   if (p.phase === 'ask') {
     app.innerHTML = `
-      <section class="deck console${S.mode === 'solo' ? ' gym-deck' : ''}" data-phase="ask">
+      <section class="deck console${S.mode === 'solo' ? ' gym-deck' : ''}" data-phase="ask">${soloTopHTML(true)}
         <div class="picks" id="picks"></div>${S.mode === 'solo' ? slideHTML() : ''}
         <div class="deck-row"><button class="btn punch key-go wide" id="go" type="button">${t('punch')}</button></div>
       </section>`;
     picker = createPicker({ root: $('#picks'), bible, lang: () => lang, t, onChange: onPick });
-    picker.set({ sel: p.sel });
+    picker.set({ sel: p.sel, gift: p.gift ?? null, only: !!p.fist });
     wireSlide();
+    paintSlideSkill();
+    for (const b of $$('#gym-top .skill')) b.addEventListener('click', () => soloSkill(b.dataset.kind));
+    paintSoloTop();
     $('#go').addEventListener('click', () => lockIn(false));
     paintKeys();
     holdDeck();
@@ -1425,13 +1793,26 @@ function paintDeck() {
   rod.show({ truth, pins, label: mine && mine.d > 0 ? awayText(mine.d) : '' });
   const next = $('#next');
   if (next) next.addEventListener('click', () => { if (mp) hostNext(); else soloNext(); });
+  paintSoloTop();
+  // solo: what the answer gave back goes into the bar, once, a moment after the answer is up
+  if (!mp && solo && Number.isInteger(solo.was)) {
+    const from = solo.was, to = solo.mp;
+    solo.was = null;
+    const fill = () => {
+      const bars = $('#solo-bars'), num = $('#solo-mp');
+      if (!bars || !num || S.play !== p) return;
+      bars.style.setProperty('--mp', `${(to / SOLO_MP.cap) * 100}%`);
+      if (to > from && !reduced) { bars.classList.add('gain'); countTo(num, to, { from, ms: 500, tick: false, fmt: (n) => String(Math.round(n)) }); setTimeout(() => bars.classList.remove('gain'), 700); } else num.textContent = String(to);
+    };
+    if (reduced) fill(); else setTimeout(fill, 420);
+  }
   holdDeck();
 }
 // The answer's deck. Solo: how it went, the rod with my animal on it, and a word about the verse; in a room, the rod
 // with everyone's marks.
 function showDeckHTML({ mp, canNext, last, chip, verdict, gain, said, note }) {
   return `
-    <section class="deck console${mp ? '' : ' gym-deck'}" data-phase="show">
+    <section class="deck console${mp ? '' : ' gym-deck'}" data-phase="show">${mp ? '' : soloTopHTML(false)}
       ${mp ? '' : `<div class="readout gym-res" id="result"><span class="chip ${chip}">${t('v_' + verdict)}</span><b class="gain num" id="gain">+${fmt(gain)}</b><p class="said">${said}</p></div>`}
       <div class="deck-row">${canNext ? `<button class="btn wide" id="next" type="button">${last ? t('finish') : t('next')}${icon('play', 24)}</button>` : `<p class="waiting"><span class="blink">${t('waitHost')}</span></p>`}</div>
       <div class="well"><div id="rod"></div></div>
@@ -1442,12 +1823,23 @@ function showDeckHTML({ mp, canNext, last, chip, verdict, gain, said, note }) {
 // it, and the picture hung by the ring, stay where they are from the one to the other. Until 2026-12-16 only the keys
 // were measured; the answer is taller, and every punch lifted the ring (171px on a phone, 30 on a small laptop) and
 // the picture with it. The answer's face is measured before the first answer: laid out unseen beside the keys.
-let deckH = 0;
-window.addEventListener('resize', () => { deckH = 0; holdDeck(); });
+// A phone says "resize" when its address bar slides away or its keyboard opens: the page is as wide as it was,
+// so the deck is too, and nothing is measured again (until 2026-12-17 it was, and while an answer was up only the
+// answer's face was measured: the deck came out shorter and the ring and the square jumped). A new width does
+// mean measuring again; if an answer is up then, the keys are measured when they are next drawn.
+let deckH = 0, deckW = window.innerWidth, deckStale = false;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === deckW) return;
+  deckW = window.innerWidth;
+  deckH = 0;
+  holdDeck();
+  deckStale = !!(S.play && S.mode === 'solo' && S.play.phase !== 'ask');
+});
 function holdDeck() {
   const deck = $('.deck');
   const p = S.play;
   if (!deck || !p || S.mode !== 'solo' || S.view !== 'play') return;
+  if (deckStale && p.phase === 'ask') { deckH = 0; deckStale = false; }
   if (!deckH) {
     deck.style.minHeight = '';
     deckH = deck.offsetHeight;
@@ -1477,7 +1869,7 @@ function answerHeight(deck) {
   return h;
 }
 // a new game, or the words in another language: the deck is measured again (2026-12-16)
-function freeDeck() { deckH = 0; const deck = $('.deck'); if (deck) deck.style.minHeight = ''; }
+function freeDeck() { deckH = 0; deckStale = false; const deck = $('.deck'); if (deck) deck.style.minHeight = ''; }
 
 // The punch goes with whatever has been chosen: with only a book the guess is that book, with a chapter that chapter
 // (guessOf). It wants a book at least.
@@ -1486,6 +1878,8 @@ function paintKeys() {
   const go = $('#go');
   if (!p || p.phase !== 'ask' || !go) return;
   go.disabled = p.sel.b === null;
+  const word = t(p.fist ? 'punchFist' : 'punch');
+  if (go.textContent !== word) go.textContent = word;
 }
 // something was chosen in the chooser (pick.js has changed p.sel already)
 function onPick(sel) {
@@ -1655,7 +2049,20 @@ function renderFinal(again = false) {
   const sub = teams
     ? (teamTotals[0] === teamTotals[1] ? t('tie') : t('wins', { x: t('team' + (teamTotals[0] > teamTotals[1] ? 0 : 1)) }))
     : rank ? t('place', { a: rank.place, b: rank.of }) : title;
-  stageIn.innerHTML = `
+  // a challenge taken: the two of us side by side, each with a total, and who won by how much
+  const duel = !mp && solo && solo.duel ? solo.duel : null;
+  const theirs = duel ? dareSum(duel.by.sc) : 0;
+  const gap = S.total - theirs;
+  stageIn.innerHTML = duel ? `
+    <article class="dialog final-card dare-card">
+      <span class="who"><span class="chip ink">${esc(t('dareFrom', { name: duel.by.n }))}</span></span>
+      <div class="dare-pair">
+        <p class="dare-side${gap >= 0 ? ' won' : ''}">${fighterHTML(soloFighter, gap >= 0 ? 'win' : '', false, myWear())}<b class="dare-name me">${esc(dareName())}</b><b class="final-num num" id="final-total">${fmt(S.total)}</b></p>
+        <i class="dare-vs" aria-hidden="true">VS</i>
+        <p class="dare-side${gap <= 0 ? ' won' : ''}">${fighterHTML(duel.by.an, gap <= 0 ? 'win' : '', false, null)}<b class="dare-name">${esc(duel.by.n)}</b><b class="final-num num">${fmt(theirs)}</b></p>
+      </div>
+      <p class="final-sub"><span class="chip ${gap > 0 ? 'go' : gap < 0 ? 'warn' : 'gold'}">${gap > 0 ? t('dareWin', { x: fmt(gap) }) : gap < 0 ? t('dareLose', { x: fmt(-gap) }) : t('dareTie')}</span></p>
+    </article>` : `
     ${mp ? '' : `<div class="gym-champ">${fighterHTML(soloFighter, avg >= 1300 ? 'win' : '', false, myWear())}</div>`}
     <article class="dialog final-card">
       <span class="who"><span class="chip ink">${t('score')}</span>${S.newBest ? `<span class="chip gold">${icon('star', 18)}${t('newBest')}</span>` : ''}</span>
@@ -1667,10 +2074,13 @@ function renderFinal(again = false) {
       <div class="final-keys">
         ${!mp || S.isHost ? `<button class="btn wide" id="again" type="button">${t('again')}</button>` : `<p class="waiting"><span class="blink">${t('waitHost')}</span></p>`}
         ${mp ? '' : `<button class="btn alt" id="share" type="button">${esc(share.word('title'))}</button>`}
+        ${mp || !solo ? '' : `<button class="btn alt" id="dare" type="button"><span>${t(solo.dare ? 'dareAgain' : duel ? 'darePass' : 'dare')}</span></button>`}
+        ${mp || !solo ? '' : `<p class="dare-link num" id="dare-link" translate="no"${solo.dare ? '' : ' hidden'}>${solo.dare ? esc(dareLink(solo.dare).replace(/^https?:\/\//, '')) : ''}</p>`}
       </div>
       ${mp ? `<section class="standings" id="final-board">${finalBoardHTML()}</section>` : ''}
+      ${duel ? `<section class="recap dare-board" id="dare-board">${dareBoardHTML(duel)}</section>` : ''}
       <section class="recap"><h3>${t('recap')}</h3><ol class="board">${S.rounds.map((r, k) => `
-        <li class="${tierOf(r.s)}"><span class="rank">${k + 1}</span><span class="rc"><b>${esc(refText(r.truth))}</b><small>${r.guess === null ? t('noGuess') : `${t('youSaid', { x: esc(selText(r.sel) || refText(r.guess)) })}<i class="dot"></i>${r.d === 0 ? t('exact') : awayText(r.d)}`}</small></span><span class="pts">+${fmt(r.s)}</span></li>`).join('')}</ol></section>
+        <li class="${tierOf(r.s)}"><span class="rank">${k + 1}</span><span class="rc"><b>${esc(refText(r.truth))}</b><small>${r.guess === null ? t('noGuess') : `${t('youSaid', { x: esc(selText(r.sel) || refText(r.guess)) })}<i class="dot"></i>${r.d === 0 ? t('exact') : awayText(r.d)}`}</small></span><span class="pts">+${fmt(r.s)}${duel ? `<small class="dare-pts${duel.by.sc[k] > r.s ? ' more' : ''}">${esc(duel.by.n)} +${fmt(duel.by.sc[k] ?? 0)}</small>` : ''}</span></li>`).join('')}</ol></section>
       <div class="final-acts">
         ${backHTML(mp ? t('leave') : t('back'))}
       </div>
@@ -1680,11 +2090,13 @@ function renderFinal(again = false) {
   if (btn) btn.addEventListener('click', () => { if (mp) hostToLobby(); else renderSetup(); });
   const shareKey = $('#share');
   if (shareKey) shareKey.addEventListener('click', () => share.show({ mode: 'solo', an: soloFighter, wear: myWear(), score: S.total, max, n, rank: title }));
+  const dareKey = $('#dare');
+  if (dareKey) dareKey.addEventListener('click', () => dareSend(dareKey));
   if ($('#swap') && S.room) wireSwap($('#swap'), S.room, { before: quietLeave });
   if (again || !fresh) return;
   stepIn(app, stageIn);
   countTo($('#final-total'), S.total, { from: 0, ms: 900, fmt });
-  sound.play(avg >= 1300 ? 'win' : avg >= 600 ? 'right' : 'lose');
+  sound.play(duel ? (gap >= 0 ? 'win' : 'lose') : avg >= 1300 ? 'win' : avg >= 600 ? 'right' : 'lose');
   if (btn) btn.focus({ preventScroll: true });
 }
 function finalBoardHTML() {
@@ -1707,6 +2119,8 @@ function finalBoardHTML() {
 // way out of a room is the way back to the other rooms), unless they asked for the menu by name (toMenu).
 function leaveGame(toMenu = false) {
   attempt += 1;
+  // a bout on the Champion's Road: back to the menu and the road
+  if (S.road) { clearInterval(ticker); disarmLeave(); roadQuit(); S.play = null; S.mode = 'solo'; renderMenu(); if (!toMenu) road.open(); return; }
   const wasInRoom = !!S.room;
   clearInterval(ticker);
   clearTimeout(hostWatch);
@@ -1726,6 +2140,7 @@ function leaveGame(toMenu = false) {
   }
   S.play = null;
   if (wasInRoom && !toMenu) { renderRooms(); return; }
+  if (solo && solo.duel) ownCfg();
   S.mode = 'solo';
   renderMenu();
 }
@@ -1867,6 +2282,10 @@ async function hostRoom(code, key) {
 
 let hostWatch = 0;
 let arriveWatch = 0;
+// Which team I am on in a team duel (0 red, 1 blue), once it is known: the host puts whoever has not chosen on the
+// smaller side, I take that as my own and say so in my presence, which is what the server goes by when the fight
+// starts (site/brawl.js). The desk's key changes it.
+let myTm = null;
 function enterRoom(room, code, asHost) {
   S.room = room;
   S.code = code;
@@ -1877,7 +2296,9 @@ function enterRoom(room, code, asHost) {
   if (S.mode === 'solo') S.mode = 'brawl';
   history.replaceState(null, '', `#room-${code}`);
   // the host's word on whether the room is on the board of rooms: the server lists a room unless its host says not to
-  room.presence(asHost ? { id: me.id, n: me.name, an: fighter, pv: S.cfg.pv === 'priv' ? 1 : 0 } : { id: me.id, n: me.name, an: fighter });
+  // (gm: how the host means to play it, for the board of rooms)
+  myTm = null;
+  room.presence(asHost ? { id: me.id, n: me.name, an: fighter, pv: S.cfg.pv === 'priv' ? 1 : 0, gm: S.cfg.gm } : { id: me.id, n: me.name, an: fighter });
   room.on('st', onState);
   room.on('bw', (data) => { if (S.room === room) brawl.on(data); });
   // what somebody else did in the ring while the room waits: the server says whose connection it came from, and
@@ -1964,6 +2385,8 @@ function onState(st) {
   if (st.ph === 'brawl') { if (!brawl.active) brawl.sync(); return; }
   if (st.ph === 'lobby') {
     brawl.close();
+    const row = myRow();
+    if (tidyCfg(st.cfg).gm === 'teams' && row && myTm === null && (row[2] === 0 || row[2] === 1)) { myTm = row[2]; S.room.presence({ tm: myTm }); }
     if (!before || before.ph !== 'lobby') { S.rounds = []; S.total = 0; S.play = null; }
     if (before && st.pl.length > before.pl.length && before.ph === 'lobby') sound.play('join');
     renderLobby();
@@ -2021,7 +2444,7 @@ function qrSVG(text) {
   const n = qr.getModuleCount();
   let d = '';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
-  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="${n + 4}" height="${n + 4}" fill="#FFF9E1"/><path d="${d}" fill="#212E3D"/></svg>`;
+  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="${lang === 'zh' ? '二维码' : 'QR code'}"><rect width="${n + 4}" height="${n + 4}" fill="#FFF9E1"/><path d="${d}" fill="#212E3D"/></svg>`;
 }
 // the room's number, its code to scan and its link: what the stage shows while people gather
 const roomLink = () => `${location.origin}/#room-${S.code}`;
@@ -2246,14 +2669,24 @@ function lineupOf() {
   const here = st.pl.filter((x) => x[7]);
   const bots = st.mode === 'brawl' ? Math.min(Math.max(0, 8 - here.length), Math.max(0, st.bots | 0)) : 0;
   const freeAn = FIGHTERS.map((_, k) => k).filter((k) => !here.some((x) => anOf(x) === k));
-  return [
-    ...here.map((x) => ({ id: x[0], name: x[0] === me.id ? me.name || x[1] : x[1], an: x[0] === me.id ? fighter : anOf(x), me: x[0] === me.id, host: x[0] === st.h, w: x[0] === me.id ? myWear() : wearIn(x[0]) })),
-    ...Array.from({ length: bots }, (_, k) => ({ id: `cpu-${k}`, name: t('cpu', { n: k + 1 }), an: freeAn[k] ?? k, bot: true })),
+  const list = [
+    ...here.map((x) => ({ id: x[0], name: x[0] === me.id ? me.name || x[1] : x[1], an: x[0] === me.id ? fighter : anOf(x), me: x[0] === me.id, host: x[0] === st.h, w: x[0] === me.id ? myWear() : wearIn(x[0]), tm: x[0] === me.id && myTm !== null ? myTm : x[2] === 1 ? 1 : 0 })),
+    ...Array.from({ length: bots }, (_, k) => ({ id: `cpu-${k}`, name: t('cpu', { n: k + 1 }), an: freeAn[k] ?? k, bot: true, tm: -1 })),
   ];
+  if (tidyCfg(st.cfg).gm !== 'teams') return list;
+  // a team duel: the computer's fighters fill the smaller side, as the server will (site/brawl.js); red stands first
+  const count = [0, 1].map((k) => list.filter((p) => p.tm === k).length);
+  for (const p of list) if (p.tm < 0) { p.tm = count[0] <= count[1] ? 0 : 1; count[p.tm] += 1; }
+  return [...list.filter((p) => p.tm === 0), ...list.filter((p) => p.tm === 1)];
 }
-// the hall for a room: the number on the big screen, the people in the ring
+// the hall for a room: the number on the big screen, the people in the ring (a team duel: each team on its side,
+// under the bar it will share)
 function paintLineup() {
-  if (hallway.lineup({ code: S.code, people: lineupOf(), hp: S.st && S.st.mode === 'brawl' ? tidyCfg(S.st.cfg).hp : 0 })) wireRoomCard();
+  const people = lineupOf();
+  const cfg = S.st ? tidyCfg(S.st.cfg) : null;
+  const duel = !!cfg && cfg.gm === 'teams';
+  const left = duel ? people.filter((p) => p.tm === 0).length : 0;
+  if (hallway.lineup({ code: S.code, people, hp: S.st && S.st.mode === 'brawl' ? cfg.hp : 0, mode: cfg ? cfg.gm : 'ffa', teams: duel ? { left } : null })) wireRoomCard();
 }
 
 // A slider being dragged must not be rebuilt under the finger, so the lobby waits for it to be let go.
@@ -2305,6 +2738,7 @@ function renderLobby() {
           ${signedIn() ? `<button class="rig-guide rig-ask" id="ask-in" type="button" aria-haspopup="dialog" aria-expanded="${$('#ask-tray') ? 'true' : 'false'}">${pix('users', 18)}<span>${t('askIn')}</span></button>` : ''}
           ${S.isHost ? visKeyHTML() : ''}
           <button class="rig-guide" id="guide" type="button" aria-haspopup="dialog" aria-expanded="${$('#guide-tray') ? 'true' : 'false'}">${icon('info', 18)}<span>${t('guide')}</span></button>
+          <button class="rig-guide rig-swap" id="swap" type="button" data-team="${myTm === 1 ? 1 : 0}" ${cfg.gm === 'teams' ? '' : 'tabindex="-1" aria-hidden="true" style="visibility:hidden"'}><i class="swap-dot" aria-hidden="true"></i><span>${t('swap')}</span></button>
         </div>`;
   const pickerHTML = !fight ? '' : account && account.offered() ? `
       <div class="rig-me bare">${keysHTML}</div>` : `
@@ -2316,7 +2750,10 @@ function renderLobby() {
           <button class="rig-guide" id="guide" type="button" aria-haspopup="dialog" aria-expanded="${$('#guide-tray') ? 'true' : 'false'}">${icon('info', 18)}<span>${t('guide')}</span></button>
         </div>
       </div>`;
-  const noteHTML = `<p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : S.isHost && !teamsOk ? t(fight ? 'needTwo' : 'needTeams') : ''}</p>`;
+  // (a team duel with everybody on one side cannot start: the desk says what to do about it)
+  const sides = cfg.gm === 'teams' ? lineupOf() : null;
+  const lopsided = !!sides && seats >= 2 && (!sides.some((p) => p.tm === 0) || !sides.some((p) => p.tm === 1));
+  const noteHTML = `<p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : S.isHost && !teamsOk ? t(fight ? 'needTwo' : 'needTeams') : S.isHost && lopsided ? t('oneTeam') : ''}</p>`;
   paintLineup();
   // A brawl's room: who I am, what the host has set (a guest sees it and cannot move it), and the bell.
   // (The rooms with a score are no longer offered: their markup is the other branch, as it was.)
@@ -2327,7 +2764,7 @@ function renderLobby() {
       <div class="rig-cells">${optionsHTML(cfg, S.isHost, { n: bots, max: maxBots })}</div>
       <div class="rig-go">
         ${S.isHost
-    ? `<button class="btn rig-start" id="start" type="button" ${teamsOk && !host.starting ? '' : 'disabled'}><img class="btn-bell" src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false">${t('startGame')}</button>`
+    ? `<button class="btn rig-start" id="start" type="button" ${teamsOk && !lopsided && !host.starting ? '' : 'disabled'}><img class="btn-bell" src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false">${t('startGame')}</button>`
     : `<p class="waiting"><span class="blink">${t('waitStart')}</span></p>`}
         ${noteHTML}
       </div>
@@ -2355,6 +2792,18 @@ function renderLobby() {
   if (guideKeyEl) guideKeyEl.addEventListener('click', () => { closeAsk(); openGuide(); });
   const askKeyEl = $('#ask-in');
   if (askKeyEl) askKeyEl.addEventListener('click', openAsk);
+  // the other team: my presence says so, the host's next word stands me on the other side for everyone
+  const swapKey = $('#swap');
+  if (swapKey) swapKey.addEventListener('click', () => {
+    if (!S.room || !S.st || tidyCfg(S.st.cfg).gm !== 'teams') return;
+    myTm = myTm === 1 ? 0 : 1;
+    swapKey.dataset.team = String(myTm);
+    S.room.presence({ tm: myTm });
+    sound.play('select');
+    buzz('tap');
+    paintLineup();
+    if (S.isHost) hostPeers();
+  });
   placeGuide();
   $('#back').addEventListener('click', () => leaveGame());      // not leaveGame itself: the click would be taken for toMenu
   $$('[data-team]').forEach((b) => b.addEventListener('click', () => { S.room.presence({ tw: Number(b.dataset.team) }); if (S.isHost) hostPeers(); }));
@@ -2384,7 +2833,32 @@ function renderLobby() {
     nick.addEventListener('blur', () => setTimeout(() => { if (lobbyStale && S.view === 'lobby' && S.st) renderLobby(); }, 80));
   }
   if (S.isHost) {
-    wireOptions(() => { if (Number.isInteger(S.cfg.bots)) host.bots = S.cfg.bots; host.cfg = tidyCfg(S.cfg); hostSend(); }, (key, v) => { if (key === 'hp') hallway.health(v); });
+    wireOptions(() => {
+      if (Number.isInteger(S.cfg.bots)) host.bots = S.cfg.bots;
+      const was = host.cfg.gm;
+      host.cfg = tidyCfg(S.cfg);
+      if (host.cfg.gm !== was && S.room) S.room.presence({ gm: host.cfg.gm });      // the board of rooms says how this room is played
+      hostSend();
+    }, (key, v) => {
+      // a team duel: the health set here is a whole team's, and the slider's name says so
+      // (and it goes further there: the slider's end moves, and a health past the other modes' end comes back to it)
+      if (key === 'gm') {
+        const lab = $('label[for="opt-hp"]'), el = $('#opt-hp');
+        if (lab) lab.textContent = t(v === 'teams' ? 'hpTeam' : 'hpOpt');
+        if (el) {
+          const hp = Math.min(hpMax(v), Number(S.cfg.hp) || DEFAULT_CFG.hp);
+          el.max = String(hpMax(v));
+          el.value = String(hp);
+          S.cfg.hp = hp;
+          store.set('clack-bible-cfg', S.cfg);
+          el.setAttribute('aria-valuetext', String(hp));
+          el.style.setProperty('--fill-to', `${((hp - HP_MIN) / (hpMax(v) - HP_MIN)) * 100}%`);
+          if (v !== 'royale') $('#val-hp').textContent = String(hp);
+        }
+        return;
+      }
+      if (key === 'hp') hallway.health(v);
+    });
     // the host's switch: is this room on the board of rooms, or only come to by its link. One key, lit while it is
     // on the board; the server takes the host's word from their presence (server.js, brawlRooms)
     const vis = $('#vis');
@@ -2435,7 +2909,7 @@ function hostPeers() {
     p.name = pr.n.trim().slice(0, 14);
     if (Number.isInteger(pr.an) && pr.an >= 0 && pr.an < FIGHTERS.length) p.an = pr.an;
     p.on = true;
-    if ((pr.tw === 0 || pr.tw === 1) && pr.tw !== p.tw) { p.tw = pr.tw; if (host.phase === 'lobby') p.team = pr.tw; }
+    if ((pr.tm === 0 || pr.tm === 1) && host.phase === 'lobby') p.team = pr.tm;      // the team they chose (a team duel)
     // a guess for the round in play
     if (host.phase === 'ask' && !p.in && pr.a && pr.a.r === host.r && Number.isInteger(pr.a.g) && pr.a.g >= -1 && pr.a.g < bible.total) { p.g = pr.a.g; p.in = true; }
   }
@@ -2478,12 +2952,12 @@ async function hostStart() {
   if (host.mode === 'brawl') {
     // the server picks the verses and keeps the clock: ask it to begin. It tells everyone in the room itself.
     host.phase = 'brawl';
-    const res = await S.room.send('bw:start', { d: host.cfg.d, s: host.cfg.s, bots: host.bots, hp: host.cfg.hp, sec: host.cfg.sec });
+    const res = await S.room.send('bw:start', { m: host.cfg.gm, d: host.cfg.d, s: host.cfg.s, bots: host.bots, hp: host.cfg.hp, sec: host.cfg.sec });
     host.starting = false;
     if (!S.room || !S.isHost) return;
     if (!res.ok) {
       host.phase = 'lobby';
-      S.error = t(res.code === 'too_few' || res.code === 'too_many' ? 'needTwo' : 'e_brawl');
+      S.error = t(res.code === 'too_few' || res.code === 'too_many' ? 'needTwo' : res.code === 'one_team' ? 'oneTeam' : 'e_brawl');
       sound.play('wrong');
       renderLobby();
     }
@@ -2563,6 +3037,8 @@ document.addEventListener('keydown', (e) => {
   if (S.view === 'play' && S.play) {
     const p = S.play;
     if (p.phase === 'ask') {
+      // solo: 1 and 2 are the two skills (not while a chooser is up: a number typed there is a chapter or a verse)
+      if (S.mode === 'solo' && (k === '1' || k === '2') && !el.matches('input:not([type="range"]), textarea, select') && !(picker && picker.isOpen)) { e.preventDefault(); soloSkill(SOLO_SKILLS[Number(k) - 1]); return; }
       if (picker && picker.key(e)) { e.preventDefault(); return; }
       // Enter is the punch (a key of the deck or the chooser that has the focus gets its own press instead)
       if (k === 'Enter') {
@@ -2614,10 +3090,13 @@ if (arrived) {
     const err = arrived.key ? await hostRoom(arrived.code, arrived.key) : await joinRoom(arrived.code);
     if (err) { S.error = t(err); S.code = ''; renderEntry(arrived.code); }
   }
-} else if (hashRoom()) { S.mode = 'brawl'; renderEntry(hashRoom()); } else renderMenu();
+} else if (hashRoom()) { S.mode = 'brawl'; renderEntry(hashRoom()); } else { renderMenu(); if (hashDare()) renderDare(hashDare()); }
 // a room link opened while the page is already showing: go to the join screen with the number filled in
 window.addEventListener('hashchange', () => {
   const code = hashRoom();
   if (code && !S.room && (S.view === 'menu' || S.view === 'entry' || S.view === 'setup' || S.view === 'door')) { S.mode = 'brawl'; renderEntry(code); }
+  // a challenge's link opened while the page is already showing
+  const dare = hashDare();
+  if (dare && !S.room && (S.view === 'menu' || S.view === 'setup' || S.view === 'final' || S.view === 'dare')) renderDare(dare);
 });
 window.addEventListener('pageshow', (e) => { if (e.persisted) { lang = getLang(); paintBar(); backdrop.paint(); pageBack.paint(); render(); } });

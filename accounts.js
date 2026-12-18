@@ -27,6 +27,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const ROAD = require('./road-config.js');
 
 const SESSION_DAYS = 60;
 const RENEW_AFTER_MS = 7 * 86400000;      // 会话用了七天以上，再来时顺手续满
@@ -308,7 +309,7 @@ function createAccounts({
       subject: zh ? `Bible Guessr 登录验证码 ${code}` : `Your Bible Guessr sign-in code: ${code}`,
       text: zh
         ? `你的登录验证码是 ${code}\n\n十分钟内有效。如果不是你本人在登录 Bible Guessr，不用理会这封邮件，不会有任何事发生。\n\nbibleguessr.io`
-        : `Your sign-in code is ${code}\n\nIt works for ten minutes. If you did not ask to sign in to Bible Guessr, you can ignore this email and nothing will happen.\n\nbibleguessr.io`,
+        : `Your sign-in code is ${code}\n\nIt is valid for ten minutes. If you did not ask to sign in to Bible Guessr, you can ignore this email and nothing will happen.\n\nbibleguessr.io`,
     };
     if (sendMail) return sendMail(msg, code);
     if (!(resendKey && mailFrom)) { log(`账号（测试模式）：${email} 的登录验证码是 ${code}`); return undefined; }
@@ -430,6 +431,7 @@ function createAccounts({
   // 每个账号现在穿着什么，记一份在内存里：开打的那一下要马上知道（brawl.js 那里不能等数据库）。
   // 每次读、写那一份数据都顺手更新；连接认出账号时先读一次（warm）。
   const worn = new Map();
+  const reached = new Map();      // 账号 -> 冠军之路打到第几关（内存里的一份，开一场之前服务器拿它把关）
 
   // ---------- 数据（个人主页上的那些数，2026-12-16）----------
   // 每个账号一份，单放在 bg:t:<账号号>（不和账号本身放一起：改名字和记成绩同时来也不会互相盖掉）：
@@ -446,7 +448,8 @@ function createAccounts({
   const blank = () => ({ g: 0, n: 0, acc: 0, ms: 0, book: 0, exact: 0, t: 0 });
   const num = (v, max) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
   const tidyStats = (raw) => {
-    const st = { xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 } };
+    // rd：冠军之路打到第几关了（打赢了几位，0 到 ROAD_STAGES）
+    const st = { xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0 };
     if (!raw || typeof raw !== 'object') return st;
     if (raw.c !== undefined) st.c = Math.floor(num(raw.c, 1e9));
     if (Array.isArray(raw.own)) {
@@ -456,6 +459,7 @@ function createAccounts({
     }
     for (const k of KINDS) { const id = raw.on && raw.on[k]; if (typeof id === 'string' && ITEM.has(id) && ITEM.get(id).kind === k && st.own.includes(id)) st.on[k] = id; }
     st.xp = Math.floor(num(raw.xp, 1e9));
+    st.rd = Math.floor(num(raw.rd, ROAD.stages));
     for (const m of ['s', 'b']) for (const k of Object.keys(st[m])) st[m][k] = k === 'acc' ? num(raw[m] && raw[m][k], 1e9) : Math.floor(num(raw[m] && raw[m][k], 1e13));
     return st;
   };
@@ -463,9 +467,10 @@ function createAccounts({
     let st;
     try { st = tidyStats(JSON.parse(await kv.get(`bg:t:${id}`))); } catch { st = tidyStats(null); }
     worn.set(id, { ...st.on });
+    reached.set(id, st.rd);
     return st;
   };
-  const saveStats = async (id, st) => { await kv.set(`bg:t:${id}`, JSON.stringify(st)); worn.set(id, { ...st.on }); };
+  const saveStats = async (id, st) => { await kv.set(`bg:t:${id}`, JSON.stringify(st)); worn.set(id, { ...st.on }); reached.set(id, st.rd); };
   // 给页面看的样子。准确率取整到百分之一；不是题题全中的话最多写 99（和大乱斗结算界面同一个规矩）。一题没答过的写 null
   const modeView = (m) => {
     const pct = m.n ? Math.round((m.acc / m.n) * 100) : null;
@@ -479,7 +484,7 @@ function createAccounts({
     const top = level >= LEVEL_MAX;
     return {
       xp: st.xp, level, into: top ? 0 : st.xp - xpFor(level), need: top ? 0 : xpFor(level + 1) - xpFor(level),
-      time: st.s.t + st.b.t, solo: modeView(st.s), brawl: modeView(st.b), wear: { ...st.on },
+      time: st.s.t + st.b.t, solo: modeView(st.s), brawl: modeView(st.b), wear: { ...st.on }, road: st.rd,
     };
   };
   // 同一个账号的成绩一份一份地记：前一份写完才读下一份（单人刚报完、大乱斗正好也打完的时候不会丢一份）
@@ -492,11 +497,12 @@ function createAccounts({
   };
   // 记一局。e：{ n, acc, ms, book, exact, said 答了几题, t, win }。回：{ stats, gained 这一局得的经验, up 升级了没有 }
   function record(id, mode, e) {
-    if (!/^[0-9a-f]{16}$/.test(String(id || '')) || (mode !== 'solo' && mode !== 'brawl')) return Promise.resolve(null);
+    if (!/^[0-9a-f]{16}$/.test(String(id || '')) || !['solo', 'brawl', 'road'].includes(mode)) return Promise.resolve(null);
     return inTurn(id, async () => {
       if (!(await load(id))) return null;      // 账号已经删了
       const st = await loadStats(id);
-      const m = mode === 'solo' ? st.s : st.b;
+      // 冠军之路的一场是一个人对电脑：数记在单人那一栏，不算大乱斗的胜场
+      const m = mode === 'brawl' ? st.b : st.s;
       const n = Math.floor(num(e.n, 200));
       const acc = Math.min(num(e.acc, 200), n);
       const said = Math.min(Math.floor(num(e.said, 200)), n);
@@ -509,10 +515,18 @@ function createAccounts({
       const before = levelOf(st.xp);
       const gained = Math.round(acc * 90) + said * 10 + (won ? XP_WIN : 0);
       st.xp += gained;
-      const coins = Math.round(acc * 8) + said * 2 + (won ? COINS_WIN : 0);
+      let coins = Math.round(acc * 8) + said * 2 + (won ? COINS_WIN : 0);
+      // 冠军之路：第一次打赢自己打到的那一关，往前走一关，另给一笔金币和经验（重打打过的关只有平常那一份）
+      let cleared = false;
+      if (mode === 'road' && e.win === true && Number.isInteger(e.road) && e.road === st.rd && st.rd < ROAD.stages) {
+        st.rd += 1;
+        cleared = true;
+        coins += ROAD.coins.base + ROAD.coins.step * e.road + (st.rd >= ROAD.stages ? ROAD.coins.crown : 0);
+        st.xp += XP_WIN;
+      }
       st.c += coins;
       await saveStats(id, st);
-      return { stats: statsView(st), gained, up: levelOf(st.xp) > before, coins, purse: st.c };
+      return { stats: statsView(st), gained: gained + (cleared ? XP_WIN : 0), up: levelOf(st.xp) > before, coins, purse: st.c, road: st.rd, cleared };
     });
   }
   const statPerAcct = limiter(40, 3600000, now);            // 单人一小时最多报 40 局
@@ -808,6 +822,10 @@ function createAccounts({
     redeem,
     // 商店：这个账号现在穿着什么（内存里的那一份，没有就是 null）；warm 先从数据库读一次
     wearNow: (id) => (typeof id === 'string' && worn.get(id)) || null,
+    // 冠军之路：这个账号打到第几关了（内存里的那一份；不知道就是 null）
+    roadNow: (id) => (typeof id === 'string' && reached.has(id) ? reached.get(id) : null),
+    // 别的模块要用同一个库存东西时（挑战链接）
+    kv,
     // 好友：谁是这个账号的好友、给别人看的名片（邀请进房间时用）
     circle: (id) => circle(id).catch(() => []),
     cardOf: (id) => cardOf(id).catch(() => null),

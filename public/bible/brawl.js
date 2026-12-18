@@ -134,14 +134,15 @@ const T = {
     anyone: 'Random', e_cd: 'Cooling down: {n} more round', e_cds: 'Cooling down: {n} more rounds', cdLeft: 'Rounds left: {n}', e_mp: 'Needs {n} MP', e_early: 'Not ready yet', e_target: 'No rival left to hit',
     e_wait0: 'Wait for the verse to appear', e_waitHalf: 'Wait until half the verse is shown', e_waitPart: 'Wait until {n}% of the verse is shown', e_waitAll: 'Wait until the whole verse is shown', e_waitSecs: 'Wait {n}s after the verse appears', cost: '{n} MP',
     e_closed: 'Too late', e_net: 'Lost connection for a moment. Try again', e_answered: "You've already punched", e_ghost: 'Ghosts can only use skills on rivals', e_used: 'Already used this round', e_either: 'Oracle and Ironfist: only one per round',
-    e_dark: 'Your screen is dark. Unavailable this round',
-    blanked: 'Disarmed! Only a bare slider is left', darked: 'Your screen has gone dark!', babeled: 'Your verse has been reversed!', fisted: 'Guess only the book. The right book scores full marks', full: 'Enough MP! Lit skills are ready',
-    ghost: "You're a ghost now. Keep answering to earn MP, and use skills on the living.",
+    e_dark: 'Your big screen is dark. Unavailable this round',
+    blanked: 'Disarmed! Only a bare slider is left', darked: 'Your big screen has gone dark!', babeled: 'Your verse has been reversed!', fisted: 'Guess only the book. The right book scores full marks', full: 'Enough MP! Lit skills are ready',
+    ghost: "You're a ghost now. Keep answering to earn MP, and use skills on the living",
     target: 'Target', truth: 'It was',
     watching: 'Spectating', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
     again: 'Play again', waitHost: 'Waiting for the host…', leave: 'Leave room', share: 'Share your result',
     f_acc: 'Accuracy', f_sec: 'Avg. time', f_book: 'Correct books', f_exact: 'Correct verses', f_s: 's', rounds: 'Rounds: {n}',
     cpu: 'CPU {n}', me: 'You', hp: 'HP', mp: 'MP',
+    m_ffa: 'Brawl', m_teams: 'Team Duel', m_royale: 'Battle Royale', team0: 'Red team', team1: 'Blue team', teamWin: '{x} wins!', farOut: 'Furthest guess is out', out: 'Out!', road: "Champion's Road",
   },
   zh: {
     round: '第 {n} 回合', lastRound: '最后一回合', dmg: '伤害', left: '存活',
@@ -149,9 +150,9 @@ const T = {
     book: '书卷', chapter: '章', verse: '节', close: '关闭', ot: '旧约', nt: '新约', ntLine: '新约', rod: '出自哪里',
     t_exact: '全中！', t_heavy: '重击', t_hit: '普攻', t_graze: '擦伤', t_miss: '打空', t_none: '没出拳',
     s_book: '天启', s_fist: '铁拳', s_blank: '缴械', s_babel: '巴别', s_dark: '熄灯', punchFist: '铁拳！',
-    anyone: '随机', e_cd: '冷却中，还要 {n} 回合', e_cds: '冷却中，还要 {n} 回合', cdLeft: '还要 {n} 回合', e_mp: '蓝不够，要 {n}', e_early: '经文再出一点才能用', e_target: '现在没人会中招',
+    anyone: '随机', e_cd: '冷却中，还要 {n} 回合', e_cds: '冷却中，还要 {n} 回合', cdLeft: '还要 {n} 回合', e_mp: '蓝不够，要 {n}', e_early: '还不能用', e_target: '现在没人会中招',
     e_wait0: '经文出来才能用', e_waitHalf: '经文出到一半才能用', e_waitPart: '经文出到 {n}% 才能用', e_waitAll: '经文出完才能用', e_waitSecs: '经文出现 {n} 秒后才能用', cost: '{n} 蓝',
-    e_closed: '来不及了', e_net: '网络卡了一下', e_answered: '你已经出拳了', e_ghost: '幽灵只能捣乱', e_used: '这回合用过了', e_either: '天启和铁拳一回合只能用一个',
+    e_closed: '来不及了', e_net: '网络卡了一下，再试一次', e_answered: '你已经出拳了', e_ghost: '幽灵只能对对手放技能', e_used: '这回合用过了', e_either: '天启和铁拳一回合只能用一个',
     e_dark: '大屏幕熄灯了，这回合用不了',
     blanked: '被缴械了，只剩一根滑块！', darked: '你的大屏幕熄灯了！', babeled: '你的经文被倒过来了！', fisted: '只猜书卷，猜对就是满分', full: '蓝够了，亮着的技能可以用',
     ghost: '你变成幽灵了：接着答题攒蓝，放技能捣乱',
@@ -160,6 +161,7 @@ const T = {
     again: '再来一局', waitHost: '等房主…', leave: '退出房间', share: '分享战绩',
     f_acc: '准确率', f_sec: '平均用时', f_book: '猜对书卷', f_exact: '猜对经文', f_s: '秒', rounds: '打了 {n} 回合',
     cpu: '电脑 {n}', me: '我', hp: '血', mp: '蓝',
+    m_ffa: '大乱斗', m_teams: '队伍对决', m_royale: '大逃杀', team0: '红队', team1: '蓝队', teamWin: '{x}获胜！', farOut: '猜得最远的出局', out: '出局！', road: '冠军之路',
   },
 };
 const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', either: 'e_either', target: 'e_target', dark: 'e_dark', cd: 'e_cd', unavailable: 'e_net' };
@@ -182,8 +184,8 @@ const backwards = (text, byWord) => (byWord
   : Array.from(text).reverse().map((c) => PAIRS[c] || c).join(''));
 // What the five skills do, for the guide a room's screen opens (app.js puts it up). rules: { skills } as the server
 // has them (bw:rules), so the price, the rest between two uses and the moment are the ones the game is played with.
-const GUIDE = { en: {"book": "Tells you which book the verse is from", "fist": "Guess only the book. The right book scores full marks", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle or Ironfist"}, zh: {"book": "直接告诉你是哪一卷书", "fist": "只猜书卷，猜对就是满分", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手的经文倒过来", "dark": "对手的大屏幕熄灭，天启和铁拳也用不了"} };
-const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gEither": "Only one of these two per round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能放", "gSelf": "给自己", "gFoe": "打所有对手", "gEither": "这两个一回合只能用一个"} };
+const GUIDE = { en: {"book": "Tells you which book the verse is from", "fist": "Guess only the book. The right book scores full marks", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle or Ironfist"}, zh: {"book": "直接告诉你是哪一卷书", "fist": "只猜书卷，猜对就是满分", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来", "dark": "对手的大屏幕熄灭，天启和铁拳也用不了"} };
+const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gEither": "Only one of these two per round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能用", "gSelf": "给自己", "gFoe": "打所有对手", "gEither": "这两个一回合只能用一个"} };
 export function skillGuideHTML(lang, rules) {
   const L = lang === 'zh' ? 'zh' : 'en';
   const w = (key, vars = {}) => GUIDE_T[L][key].replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
@@ -224,7 +226,8 @@ export function createBrawl(env) {
     if (sel.v === null) return bible.books[sel.b].ch.length === 1 ? bookName(sel.b) : lang() === 'zh' ? `${bookName(sel.b)} ${sel.c} 章` : `${bookName(sel.b)} ${sel.c}`;
     return `${bookName(sel.b)} ${sel.c}:${sel.v}`;
   };
-  const nameOf = (p) => (p.bot ? t('cpu', { n: p.name.replace(/\D/g, '') || '' }) : p.name);
+  // (the boxer of a Champion's Road bout is called by its stage: env.rivalName)
+  const nameOf = (p) => (p.id === '~r' && env.rivalName && G && Number.isInteger(G.cfg.road) ? env.rivalName(G.cfg.road) : p.bot ? t('cpu', { n: p.name.replace(/\D/g, '') || '' }) : p.name);
 
   // G: the game on screen. phase: intro | ask | wait (I have punched) | show (the round is being settled) | over
   let G = null;
@@ -241,7 +244,15 @@ export function createBrawl(env) {
   let syncing = false;
   let deckH = 0;       // how tall the deck is while a verse is asked: it keeps that height, so the arena over it never jumps
                       // (the tallest it has been this game; measured again for a new game and in a new language, 2026-12-16)
-  window.addEventListener('resize', () => { deckH = 0; layTape(); });
+  // A phone says "resize" whenever its address bar slides away or its keyboard opens: the page is as wide as it
+  // was, so the deck is as tall as it was, and forgetting its height there let the deck shrink (and the arena
+  // over it grow) at the next thing drawn in it. Only a new width means the keys must be measured again, and
+  // that is done when the keys are next drawn, never in the middle of a round.
+  let deckW = window.innerWidth, deckStale = false;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== deckW) { deckW = window.innerWidth; deckStale = true; }
+    layTape();
+  });
   const timers = new Set();
   const after = (ms, fn) => { const id = setTimeout(() => { timers.delete(id); if (G) fn(); }, Math.max(0, ms)); timers.add(id); return id; };
   const clearTimers = () => { for (const id of timers) clearTimeout(id); timers.clear(); };
@@ -249,10 +260,18 @@ export function createBrawl(env) {
   const ftEl = (id) => $$('.ft', els.stageIn).find((el) => el.dataset.id === id) || null;
   const living = () => G.ids.map((id) => G.pl.get(id)).filter((p) => p.alive);
 
+  // mode: how this room is played (the host chose it; site/brawl.js): ffa, everyone for themselves · teams, two
+  // sides with one health bar each (tm: what is left in each; a fighter's team is p.team, 0 red on the left, 1 blue
+  // on the right) · royale, no health at all, the furthest guess of a round is out.
+  // A fighter's own full health is p.max (the boxer of a Champion's Road bout has more or less than I have).
   function fresh(cfg, list) {
+    const mode = ['teams', 'royale'].includes(cfg.mode) ? cfg.mode : 'ffa';
+    const teamOf = (p) => (p.tm === 1 ? 1 : 0);
+    const seats = mode === 'teams' ? [...list.filter((p) => teamOf(p) === 0), ...list.filter((p) => teamOf(p) === 1)] : list;
     return {
-      cfg, pl: new Map(list.map((p) => [p.id, { id: p.id, name: p.name, an: p.an, w: p.w && typeof p.w === 'object' ? p.w : null, bot: !!p.bot, hp: p.hp ?? cfg.hp, mp: p.mp ?? 0, alive: p.alive === undefined ? true : !!p.alive, in: !!p.in }])),
-      ids: list.map((p) => p.id), r: 0, mult: 1, phase: 'intro', text: null, t0: 0, ends: 0, ms: cfg.seconds * 1000,
+      cfg, mode, tm: mode === 'teams' ? [cfg.teamHp, cfg.teamHp] : null,
+      pl: new Map(list.map((p) => [p.id, { id: p.id, name: p.name, an: p.an, w: p.w && typeof p.w === 'object' ? p.w : null, bot: !!p.bot, team: mode === 'teams' ? teamOf(p) : -1, max: p.mx > 0 ? p.mx : cfg.hp, hp: p.hp ?? (mode === 'teams' ? cfg.teamHp : p.mx > 0 ? p.mx : cfg.hp), mp: p.mp ?? 0, alive: p.alive === undefined ? true : !!p.alive, in: !!p.in }])),
+      ids: seats.map((p) => p.id), r: 0, mult: 1, phase: 'intro', text: null, t0: 0, ends: 0, ms: cfg.seconds * 1000,
       sel: { b: null, c: null, v: null }, bare: false, tt: 0, aim: null, locked: null, blind: false,
       // fx: what has been done to me this round · hex: who is under which of the three · back: my verse is shown back
       // to front · fist: I have armed the Iron Fist (the book alone is my answer) · gift: the book I was told · at:
@@ -267,6 +286,8 @@ export function createBrawl(env) {
     env.show('play');
     els.rim.classList.remove('on', 'hit');
     els.stageIn.dataset.phase = 'brawl';
+    els.hud.innerHTML = '';
+    delete els.hud.dataset.teams;
     els.stageIn.innerHTML = `
       <div class="arena" id="arena">
         <div class="jumbo-spot"><i class="jumbo-rig"></i><div class="jumbo" id="jumbo" data-state="off"></div></div>
@@ -286,6 +307,7 @@ export function createBrawl(env) {
     if (fitter) { fitter.disconnect(); fitter = null; }
     els.rim.classList.remove('on', 'hit');
     delete els.stageIn.dataset.phase;
+    delete els.hud.dataset.teams;
     rod = null;
     dropPicker();
     G = null;
@@ -320,6 +342,7 @@ export function createBrawl(env) {
     G.r = s.r;
     G.mult = s.mult;
     if (s.me && s.me.cd) G.cd = { ...s.me.cd };
+    if (G.tm && Array.isArray(s.tm)) G.tm = [Number(s.tm[0]) || 0, Number(s.tm[1]) || 0];
     open();
     if (s.state === 'ask') {
       round({ r: s.r, mult: s.mult, en: s.en, zh: s.zh, ms: s.ms, lead: Math.max(0, -s.since), typed: s.typed, pl: s.pl.map((p) => [p.id, p.hp, p.mp, p.alive]) }, s);
@@ -352,6 +375,7 @@ export function createBrawl(env) {
     clearInterval(ticker);
     cancelAnimationFrame(typing);
     for (const [id, hp, mp, alive] of d.pl) { const p = G.pl.get(id); if (p) { p.hp = hp; p.mp = mp; p.alive = !!alive; p.in = false; } }
+    if (G.tm && Array.isArray(d.tm)) G.tm = [Number(d.tm[0]) || 0, Number(d.tm[1]) || 0];
     Object.assign(G, {
       r: d.r, mult: d.mult, text: { en: d.en, zh: d.zh }, ms: d.ms, phase: 'ask',
       t0: snap ? Date.now() - snap.since : Date.now() + d.lead, ends: snap ? Date.now() + snap.left : Date.now() + d.lead + d.ms,
@@ -378,6 +402,7 @@ export function createBrawl(env) {
     if (my && !G.toldFull && my.mp >= Math.min(...SKILLS.filter((k) => my.alive || !SELF.has(k)).map((k) => G.cfg.skills[k].cost))) { G.toldFull = true; after(Math.max(0, G.t0 - Date.now()) + 500, () => toast(t('full'))); }
     $$('.ft', els.stageIn).forEach((el) => { el.classList.remove('walk-in', 'win', 'ko', 'lunge', 'hurt', 'nudge', 'gather', 'let-go', 'wiped', 'dimmed'); delete el.dataset.turn; });
     G.ids.forEach((id) => markFighter(G.pl.get(id)));
+    paintTeams();
     paintHud();
     paintScreen();
     // the screen says which round this is; then the verse starts to come up on it, and the clock starts
@@ -424,10 +449,17 @@ export function createBrawl(env) {
   function paintHud() {
     if (!G) return;
     const asking = G.phase === 'ask' || G.phase === 'wait';
-    els.hud.innerHTML = `
-      <p class="bw-round"><b>${roundName()}</b><span class="chip game">${t('dmg')}<b class="num">×${G.mult.toFixed(1)}</b></span></p>
+    // on the right: how many still stand (a team duel: how many a side; a Champion's Road bout: which stage)
+    const road = Number.isInteger(G.cfg.road);
+    const sides = G.tm ? [0, 1].map((k) => G.ids.filter((id) => G.pl.get(id).team === k).length) : null;
+    // the strip's first line is written again at every turn of the fight; a team duel's two bars lie under it in
+    // the same strip and are left alone, so they go on draining while it is rewritten
+    let row = $('#hud-row');
+    if (!row) { els.hud.insertAdjacentHTML('afterbegin', '<div class="hud-row" id="hud-row"></div>'); row = $('#hud-row'); }
+    row.innerHTML = `
+      <p class="bw-round"><b>${roundName()}</b>${G.mode === 'royale' ? `<span class="chip game">${t('m_royale')}</span>` : `<span class="chip game">${t('dmg')}<b class="num">×${G.mult.toFixed(1)}</b></span>`}</p>
       <div class="clock" id="clock" role="timer" ${asking ? '' : 'hidden'}><b class="num" id="clock-num"></b><div class="meter flow" id="clock-bar"><i></i></div></div>
-      <p class="bw-left"><small>${t('left')}</small><b class="num">${living().length}<i>/${G.ids.length}</i></b></p>`;
+      <p class="bw-left">${road ? `<small>${t('road')}</small><b class="num">${G.cfg.road + 1}<i>/${env.roadStages ? env.roadStages() : 16}</i></b>` : sides ? `<small>${t('m_teams')}</small><b class="num">${sides[0]}<i>v${sides[1]}</i></b>` : `<small>${t('left')}</small><b class="num">${living().length}<i>/${G.ids.length}</i></b>`}</p>`;
   }
 
   // ---------- the fighters in the ring ----------
@@ -435,8 +467,7 @@ export function createBrawl(env) {
   // rest on the right, looking left. Each side stands in two staggered rows, so that no name sits on another.
   // x is in hundredths of the ring's width, read off its picture: the floor is narrower at the back, and the big
   // near posts stand at its two ends. How far down the floor each row stands is in brawl.css.
-  function spots(n) {
-    const left = Math.ceil(n / 2);
+  function spots(n, left = Math.ceil(n / 2)) {
     return Array.from({ length: n }, (_, k) => {
       const onLeft = k < left;
       const m = onLeft ? left : n - left;            // how many stand on this side
@@ -449,9 +480,11 @@ export function createBrawl(env) {
   function paintRing() {
     const ringEl = $('#ring');
     if (!ringEl || !G) return;
-    const at = spots(G.ids.length);
-    // the fewer there are, the bigger they stand (brawl.css sizes a fighter from --crowd)
-    const n = G.ids.length;
+    const at = G.tm ? spots(G.ids.length, G.ids.filter((id) => G.pl.get(id).team === 0).length) : spots(G.ids.length);
+    $('#arena').dataset.mode = G.mode;
+    // the fewer there are, the bigger they stand (brawl.css sizes a fighter from --crowd): in a team duel, by the
+    // fuller side
+    const n = G.tm ? 2 * Math.max(...[0, 1].map((k) => G.ids.filter((id) => G.pl.get(id).team === k).length)) : G.ids.length;
     $('#arena').style.setProperty('--crowd', n <= 2 ? '1.2' : n <= 4 ? '1' : n <= 6 ? '0.86' : '0.76');
     // how wide a name over a head may be, in letters: the whole of it while there is room, less in a full ring
     $('#arena').style.setProperty('--nm', n <= 4 ? '14.5' : n <= 6 ? '10' : '6.5');
@@ -470,25 +503,61 @@ export function createBrawl(env) {
     }).join('');
     $$('.ft-body', ringEl).forEach((b) => b.addEventListener('click', () => tapFighter(b.closest('.ft').dataset.id)));
     G.ids.forEach((id) => markFighter(G.pl.get(id)));
+    paintTeams();
   }
+  // A team duel: each team's one health bar, in the strip over the big screen (red on the left, blue on the right,
+  // each over the side its team stands on). It is built once, as the fight opens, and only its numbers change
+  // after that, so nothing in the hall moves when it is hit. What a bar starts with is what the host set.
+  function paintTeams() {
+    const host = els.hud;
+    if (!host || !G) return;
+    let box = $('#team-bars');
+    if (!G.tm) { if (box) box.remove(); delete host.dataset.teams; return; }
+    if (!box) {
+      host.insertAdjacentHTML('beforeend', `<div class="team-bars" id="team-bars">${[0, 1].map((k) => `<p class="team-bar" data-team="${k}"><b class="tb-name"></b><i class="tb-meter"><u></u><b></b></i><span class="tb-num num"></span></p>`).join('')}</div>`);
+      box = $('#team-bars');
+      host.dataset.teams = '1';
+    }
+    const my = mine();
+    [0, 1].forEach((k) => {
+      const el = box.children[k];
+      const name = t('team' + k);
+      if ($('.tb-name', el).textContent !== name) $('.tb-name', el).textContent = name;
+      el.style.setProperty('--hp', `${clamp(G.tm[k] / (G.cfg.teamHp || 1), 0, 1) * 100}%`);
+      const num = String(Math.max(0, Math.round(G.tm[k])));
+      if ($('.tb-num', el).textContent !== num) $('.tb-num', el).textContent = num;
+      el.classList.toggle('mine', !!my && my.team === k);
+      el.classList.toggle('down', G.tm[k] <= 0);
+    });
+  }
+  // a team's bar jolts when a punch lands on it
+  function joltTeam(k) {
+    const el = $('#team-bars') && $('#team-bars').children[k];
+    if (!el || reduced) return;
+    el.classList.remove('struck');
+    void el.offsetWidth;
+    el.classList.add('struck');
+  }
+  const sameSide = (a, b) => !!G && !!G.tm && !!a && !!b && a.team === b.team;
   // Whom my punch is for: the rival I tapped. Nobody until I tap one (with a single rival left there is nothing to
   // choose). Choosing is not needed: a punch sent with nobody chosen goes to a rival the server picks at random
   // (defaultTarget in site/brawl.js), and a rival can still be tapped after the punch, until the round is settled.
   function aimId() {
     const p = mine();
-    if (!G || !p || !p.alive) return null;
-    const foes = living().filter((q) => q.id !== me.id);
+    if (!G || !p || !p.alive || G.mode === 'royale') return null;      // nobody is punched in a battle royale
+    const foes = living().filter((q) => q.id !== me.id && !sameSide(p, q));
     if (foes.length === 1) return foes[0].id;
     return G.aim && foes.some((q) => q.id === G.aim) ? G.aim : null;
   }
   // have I chosen nobody yet? (the arrows over the rivals say one can be tapped; the punch does not wait for it)
-  const needAim = () => { const p = mine(); return !!G && G.phase === 'ask' && !!p && p.alive && !aimId(); };
+  // (only where everyone is for themselves: a team's punch falls on the other team's one bar whoever it is thrown at)
+  const needAim = () => { const p = mine(); return !!G && G.mode === 'ffa' && G.phase === 'ask' && !!p && p.alive && !aimId(); };
   // whom one of the two skills for the others would catch now: every rival still in the fight who has not punched
   // yet and is not under it already
-  const caught = (kind) => living().filter((q) => q.id !== me.id && !q.in && !G.hex[kind].has(q.id));
+  const caught = (kind) => living().filter((q) => q.id !== me.id && !q.in && !G.hex[kind].has(q.id) && !sameSide(mine(), q));
   // A punch is harder the further behind its thrower is: by how much mine would be, thrown at this rival now (the
   // server's own sum, upOf in site/brawl.js, on the health everyone has at the start of the round)
-  const upOf = (mineHp, theirs) => 1 + (G.cfg.behindBonus || 0) * clamp((theirs - mineHp) / G.cfg.hp, 0, 1);
+  const upOf = (mineHp, theirs, full = G.cfg.hp) => 1 + (G.cfg.behindBonus || 0) * clamp((theirs - mineHp) / (full || 1), 0, 1);
   // ...and it is written beside the health of every rival who has more of it than I have, while a verse is asked
   function markUp(p) {
     const el = p ? ftEl(p.id) : null;
@@ -496,7 +565,9 @@ export function createBrawl(env) {
     if (!tag) return;
     const my = mine();
     const asking = G.phase === 'ask' || G.phase === 'wait';
-    const pct = asking && my && my.alive && p.alive && p.id !== me.id ? Math.round((upOf(my.hp, p.hp) - 1) * 100) : 0;
+    // (a team duel: by the two teams' bars; a battle royale has no health)
+    const rival = asking && my && my.alive && p.alive && p.id !== me.id && G.mode !== 'royale' && !sameSide(my, p);
+    const pct = !rival ? 0 : Math.round(((G.tm ? upOf(G.tm[my.team], G.tm[p.team], G.cfg.teamHp) : upOf(my.hp, p.hp)) - 1) * 100);
     const text = pct >= 5 ? `+${pct}%` : '';
     if (tag.textContent !== text) tag.textContent = text;
   }
@@ -513,8 +584,9 @@ export function createBrawl(env) {
     // screen dead). They are only written again when they change, so each comes up once.
     const hex = asking ? `${G.hex.blank.has(p.id) ? 'b' : ''}${G.hex.babel.has(p.id) ? 'r' : ''}${G.hex.dark.has(p.id) ? 'd' : ''}` : '';
     if (el.dataset.hex !== hex) { el.dataset.hex = hex; $('.ft-hex', el).innerHTML = [...hex].map((c) => `<b class="hx-${c}"></b>`).join(''); }
-    el.style.setProperty('--hp', `${clamp(p.hp / G.cfg.hp, 0, 1) * 100}%`);
+    el.style.setProperty('--hp', `${clamp(p.hp / (p.max || G.cfg.hp), 0, 1) * 100}%`);
     el.style.setProperty('--mp', `${clamp(p.mp / G.cfg.mp, 0, 1) * 100}%`);
+    if (G.tm) el.dataset.team = String(p.team);
     if (p.id === me.id) { paintBars(); G.ids.forEach((id) => markUp(G.pl.get(id))); } else markUp(p);
   }
   const markAll = () => { if (G) G.ids.forEach((id) => markFighter(G.pl.get(id))); };
@@ -522,7 +594,7 @@ export function createBrawl(env) {
     const p = G && G.pl.get(id);
     const my = mine();
     if (!p || !my || (G.phase !== 'ask' && G.phase !== 'wait')) return;
-    if (!my.alive || id === me.id || !p.alive) return;
+    if (!my.alive || id === me.id || !p.alive || G.mode === 'royale' || sameSide(my, p)) return;
     G.aim = id;
     sound.play('select');
     buzz('tap');
@@ -551,8 +623,12 @@ export function createBrawl(env) {
   function cardHTML() {
     // what is on a card stands in .card-in, which the stylesheet lays out by the height of the glass
     if (G.card === 'fight') return `<div class="card-in"><b class="big latin">${t('fight')}</b></div>`;
-    if (G.card === 'round') return `<div class="card-in"><b class="big">${roundName()}</b><span class="chip game">${t('dmg')}<b class="num">×${G.mult.toFixed(1)}</b></span></div>`;
-    if (G.card === 'win') { const w = G.result ? G.pl.get(G.result.win) : null; return `<div class="card-in"><b class="big latin gold">${t('winner')}</b>${w ? `<span class="card-name">${esc(nameOf(w))}</span>` : ''}</div>`; }
+    if (G.card === 'round') return `<div class="card-in"><b class="big">${roundName()}</b>${G.mode === 'royale' ? `<span class="chip game">${t('farOut')}</span>` : `<span class="chip game">${t('dmg')}<b class="num">×${G.mult.toFixed(1)}</b></span>`}</div>`;
+    if (G.card === 'win') {
+      const w = G.result ? G.pl.get(G.result.win) : null;
+      const who = G.tm && G.result && Number.isInteger(G.result.wt) ? t('team' + G.result.wt) : w ? nameOf(w) : '';
+      return `<div class="card-in"><b class="big latin gold">${t('winner')}</b>${who ? `<span class="card-name">${esc(who)}</span>` : ''}</div>`;
+    }
     return '';
   }
   function paintScreen() {
@@ -632,18 +708,21 @@ export function createBrawl(env) {
   // ---------- the deck: my bars, the skills, and where I say the verse is ----------
   function barsHTML() {
     const p = mine();
-    const at = p ? ` style="--hp:${clamp(p.hp / G.cfg.hp, 0, 1) * 100}%;--mp:${clamp(p.mp / G.cfg.mp, 0, 1) * 100}%"` : '';
-    return `<div class="bw-bars" id="bw-bars"${at}><p class="bw-bar hp"><small>${t('hp')}</small><i><u></u><b></b></i><span class="num" id="my-hp"></span></p><p class="bw-bar mp"><small>${t('mp')}</small><i><b></b></i><span class="num" id="my-mp"></span></p></div>`;
+    const at = p ? ` style="--hp:${myHpPct(p)}%;--mp:${clamp(p.mp / G.cfg.mp, 0, 1) * 100}%"` : '';
+    return `<div class="bw-bars" id="bw-bars" data-mode="${G.mode}"${at}><p class="bw-bar hp"><small>${t('hp')}</small><i><u></u><b></b></i><span class="num" id="my-hp"></span></p><p class="bw-bar mp"><small>${t('mp')}</small><i><b></b></i><span class="num" id="my-mp"></span></p></div>`;
   }
+  // my health as the deck shows it: my own, or in a team duel my team's one bar
+  const myHp = (p) => (G.tm ? G.tm[p.team] : p.hp);
+  const myHpPct = (p) => clamp(myHp(p) / (G.tm ? G.cfg.teamHp || 1 : p.max || G.cfg.hp), 0, 1) * 100;
   function paintBars() {
     const p = mine();
     const el = $('#bw-bars');
     if (!p || !el) return;
-    el.style.setProperty('--hp', `${clamp(p.hp / G.cfg.hp, 0, 1) * 100}%`);
+    el.style.setProperty('--hp', `${myHpPct(p)}%`);
     el.style.setProperty('--mp', `${clamp(p.mp / G.cfg.mp, 0, 1) * 100}%`);
     el.classList.toggle('ghost', !p.alive);
     el.classList.toggle('full', p.mp >= G.cfg.mp);      // a full bar: a skill can be had
-    $('#my-hp').textContent = String(p.hp);
+    $('#my-hp').textContent = String(Math.max(0, Math.round(myHp(p))));
     $('#my-mp').textContent = String(p.mp);
   }
   // a skill's key: its icon, its name, and its price in the corner
@@ -1263,6 +1342,7 @@ export function createBrawl(env) {
       $('#go').addEventListener('click', () => punch());
       paintKeys();
       const deck = $('.bw-deck', els.app);
+      if (deckStale) { deckH = 0; deckStale = false; }
       deckH = Math.max(deckH, deck.offsetHeight);
       if (deckH) deck.style.minHeight = `${deckH}px`;
     } else if (G.phase === 'wait') {
@@ -1295,7 +1375,7 @@ export function createBrawl(env) {
     const pending = G.ids.map((id) => G.pl.get(id)).filter((q) => !q.in).length;
     el.innerHTML = `
       <p class="said-ref"><span class="chip ${G.locked ? 'go' : 'warn'}">${icon(G.locked ? 'check' : 'cross', 18)}${t(G.locked ? (p.alive ? 'punched' : 'answered') : 'noPunch')}</span>${G.locked ? `<b>${G.blind ? '??' : esc(selText(G.locked))}</b>` : ''}</p>
-      ${p.alive && G.locked ? `<p class="said-aim"><small>${t('target')}</small>${target ? `${fighterHTML(target.an, 'mini', false, target.w)}<b>${esc(nameOf(target))}</b>` : `<b>${t('anyone')}</b>`}</p>` : ''}
+      ${p.alive && G.locked && G.mode === 'ffa' ? `<p class="said-aim"><small>${t('target')}</small>${target ? `${fighterHTML(target.an, 'mini', false, target.w)}<b>${esc(nameOf(target))}</b>` : `<b>${t('anyone')}</b>`}</p>` : ''}
       <p class="said-wait">${pending > 0 ? `<span class="blink">${t('waitAll')}</span>` : ''}</p>`;
   }
   // ---------- while the round is settled: the lane ----------
@@ -1396,7 +1476,8 @@ export function createBrawl(env) {
     const word = t(!p.alive ? 'answer' : G.fist ? 'punchFist' : 'punch');
     if (go.dataset.act !== word) {
       go.dataset.act = word;
-      go.innerHTML = `<span>${esc(word)}</span><b class="num speed">${speedText}</b>`;
+      // (how much a punch thrown now is worth: not in a battle royale, where nothing is punched for health)
+      go.innerHTML = `<span>${esc(word)}</span>${G.mode === 'royale' ? '' : `<b class="num speed">${speedText}</b>`}`;
     }
     go.disabled = G.sel.b === null;
   }
@@ -1431,7 +1512,9 @@ export function createBrawl(env) {
   // ---------- a round is settled ----------
   function settleRows(d) {
     for (const [id, hp, mp, alive] of d.pl) { const p = G.pl.get(id); if (p) { p.hp = hp; p.mp = mp; p.alive = !!alive; } }
+    if (G.tm && Array.isArray(d.tm)) G.tm = [Number(d.tm[0]) || 0, Number(d.tm[1]) || 0];
     markAll();
+    paintTeams();
     paintHud();
   }
   function burst(x, y, n = 10, colors = ['#F0C04A', '#E45841', '#FFF9E1']) {
@@ -1517,7 +1600,7 @@ export function createBrawl(env) {
         for (const id of d.ko) {
           const el = ftEl(id);
           const p = G.pl.get(id);
-          pop(el, t('ko'), 'tier ko');
+          if (G.mode !== 'royale') pop(el, t('ko'), 'tier ko');
           if (el && !reduced) el.classList.add('ko');
           after(A.ko - 500, () => { if (p) { p.alive = false; p.hp = 0; } if (el) el.classList.remove('ko'); markAll(); paintHud(); });
           if (id === me.id) after(A.ko - 300, () => { toast(t('ghost'), 4200); buzz('bad'); });
@@ -1529,8 +1612,8 @@ export function createBrawl(env) {
 
     if (d.win) {
       after(at, () => {
-        const el = ftEl(d.win);
-        if (el) el.classList.add('win');
+        // (a team duel: the whole winning team)
+        for (const p of G.pl.values()) if (p.id === d.win || (G.tm && Number.isInteger(d.wt) && p.team === d.wt)) { const el = ftEl(p.id); if (el) el.classList.add('win'); }
         screen('card', 'win');
         sound.play('evolve');
         const host = $('#fx');
@@ -1569,13 +1652,16 @@ export function createBrawl(env) {
       }
     }
     after(per * 0.4, () => {
-      if (target) { target.hp = h.hp; markFighter(target); }
-      pop(b, `-${h.d}`, 'dmg');
+      // (a team duel: the punch comes off the target's team bar · a battle royale: it only knocks the furthest out)
+      if (target && G.tm) { G.tm[target.team] = h.hp; for (const q of G.pl.values()) if (q.team === target.team) q.hp = h.hp; paintTeams(); joltTeam(target.team); paintBars(); }
+      else if (target && !h.out) { target.hp = h.hp; markFighter(target); }
+      if (h.out) pop(b, t('out'), 'tier ko'); else pop(b, `-${h.d}`, 'dmg');
       if (b && !reduced) { b.style.setProperty('--kx', String(dir)); b.classList.remove('hurt'); void b.offsetWidth; b.classList.add('hurt'); }
       sound.play('hurt');
       const spot = spotOf(b);
-      if (spot) { burst(spot.x, spot.y, h.d >= 20 ? 12 : 6); pow(spot.x, spot.y, h.d >= 20); }
-      if (h.t === me.id) { buzz('bad'); flashHit(h.d); }
+      const big = h.d >= 20 || !!h.out;
+      if (spot) { burst(spot.x, spot.y, big ? 12 : 6); pow(spot.x, spot.y, big); }
+      if (h.t === me.id) { buzz('bad'); flashHit(h.out ? 40 : h.d); }
     });
   }
   // I have been hit: the edges of the whole screen glow red and fade, redder for a harder punch
@@ -1596,7 +1682,16 @@ export function createBrawl(env) {
     dropPicker();
     env.show('final');
     const rows = G.final;
+    // a Champion's Road bout ends on the road's own screen (road.js): won or lost, and what comes next
+    if (Number.isInteger(G.cfg.road) && env.roadFinal) {
+      const mineRow = rows.find((f) => f.id === me.id);
+      env.roadFinal({ stage: G.cfg.road, win: !!mineRow && mineRow.place === 1, rounds: G.r, row: mineRow || null });
+      return;
+    }
     const champ = G.pl.get(rows[0].id);
+    // a team duel: the winning team stands on the card together
+    const wonTeam = G.tm ? (rows[0].tm === 1 ? 1 : 0) : -1;
+    const champs = wonTeam >= 0 ? rows.filter((f) => f.tm === wonTeam).map((f) => G.pl.get(f.id)).filter(Boolean) : champ ? [champ] : [];
     // Each fighter's four numbers (the user's list, 2026-12-13), all counted by the server:
     //   accuracy: how near the guesses were, on solo's own curve (the very verse is 100%, 700 verses off is 50%)
     //   avg. time: seconds from the verse appearing to the punch (the whole clock for a round with no punch)
@@ -1606,9 +1701,9 @@ export function createBrawl(env) {
     els.stageIn.innerHTML = `
       <article class="dialog final-card bw-final">
         <span class="who"><span class="chip gold">${icon('crown', 18)}${t('winner')}</span></span>
-        <div class="bw-champ">${champ ? fighterHTML(champ.an, 'win', false, champ.w) : ''}</div>
-        <p class="bw-champ-name">${champ ? esc(nameOf(champ)) : ''}</p>
-        <p class="final-sub"><span class="chip game">${t('rounds', { n: G.r })}</span></p>
+        <div class="bw-champ${champs.length > 1 ? ' many' : ''}" style="--n:${champs.length || 1}">${champs.map((c) => fighterHTML(c.an, 'win', false, c.w)).join('')}</div>
+        <p class="bw-champ-name">${wonTeam >= 0 ? esc(t('teamWin', { x: t('team' + wonTeam) })) : champ ? esc(nameOf(champ)) : ''}</p>
+        <p class="final-sub"><span class="chip game">${t('m_' + G.mode)}</span><span class="chip game">${t('rounds', { n: G.r })}</span></p>
       </article>`;
     els.app.innerHTML = `
       <div class="col final">
@@ -1619,7 +1714,7 @@ export function createBrawl(env) {
         <section class="standings"><ol class="board bw-board">${rows.map((f) => {
     const p = G.pl.get(f.id);
     if (!p) return '';
-    return `<li class="${f.id === me.id ? 'me' : ''}"><span class="rank">${medal(f.place)}</span><span class="who">${fighterHTML(p.an, 'mini', false, p.w)}<span class="nm">${esc(nameOf(p))}</span></span><span class="sts">${stat(t('f_acc'), `${f.acc ?? 0}%`)}${stat(t('f_sec'), secs(f.sec))}${stat(t('f_book'), f.book ?? 0)}${stat(t('f_exact'), f.exact ?? 0)}</span></li>`;
+    return `<li class="${f.id === me.id ? 'me' : ''}"${G.tm ? ` data-team="${f.tm === 1 ? 1 : 0}"` : ''}><span class="rank">${G.tm ? `<i class="team-dot" title="${esc(t('team' + (f.tm === 1 ? 1 : 0)))}"></i>` : medal(f.place)}</span><span class="who">${fighterHTML(p.an, 'mini', false, p.w)}<span class="nm">${esc(nameOf(p))}</span></span><span class="sts">${stat(t('f_acc'), `${f.acc ?? 0}%`)}${stat(t('f_sec'), secs(f.sec))}${stat(t('f_book'), f.book ?? 0)}${stat(t('f_exact'), f.exact ?? 0)}</span></li>`;
   }).join('')}</ol></section>
         <div class="final-acts"><button class="back" id="back" type="button">${icon('back', 18)}${t('leave')}</button></div>
       </div>`;
@@ -1630,7 +1725,7 @@ export function createBrawl(env) {
     const shareKey = $('#share');
     const mineRow = rows.find((f) => f.id === me.id), mineP = G.pl.get(me.id);
     if (shareKey && mineRow && mineP) shareKey.addEventListener('click', () => env.share({
-      mode: 'brawl', an: mineP.an, wear: mineP.w, place: mineRow.place, of: rows.length,
+      mode: 'brawl', kind: G.mode, an: mineP.an, wear: mineP.w, place: mineRow.place, of: rows.length, won: mineRow.place === 1,
       acc: mineRow.acc ?? 0, sec: mineRow.sec ?? 0, book: mineRow.book ?? 0, exact: mineRow.exact ?? 0,
     }));
   }

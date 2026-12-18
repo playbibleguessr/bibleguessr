@@ -1,0 +1,149 @@
+/* The Champion's Road (2026-12-17, road.js): the page the menu's third sign opens.
+   Left, the sixteen boxers as a pyramid of medals, the champion's belt at the top; right, the poster of the bout
+   chosen. Pictures (the user's W59 to W62): the stair street that climbs to a lit ring (img/road.png) under a
+   night's shade, four medals (img/road-medal-0..3.png: iron, bronze, silver, gold) with each boxer's head in the
+   round, the belt (img/road-belt.png) and the poster's paper (img/road-bill.png, cut in nine so it can be as tall
+   as what is written on it). The crown, the KO burst and the animals are the game's own. Nothing is drawn here. */
+
+.road {
+  --ink: #2A2219; --cream: #F6E7C3; --gold: #F0C04A; --red: #E45841; --night: #171A2B;
+  position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0;
+  border: 0; overflow: hidden; color: var(--cream);
+  background: linear-gradient(rgba(23, 26, 43, 0.5), rgba(23, 26, 43, 0.74) 55%, rgba(23, 26, 43, 0.84)), #2B2A3F url("/img/road.png?v=1") center 22% / cover no-repeat;
+}
+.road::backdrop { background: #17131C; }
+.road img { image-rendering: pixelated; user-select: none; -webkit-user-drag: none; }
+.road-in { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; box-sizing: border-box; width: 100%; max-width: 1320px; height: 100%; margin: 0 auto; padding: 14px 22px 20px; }
+.road-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.road-title { margin: 0; font-family: var(--disp); font-weight: 400; font-size: 44px; line-height: 0.9; letter-spacing: 0.02em; color: var(--gold); text-shadow: 3px 3px 0 #1A1411; white-space: nowrap; }
+.road-rank { justify-self: end; display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; margin: 0; padding: 2px 12px 4px 8px; background: #1F1A22; box-shadow: 0 0 0 2px #1A1411, inset 0 2px 0 0 #37303B; }
+.road-rank:empty { visibility: hidden; }
+.road-rank img { flex: none; width: auto; height: 22px; }
+.road-rank b { min-width: 0; overflow: hidden; font-weight: 400; font-size: var(--t-s); line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; }
+.road-rank span { flex: none; font-size: 28px; line-height: 0.8; color: var(--gold); }
+
+.road-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 26px; min-height: 0; }
+.road-wait { grid-column: 1 / -1; align-self: center; margin: 0; text-align: center; font-size: var(--t-m); color: #C9C2A8; }
+.road-wait.error { color: #EA9A88; }
+
+/* ---------- the pyramid ---------- */
+/* --u: how wide one medal is: as wide as six in a row allow and as tall as five rows allow (a medal with its
+   ribbons is 1.546 times as tall as it is wide) */
+.road-peak { container-type: size; display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); align-items: end; min-width: 0; min-height: 0; padding: 8px 0 4px; }
+.road-row { --u: min(calc((100cqw - 40px) / 6), calc((100cqh - 56px) / 5 / 1.56), 112px); position: relative; display: flex; justify-content: center; align-items: flex-end; gap: calc(var(--u) * 0.08); padding-bottom: 8px; }
+/* each row stands on a step, wider row by row: the road climbs to the champion */
+.road-row::after { content: ""; position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * (var(--n) + 0.5) + var(--u) * 0.08 * (var(--n) - 1)); height: 6px; translate: -50% 0; background: #5B4636; box-shadow: inset 0 2px 0 0 #8A6A4E, 0 2px 0 0 #1A1411; }
+.road-row[data-row="0"] { --n: 2.1; } .road-row[data-row="1"] { --n: 2; } .road-row[data-row="2"] { --n: 3; } .road-row[data-row="3"] { --n: 4; } .road-row[data-row="4"] { --n: 6; }
+.road-node { position: relative; flex: none; width: var(--u); height: calc(var(--u) * 1.546); margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* the champion's is the belt: 436 by 235 */
+.road-node.belt { width: calc(var(--u) * 2.3); height: calc(var(--u) * 2.3 * 0.539); margin-bottom: calc(var(--u) * 0.1); }
+.road-medal { position: absolute; inset: 0; background: url("/img/road-medal-0.png?v=1") center / 100% 100% no-repeat; image-rendering: pixelated; }
+.road-medal[data-m="1"] { background-image: url("/img/road-medal-1.png?v=1"); }
+.road-medal[data-m="2"] { background-image: url("/img/road-medal-2.png?v=1"); }
+.road-medal[data-m="3"] { background-image: url("/img/road-medal-3.png?v=1"); }
+.road-medal[data-m="belt"] { background-image: url("/img/road-belt.png?v=1"); }
+/* the head sits in the medal's round (the picture is 207 by 320, the round 117 by 123 at 45, 37), or in the
+   belt's middle plate */
+.road-head { position: absolute; left: 21.7%; top: 11.7%; width: 56.5%; height: 38.4%; border-radius: 50%; background-repeat: no-repeat; image-rendering: pixelated; }
+.road-node.belt .road-head { left: 38.1%; top: 27.4%; width: 23.8%; height: 44.2%; }
+.road-num { position: absolute; left: 50%; top: 61%; min-width: 1.5em; padding: 2px 4px 1px; translate: -50% -50%; font-style: normal; font-size: clamp(13px, calc(var(--u) * 0.23), 24px); line-height: 0.8; text-align: center; color: #1A1411; background: var(--gold); box-shadow: 0 0 0 2px #1A1411; }
+.road-node.belt .road-num { top: 100%; }
+/* beaten: its medal in its metal. Up next: the iron one, lit. Not yet: iron, and the boxer a dark shape */
+.road-node[data-state="shut"] .road-head { filter: brightness(0); opacity: 0.6; }
+.road-node[data-state="shut"] .road-num { color: #9A93A6; background: #2E2A38; }
+.road-node.belt[data-state="shut"] .road-medal { filter: saturate(0.2) brightness(0.55); }
+.road-node[data-state="now"] .road-medal { animation: road-now 1.2s steps(2, jump-none) infinite; }
+@keyframes road-now { 50% { filter: brightness(1.3) drop-shadow(0 0 6px rgba(240, 192, 74, 0.9)); } }
+.road-node[data-state="now"] .road-num { color: #FFF9E1; background: var(--red); }
+/* the one whose poster is up: a mark under it, between the ribbons' tails */
+.road-node[aria-selected="true"]::after { content: ""; position: absolute; left: 50%; bottom: 1%; width: 0; height: 0; translate: -50% 0; border: calc(var(--u) * 0.09) solid transparent; border-top: 0; border-bottom-color: #FFF9E1; filter: drop-shadow(0 2px 0 #1A1411); }
+.road-node.belt[aria-selected="true"]::after { bottom: auto; top: calc(100% + var(--u) * 0.14); }
+.road-node[aria-selected="true"] .road-medal { filter: drop-shadow(0 0 0 #FFF9E1) drop-shadow(0 0 5px rgba(255, 249, 225, 0.85)); animation: none; }
+.road-node.belt[aria-selected="true"][data-state="shut"] .road-medal { filter: saturate(0.2) brightness(0.66) drop-shadow(0 0 5px rgba(255, 249, 225, 0.6)); }
+.road-node:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.road-node:active .road-medal { translate: 0 2px; }
+@media (hover: hover) and (pointer: fine) { .road-node:hover .road-medal { filter: brightness(1.15); } .road-node.belt[data-state="shut"]:hover .road-medal { filter: saturate(0.2) brightness(0.7); } }
+
+/* ---------- the poster ---------- */
+.road-card { container-type: size; display: grid; align-items: center; min-width: 0; min-height: 0; }
+.road-bill {
+  /* --bw: how big the paper's corners (their stars and tacks) are drawn. The paper is 621 by 880 and cut 92 deep;
+     its red frame lies 43 in, so what is written starts a little over half a corner in and stays inside it. */
+  --bw: clamp(42px, 12.5cqw, 64px);
+  position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto auto; gap: clamp(6px, 1.8cqh, 14px); box-sizing: border-box; width: 100%; max-width: 520px; max-height: 100cqh; margin: 0 auto; padding: clamp(2px, 1cqh, 8px) clamp(2px, 1cqw, 6px) 0;
+  border: solid transparent; border-width: calc(var(--bw) * 0.68);
+  border-image: url("/img/road-bill.png?v=1") 92 fill / var(--bw) stretch;
+  color: var(--ink); background: none; image-rendering: pixelated;
+  filter: drop-shadow(7px 7px 0 rgba(10, 10, 20, 0.5));
+}
+.road-bout, .road-verdict { margin: 0; font-family: var(--disp); font-size: clamp(30px, 8cqh, 52px); line-height: 0.82; text-align: center; letter-spacing: 0.03em; color: #B8452F; }
+.road-verdict.win { color: #2F7D4F; }
+.road-verdict.lose { color: #5A4E63; font-size: clamp(24px, 6cqh, 40px); }
+.road-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; min-height: 0; }
+.road-side { --f: clamp(2px, calc(26cqh / 22), 4.2px); position: relative; display: grid; justify-items: center; align-content: end; gap: 4px; min-width: 0; margin: 0; }
+.road-side .fighter { --f: inherit; }
+.road-side.foe .fighter { scale: -1 1; }
+.road-side b { max-width: 100%; overflow: hidden; font-weight: 400; font-size: var(--t-s); line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; }
+.road-side.me b { color: #2F6B45; }
+.road-side.dark .fighter { filter: brightness(0) opacity(0.78); }
+.road-side.down .fighter { rotate: -90deg; translate: 0 18%; filter: saturate(0.5); }
+.road-side.foe.down .fighter { rotate: 90deg; }
+.road-mid { align-self: center; display: grid; justify-items: center; gap: 4px; }
+.road-belt { display: block; width: clamp(64px, 24cqw, 124px); height: auto; }
+.road-vs { align-self: center; font-family: var(--disp); font-style: normal; font-size: clamp(28px, 8cqh, 48px); line-height: 0.8; color: #B8452F; }
+.road-ko { position: absolute; right: 2%; top: -6%; width: 34%; aspect-ratio: 201 / 205; background: url("/img/fx-ko.png?v=1") center / contain no-repeat; image-rendering: pixelated; }
+.road-facts { display: grid; gap: 6px; }
+.road-ask { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; }
+.road-ask small, .road-won small, .road-meters small { font-size: var(--t-xs); line-height: 1.1; color: #7A6A50; }
+.road-ask b { font-weight: 400; font-size: var(--t-m); line-height: 1.1; }
+.road-lv { margin-left: auto; padding: 3px 7px 2px; font-size: var(--t-xs); line-height: 1; color: #F6E7C3; background: #3B3346; }
+.road-strip { display: flex; height: 14px; overflow: hidden; background: #2A2219; box-shadow: 0 0 0 2px #2A2219; }
+.road-strip i { min-width: 0; background: var(--c); filter: saturate(0.2) brightness(0.45); }
+.road-strip i.on { filter: none; }
+.road-span { margin: 0; font-size: var(--t-xs); line-height: 1.1; color: #5E5340; }
+.road-meters { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 4px 12px; margin: 2px 0 0; padding: 0; list-style: none; }
+.road-meters li { display: grid; gap: 3px; min-width: 0; }
+.road-meters b.num { font-weight: 400; font-size: 26px; line-height: 0.75; color: #B8452F; }
+.road-pips { display: flex; gap: 3px; height: 12px; }
+.road-pips b { flex: 1 1 0; max-width: 16px; background: #CDB98C; box-shadow: inset 0 -2px 0 0 rgba(42, 34, 25, 0.18); }
+.road-pips b:nth-child(-n + 1) { background: color-mix(in srgb, #B8452F calc(min(1, max(0, var(--n) - 0)) * 100%), #CDB98C); }
+.road-pips b:nth-child(2) { background: color-mix(in srgb, #B8452F calc(min(1, max(0, var(--n) - 1)) * 100%), #CDB98C); }
+.road-pips b:nth-child(3) { background: color-mix(in srgb, #B8452F calc(min(1, max(0, var(--n) - 2)) * 100%), #CDB98C); }
+.road-pips b:nth-child(4) { background: color-mix(in srgb, #B8452F calc(min(1, max(0, var(--n) - 3)) * 100%), #CDB98C); }
+.road-pips b:nth-child(5) { background: color-mix(in srgb, #B8452F calc(min(1, max(0, var(--n) - 4)) * 100%), #CDB98C); }
+.road-won { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; margin: 0; padding-top: 6px; border-top: 2px dashed #B9A478; }
+.road-won span { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+.road-won span > b { font-weight: 400; font-size: var(--t-m); line-height: 1.1; color: #8A5A12; }
+.road-coins { align-items: center; }
+.road-won .road-coins .sico { width: 22px; height: 22px; align-self: center; }
+.road-won .road-coins b.num { font-size: 28px; line-height: 0.8; color: #8A5A12; }
+.road-rounds { font-size: var(--t-xs); color: #7A6A50; }
+.road .road-go { width: 100%; min-width: 0; min-height: clamp(46px, 11cqh, 64px); font-size: var(--t-m); }
+.road .road-go:disabled { filter: saturate(0.25) brightness(0.85); cursor: default; }
+.road-note { min-height: 1.2em; margin: 0; font-size: var(--t-xs); line-height: 1.2; text-align: center; color: #7A6A50; }
+.road-note.error { color: #B8452F; }
+/* another boxer's poster is put up; a win makes it jump */
+.road-bill.swap { animation: road-swap 160ms steps(3, end); }
+@keyframes road-swap { 0% { translate: 0 6px; opacity: 0.4; } 100% { translate: 0 0; opacity: 1; } }
+.road-bill.cheer { animation: road-cheer 520ms steps(6, end); }
+@keyframes road-cheer { 0% { scale: 0.94; } 40% { scale: 1.03; } 70% { scale: 0.99; } 100% { scale: 1; } }
+
+/* ---------- a narrow or low window ---------- */
+@media (max-width: 860px) {
+  .road { overflow-y: auto; }
+  .road-in { height: auto; min-height: 100%; grid-template-rows: auto auto; padding: 10px 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .road-top { grid-template-columns: auto minmax(0, 1fr); }
+  .road-title { justify-self: end; font-size: 32px; }
+  .road-rank { grid-column: 1 / -1; justify-self: stretch; justify-content: center; }
+  .road-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .road-peak { container-type: inline-size; grid-template-rows: none; grid-auto-rows: auto; row-gap: 6px; }
+  .road-row { --u: min(calc((100cqw - 30px) / 6), 96px); }
+  .road-card { container-type: inline-size; }
+  .road-bill { max-height: none; grid-template-rows: auto auto auto auto auto auto; gap: 10px; padding: 14px 16px 12px; }
+  .road-bout, .road-verdict { font-size: 36px; }
+  .road-verdict.lose { font-size: 28px; }
+  .road-side { --f: 3px; }
+  .road-vs { font-size: 32px; }
+  .road .road-go { min-height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { .road-node[data-state="now"] .road-medal, .road-bill.swap, .road-bill.cheer { animation: none; } }

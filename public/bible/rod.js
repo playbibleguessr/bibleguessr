@@ -399,7 +399,7 @@ export function createRod({ root, bible, lang, onChange = () => {}, sets = SETS 
     root.dataset.mode = mode;
     root.dataset.level = scope.level;
     nudges[0].setAttribute('aria-label', zhNow() ? '退一格' : 'One back');
-    nudges[1].setAttribute('aria-label', zhNow() ? '进一格' : 'One on');
+    nudges[1].setAttribute('aria-label', zhNow() ? '进一格' : 'One forward');
     if (mode !== 'pick') hush();
     if (!W) return;
     draw();

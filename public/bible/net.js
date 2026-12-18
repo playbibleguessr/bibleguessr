@@ -49,7 +49,8 @@ export const invite = (room, code) => ask('invite', { room, to: code });
 // `first.ownerKey` is set when this join made us the host.
 // `key`: the host key for this room, when we were handed one (the host arriving after taking the room to this
 // game from another one, see moveRoom in /js/arcade.js).
-export async function openRoom(name, key = null) {
+// (opts.solo: a room for one, for a bout on the Champion's Road: nobody else can come in, and it is on no board)
+export async function openRoom(name, key = null, opts = {}) {
   if (!(await whenConnected())) throw { code: 'unavailable' };
   const R = { name, ownerKey: key, me: null, peers: new Map(), mine: {}, joined: false };
   const fns = { peers: new Set(), conn: new Set(), topics: new Map() };
@@ -57,7 +58,7 @@ export async function openRoom(name, key = null) {
   const list = () => [...R.peers].map(([peer, presence]) => ({ peer, presence, isMe: peer === R.me }));
 
   const join = () => new Promise((resolve) => {
-    socket.timeout(10000).emit('join', { room: name, ownerKey: R.ownerKey }, (err, res) => {
+    socket.timeout(10000).emit('join', { room: name, ownerKey: R.ownerKey, ...(opts.solo ? { solo: true } : {}) }, (err, res) => {
       if (err || !res || !res.ok) { resolve(res || { ok: false, code: 'unavailable' }); return; }
       R.me = res.me;
       R.ownerKey = res.ownerKey || null;   // the server says whether we hold the host's seat

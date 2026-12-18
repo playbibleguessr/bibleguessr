@@ -28,11 +28,11 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const T = {
   en: {
     today: "Today's verse", where: 'Where?', bell: 'Ring the bell', hint: mouse ? 'Click to punch' : 'Tap to punch', miss: 'Miss',
-    room: 'Room', copy: 'Copy link', host: 'Host', me: 'You',
+    room: 'Room', copy: 'Copy link', host: 'Host', me: 'You', team0: 'Red team', team1: 'Blue team',
   },
   zh: {
     today: '今日经文', where: '出处？', bell: '敲铃开打', hint: mouse ? '点击出拳' : '点一下出拳', miss: '打空',
-    room: '房间号', copy: '复制链接', host: '房主', me: '我',
+    room: '房间号', copy: '复制链接', host: '房主', me: '我', team0: '红队', team1: '蓝队',
   },
 };
 
@@ -110,8 +110,7 @@ function stepY(F, to, most) {
 }
 
 // where n fighters stand in the ring: half on each side, facing in (the same places as in a brawl)
-function spots(n) {
-  const left = Math.ceil(n / 2);
+function spots(n, left = Math.ceil(n / 2)) {
   return Array.from({ length: n }, (_, k) => {
     const onLeft = k < left;
     const m = onLeft ? left : n - left;
@@ -190,16 +189,27 @@ export function createHall(env) {
       ${more}<div class="ft-bars"><i class="hpb"><u></u><b></b></i></div>
       <div class="ft-body">${fighterHTML(an, '', true, wear)}</div><span class="ft-pop"></span>
     </div>`;
-  // The menu's ways in: each a small screen in the big one's steel case and bulbs, on a post, with the player's
-  // animal on it (and the bag, or a rival). signs: [{ id, name, sub, with: 'bag' | 'rival' }], or null for none
-  // (solo's settings are in the same hall without them). app.js gives each its click.
-  const signHTML = (s, k) => `
-      <button class="hall-sign" id="${esc(s.id)}" type="button" data-side="${k ? 'r' : 'l'}">
+  // The menu's ways in: shop signs standing in a row in front of the ring (two rows of two on a phone), each with
+  // the player's animal on it and something to say what it is: the bag, a rival, the champion's belt, a crowd.
+  // signs: [{ id, name, sub, with: 'bag' | 'rival' | 'belt' | 'crowd', art: which board (skin.css), soon: the
+  // word on a sign whose way in is not open yet (it cannot be pressed) }], or null for none (solo's settings are in
+  // the same hall without them). app.js gives each its click.
+  const beside = (s) => {
+    const me = fighterHTML(env.fighter(), '', false, myWear());
+    const n = env.fighters ? env.fighters.length : 16;
+    if (s.with === 'rival') return me + fighterHTML(rival());
+    if (s.with === 'belt') return `${me}<img class="hs-belt" src="/img/road-belt.png?v=1" alt="" width="436" height="235" draggable="false">`;
+    if (s.with === 'crowd') return fighterHTML((env.fighter() + 5) % n) + me + fighterHTML((env.fighter() + 11) % n);
+    return `${me}<i class="mini-bag"></i>`;
+  };
+  const signHTML = (s) => `
+      <button class="hall-sign${s.soon ? ' soon' : ''}" id="${esc(s.id)}" type="button" data-art="${esc(s.art || 'l')}"${s.soon ? ` disabled aria-label="${esc(`${s.name}: ${s.soon}`)}"` : ''}>
         <span class="hs-case"><span class="hs-glass">
-          <span class="hs-pair">${fighterHTML(env.fighter(), '', false, myWear())}${s.with === 'rival' ? fighterHTML(rival()) : '<i class="mini-bag"></i>'}</span>
-          <b class="hs-name">${esc(s.name)}</b>
+          <span class="hs-pair${s.with === 'crowd' ? ' crowd' : ''}">${beside(s)}</span>
+          <b class="hs-name" style="--n:${[...String(s.name)].length}">${esc(s.name)}</b>
           <small class="hs-sub">${esc(s.sub)}</small>
         </span></span>
+        ${s.soon ? `<i class="hs-soon">${esc(s.soon)}</i>` : ''}
         <i class="hs-post" aria-hidden="true"></i>
       </button>`;
   function putSigns(signs) {
@@ -1028,8 +1038,12 @@ export function createHall(env) {
   // code to scan (#qr) and wire the button that copies the link (#copy).
   // plain: only the number (the door of a room, before I am in it: nothing there to scan or copy, and nobody to
   // spar with)
-  function lineup({ code, people: list, plain = false, hp = 0 }) {
-    const key = `${plain ? 'door' : 'room'}/${code}`;
+  // mode: how the room will be played ('ffa', 'teams', 'royale'). A team duel (teams: { left: how many of `people`
+  // are the red team, who come first in it }) stands each team on its own side, each name on its team's colour;
+  // a battle royale has no health bars at all.
+  // (glass: what the big screen carries in place of the room's number: the door of a challenge by link, app.js)
+  function lineup({ code, people: list, plain = false, hp = 0, mode: game = 'ffa', teams = null, glass = '' }) {
+    const key = `${plain ? 'door' : 'room'}/${code}/${glass ? lang() : ''}`;
     const fresh = mode !== 'lineup' || shown !== key || !$('#hall-arena', host);
     if (fresh) {
       stop();
@@ -1038,7 +1052,7 @@ export function createHall(env) {
       people = '';
       seen = new Set();
       bout = null;
-      host.innerHTML = frame(`hall-lineup${plain ? ' door' : ''}${env.store.get('clack-bible-sparred', false) ? ' known' : ''}`, `
+      host.innerHTML = frame(`hall-lineup${plain ? ' door' : ''}${env.store.get('clack-bible-sparred', false) ? ' known' : ''}`, glass || `
         <div class="hall-room${plain ? ' plain' : ''}">
           ${plain ? '' : '<div class="qr" id="qr"></div>'}
           <div class="hr-r"><small>${esc(t('room'))}</small><p class="hr-code num" translate="no">${esc(code)}</p>${plain ? '' : `<button class="btn alt small" id="copy" type="button">${icon('copy', 18)}<span>${esc(t('copy'))}</span></button>`}</div>
@@ -1055,12 +1069,17 @@ export function createHall(env) {
       said('.ft-name .chip.gold', 'host');
     }
     worded = lang();
-    const now = JSON.stringify(list.map((p) => [p.id, p.name, p.an, !!p.me, !!p.host, !!p.bot, wearKey(p.w)]));
+    // a duel to come: who is on which team is said by the colour of each name (brawl.css). The two team bars are
+    // the fight's own, in the strip over its big screen: here they lay on the screen and on the names (2026-12-17)
+    const arena = $('#hall-arena', host);
+    arena.dataset.mode = game;      // (`mode` is this file's own: which of its scenes is up)
+    const now = JSON.stringify([game, teams ? teams.left : -1, ...list.map((p) => [p.id, p.name, p.an, !!p.me, !!p.host, !!p.bot, wearKey(p.w)])]);
     if (now !== people) {
       people = now;
       const n = list.length;
-      const at = spots(n);
-      $('#hall-arena', host).style.setProperty('--crowd', n <= 2 ? '1.2' : n <= 4 ? '1' : n <= 6 ? '0.86' : '0.76');
+      const at = teams ? spots(n, teams.left) : spots(n);
+      const crowd = teams ? 2 * Math.max(teams.left, n - teams.left) : n;
+      $('#hall-arena', host).style.setProperty('--crowd', crowd <= 2 ? '1.2' : crowd <= 4 ? '1' : crowd <= 6 ? '0.86' : '0.76');
       // how wide a name may be, in letters: two to a side stand in different rows, so the whole of it has room;
       // more than that and the next one in the same row is nearer
       $('#hall-arena', host).style.setProperty('--nm', n <= 4 ? '14.5' : n <= 6 ? '10' : '6.5');
@@ -1069,10 +1088,10 @@ export function createHall(env) {
         const { x, row, side } = at[k];
         const walk = !reduced && !seen.has(p.id);
         return `
-          <div class="ft${p.me ? ' me' : ''}${p.bot ? ' bot' : ''}${walk ? ' walk-in' : ''}" data-id="${esc(p.id)}" data-side="${side}" data-row="${row}" style="left:${x.toFixed(2)}%;--k:${k}">
+          <div class="ft${p.me ? ' me' : ''}${p.bot ? ' bot' : ''}${walk ? ' walk-in' : ''}" data-id="${esc(p.id)}" data-side="${side}" data-row="${row}"${teams ? ` data-team="${k < teams.left ? 0 : 1}"` : ''} style="left:${x.toFixed(2)}%;--k:${k}">
             ${p.me && !plain ? `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>` : ''}
             <p class="ft-name">${p.host ? `<i class="chip gold">${esc(t('host'))}</i>` : ''}<span>${esc(p.name)}</span></p>
-            <div class="ft-bars">${hp ? '<i class="hpb"><u></u><b></b></i>' : ''}</div>
+            <div class="ft-bars">${hp && game === 'ffa' ? '<i class="hpb"><u></u><b></b></i>' : ''}</div>
             <div class="ft-body">${fighterHTML(p.an, '', true, p.w)}</div><span class="ft-pop"></span>
           </div>`;
       }).join('');
@@ -1083,7 +1102,7 @@ export function createHall(env) {
         bout.sync(list, at);
       }
     }
-    health(hp);
+    health(game === 'ffa' ? hp : 0);
     return fresh;
   }
   // what somebody else in the room did in the ring (app.js hands it on: id is that player's)

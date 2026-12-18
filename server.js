@@ -128,6 +128,7 @@ function resolveFile(pathname) {
   return { file, cache: /\.(png|jpg|webp)$/.test(file) ? 'public, max-age=86400' : 'no-cache' };
 }
 
+const ROAD_JSON = (() => { const R = require('./road-config.js'); return JSON.stringify({ hp: R.hp, seconds: R.seconds, coins: R.coins, stages: Array.from({ length: R.stages }, (_, k) => { const s = R.stageOf(k); return { an: s.an, books: s.books, d: s.d, hp: s.hp, odds: s.odds, cast: s.cast, pace: s.pace }; }) }); })();
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   const send = (status, type, body, extra = {}) => {
@@ -135,10 +136,14 @@ const server = http.createServer((req, res) => {
     res.end(req.method === 'HEAD' ? undefined : body);
   };
   if (req.method === 'POST' && url.pathname === '/bible/mail') return takeMail(req, send);
+  // 挑战链接（challenge.js）：生成、读、交成绩
+  if (url.pathname === '/bible/challenge' || url.pathname === '/bible/challenge/result') { if (challenges && challenges.handle(req, url, send, clientIp(req))) return undefined; return send(405, 'text/plain; charset=utf-8', 'Method Not Allowed'); }
   // 登录、会话、账号（accounts.js）：/auth/ 下面的都归它
   if (url.pathname.startsWith('/auth/')) return accounts.handle(req, res, url);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain; charset=utf-8', 'Method Not Allowed');
   // 主菜单要知道的几件事：捐款罐通向哪里，配好了哪几种登录方式（一种都没配，页面上就没有「登录」）
+  // 冠军之路的关卡表（road-config.js）：页面照着它画那 16 位拳手
+  if (url.pathname === '/bible/road') return send(200, 'application/json; charset=utf-8', ROAD_JSON, { 'Cache-Control': 'no-cache' });
   if (url.pathname === '/bible/links') return send(200, 'application/json; charset=utf-8', JSON.stringify({ give: DONATE_URL || null, signin: accounts.methods() }), { 'Cache-Control': 'no-cache' });
   if (url.pathname === '/healthz') {
     // 第一行永远是 ok；后面是数据库的情况，方便打开网址看一眼（不含任何密钥）
@@ -253,7 +258,8 @@ let brawl = null;
 try {
   if (BIBLE_TEXT) brawl = createBrawl({ io, rooms, text: BIBLE_TEXT, dataFile: path.join(PUBLIC, 'bible', 'data.json'), levelsFile: path.join(PUBLIC, 'bible', 'levels.json'), cfg: require('./brawl-config.js'),
     // 一局打完，登录了的人的成绩记到账号上（个人主页的数据）
-    onFinal: (uid, e) => { accounts.record(uid, 'brawl', e); }, wearOf: (uid) => accounts.wearNow(uid) });
+    onFinal: (uid, e) => { accounts.record(uid, Number.isInteger(e.road) ? 'road' : 'brawl', e); }, wearOf: (uid) => accounts.wearNow(uid),
+    road: require('./road-config.js'), roadOf: (uid) => accounts.roadNow(uid) });
 } catch (e) { console.warn('圣经大乱斗没有启动：', e && e.message ? e.message : e); }
 
 // ---------- 大乱斗的房间表（2026-12-14）----------
@@ -272,7 +278,7 @@ function brawlRooms() {
     if (!name.startsWith('bg-')) continue;
     // 房主说了「不公开」的房间不上板（只有房主自己的话算数；只能靠链接或扫码进）
     const ownerSays = room.members.get(room.owner);
-    if (ownerSays && ownerSays.pv) continue;
+    if (room.solo || (ownerSays && ownerSays.pv)) continue;
     const seen = new Set();
     const here = [];
     let host = '';
@@ -290,7 +296,9 @@ function brawlRooms() {
     const playing = !!g && g.state !== 'over';
     // 在等人：屋里的人。已经开打：场上的人（电脑也算），和打到第几回合
     const who = playing ? [...g.players.values()].map((p) => listAnimal(p.an)) : here;
-    out.push({ c: name.slice(3), h: host, f: who.slice(0, SEATS), n: who.length, s: playing ? 'play' : here.length >= SEATS ? 'full' : 'open', r: playing ? g.r : 0 });
+    // m：玩法（开打了按这一局的；还在等人按房主在房间里选的）
+    const gm = playing ? g.mode : ownerSays && ['teams', 'royale'].includes(ownerSays.gm) ? ownerSays.gm : 'ffa';
+    out.push({ c: name.slice(3), h: host, f: who.slice(0, SEATS), n: who.length, s: playing ? 'play' : here.length >= SEATS ? 'full' : 'open', r: playing ? g.r : 0, m: gm });
   }
   // 等人的在前（人多的更靠前），坐满的其次，已经开打的在后（回合数小的在前）；同样的按房间号，免得每次问顺序都变
   const rank = { open: 0, full: 1, play: 2 };
@@ -353,9 +361,11 @@ io.on('connection', (socket) => {
     let room = rooms.get(name);
     if (!room) {
       if (rooms.size >= MAX_ROOMS) return ack({ ok: false, code: 'busy' });
-      room = { owner: null, ownerKey: null, members: new Map() };
+      // solo：一个人用的房间（冠军之路的一场）。只有建它的人（和他断线重连回来）进得去，也不上房间表
+      room = { owner: null, ownerKey: null, members: new Map(), solo: !!(p.solo === true && name.startsWith('bg-')) };
       rooms.set(name, room);
     }
+    if (room.solo && room.ownerKey && !room.members.has(socket.id) && p.ownerKey !== room.ownerKey) return ack({ ok: false, code: 'room_full' });
     if (!room.members.has(socket.id) && room.members.size >= MAX_PEERS) return ack({ ok: false, code: 'room_full' });
     let ownerKey;
     if (name !== '') {
@@ -571,6 +581,8 @@ const accounts = createAccounts({
   dev: process.env.AUTH_DEV === '1',
   mustLast: true,
 });
+// 挑战链接（challenge.js）：和账号用同一个存储（Upstash，没接就是本机文件），30 天自己过期
+const challenges = BIBLE_TEXT ? require('./challenge.js').createChallenges({ kv: accounts.kv, total: BIBLE_TEXT.en.length, animals: require('./brawl-config.js').animals, log: console.log, allowedOrigin: process.env.ALLOWED_ORIGIN || '' }) : null;
 {
   const st = judged.stats();
   console.log(`判过的答案：从文件读到 ${st.records} 条（${st.file}）${st.backend.includes('upstash') ? '，已接上 Upstash' : '，没有接 Upstash：这台机器的磁盘要是会被清空，记录就留不住'}`);

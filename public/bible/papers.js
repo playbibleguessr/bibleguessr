@@ -13,14 +13,14 @@ import { FAQ } from '/bible/faq.js';
 
 const WORDS = {
   en: {
-    faq: 'Questions', mail: 'Write to us', give: 'Support us', close: 'Close', privacy: 'Privacy', terms: 'Terms',
+    faq: 'FAQ', mail: 'Write to us', give: 'Support us', close: 'Close', privacy: 'Privacy', terms: 'Terms',
     m_ph: 'An idea, a bug, or anything you want to tell us', m_reply: 'Want a reply? Your email (optional)',
     m_note: 'Please leave out your real name, phone number or address.', m_send: 'Send',
     m_sent: 'Sent. Thank you!', m_again: 'Write another',
-    m_short: 'Write a little more first', m_bad: "That email address doesn't look right", m_busy: 'Too many letters at once. Try again in a few minutes.',
-    m_fail: "It didn't go through. Try again in a moment.",
+    m_short: 'Write a little more first', m_bad: "That email address doesn't look right", m_busy: 'Too many letters at once. Try again in a few minutes',
+    m_fail: "It didn't go through. Try again in a moment",
     g_text: "Bible Guessr is free and has no ads. Servers and Bible licences cost money, so if you enjoy the game, you can help with the bills.",
-    g_go: 'Support on the payment page', g_note: 'A support payment is a voluntary gift, not a purchase, and is not tax-deductible.',
+    g_go: 'Go to the support page', g_note: 'A support payment is a voluntary gift, not a purchase, and is not tax-deductible.',
     f_more: 'How we handle information and the rules for playing:',
   },
   zh: {
@@ -31,7 +31,7 @@ const WORDS = {
     m_short: '再多写几个字吧', m_bad: '这个邮箱好像不对', m_busy: '寄得太快了，过几分钟再试',
     m_fail: '没寄出去，过一会儿再试',
     g_text: 'Bible Guessr 免费、没有广告。服务器和经文授权都要花钱，如果你喜欢这个游戏，可以帮我们分担一点。',
-    g_go: '去付款页面支持', g_note: '支持是自愿的赠与，不是购买，也不能抵税。',
+    g_go: '前往支持页面', g_note: '支持是自愿的赠与，不是购买，也不能抵税。',
     f_more: '我们怎么处理信息，以及一起玩的规矩：',
   },
 };

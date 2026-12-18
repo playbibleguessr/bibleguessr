@@ -21,21 +21,27 @@ const WORDS = {
     title: 'Share your result', send: 'Share', save: 'Save picture', copy: 'Copy text', copied: 'Copied', close: 'Close',
     making: 'Making the picture…', failed: "The picture couldn't be made. The text can still be shared.",
     alt: 'A picture of the result',
-    solo: 'Solo', brawl: 'Brawl', verses: 'Verses', outOf: 'Out of', rank: 'Rank', fighters: 'Fighters',
-    place: '#{a}', acc: 'Accuracy', sec: 'Avg. time', book: 'Books', exact: 'Verses', s: 's',
+    solo: 'Solo', brawl: 'Brawl', teams: 'Team Duel', royale: 'Battle Royale', teamWon: 'Team won', teamLost: 'Team lost', verses: 'Verses', outOf: 'Out of', rank: 'Title', fighters: 'fighters',
+    place: '#{a}', acc: 'Accuracy', sec: 'Avg. time', book: 'Correct books', exact: 'Correct verses', s: 's',
     tag: 'Read a verse. Guess where it is from.',
     t_solo: "I scored {score} out of {max} on Bible Guessr ({n} verses, solo). Read a verse, guess where it's from. Can you beat that?",
-    t_brawl: "I came #{a} of {b} in a Bible Guessr brawl with {acc}% accuracy. Read a verse, guess where it's from. Fancy a round?",
+    t_brawl: "I finished #{a} of {b} in a Bible Guessr brawl with {acc}% accuracy. Read a verse, guess where it's from. Fancy a round?",
+    t_royale: "I finished #{a} of {b} in a Bible Guessr battle royale with {acc}% accuracy. Read a verse, guess where it's from. Fancy a round?",
+    t_teamWon: "My team won a Bible Guessr team duel, and I guessed with {acc}% accuracy. Read a verse, guess where it's from. Fancy a round?",
+    t_teamLost: "My team lost a close Bible Guessr team duel; I guessed with {acc}% accuracy. Read a verse, guess where it's from. Fancy a round?",
   },
   zh: {
     title: '分享战绩', send: '分享', save: '保存图片', copy: '复制文字', copied: '已复制', close: '关闭',
     making: '正在做图…', failed: '图没做出来，文字还是可以分享。',
     alt: '这一局战绩的图',
-    solo: '单人', brawl: '大乱斗', verses: '题数', outOf: '满分', rank: '称号', fighters: '人数',
+    solo: '单人', brawl: '大乱斗', teams: '队伍对决', royale: '大逃杀', teamWon: '我队获胜', teamLost: '我队惜败', verses: '题数', outOf: '满分', rank: '称号', fighters: '人',
     place: '第 {a} 名', acc: '准确率', sec: '平均用时', book: '猜对书卷', exact: '猜对经文', s: '秒',
     tag: '看一句经文，猜它的出处',
     t_solo: '我在 Bible Guessr 单人模式 {n} 题拿了 {score} 分（满分 {max}）。看一句经文猜出处，你能猜得更准吗？',
     t_brawl: '我在 Bible Guessr 大乱斗 {b} 人里拿了第 {a} 名，准确率 {acc}%。看一句经文猜出处，来打一场？',
+    t_royale: '我在 Bible Guessr 大逃杀 {b} 人里拿了第 {a} 名，准确率 {acc}%。看一句经文猜出处，来打一场？',
+    t_teamWon: '我们队在 Bible Guessr 队伍对决里赢了，我的准确率 {acc}%。看一句经文猜出处，来打一场？',
+    t_teamLost: '我们队在 Bible Guessr 队伍对决里惜败，我的准确率 {acc}%。看一句经文猜出处，来打一场？',
   },
 };
 // the places, by name: how each one's "share this" page is addressed (t: the words, u: the game's address)
@@ -65,7 +71,7 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
   let turn = 0;
 
   const textOf = (d) => (d.mode === 'brawl'
-    ? w('t_brawl', { a: d.place, b: d.of, acc: d.acc })
+    ? w(d.kind === 'teams' ? (d.won ? 't_teamWon' : 't_teamLost') : d.kind === 'royale' ? 't_royale' : 't_brawl', { a: d.place, b: d.of, acc: d.acc })
     : w('t_solo', { score: fmt(d.score), max: fmt(d.max), n: d.n }));
 
   // ---------- the picture ----------
@@ -109,8 +115,8 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
     const cells = d.mode === 'brawl'
       ? [[w('acc'), `${d.acc}%`], [w('sec'), `${(Number(d.sec) || 0).toFixed(1)} ${w('s')}`], [w('book'), String(d.book)], [w('exact'), String(d.exact)]]
       : [[w('verses'), String(d.n)], [w('outOf'), fmt(d.max)], [w('rank'), d.rank]];
-    const head = d.mode === 'brawl' ? `${w('brawl')}  ${d.of} ${w('fighters')}` : w('solo');
-    const big = d.mode === 'brawl' ? w('place', { a: d.place }) : fmt(d.score);
+    const head = d.mode === 'brawl' ? `${w(d.kind === 'teams' ? 'teams' : d.kind === 'royale' ? 'royale' : 'brawl')}  ${d.of} ${w('fighters')}` : w('solo');
+    const big = d.mode === 'brawl' ? (d.kind === 'teams' ? w(d.won ? 'teamWon' : 'teamLost') : w('place', { a: d.place })) : fmt(d.score);
     const all = [head, big, w('tag'), ...cells.flat()].join('');
     if (document.fonts && document.fonts.load) {
       await Promise.race([
@@ -134,9 +140,13 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
     say(g, head, cx, glass.y + 40, { font: `32px ${PIX}`, fill: '#C9D6E2', shade: '#0C121B', drop: 2, max: glass.w - 40 });
     say(g, big, cx, glass.y + 148, { font: `128px ${DISP}`, fill: '#F6C544', shade: '#6E4310', drop: 5, max: glass.w - 40 });
     const cw = glass.w / cells.length;
+    // one size for all the labels: the longest decides it, so none is squeezed beside the others
+    g.font = `22px ${PIX}`;
+    const widest = Math.max(1, ...cells.map(([label]) => g.measureText(label).width));
+    const lf = Math.max(14, Math.min(22, Math.floor(22 * (cw - 14) / widest)));
     cells.forEach(([label, value], i) => {
       const x = glass.x + cw * (i + 0.5);
-      say(g, label, x, glass.y + 190, { font: `22px ${PIX}`, fill: '#8FA5BA', shade: '#0C121B', drop: 2, max: cw - 14 });
+      say(g, label, x, glass.y + 190, { font: `${lf}px ${PIX}`, fill: '#8FA5BA', shade: '#0C121B', drop: 2, max: cw - 14 });
       say(g, value, x, glass.y + 234, { font: `${/[^\x00-\x7F]/.test(value) ? 30 : 42}px ${DISP}`, fill: '#FBF1D2', shade: '#0C121B', drop: 2, max: cw - 14 });
     });
     // the ring, and my animal on its canvas
