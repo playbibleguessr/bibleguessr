@@ -97,6 +97,9 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 .hpb u, .bw-bar.hp i u { width: var(--hp, 100%); background: #FFF9E1; transition: width 640ms linear 320ms; }
 .mpb b, .bw-bar.mp i b { width: var(--mp, 0%); background: #61BAC6; transition: width 320ms cubic-bezier(0.23, 1, 0.32, 1); }
 .ft-body { position: relative; display: block; margin: 0; padding: 0; border: 0; background: none; cursor: default; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* a dressed fighter: room over its head for its hat (--hat, the part of its height the outfit reaches above the head;
+   wardrobe.js hatOf), so the name over it is lifted clear of the hat (2026-12-19, the user) */
+.ft-body > .fighter { margin-top: calc(var(--hat, 0) * var(--f) * var(--h, 22)); }
 .ft-body:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
 /* nobody chosen yet: an arrow bobs over every rival my punch could be for */
 .ft-pick { position: absolute; left: 50%; bottom: calc(100% + 2px); display: block; width: 12px; height: 8px; margin-left: -6px; visibility: hidden; filter: drop-shadow(1px 1px 0 #212E3D) drop-shadow(-1px 0 0 #212E3D); }

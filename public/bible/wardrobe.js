@@ -37,6 +37,20 @@ export function wearKey(wear) {
 // ---------- pictures ----------
 let FIGHTERS = [];
 export function setFighters(list) { FIGHTERS = list; }
+// How far each outfit reaches over the animal's head, in picture pixels (standing; measured from /img/fit/ on
+// 2026-12-19): a name over a dressed fighter is lifted by this much so a hat never covers it (brawl.css .ft-body)
+const HAT = {
+  fit1: { cat: 17, corgi: 0, duck: 30, fox: 9, frog: 35, hamster: 22, hedgehog: 13, koala: 17, lamb: 29, lion: 21, otter: 34, panda: 24, penguin: 35, pig: 29, rabbit: 0, raccoon: 20 },
+  fit2: { cat: 0, corgi: 0, duck: 10, fox: 0, frog: 31, hamster: 5, hedgehog: 4, koala: 0, lamb: 0, lion: 0, otter: 12, panda: 9, penguin: 23, pig: 12, rabbit: 0, raccoon: 4 },
+  fit3: { cat: 8, corgi: 0, duck: 24, fox: 1, frog: 44, hamster: 13, hedgehog: 16, koala: 12, lamb: 20, lion: 16, otter: 28, panda: 18, penguin: 28, pig: 28, rabbit: 0, raccoon: 20 },
+  fit4: { cat: 12, corgi: 0, duck: 23, fox: 8, frog: 44, hamster: 22, hedgehog: 16, koala: 29, lamb: 28, lion: 23, otter: 33, panda: 26, penguin: 32, pig: 37, rabbit: 0, raccoon: 27 },
+  fit5: { cat: 38, corgi: 26, duck: 48, fox: 36, frog: 56, hamster: 43, hedgehog: 34, koala: 43, lamb: 52, lion: 35, otter: 54, panda: 52, penguin: 57, pig: 54, rabbit: 0, raccoon: 43 },
+  fit6: { cat: 30, corgi: 22, duck: 31, fox: 26, frog: 48, hamster: 34, hedgehog: 29, koala: 34, lamb: 39, lion: 30, otter: 46, panda: 34, penguin: 47, pig: 41, rabbit: 0, raccoon: 38 },
+  fit7: { cat: 0, corgi: 0, duck: 8, fox: 0, frog: 22, hamster: 0, hedgehog: 1, koala: 0, lamb: 0, lion: 0, otter: 0, panda: 1, penguin: 5, pig: 0, rabbit: 0, raccoon: 0 },
+  fit8: { cat: 30, corgi: 14, duck: 43, fox: 22, frog: 64, hamster: 43, hedgehog: 25, koala: 30, lamb: 38, lion: 26, otter: 46, panda: 35, penguin: 48, pig: 41, rabbit: 0, raccoon: 38 },
+};
+// the same, for animal FIGHTERS[an] in outfit `key` (0: nothing over the head)
+export const hatOf = (an, key) => (isItem(key) && FIGHTERS[an] && HAT[key] && HAT[key][FIGHTERS[an].key]) || 0;
 const srcOf = (an, pose, key) => `/img/fit/${key}-${FIGHTERS[an].key}-${pose === 'p' ? 'p' : 's'}.png?v=1`;
 const made = new Map();        // "an|pose|key" -> the picture's address, once it has been fetched
 const making = new Map();

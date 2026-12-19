@@ -14,7 +14,7 @@ import { createRod } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
 import { createTape } from '/bible/tape.js';
 import { sound, haptic, icon, toast, medal, champBadge } from '/js/arcade.js';
-import { setFighters, wearKey, dressed, PAD_X, PAD_T } from '/bible/wardrobe.js';
+import { setFighters, wearKey, dressed, hatOf, PAD_X, PAD_T } from '/bible/wardrobe.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -56,7 +56,7 @@ export function fighterHTML(an, cls = '', punch = false, wear = null) {
   const s = key ? dressed(k, 's', key) : null;
   const p = key && punch ? dressed(k, 'p', key) : null;
   const hit = punch ? `<img class="hit${p ? ' gear' : ''}"${key ? ' data-pose="p"' : ''} src="${p || `/img/punch-${f.key}.png?v=3`}" alt="" width="${f.pw}" height="${f.ph}" draggable="false">` : '';
-  const vars = (punch ? `;--pw:${(f.pw / f.w).toFixed(4)};--ph:${(f.ph / f.h).toFixed(4)};--pcx:${f.pcx}` : '') + (key ? `;--gx:${(PAD_X / f.w).toFixed(4)};--gy:${(PAD_T / f.h).toFixed(4)}` : '');
+  const vars = (punch ? `;--pw:${(f.pw / f.w).toFixed(4)};--ph:${(f.ph / f.h).toFixed(4)};--pcx:${f.pcx}` : '') + (key ? `;--gx:${(PAD_X / f.w).toFixed(4)};--gy:${(PAD_T / f.h).toFixed(4)};--hat:${(hatOf(k, key) / f.h).toFixed(4)}` : '');
   return `<span class="fighter${cls ? ' ' + cls : ''}"${key ? ` data-wear="${key}" data-an="${k}"` : ''} style="--w:${(f.w / F_UNIT).toFixed(2)};--h:${(f.h / F_UNIT).toFixed(2)};--cx:${f.cx}${vars}"><img${s ? ' class="gear"' : ''}${key ? ' data-pose="s"' : ''} src="${s || `/img/boxer-${f.key}.png?v=3`}" alt="" width="${f.w}" height="${f.h}" draggable="false">${hit}</span>`;
 }
 
