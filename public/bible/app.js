@@ -2838,8 +2838,35 @@ function wireRoomCard() {
   if (copy) copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(link); toast(t('copied')); $('span', copy).textContent = t('copied'); } catch { /* the clipboard is not allowed here: the link is on screen to be copied by hand */ }
   });
-  loadQr().then((ok) => { const el = $('#qr'); if (ok && el && window.qrcode) el.innerHTML = qrSVG(link); });
+  loadQr().then((ok) => {
+    const el = $('#qr');
+    if (!ok || !el || !window.qrcode) return;
+    el.innerHTML = qrSVG(link);
+    // a tap on the code shows it large, for a friend's phone to scan across the table (2026-12-19, the user)
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.setAttribute('aria-label', lang === 'zh' ? '放大二维码' : 'Show the QR code large');
+  });
 }
+function bigQr() {
+  if (!window.qrcode || !S.code || document.querySelector('.qr-big')) return;
+  const back = document.activeElement;
+  const el = document.createElement('div');
+  el.className = 'qr-big';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', lang === 'zh' ? '二维码' : 'QR code');
+  el.innerHTML = `<div class="qr-big-card">${qrSVG(roomLink())}<p class="num" translate="no">${esc(S.code)}</p></div><button class="ch-close qr-big-x" type="button" aria-label="${esc(t('close'))}">${icon('cross', 18)}</button>`;
+  const shut = () => { el.remove(); document.removeEventListener('keydown', key, true); if (back && back.focus) back.focus(); };
+  const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
+  el.addEventListener('click', shut);
+  document.addEventListener('keydown', key, true);
+  document.body.append(el);
+  $('.qr-big-x', el).focus();
+  sound.play('move');
+}
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#qr') && $('#qr svg')) bigQr(); });
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'qr' && $('#qr svg')) { e.preventDefault(); bigQr(); } });
 
 // Who stands in the ring while the room fills: everyone who is here, then the computer's fighters. Before the
 // host's first word it is only me.

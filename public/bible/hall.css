@@ -695,3 +695,16 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .span-tray.guide.console { grid-auto-rows: max-content; grid-template-rows: max-content; }
 .span-tray .set-keys { align-self: start; align-content: start; grid-auto-rows: max-content; }
 .span-tray .set-key { align-self: start; height: auto; }
+
+/* The room's code to scan, shown large (2026-12-19, the user: on a phone it was too small): a tap on the small code
+   lays it over the whole screen, light square on the dark hall, the room's number under it; a tap anywhere puts it
+   away. */
+.hall-room .qr[role="button"] { cursor: zoom-in; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.hall-room .qr[role="button"]:focus-visible { outline: var(--ln, 3px) solid #FFF9E1; outline-offset: 2px; }
+.qr-big { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: rgba(14, 20, 28, 0.86); cursor: zoom-out; animation: qr-big-in 140ms ease-out; }
+.qr-big-card { display: grid; justify-items: center; gap: 10px; padding: 14px 14px 12px; background: #FFF9E1; box-shadow: 0 0 0 4px #1A1411, 0 8px 0 0 rgba(0, 0, 0, 0.35); }
+.qr-big-card svg { display: block; width: min(78vw, 68vh, 440px); height: auto; aspect-ratio: 1; }
+.qr-big-card p { margin: 0; font-size: 34px; line-height: 1; letter-spacing: 0.08em; color: #212E3D; }
+.qr-big-x { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; }
+@keyframes qr-big-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .qr-big { animation: none; } }
