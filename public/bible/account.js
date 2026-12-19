@@ -11,10 +11,13 @@
 // My name and animal: what the account holds wins over what this browser remembers; an account that holds none yet
 // is given this browser's. After that every change here is sent on (sync).
 
+import { champBadge } from '/js/arcade.js';
+
 const WORDS = {
   en: {
     in: 'Sign in', me: 'Profile', close: 'Close',
     lv: 'Level', time: 'Play time', solo: 'Solo', brawl: 'Multi', acc: 'Accuracy', sec: 'Avg. time', book: 'Correct books', exact: 'Correct verses',
+    solo_sub: "Solo + Champion's Road", brawl_sub: 'Brawl + Team Duel + Battle Royale', road: "Champion's Road",
     games: 'Games', wins: 'Wins', t_h: '{h} h {m} min', t_m: '{m} min', s: 's', up: 'Level {n}!', earned: '+{n} coins',
     tab_me: 'Stats', tab_fr: 'Friends', mycode: 'My friend code', copy: 'Copy', copied: 'Copied', code_ph: 'Friend code or name', add: 'Add',
     asks: 'Requests', accept: 'Accept', decline: 'Decline', sent: 'Waiting for a reply', cancel: 'Cancel', none_fr: 'No friends yet', lvn: 'Level {n}',
@@ -36,6 +39,7 @@ const WORDS = {
   zh: {
     in: '登录', me: '个人主页', close: '关闭',
     lv: '等级', time: '游戏时长', solo: '单人', brawl: '多人', acc: '准确率', sec: '平均用时', book: '猜对书卷', exact: '猜对经文',
+    solo_sub: '单人模式 + 冠军之路', brawl_sub: '大乱斗 + 队伍对决 + 大逃杀', road: '冠军之路',
     games: '局数', wins: '胜场', t_h: '{h} 小时 {m} 分', t_m: '{m} 分钟', s: '秒', up: '升到 {n} 级了', earned: '+{n} 金币',
     tab_me: '数据', tab_fr: '好友', mycode: '我的好友码', copy: '复制', copied: '已复制', code_ph: '好友码或名字', add: '添加',
     asks: '好友请求', accept: '接受', decline: '拒绝', sent: '等待对方答复', cancel: '撤回', none_fr: '还没有好友', lvn: '等级 {n}',
@@ -93,6 +97,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   let asks = 0;             // how many friend requests wait for my answer (the dot on the bar's key)
   let sayGood = false;      // the line under the friend-code field is good news, not a refusal
   let coins = null;         // my purse (null: a guest, or not known yet)
+  let champ = false;        // have I beaten the whole Champion's Road (the badge beside my name)
   let wear = {};            // what I have on: { fit: 'fit3' }, an outfit (the shop, wardrobe.js)
 
   const agreed = () => { try { return localStorage.getItem(AGE_KEY) === '1'; } catch { return false; } };
@@ -102,6 +107,37 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       return { ok: res.ok, ...(await res.json().catch(() => ({}))) };
     } catch { return { ok: false, error: 'net' }; }
   };
+
+  // ---------- how long the site is open (my profile's play time, 2026-12-19) ----------
+  // The user's rule: all the time on the site counts, even standing on the menu. While I am signed in and the page can
+  // be seen, the seconds are counted here and told to the server every two minutes and whenever the page is hidden or
+  // left (accounts.js: tickDo, which takes no more than has really passed, so two tabs count once).
+  let shown = 0;            // seconds seen and not told yet
+  let shownAt = 0;          // when the stretch being counted began (0: not counting)
+  function lap() {
+    const t = Date.now();
+    if (shownAt) shown += Math.min(t - shownAt, 600000) / 1000;
+    shownAt = user && document.visibilityState === 'visible' ? t : 0;
+  }
+  function tellTime(leaving = false) {
+    lap();
+    if (!user) { shown = 0; return; }
+    const s = Math.floor(shown);
+    if (s < 5) return;
+    shown -= s;
+    fetch('/auth/tick', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ s }), credentials: 'same-origin', keepalive: leaving })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !Number.isFinite(d.time) || !stats) return;
+        stats.time = d.time;
+        const el = dlg && tab === 'me' && dlg.querySelector('.acct-time b');
+        if (el) el.textContent = timeText(d.time);
+      })
+      .catch(() => {});
+  }
+  setInterval(() => tellTime(), 120000);
+  document.addEventListener('visibilitychange', () => tellTime(document.visibilityState === 'hidden'));
+  window.addEventListener('pagehide', () => tellTime(true));
 
   // may I go by this name? '' if so, else why not ('taken', 'reserved'); if the server cannot be asked, '' (it has
   // the last word when the name is sent, took() below)
@@ -128,10 +164,12 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   function settle(u, waiting = 0, purse = null) {
     const was = user ? user.id : '';
     user = u && typeof u.id === 'string' ? u : null;
-    if (!user) { coins = null; wear = {}; }
-    else if (purse) { coins = Number.isFinite(purse.coins) ? purse.coins : coins; wear = purse.wear && typeof purse.wear === 'object' ? { ...purse.wear } : wear; }
+    if (!user) { coins = null; wear = {}; champ = false; }
+    else if (purse) { coins = Number.isFinite(purse.coins) ? purse.coins : coins; wear = purse.wear && typeof purse.wear === 'object' ? { ...purse.wear } : wear; if (typeof purse.champ === 'boolean') champ = purse.champ; }
     if ((user ? user.id : '') !== was) { stats = null; book = null; card = null; tab = 'me'; }
     asks = user ? Math.max(0, Number(waiting) || 0) : 0;
+    lap();
+    if (!user) shown = 0;
     if (user) {
       const mine = {};
       if (user.name) mine.name = user.name;
@@ -163,19 +201,23 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   }
   // how long I have played, in this language's words
   const timeText = (ms) => { const m = Math.floor((Number(ms) || 0) / 60000); return m >= 60 ? w('t_h', { h: fmt(Math.floor(m / 60)), m: String(m % 60) }) : w('t_m', { m: String(m) }); };
-  // My numbers, solo on the left and brawl on the right of each name, the way a fight card sets two corners side by
-  // side. What has no number yet (nothing played) is a dash. st: what GET /auth/stats gives (mine or a friend's), or null.
-  function tapeHTML(st) {
+  // My numbers in two columns of their own (2026-12-19, the user: one look must tell solo from multiplayer): solo, which
+  // takes in the Champion's Road, in vermilion on the left; multiplayer in teal on the right. Each column has its name
+  // over it and six brass plates under it, each plate a word and its number. On a phone the columns stack.
+  // What has no number yet (nothing played) is a dash. st: what GET /auth/stats gives (mine or a friend's), or null.
+  function modesHTML(st) {
     const s = st ? st.solo : null, b = st ? st.brawl : null;
     const dash = '<span class="tape-none">–</span>';
     const pct = (m) => (m && m.acc !== null ? `${m.acc}<small>%</small>` : dash);
     const sec = (m) => (m && m.sec !== null ? `${m.sec.toFixed(1)}<small>${esc(w('s'))}</small>` : dash);
     const cnt = (m, k) => (m && m.rounds ? fmt(m[k]) : dash);
-    const rows = [
-      ['acc', pct(s), pct(b)], ['sec', sec(s), sec(b)], ['book', cnt(s, 'book'), cnt(b, 'book')], ['exact', cnt(s, 'exact'), cnt(b, 'exact')],
-      ['games', s ? fmt(s.games) : dash, b ? fmt(b.games) : dash], ['wins', '', b ? fmt(b.wins) : dash],
-    ];
-    return `<table class="tape"><thead><tr><th scope="col">${esc(w('solo'))}</th><td></td><th scope="col">${esc(w('brawl'))}</th></tr></thead><tbody>${rows.map(([k, a, c]) => `<tr><td class="num">${a}</td><th scope="row">${esc(w(k))}</th><td class="num">${c}</td></tr>`).join('')}</tbody></table>`;
+    const road = st && Number.isInteger(st.road) && st.roads ? `${st.road}<small>/${st.roads}</small>` : dash;
+    const col = (key, m, last) => `<section class="den-mode" data-m="${key}">
+          <h3 class="den-mode-h"><span>${esc(w(key))}</span><small>${esc(w(key + '_sub'))}</small></h3>
+          <ul class="den-plates">${[['acc', pct(m)], ['sec', sec(m)], ['book', cnt(m, 'book')], ['exact', cnt(m, 'exact')], ['games', m ? fmt(m.games) : dash], last]
+            .map(([k, v]) => `<li><span>${esc(w(k))}</span><b class="num">${v}</b></li>`).join('')}</ul>
+        </section>`;
+    return `<div class="den-modes">${col('solo', s, ['road', road])}${col('brawl', b, ['wins', b ? fmt(b.wins) : dash])}</div>`;
   }
   // a player's card, mine or a friend's: the animal, the name, the level and its bar, the play time, the numbers
   // The animal stands on the fitting stage in what it wears; beside it the badge with the level in its middle, the
@@ -187,9 +229,9 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     return `<img src="${esc(f.src)}" alt="" width="${f.w}" height="${f.h}" draggable="false">`;
   };
   function cardHTML(name, an, st, on = null, mine = false) {
-    const nameHTML = !mine ? esc(name)
+    const nameHTML = !mine ? `<span>${esc(name)}</span>${champBadge(!!(st && st.champ))}`
       : naming ? `<input class="den-name-in" id="acct-name-in" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(w('name_ph'))}" placeholder="${esc(w('name_ph'))}" value="${esc(name)}">`
-        : `<span>${esc(name)}</span><button class="acct-link den-rename" type="button" id="acct-rename">${esc(w('rename'))}</button>`;
+        : `<span>${esc(name)}</span>${champBadge(!!(st && st.champ))}<button class="acct-link den-rename" type="button" id="acct-rename">${esc(w('rename'))}</button>`;
     const noteHTML = mine && nameNote ? `<small class="den-name-note" role="alert">${esc(w(nameNote))}</small>` : '';
     const part = st && st.need ? Math.max(0, Math.min(1, st.into / st.need)) : 0;
     const xp = st && st.need ? `${fmt(st.into)} / ${fmt(st.need)}` : '';
@@ -203,8 +245,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
             <p class="acct-time"><span>${esc(w('time'))}</span><b>${st ? esc(timeText(st.time)) : '–'}</b></p>
           </div>
         </div>
-        <p class="den-keys"><span>${esc(w('solo'))}</span><span>${esc(w('brawl'))}</span></p>
-        ${tapeHTML(st)}`;
+        ${modesHTML(st)}`;
   }
   // ---------- friends ----------
   // The second leaf of the sheet. My friend code (what a friend types to ask me), a field for theirs, the requests
@@ -247,6 +288,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     fetch('/auth/stats', { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d || !d.stats || !user || user.id !== id) return;
       stats = d.stats;
+      champ = !!stats.champ;
       if (dlg && tab === 'me') paint();
     }).catch(() => {});
   }
@@ -573,6 +615,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     // the shop: how many coins I have (null for a guest) and what I wear; the shop tells me when either changes
     coins: () => coins,
     wear: () => wear,
+    champ: () => !!user && champ,
     // just my coins changed (a leaf caught on the menu): nothing else is read again or told
     coinsAre(n) { if (user && Number.isFinite(n)) { coins = n; if (dlg && tab === 'me') paint(); } },
     purse(p) { if (!user || !p) return; if (Number.isFinite(p.coins)) coins = p.coins; if (p.wear && typeof p.wear === 'object') wear = { ...p.wear }; if (dlg && tab === 'me') paint(); onChange(); },
@@ -588,6 +631,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       post('/auth/stats', game).then((d) => {
         if (!d.ok || !d.stats || !user || user.id !== id) return;
         stats = d.stats;
+        champ = !!stats.champ;
         if (dlg) paint();
         if (Number.isFinite(d.purse)) { coins = d.purse; onChange(); }
         if (d.up) { sound('win'); toast(w('up', { n: String(d.stats.level) }), 3200); }

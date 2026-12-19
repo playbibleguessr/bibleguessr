@@ -501,7 +501,7 @@ function createAccounts({
     let again = null;
     if (w.renew) { await kv.set(`bg:s:${sha(w.token)}`, JSON.stringify({ id: w.acct.id, t: now() }), SESSION_DAYS * 86400); again = cookie(req, COOKIE, w.token, SESSION_DAYS * 86400); }
     const st = await loadStats(w.acct.id).catch(() => null);
-    return json(res, 200, { user: view(w.acct), asks: await asksOf(w.acct.id).catch(() => 0), coins: st ? st.c : 0, wear: st ? st.on : {} }, again);
+    return json(res, 200, { user: view(w.acct), asks: await asksOf(w.acct.id).catch(() => 0), coins: st ? st.c : 0, wear: st ? st.on : {}, champ: !!st && st.rd >= ROAD.stages }, again);
   }
   async function update(req, res, body) {
     const w = await who(req);
@@ -569,22 +569,27 @@ function createAccounts({
   // ---------- 数据（个人主页上的那些数，2026-12-16）----------
   // 每个账号一份，单放在 bg:t:<账号号>（不和账号本身放一起：改名字和记成绩同时来也不会互相盖掉）：
   //   { xp, s: 单人, b: 大乱斗 }，两边都是 { g 打了几局, n 算数的题数, acc 每题准确度（0 到 1）加起来,
-  //     ms 每题用的毫秒加起来, book 猜对书卷的题数, exact 正好猜中那一节的题数, t 玩了多少毫秒 }，大乱斗另有 win 拿了几次第一。
-  // 准确度是同一条曲线：正好那一节是 1，每差 ACC_HALF 节掉一半（和单人算分、大乱斗结算界面上的准确率一样）。
+  //     ms 出了拳的题从经文出来到出拳用的毫秒加起来, a 出了拳的题数, book 猜对书卷的题数, exact 正好猜中那一节的题数,
+  //     t 对局里玩了多少毫秒（现在不显示了）}，大乱斗另有 win 拿了几次第一。
+  //   pt：开着这个网站的时间（毫秒，登录了才算；主菜单上挂着也算，2026-12-19 用户定的，页面每隔一会儿报一次：tickDo）。
+  //   v：数是按哪一版规则记的（2 = 准确率按直线算，见 ACC_ZERO）。
+  // 准确度（2026-12-19 用户定的）：正好那一节是 1，差 ACC_ZERO 节或更远是 0，中间是直线。ACC_ZERO 是单人模式得分变成 0 的
+  // 地方（和大乱斗结算界面上的准确率同一条线，brawl-config.js 的 accZero）。
   // 大乱斗的数是服务器自己打完一局记的（brawl.js 算的）；单人是页面打完一局报上来的，服务器只能查它像不像话，
   // 所以这些数只给自己看。以后要是拿它排名，单人得改成服务器出题判题。
-  // 经验：每答一题 10 点 + 准确度 × 90 点；大乱斗拿第一再加 XP_WIN。第 L 级要攒够 100 × (L − 1) × (L + 2) 点。
-  const ACC_HALF = 700, VERSES = 31102, XP_WIN = 150, LEVEL_MAX = 99;
+  // 经验：每答一题 10 点 + 准确度 × 90 点（这里的准确度还是原来那条曲线：0.5 ^ (差几节 ÷ 700)，见 record 的 pay）；大乱斗拿第一再加 XP_WIN。第 L 级要攒够 100 × (L − 1) × (L + 2) 点。
+  const ACC_ZERO = 8786, OLD_HALF = 700, VERSES = 31102, XP_WIN = 150, LEVEL_MAX = 99;
   const LEAF_DAY = 30, LEAF_GAP = 1000;      // 叶子：一天最多捡几片，两片之间至少隔多少毫秒（leafDo）
   const SOLO_ROUNDS_MAX = 20, ROUND_MS_MAX = 120000, ROUND_T_MAX = 150000;
   const xpFor = (level) => 100 * (level - 1) * (level + 2);
   const levelOf = (xp) => { let l = 1; while (l < LEVEL_MAX && xp >= xpFor(l + 1)) l += 1; return l; };
-  const blank = () => ({ g: 0, n: 0, acc: 0, ms: 0, book: 0, exact: 0, t: 0 });
+  const blank = () => ({ g: 0, n: 0, acc: 0, ms: 0, a: 0, book: 0, exact: 0, t: 0 });
+  const accFor = (d) => Math.max(0, Math.min(1, 1 - d / ACC_ZERO));
   const num = (v, max) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
   const tidyStats = (raw) => {
     // rd：冠军之路打到第几关了（打赢了几位，0 到 ROAD_STAGES）
     // lf：今天在主菜单上捡了几片叶子（d 哪一天，UTC；n 几片）
-    const st = { xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0, lf: { d: '', n: 0 } };
+    const st = { v: 2, xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0, lf: { d: '', n: 0 }, pt: 0 };
     if (!raw || typeof raw !== 'object') return st;
     if (raw.c !== undefined) st.c = Math.floor(num(raw.c, 1e9));
     if (Array.isArray(raw.own)) {
@@ -597,6 +602,17 @@ function createAccounts({
     st.rd = Math.floor(num(raw.rd, ROAD.stages));
     if (raw.lf && typeof raw.lf.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lf.d)) st.lf = { d: raw.lf.d, n: Math.floor(num(raw.lf.n, LEAF_DAY)) };
     for (const m of ['s', 'b']) for (const k of Object.keys(st[m])) st[m][k] = k === 'acc' ? num(raw[m] && raw[m][k], 1e9) : Math.floor(num(raw[m] && raw[m][k], 1e13));
+    for (const m of ['s', 'b']) {
+      const x = st[m];
+      // 以前记的用时把没出拳的题也按整个回合算进去了，换不回来：从新规则起重新记（a 没有的就是旧的一版）
+      if (!(raw[m] && raw[m].a !== undefined)) { x.a = 0; x.ms = 0; }
+      x.a = Math.min(x.a, x.n);
+      x.acc = Math.min(x.acc, x.n);
+      // 旧的一版（v 不是 2）准确度是 0.5 ^ (差几节 ÷ 700)：按平均数换回差了几节，再按直线算，大约换成新的一版
+      if (raw.v !== 2 && x.n > 0) x.acc = x.acc > 0 ? Math.round(accFor(-OLD_HALF * Math.log2(x.acc / x.n)) * x.n * 1000) / 1000 : 0;
+    }
+    // 开着网站的时间：以前没记这个，从对局里玩的时间接着往上加
+    st.pt = raw.pt === undefined ? st.s.t + st.b.t : Math.floor(num(raw.pt, 1e13));
     return st;
   };
   const loadStats = async (id) => {
@@ -612,7 +628,7 @@ function createAccounts({
     const pct = m.n ? Math.round((m.acc / m.n) * 100) : null;
     return {
       games: m.g, rounds: m.n, acc: pct === null ? null : (pct >= 100 && m.exact < m.n ? 99 : pct),
-      sec: m.n ? Math.round(m.ms / m.n / 100) / 10 : null, book: m.book, exact: m.exact, ...(m.win === undefined ? {} : { wins: m.win }),
+      sec: m.a ? Math.round(m.ms / m.a / 100) / 10 : null, book: m.book, exact: m.exact, ...(m.win === undefined ? {} : { wins: m.win }),
     };
   };
   const statsView = (st) => {
@@ -620,7 +636,7 @@ function createAccounts({
     const top = level >= LEVEL_MAX;
     return {
       xp: st.xp, level, into: top ? 0 : st.xp - xpFor(level), need: top ? 0 : xpFor(level + 1) - xpFor(level),
-      time: st.s.t + st.b.t, solo: modeView(st.s), brawl: modeView(st.b), wear: { ...st.on }, road: st.rd,
+      time: st.pt, solo: modeView(st.s), brawl: modeView(st.b), wear: { ...st.on }, road: st.rd, roads: ROAD.stages, champ: st.rd >= ROAD.stages,
     };
   };
   // 同一个账号的成绩一份一份地记：前一份写完才读下一份（单人刚报完、大乱斗正好也打完的时候不会丢一份）
@@ -631,7 +647,7 @@ function createAccounts({
     next.then(() => {}, () => {}).then(() => { if (turns.get(id) === next) turns.delete(id); });
     return next;
   };
-  // 记一局。e：{ n, acc, ms, book, exact, said 答了几题, t, win }。回：{ stats, gained 这一局得的经验, up 升级了没有 }
+  // 记一局。e：{ n, acc, pay 发奖励用的准确度（旧曲线，没有就用 acc）, ms, book, exact, said 答了几题, t, win }。回：{ stats, gained 这一局得的经验, up 升级了没有 }
   function record(id, mode, e) {
     if (!/^[0-9a-f]{16}$/.test(String(id || '')) || !['solo', 'brawl', 'road'].includes(mode)) return Promise.resolve(null);
     return inTurn(id, async () => {
@@ -641,17 +657,18 @@ function createAccounts({
       const m = mode === 'brawl' ? st.b : st.s;
       const n = Math.floor(num(e.n, 200));
       const acc = Math.min(num(e.acc, 200), n);
+      const pay = e.pay === undefined ? acc : Math.min(num(e.pay, 200), n);
       const said = Math.min(Math.floor(num(e.said, 200)), n);
       const exact = Math.min(Math.floor(num(e.exact, 200)), n);
       const book = Math.max(exact, Math.min(Math.floor(num(e.book, 200)), n));
-      m.g += 1; m.n += n; m.acc = Math.round((m.acc + acc) * 1000) / 1000; m.ms += Math.floor(num(e.ms, n * ROUND_MS_MAX));
+      m.g += 1; m.n += n; m.acc = Math.round((m.acc + acc) * 1000) / 1000; m.ms += Math.floor(num(e.ms, said * ROUND_MS_MAX)); m.a += said;
       m.book += book; m.exact += exact; m.t += Math.floor(num(e.t, Math.max(1, n) * ROUND_T_MAX + 600000));
       const won = mode === 'brawl' && e.win === true;
       if (won) m.win += 1;
       const before = levelOf(st.xp);
-      const gained = Math.round(acc * 90) + said * 10 + (won ? XP_WIN : 0);
+      const gained = Math.round(pay * 90) + said * 10 + (won ? XP_WIN : 0);
       st.xp += gained;
-      let coins = Math.round(acc * 8) + said * 2 + (won ? COINS_WIN : 0);
+      let coins = Math.round(pay * 8) + said * 2 + (won ? COINS_WIN : 0);
       // 冠军之路：第一次打赢自己打到的那一关，往前走一关，另给一笔金币和经验（重打打过的关只有平常那一份）
       let cleared = false;
       if (mode === 'road' && e.win === true && Number.isInteger(e.road) && e.road === st.rd && st.rd < ROAD.stages) {
@@ -732,22 +749,50 @@ function createAccounts({
     });
     return json(res, out.error ? 429 : 200, out);
   }
-  // 单人打完一局，页面报上来：{ t 这一局用了多少毫秒, rounds: [{ d 差了几节（没答是 null）, ms 这一题用了多少毫秒, bk 书卷对了没有 }] }
+  // 开着网站的时间（个人主页上的「游戏时长」，2026-12-19 用户定的：主菜单上挂着也算）。登录了的页面开着、看得见的时候
+  // 自己数秒，每隔一会儿报一次 { s 这段时间看得见几秒 }。服务器不全信：一次最多 TICK_MAX 秒，而且不超过离这个账号上一次报
+  // 过去了多久（开了好几个页面也只算一份）。只记一个总数。
+  const TICK_MAX = 330;
+  const tickAt = new Map();
+  const tickPerAcct = limiter(3, 60000, now);
+  async function tickDo(req, res, body) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    const id = w.acct.id;
+    if (!tickPerAcct(id)) return json(res, 429, { error: 'busy' });
+    const t = now();
+    const last = tickAt.get(id);
+    const secs = Math.min(num(body && body.s, TICK_MAX), last ? (t - last) / 1000 + 2 : TICK_MAX);
+    tickAt.set(id, t);
+    if (tickAt.size > 20000) for (const [k, v] of tickAt) if (t - v > 3600000) tickAt.delete(k);
+    if (secs < 1) return json(res, 200, { ok: true });
+    const out = await inTurn(id, async () => {
+      if (!(await load(id))) return null;
+      const st = await loadStats(id);
+      st.pt = Math.min(1e13, st.pt + Math.round(secs * 1000));
+      await saveStats(id, st);
+      return { ok: true, time: st.pt };
+    });
+    return json(res, out ? 200 : 401, out || { error: 'signin' });
+  }
+  // 单人打完一局，页面报上来：{ t 这一局用了多少毫秒, rounds: [{ d 差了几节（没答是 null）, ms 从经文出来到出拳用了多少毫秒, bk 书卷对了没有 }] }
+  // 用时只算答了的题（没答的题没有用时，只在准确率里算 0）
   async function soloDone(req, res, body) {
     const w = await who(req);
     if (!w) return json(res, 401, { error: 'signin' });
     const rounds = body.rounds;
     if (!Array.isArray(rounds) || rounds.length < 1 || rounds.length > SOLO_ROUNDS_MAX) return json(res, 400, { error: 'rounds' });
-    const e = { n: rounds.length, acc: 0, ms: 0, book: 0, exact: 0, said: 0, t: 0 };
+    const e = { n: rounds.length, acc: 0, pay: 0, ms: 0, book: 0, exact: 0, said: 0, t: 0 };
     for (const r of rounds) {
       if (!r || typeof r !== 'object') return json(res, 400, { error: 'rounds' });
       const ms = Number(r.ms);
       if (!Number.isFinite(ms) || ms < 0) return json(res, 400, { error: 'rounds' });
-      e.ms += Math.min(Math.floor(ms), ROUND_MS_MAX);
       if (r.d === null || r.d === undefined) continue;
       if (!Number.isInteger(r.d) || r.d < 0 || r.d >= VERSES) return json(res, 400, { error: 'rounds' });
       e.said += 1;
-      e.acc += Math.pow(0.5, r.d / ACC_HALF);
+      e.ms += Math.min(Math.floor(ms), ROUND_MS_MAX);
+      e.acc += accFor(r.d);
+      e.pay += Math.pow(0.5, r.d / OLD_HALF);      // 经验和金币还按原来的曲线发（只改了显示的准确率）
       if (r.d === 0) e.exact += 1;
       if (r.d === 0 || r.bk === true) e.book += 1;
     }
@@ -1179,7 +1224,7 @@ function createAccounts({
       }
       if (req.method !== 'POST') return json(res, 405, { error: 'method' });
       if (!sameOrigin(req)) return json(res, 403, { error: 'origin' });
-      const route = { '/auth/email/start': emailStart, '/auth/email/verify': emailVerify, '/auth/me': update, '/auth/logout': logout, '/auth/delete': remove, '/auth/stats': soloDone, '/auth/ticket': ticket, '/auth/friends': friendDo, '/auth/shop': shopDo, '/auth/leaf': leafDo }[p];
+      const route = { '/auth/email/start': emailStart, '/auth/email/verify': emailVerify, '/auth/me': update, '/auth/logout': logout, '/auth/delete': remove, '/auth/stats': soloDone, '/auth/ticket': ticket, '/auth/friends': friendDo, '/auth/shop': shopDo, '/auth/leaf': leafDo, '/auth/tick': tickDo }[p];
       if (!route) return json(res, 404, { error: 'none' });
       let body = null;
       try { body = await readJson(req); } catch (e) { return json(res, e.status || 400, { error: e.message }); }
@@ -1219,6 +1264,8 @@ function createAccounts({
     wearNow: (id) => (typeof id === 'string' && worn.get(id)) || null,
     // 冠军之路：这个账号打到第几关了（内存里的那一份；不知道就是 null）
     roadNow: (id) => (typeof id === 'string' && reached.has(id) ? reached.get(id) : null),
+    // 打通了冠军之路没有（名字旁边那枚冠军徽章，2026-12-19）
+    champNow: (id) => typeof id === 'string' && (reached.get(id) || 0) >= ROAD.stages,
     // 别的模块要用同一个库存东西时（挑战链接）
     kv,
     // 好友：谁是这个账号的好友、给别人看的名片（邀请进房间时用）

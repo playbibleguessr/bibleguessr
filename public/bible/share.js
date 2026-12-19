@@ -132,7 +132,7 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
     ]);
     // the two pixel faces, with the very letters that will be set (the Chinese face comes in pieces)
     const cells = d.mode === 'brawl'
-      ? [[w('acc'), `${d.acc}%`], [w('sec'), `${(Number(d.sec) || 0).toFixed(1)} ${w('s')}`], [w('book'), String(d.book)], [w('exact'), String(d.exact)]]
+      ? [[w('acc'), `${d.acc}%`], [w('sec'), Number.isFinite(d.sec) ? `${d.sec.toFixed(1)} ${w('s')}` : '–'], [w('book'), String(d.book)], [w('exact'), String(d.exact)]]
       : [[w('verses'), String(d.n)], [w('outOf'), fmt(d.max)], [w('rank'), d.rank]];
     const head = d.mode === 'brawl' ? `${w(d.kind === 'teams' ? 'teams' : d.kind === 'royale' ? 'royale' : 'brawl')}  ${d.of} ${w('fighters')}` : w('solo');
     const big = d.mode === 'brawl' ? (d.kind === 'teams' ? w(d.won ? 'teamWon' : 'teamLost') : w('place', { a: d.place })) : fmt(d.score);

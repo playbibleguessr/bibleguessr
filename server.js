@@ -261,7 +261,7 @@ let brawl = null;
 try {
   if (BIBLE_TEXT) brawl = createBrawl({ io, rooms, text: BIBLE_TEXT, dataFile: path.join(PUBLIC, 'bible', 'data.json'), levelsFile: path.join(PUBLIC, 'bible', 'levels.json'), cfg: require('./brawl-config.js'),
     // 一局打完，登录了的人的成绩记到账号上（个人主页的数据）
-    onFinal: (uid, e) => { accounts.record(uid, Number.isInteger(e.road) ? 'road' : 'brawl', e); }, wearOf: (uid) => accounts.wearNow(uid),
+    onFinal: (uid, e) => { accounts.record(uid, Number.isInteger(e.road) ? 'road' : 'brawl', e); }, wearOf: (uid) => accounts.wearNow(uid), champOf: (uid) => accounts.champNow(uid),
     road: require('./road-config.js'), roadOf: (uid) => accounts.roadNow(uid),
     // 开了任何一种登录方式，冠军之路就只给登录了的人打
     needUser: () => { const m = accounts.methods(); return !!(m.google || m.discord || m.email); } });
@@ -341,11 +341,13 @@ io.on('connection', (socket) => {
       const room = rooms.get(name);
       const presence = room && room.members.get(socket.id);
       if (!presence) continue;
-      const had = JSON.stringify([presence.w || null, presence.n]);
+      const had = JSON.stringify([presence.w || null, presence.n, presence.ch || 0]);
       delete presence.w;
+      delete presence.ch;
       if (wear && Object.keys(wear).length) presence.w = wear;
+      if (accounts.champNow(socket.data.uid)) presence.ch = 1;
       if (named && typeof presence.n === 'string') presence.n = named;
-      if (JSON.stringify([presence.w || null, presence.n]) !== had) socket.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, presence, kind: 'update' });
+      if (JSON.stringify([presence.w || null, presence.n, presence.ch || 0]) !== had) socket.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, presence, kind: 'update' });
     }
   };
   socket.data.dress = dress;
@@ -409,6 +411,9 @@ io.on('connection', (socket) => {
     delete presence.w;
     const wear = accounts.wearNow(socket.data.uid);
     if (wear && Object.keys(wear).length) presence.w = wear;
+    // 冠军徽章也一样：服务器按账号查（打通了冠军之路才有 ch: 1）
+    delete presence.ch;
+    if (accounts.champNow(socket.data.uid)) presence.ch = 1;
     // 名字（2026-12-18 起不能重复）：登录了的，用账号上的名字；没登录的游客不能用哪个账号的名字（小动物的名字谁都能用），
     // 用了就换成「Guest 1234」。要去库里查，所以晚一点点才转告；这中间又报了新的，旧的就不转了。
     const seq = (socket.data.pseq = (socket.data.pseq || 0) + 1);

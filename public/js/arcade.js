@@ -98,6 +98,14 @@ export function medal(place) {
   const src = place === 1 ? 'crown' : place === 2 ? 'medal-2' : place === 3 ? 'medal-3' : '';
   return src ? `<img class="medal" src="/img/${src}.png?v=3" alt="${place}" draggable="false">` : String(place);
 }
+// The Champion's Road badge beside a name (2026-12-19): lit for whoever has beaten all of the road, grey in my own
+// profile until then, and its note says why (shown on hover or focus, skin.css .champ). Beside other players' names
+// only the lit one is shown, and whether it is lit always comes from the server. Picture: img/champ-badge.png.
+const CHAMP_TIP = { zh: ['冠军之路冠军', '打通冠军之路解锁这枚徽章'], en: ["Champion's Road champion", "Finish the Champion's Road to unlock this badge"] };
+export function champBadge(on, cls = '') {
+  const tip = (CHAMP_TIP[getLang()] || CHAMP_TIP.en)[on ? 0 : 1].replace(/"/g, '&quot;');
+  return `<span class="champ${on ? ' on' : ''}${cls ? ' ' + cls : ''}" tabindex="0" role="img" aria-label="${tip}" data-tip="${tip}"><img src="/img/champ-badge.png?v=2" alt="" draggable="false"></span>`;
+}
 // the cup, for whoever won
 export const trophy = (cls = '') => `<img class="trophy${cls ? ' ' + cls : ''}" src="/img/trophy.png?v=3" alt="" draggable="false">`;
 

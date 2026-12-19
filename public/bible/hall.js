@@ -15,7 +15,7 @@
 //
 // It only shows things: app.js says who is in the room. The verses of the day are /daily.json
 // (bible-tools/build_daily.py writes it): one a day, the same for everyone whose calendar shows the same date.
-import { icon, typeOut } from '/js/arcade.js';
+import { icon, typeOut, champBadge } from '/js/arcade.js';
 import { fighterHTML, FIGHTERS } from '/bible/brawl.js';
 import { wearKey } from '/bible/wardrobe.js';
 
@@ -1073,7 +1073,7 @@ export function createHall(env) {
     // the fight's own, in the strip over its big screen: here they lay on the screen and on the names (2026-12-17)
     const arena = $('#hall-arena', host);
     arena.dataset.mode = game;      // (`mode` is this file's own: which of its scenes is up)
-    const now = JSON.stringify([game, teams ? teams.left : -1, ...list.map((p) => [p.id, p.name, p.an, !!p.me, !!p.host, !!p.bot, wearKey(p.w)])]);
+    const now = JSON.stringify([game, teams ? teams.left : -1, ...list.map((p) => [p.id, p.name, p.an, !!p.me, !!p.host, !!p.bot, wearKey(p.w), !!p.ch])]);
     if (now !== people) {
       people = now;
       const n = list.length;
@@ -1090,7 +1090,7 @@ export function createHall(env) {
         return `
           <div class="ft${p.me ? ' me' : ''}${p.bot ? ' bot' : ''}${walk ? ' walk-in' : ''}" data-id="${esc(p.id)}" data-side="${side}" data-row="${row}"${teams ? ` data-team="${k < teams.left ? 0 : 1}"` : ''} style="left:${x.toFixed(2)}%;--k:${k}">
             ${p.me && !plain ? `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>` : ''}
-            <p class="ft-name">${p.host ? `<i class="chip gold">${esc(t('host'))}</i>` : ''}<span>${esc(p.name)}</span></p>
+            <p class="ft-name">${p.host ? `<i class="chip gold">${esc(t('host'))}</i>` : ''}<span>${esc(p.name)}</span>${p.ch ? champBadge(true) : ''}</p>
             <div class="ft-bars">${hp && game === 'ffa' ? '<i class="hpb"><u></u><b></b></i>' : ''}</div>
             <div class="ft-body">${fighterHTML(p.an, '', true, p.w)}</div><span class="ft-pop"></span>
           </div>`;

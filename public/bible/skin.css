@@ -894,3 +894,23 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 /* verse by verse: what the one who sent it got, under mine */
 .recap .pts .dare-pts { display: block; max-width: 9em; margin-top: 3px; overflow: hidden; font-family: var(--body); font-size: var(--t-xs); line-height: 1.1; text-align: right; white-space: nowrap; text-overflow: ellipsis; color: #93A3B8; }
 .recap .pts .dare-pts.more { color: #E9A08F; }
+
+/* The Champion's Road badge beside a name (js/arcade.js champBadge, 2026-12-19). Grey until the road is beaten; its
+   note sits under it on a dark card with a gold rim, the same make as the skill notes, and comes on hover or focus. */
+.champ { position: relative; display: inline-flex; align-items: center; flex: none; height: 1.3em; vertical-align: -0.28em; outline: 0; cursor: default; }
+/* the picture (W69, 204 x 240) is drawn smaller than it is, so it is smoothed down rather than cut to whole pixels */
+.champ img { display: block; height: 100%; width: auto; image-rendering: auto; }
+.champ:not(.on) img { filter: grayscale(1) brightness(0.92) contrast(0.8); opacity: 0.5; }
+.champ::after {
+  content: attr(data-tip); position: absolute; z-index: 40; left: 50%; top: calc(100% + 10px); translate: -50% -3px;
+  width: max-content; max-width: 260px; padding: 6px 11px 8px; background: #15232E; color: #FFF3CF;
+  font-family: var(--pix); font-weight: 400; font-size: 16px; line-height: 1.25; letter-spacing: 0; text-align: center; text-shadow: none; white-space: normal;
+  box-shadow: 0 0 0 2px #0B141B, 0 0 0 4px #F0C04A, 0 5px 0 4px rgb(11 20 27 / 0.45);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 140ms cubic-bezier(0.23, 1, 0.32, 1), translate 140ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 140ms;
+}
+.champ:not(.on)::after { box-shadow: 0 0 0 2px #0B141B, 0 0 0 4px #8C8A80, 0 5px 0 4px rgb(11 20 27 / 0.45); }
+.champ:focus-visible::after { opacity: 1; visibility: visible; translate: -50% 0; transition-delay: 0s; }
+@media (hover: hover) and (pointer: fine) { .champ:hover::after { opacity: 1; visibility: visible; translate: -50% 0; transition-delay: 0s; } }
+@media (hover: none) { .champ:focus::after { opacity: 1; visibility: visible; translate: -50% 0; transition-delay: 0s; } }
+@media (prefers-reduced-motion: reduce) { .champ::after { translate: -50% 0; transition: none; } }

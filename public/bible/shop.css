@@ -205,23 +205,24 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 .den .acct-xpn { grid-area: xp; align-self: start; }
 .den .acct-time { grid-area: time; margin-top: 4px; }
 
-/* the numbers: each row a brass plate, solo on its left and brawl on its right */
-.den .tape { display: grid; gap: 6px; width: 100%; }
-.den .tape thead, .den .tape tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
-.den .tape thead { display: none; }
-.den .tape tr {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; padding: 0 6px;
-  border: 13px solid transparent; border-image: url("/img/me-plate.png?v=1") 30 fill / 13px stretch; background: none;
+/* The numbers (2026-12-19): two columns of their own, solo (with the Champion's Road) in vermilion on the left and
+   multiplayer in teal on the right, a clear gap between them. Each column: its name large in its colour, what it takes
+   in small beside it, a bar of its colour under that, then six brass plates, each a word on the left and its number
+   on the right in the column's colour. */
+.den-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 26px; width: 100%; }
+.den-mode { --ink-m: #9A2F1C; --bar-m: #B8432D; display: grid; align-content: start; gap: 6px; min-width: 0; }
+.den-mode[data-m="brawl"] { --ink-m: #17525B; --bar-m: #2D7D86; }
+.den-mode-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; margin: 0 0 4px; padding: 0 2px 7px; box-shadow: inset 0 -4px 0 var(--bar-m); font-family: var(--disp); font-weight: 400; font-size: 30px; line-height: 1; color: var(--ink-m); }
+.den-mode-h small { font-family: var(--pix); font-size: 15px; line-height: 1.2; color: #6E6450; }
+.den-plates { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.den-plates li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; padding: 0 6px;
+  border: 13px solid transparent; border-image: url("/img/me-plate.png?v=1") 30 fill / 13px stretch;
 }
-.den .tape tbody tr:nth-child(odd) { background: none; }
-.den .tape tbody th { padding: 0; font-size: 14px; line-height: 1.15; text-align: center; color: #4A3613; }
-.den .tape tbody td { padding: 0; font-size: 30px; line-height: 0.9; }
-.den .tape tbody td:first-child { text-align: left; color: #9A2F1C; }
-.den .tape tbody td:last-child { text-align: right; color: #17525B; }
+.den-plates li > span { min-width: 0; font-size: 16px; line-height: 1.15; color: #4A3613; }
+.den-plates b { flex: none; font-weight: 400; font-size: 30px; line-height: 0.9; color: var(--ink-m); white-space: nowrap; }
+.den-plates b small { font-size: 0.55em; }
 .den .tape-none { color: #8C7436; }
-.den-keys { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font-family: var(--disp); font-size: 22px; line-height: 1; }
-.den-keys span:first-child { color: #9A2F1C; }
-.den-keys span:last-child { color: #17525B; }
 .den .acct-how { color: var(--quiet); }
 .den .acct .acct-row input { background: #FBF3DC; }
 
@@ -250,8 +251,9 @@ body[data-view="play"] .bar .tb-shop { display: none; }
   .den-badge { width: 60px; }
   .den-badge b { font-size: 27px; }
   .den .acct-name { font-size: 26px; align-self: center; }
-  .den .tape tbody { grid-template-columns: minmax(0, 1fr); }
-  .den .tape tbody td { font-size: 26px; }
+  .den-modes { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .den-mode-h { font-size: 26px; }
+  .den-plates b { font-size: 26px; }
   .den .fr-list { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
   .fr-an { width: 86px; height: 78px; }
   .fr-an .fighter, .fr-an .fighter.mini { --f: 2.9px; }
@@ -260,3 +262,8 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 .shop-act:disabled { --fill: #5B4636; --lo: #5B4636; --hi: #5B4636; color: #F1DFB6; }
 .den .fr-row .acct-link { justify-self: center; }
 .den .tape-none { color: #6E5A22; }
+/* the champion's badge beside my name on the card is bigger than beside names in the ring (2026-12-19) */
+.den .acct-name .champ { height: 1.75em; align-self: center; margin-left: -2px; }
+/* my name, the badge and 改名 stand on one line, all three centred on it (2026-12-19, the user) */
+.den .acct-name { align-items: center; }
+.den .acct-name .den-rename { line-height: 1; }

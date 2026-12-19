@@ -13,7 +13,7 @@
 import { createRod } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
 import { createTape } from '/bible/tape.js';
-import { sound, haptic, icon, toast, medal } from '/js/arcade.js';
+import { sound, haptic, icon, toast, medal, champBadge } from '/js/arcade.js';
 import { setFighters, wearKey, dressed, PAD_X, PAD_T } from '/bible/wardrobe.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -270,7 +270,7 @@ export function createBrawl(env) {
     const seats = mode === 'teams' ? [...list.filter((p) => teamOf(p) === 0), ...list.filter((p) => teamOf(p) === 1)] : list;
     return {
       cfg, mode, tm: mode === 'teams' ? [cfg.teamHp, cfg.teamHp] : null,
-      pl: new Map(list.map((p) => [p.id, { id: p.id, name: p.name, an: p.an, w: p.w && typeof p.w === 'object' ? p.w : null, bot: !!p.bot, team: mode === 'teams' ? teamOf(p) : -1, max: p.mx > 0 ? p.mx : cfg.hp, hp: p.hp ?? (mode === 'teams' ? cfg.teamHp : p.mx > 0 ? p.mx : cfg.hp), mp: p.mp ?? 0, alive: p.alive === undefined ? true : !!p.alive, in: !!p.in }])),
+      pl: new Map(list.map((p) => [p.id, { id: p.id, name: p.name, an: p.an, w: p.w && typeof p.w === 'object' ? p.w : null, ch: p.ch === 1, bot: !!p.bot, team: mode === 'teams' ? teamOf(p) : -1, max: p.mx > 0 ? p.mx : cfg.hp, hp: p.hp ?? (mode === 'teams' ? cfg.teamHp : p.mx > 0 ? p.mx : cfg.hp), mp: p.mp ?? 0, alive: p.alive === undefined ? true : !!p.alive, in: !!p.in }])),
       ids: seats.map((p) => p.id), r: 0, mult: 1, phase: 'intro', text: null, t0: 0, ends: 0, ms: cfg.seconds * 1000,
       sel: { b: null, c: null, v: null }, bare: false, tt: 0, aim: null, locked: null, blind: false,
       // fx: what has been done to me this round · hex: who is under which of the three · back: my verse is shown back
@@ -496,7 +496,7 @@ export function createBrawl(env) {
       return `
         <div class="ft${id === me.id ? ' me' : ''}" data-id="${esc(id)}" data-side="${side}" data-row="${row}" style="left:${x.toFixed(2)}%;--k:${k}">
           <i class="ft-pick"></i>
-          <p class="ft-name"><span>${esc(nameOf(p))}</span></p>
+          <p class="ft-name"><span>${esc(nameOf(p))}</span>${p.ch ? champBadge(true) : ''}</p>
           <div class="ft-bars"><i class="hpb"><u></u><b></b></i><i class="mpb"><b></b></i><i class="ft-hex"></i><i class="ft-up num"></i></div>
           <i class="ft-shock"></i>
           <button class="ft-body" type="button" aria-label="${esc(nameOf(p))}">${fighterHTML(p.an, '', true, p.w)}</button>
@@ -1695,11 +1695,12 @@ export function createBrawl(env) {
     const wonTeam = G.tm ? (rows[0].tm === 1 ? 1 : 0) : -1;
     const champs = wonTeam >= 0 ? rows.filter((f) => f.tm === wonTeam).map((f) => G.pl.get(f.id)).filter(Boolean) : champ ? [champ] : [];
     // Each fighter's four numbers (the user's list, 2026-12-13), all counted by the server:
-    //   accuracy: how near the guesses were, on solo's own curve (the very verse is 100%, 700 verses off is 50%)
+    //   accuracy: how near the guesses were: the very verse is 100%, 8,786 verses off (where solo's score reaches 0) or
+    //   more is 0%, a straight line between (2026-12-19, the user's rule; the server works it out: site/brawl.js accOf)
     //   avg. time: seconds from the verse appearing to the punch (the whole clock for a round with no punch)
     //   books: rounds with the right book (a right chapter or verse counts too) · verses: rounds with the very verse
     const stat = (label, value) => `<span class="st"><small>${label}</small><b class="num">${value}</b></span>`;
-    const secs = (n) => `${(Number(n) || 0).toFixed(1)}<i class="u">${t('f_s')}</i>`;
+    const secs = (n) => (Number.isFinite(n) ? `${n.toFixed(1)}<i class="u">${t('f_s')}</i>` : '–');
     els.stageIn.innerHTML = `
       <article class="dialog final-card bw-final">
         <span class="who"><span class="chip gold">${icon('crown', 18)}${t('winner')}</span></span>
@@ -1716,7 +1717,7 @@ export function createBrawl(env) {
         <section class="standings"><ol class="board bw-board">${rows.map((f) => {
     const p = G.pl.get(f.id);
     if (!p) return '';
-    return `<li class="${f.id === me.id ? 'me' : ''}"${G.tm ? ` data-team="${f.tm === 1 ? 1 : 0}"` : ''}><span class="rank">${G.tm ? `<i class="team-dot" title="${esc(t('team' + (f.tm === 1 ? 1 : 0)))}"></i>` : medal(f.place)}</span><span class="who">${fighterHTML(p.an, 'mini', false, p.w)}<span class="nm">${esc(nameOf(p))}</span></span><span class="sts">${stat(t('f_acc'), `${f.acc ?? 0}%`)}${stat(t('f_sec'), secs(f.sec))}${stat(t('f_book'), f.book ?? 0)}${stat(t('f_exact'), f.exact ?? 0)}</span></li>`;
+    return `<li class="${f.id === me.id ? 'me' : ''}"${G.tm ? ` data-team="${f.tm === 1 ? 1 : 0}"` : ''}><span class="rank">${G.tm ? `<i class="team-dot" title="${esc(t('team' + (f.tm === 1 ? 1 : 0)))}"></i>` : medal(f.place)}</span><span class="who">${fighterHTML(p.an, 'mini', false, p.w)}<span class="nm">${esc(nameOf(p))}</span>${p.ch ? champBadge(true) : ''}</span><span class="sts">${stat(t('f_acc'), `${f.acc ?? 0}%`)}${stat(t('f_sec'), secs(f.sec))}${stat(t('f_book'), f.book ?? 0)}${stat(t('f_exact'), f.exact ?? 0)}</span></li>`;
   }).join('')}</ol></section>
         <div class="final-acts"><button class="back" id="back" type="button">${icon('back', 18)}${t('leave')}</button></div>
       </div>`;
@@ -1728,7 +1729,7 @@ export function createBrawl(env) {
     const mineRow = rows.find((f) => f.id === me.id), mineP = G.pl.get(me.id);
     if (shareKey && mineRow && mineP) shareKey.addEventListener('click', () => env.share({
       mode: 'brawl', kind: G.mode, an: mineP.an, wear: mineP.w, place: mineRow.place, of: rows.length, won: mineRow.place === 1,
-      acc: mineRow.acc ?? 0, sec: mineRow.sec ?? 0, book: mineRow.book ?? 0, exact: mineRow.exact ?? 0,
+      acc: mineRow.acc ?? 0, sec: Number.isFinite(mineRow.sec) ? mineRow.sec : null, book: mineRow.book ?? 0, exact: mineRow.exact ?? 0,
     }));
   }
 

@@ -2058,6 +2058,7 @@ function lockIn(timedOut) {
   const guess = guessOf(p.sel);
   p.guess = guess;
   p.locked = { ...p.sel };
+  p.lockAt = Date.now();      // when the punch was thrown (or the clock ran out): the profile's answer time ends here
   if (S.mode === 'solo') { clearInterval(ticker); soloLock(guess); return; }
   sound.play('land');
   buzz('tap');
@@ -2108,8 +2109,10 @@ function reveal(result) {
   p.counted = true;
   const gained = result.mine ? result.mine.s : 0;
   const before = S.total;
-  // ms: how long this verse took me, from the moment its clock started (the profile's average time; solo only)
-  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked, ms: Math.max(0, Date.now() - (p.at || Date.now()) - (p.ends ? LEAD_MS : 0)) });
+  // ms: how long this verse took me, from the moment it was up to the punch (2026-12-19, the user's rule: not to the
+  // answer coming in; the profile's average time, solo only; the server counts it only for verses I answered)
+  const shut = p.lockAt || Date.now();
+  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked, ms: Math.max(0, shut - (p.at || shut) - (p.ends ? LEAD_MS : 0)) });
   S.total = S.mode === 'solo' ? before + gained : myTotalFromState();
   renderPlay();
   stepIn($('#result'), $('.deck'));
@@ -2841,6 +2844,8 @@ function wireRoomCard() {
 // Who stands in the ring while the room fills: everyone who is here, then the computer's fighters. Before the
 // host's first word it is only me.
 // what someone in the room has on: the server writes it into their presence from their account (server.js)
+// the Champion's Road badge of someone in the room: the server puts ch: 1 on their presence when they have beaten the road
+const champIn = (id) => { const p = S.room && S.room.peers().find((x) => x.presence && x.presence.id === id); return !!(p && p.presence.ch === 1); };
 const wearIn = (id) => { const p = S.room && S.room.peers().find((x) => x.presence && x.presence.id === id); return p && p.presence.w && typeof p.presence.w === 'object' ? p.presence.w : null; };
 function lineupOf() {
   const st = S.st;
@@ -2850,7 +2855,7 @@ function lineupOf() {
   const bots = st.mode === 'brawl' ? Math.min(Math.max(0, 8 - here.length), Math.max(0, st.bots | 0)) : 0;
   const freeAn = FIGHTERS.map((_, k) => k).filter((k) => !here.some((x) => anOf(x) === k));
   const list = [
-    ...here.map((x) => ({ id: x[0], name: x[0] === me.id ? me.name || x[1] : x[1], an: x[0] === me.id ? fighter : anOf(x), me: x[0] === me.id, host: x[0] === st.h, w: x[0] === me.id ? myWear() : wearIn(x[0]), tm: x[0] === me.id && myTm !== null ? myTm : x[2] === 1 ? 1 : 0 })),
+    ...here.map((x) => ({ id: x[0], name: x[0] === me.id ? me.name || x[1] : x[1], an: x[0] === me.id ? fighter : anOf(x), me: x[0] === me.id, host: x[0] === st.h, w: x[0] === me.id ? myWear() : wearIn(x[0]), ch: x[0] === me.id ? !!(account && account.champ()) : champIn(x[0]), tm: x[0] === me.id && myTm !== null ? myTm : x[2] === 1 ? 1 : 0 })),
     ...Array.from({ length: bots }, (_, k) => ({ id: `cpu-${k}`, name: t('cpu', { n: k + 1 }), an: freeAn[k] ?? k, bot: true, tm: -1 })),
   ];
   if (tidyCfg(st.cfg).gm !== 'teams') return list;

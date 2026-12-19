@@ -70,7 +70,7 @@ function loadBible(dataFile, levelsFile, cats) {
   return { books, chapters, total, refAt, chapterOf, ntStart, pools };
 }
 
-function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, road = null, roadOf = () => null, needUser = () => false }) {
+function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, champOf = () => false, road = null, roadOf = () => null, needUser = () => false }) {
   const B = loadBible(dataFile, levelsFile, cfg.cats);
   const games = new Map();      // 房间名 -> 这个房间正在打的一局
   const rnd = (a, b) => a + random() * (b - a);
@@ -192,12 +192,19 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const ch = B.chapterOf(a.b, a.c);
     return a.v === null || a.v === undefined ? ch.start + ch.n / 2 : ch.start + a.v - 0.5;
   }
-  // 这一回合猜得有多准，0 到 1。和单人模式算分是同一条曲线：正好那一节是 1，每差 accHalf 节掉一半。
+  // 这一回合猜得有多准，0 到 1：正好那一节是 1，差到 accZero 节（单人模式得分变成 0 的地方）或更远是 0，中间是直线。
   // 没出拳是 0。用了铁拳、书卷对了：游戏里算满分，这里也是 1（j 是 judge 的结果）
   function accOf(ans, ref, j) {
     if (!ans) return 0;
     if (j && j.exact) return 1;
-    return Math.pow(0.5, Math.abs(posOf(ans) - posOf(ref)) / (cfg.accHalf || 700));
+    return clamp(1 - Math.abs(posOf(ans) - posOf(ref)) / (cfg.accZero || 8786), 0, 1);
+  }
+  // 打完一局给的经验和金币（accounts.js record）还按原来那条曲线算：0.5 ^ (差几节 ÷ 700)。2026-12-19 只改了显示的准确率，
+  // 没改奖励，所以这里另记一份
+  function payOf(ans, ref, j) {
+    if (!ans) return 0;
+    if (j && j.exact) return 1;
+    return Math.pow(0.5, Math.abs(posOf(ans) - posOf(ref)) / 700);
   }
   // 一局的准确率，取整到百分之一。不是每一回合都全中的话，最多写 99，免得四舍五入出一个假的 100
   function accPct(st) {
@@ -247,7 +254,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       // far：离正确答案多少节（大逃杀按它排谁最远；没出拳是无穷远，用铁拳猜对书卷是 0）
       p.round = { tier: j.tier, exact: !!j.exact, mp: j.mp, raw: Math.round(pow), pow, taken: 0, at: p.ans ? p.ans.at : Infinity,
         far: p.ans ? (j.exact ? 0 : Math.abs(posOf(p.ans) - posOf(ref))) : Infinity,
-        counts: p.alive || !!p.ans, acc: accOf(p.ans, ref, j), used: ms - left };
+        counts: p.alive || !!p.ans, acc: accOf(p.ans, ref, j), pay: payOf(p.ans, ref, j), used: ms - left };
     }
 
     // 出拳：最准的先打。大家是同时出的拳，所以这回合被打倒的人，自己那一拳照样算数
@@ -349,9 +356,10 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (p.round.exact) p.stats.exact += 1;
       if (p.round.counts) {
         p.stats.n += 1;
-        if (p.ans) p.stats.said += 1;
         p.stats.acc += p.round.acc;
-        p.stats.ms += p.round.used;
+        p.stats.pay += p.round.pay;
+        // 用时只算出了拳的回合：从经文出来到按下出拳（2026-12-19 用户定的）。没出拳的回合没有用时，只在准确率里算 0
+        if (p.ans) { p.stats.said += 1; p.stats.ms += p.round.used; }
         if (rankOf(p.round.tier) >= rankOf('hit')) p.stats.book += 1;      // 书卷对了（普攻或重击）
       }
     }
@@ -373,11 +381,11 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       ...(winTeam >= 0 ? { wt: winTeam } : {}),
       playMs,
       final: win ? pl.slice().sort((a, b) => a.place - b.place || b.stats.acc - a.stats.acc).map((p) => ({
-        // 结算界面每个人的四个数：acc 准确率（百分之几）、sec 平均每题用了几秒（一位小数）、book 猜对书卷的回合数
+        // 结算界面每个人的四个数：acc 准确率（百分之几）、sec 出了拳的回合平均每回合用了几秒（一位小数；一拳没出是 null）、book 猜对书卷的回合数
         // （书卷对了就算，章和节也对的当然也算，用铁拳猜对的也算）、exact 正好猜中那一节的回合数（铁拳猜对书卷按游戏规则是满分，也算）。
         // dmg 和 best（总伤害、最强一击）页面现在不显示了，数还留着
         id: p.id, place: p.place, out: p.out, exact: p.stats.exact, book: p.stats.book, dmg: p.stats.dmg, best: p.stats.best,
-        acc: accPct(p.stats), sec: p.stats.n ? Math.round(p.stats.ms / p.stats.n / 100) / 10 : 0,
+        acc: accPct(p.stats), sec: p.stats.said ? Math.round(p.stats.ms / p.stats.said / 100) / 10 : null,
         ...(g.teams ? { tm: p.team } : {}),
       })) : null,
     };
@@ -601,7 +609,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const s = sockOf(p.sid);
       const uid = s ? uidOf(p.sid) : p.uid;
       if (!uid) continue;
-      try { onFinal(uid, { n: p.stats.n, acc: p.stats.acc, ms: p.stats.ms, book: p.stats.book, exact: p.stats.exact, said: p.stats.said, t, win: p.place === 1, ...(Number.isInteger(g.road) ? { road: g.road } : {}) }); } catch (e) { log('大乱斗：成绩没交出去：', e && e.message ? e.message : e); }
+      try { onFinal(uid, { n: p.stats.n, acc: p.stats.acc, pay: p.stats.pay, ms: p.stats.ms, book: p.stats.book, exact: p.stats.exact, said: p.stats.said, t, win: p.place === 1, ...(Number.isInteger(g.road) ? { road: g.road } : {}) }); } catch (e) { log('大乱斗：成绩没交出去：', e && e.message ? e.message : e); }
     }
   }
   // 上场的人按昵称旁的那个编号认（页面存在浏览器里的），断线重连换了连接也还是他
@@ -619,7 +627,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const asking = g.state === 'ask';
     return {
       k: 'snap', cfg: pubOf(g), state: g.state, r: g.r, mult: multOf(g.r), ms: msOf(g),
-      pl: [...g.players.values()].map((q) => ({ id: q.id, name: q.name, an: q.an, bot: q.bot ? 1 : 0, hp: q.hp, mp: q.mp, alive: q.alive ? 1 : 0, in: q.ans ? 1 : 0, place: q.place, ...(q.wear ? { w: q.wear } : {}), ...(g.teams ? { tm: q.team } : {}), ...(q.max ? { mx: q.max } : {}) })),
+      pl: [...g.players.values()].map((q) => ({ id: q.id, name: q.name, an: q.an, bot: q.bot ? 1 : 0, hp: q.hp, mp: q.mp, alive: q.alive ? 1 : 0, in: q.ans ? 1 : 0, place: q.place, ...(q.wear ? { w: q.wear } : {}), ...(q.ch ? { ch: 1 } : {}), ...(g.teams ? { tm: q.team } : {}), ...(q.max ? { mx: q.max } : {}) })),
       ...(g.teams ? { tm: tmOf(g) } : {}),
       en: g.truth >= 0 ? text.en[g.truth] : '', zh: g.truth >= 0 ? text.zh[g.truth] : '',
       left: asking ? Math.max(0, g.endsAt - t) : 0,
@@ -654,7 +662,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         if (!pr || typeof pr.id !== 'string' || typeof pr.n !== 'string' || !pr.n.trim() || pr.id.startsWith('~')) continue;
         const id = pr.id.slice(0, 16);
         if (seats.some((s) => s.id === id)) continue;
-        seats.push({ id, sid, name: clean(pr.n, 14), an: Number.isInteger(pr.an) ? ((pr.an % cfg.animals) + cfg.animals) % cfg.animals : -1, bot: false, uid: uidOf(sid), wear: wearOf(uidOf(sid)) || null, tm: pr.tm === 0 || pr.tm === 1 ? pr.tm : -1 });
+        seats.push({ id, sid, name: clean(pr.n, 14), an: Number.isInteger(pr.an) ? ((pr.an % cfg.animals) + cfg.animals) % cfg.animals : -1, bot: false, uid: uidOf(sid), wear: wearOf(uidOf(sid)) || null, ch: !!champOf(uidOf(sid)), tm: pr.tm === 0 || pr.tm === 1 ? pr.tm : -1 });
       }
       // 冠军之路：只有房主自己上场，对手是那一关的电脑拳手。登录了的人只能打自己打到的那一关和以前的
       const stage = road && Number.isInteger(p.road) ? road.stageOf(p.road) : null;
@@ -702,10 +710,10 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         players: new Map(), used: new Set(), hex: { blank: new Set(), babel: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
       };
       for (const s of seats) {
-        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, acc: 0, ms: 0, book: 0 } });
+        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, acc: 0, pay: 0, ms: 0, book: 0 } });
       }
       games.set(p.room, g);
-      send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}), ...(teamN ? { tm: s.tm } : {}), ...(s.max ? { mx: s.max } : {}) })), intro: cfg.anim.intro });
+      send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}), ...(s.ch ? { ch: 1 } : {}), ...(teamN ? { tm: s.tm } : {}), ...(s.max ? { mx: s.max } : {}) })), intro: cfg.anim.intro });
       later(g, cfg.anim.intro, () => nextRound(g));
       return { ok: true };
     });
