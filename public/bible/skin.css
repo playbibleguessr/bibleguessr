@@ -177,7 +177,7 @@ body::after {
    below its frame's top (0.0078), so its frame is that much taller. The laurel, the pennants and the lights stand
    above the board's top line, as the pictures draw them, and take no room from the board. */
 .hall-sign[data-art="road"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.2305); padding: calc(var(--sw) * 0.045) calc(var(--sw) * 0.035) calc(var(--sw) * 0.05); }
-.hall-sign[data-art="soon"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.2227); padding: calc(var(--sw) * 0.06) calc(var(--sw) * 0.045) calc(var(--sw) * 0.04); }
+.hall-sign[data-art="soon"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.2227); padding: calc(var(--sw) * 0.0375) calc(var(--sw) * 0.045) calc(var(--sw) * 0.0625); }
 /* the plate that says it is coming hangs on the board's bottom edge, clear of the lights */
 .hall-sign[data-art="soon"] .hs-soon { top: auto; bottom: calc(var(--sw) * 0.0928); translate: -50% 50%; }
 .hall-sign .hs-post::before { display: none; }
@@ -191,6 +191,29 @@ body::after {
 .hall-sign:disabled .hs-case { filter: saturate(0.4) brightness(0.82); }
 .hall-sign.soon:disabled .hs-case { filter: saturate(0.85) brightness(0.92); }
 .hall-sign.soon:disabled .hs-glass > * { opacity: 0.8; }
+/* What is on a board is one group: the animals, the name and the small words, close together, and the group stands
+   in the very middle of the board (2026-12-18, the user: it looked off centre). The animals' row is exactly as tall
+   as the animals (21 of their pixels, where it used to keep 27 and leave the rest empty over their heads), and the
+   lamp before the name hangs outside it, so the name itself is centred and the lamp does not push it aside.
+   --fa is the size of one of the animals' pixels, worked out on the board (where --sw means the sign's width; inside
+   the animals' row it would be read against the row). It is as large as the sign allows and never so large that the
+   animals would be wider than the row (--pw, the row's width: the board less its frame and its sides). */
+@property --fa { syntax: "<length>"; inherits: true; initial-value: 3.3px; }
+.hall-sign { --pw: calc(var(--sw) * 0.925 - 12px); }
+.hall-sign[data-art="road"] { --pw: calc(var(--sw) * 0.855); }
+.hall-sign[data-art="soon"] { --pw: calc(var(--sw) * 0.835); }
+.hall-sign .hs-glass { --fa: min(max(3.3px, calc(var(--sw) * 0.0132)), calc(var(--pw) / 46)); }
+.hall-sign.soon .hs-glass { --fa: min(max(3.3px, calc(var(--sw) * 0.0132)), calc(var(--pw) / 62)); }
+.hall-sign .hs-glass, .hall-sign[data-art] .hs-glass { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.hall-sign .hs-pair { flex: 0 1 auto; height: calc(var(--fa) * 21); min-height: 0; }
+.hall-sign .hs-name, .hall-sign .hs-sub { flex: none; }
+.hall-sign .hs-pair .fighter, .hall-sign .hs-pair .mini-bag { --f: clamp(0.8px, min(calc(100cqh / 21), calc(100cqw / 46)), var(--fa)); }
+.hall-sign .hs-pair.crowd .fighter { --f: clamp(0.8px, min(calc(100cqh / 21), calc(100cqw / 62)), var(--fa)); }
+.hall-sign .hs-pair.crowd .fighter:not(:nth-child(2)) { --f: clamp(0.7px, min(calc(100cqh / 24.5), calc(100cqw / 76)), calc(var(--fa) * 0.79)); }
+.hall-sign .hs-pair .hs-belt { height: min(78cqh, calc(var(--fa) * 19.4), 26cqw); margin-bottom: 0; }
+.hall-sign .hs-name { position: relative; }
+.hall-sign .hs-name::before { position: absolute; right: calc(100% + 0.3em); top: 50%; translate: 0 -50%; }
+
 /* Low boards (2026-12-17; laid out again 2026-12-18 at the user's word: on a phone the name was too big, and the
    animals should stand over the words as they do on a wide screen). Two rows of two share the floor on a phone, so on
    all but a tall phone a board is low and wide. The order is the wide screen's: the animals on top, the name, the
@@ -209,9 +232,9 @@ body::after {
   .hall-sign .hs-glass { gap: 1px; padding-block: calc(var(--sw) * 0.016) calc(var(--sw) * 0.02); }
   .hall-sign[data-art="road"] .hs-glass { padding-block: calc(var(--sw) * 0.04) calc(var(--sw) * 0.045); }
   .hall-sign[data-art="soon"] .hs-glass { padding-block: calc(var(--sw) * 0.055) calc(var(--sw) * 0.04); }
-  .hall-sign .hs-pair .fighter, .hall-sign .hs-pair .mini-bag { --f: clamp(0.8px, min(calc(100cqh / 27), calc(100cqw / 46)), 3.3px); }
-  .hall-sign .hs-pair.crowd .fighter { --f: clamp(0.8px, min(calc(100cqh / 27), calc(100cqw / 62)), 3.3px); }
-  .hall-sign .hs-pair.crowd .fighter:not(:nth-child(2)) { --f: clamp(0.7px, min(calc(100cqh / 33), calc(100cqw / 76)), 2.6px); }
+  .hall-sign .hs-pair .fighter, .hall-sign .hs-pair .mini-bag { --f: clamp(0.8px, min(calc(100cqh / 21), calc(100cqw / 46)), 3.3px); }
+  .hall-sign .hs-pair.crowd .fighter { --f: clamp(0.8px, min(calc(100cqh / 21), calc(100cqw / 62)), 3.3px); }
+  .hall-sign .hs-pair.crowd .fighter:not(:nth-child(2)) { --f: clamp(0.7px, min(calc(100cqh / 24.5), calc(100cqw / 76)), 2.6px); }
   .hall-sign .hs-name { font-size: min(clamp(14px, calc(var(--in) * 0.25), 20px), calc(var(--sw) * 0.8 / (var(--n, 4) + 0.9))); }
   html[lang="en"] .hall-sign .hs-name { font-size: min(clamp(17px, calc(var(--in) * 0.3), 26px), calc(var(--sw) * 0.84 / (var(--n, 4) * 0.46 + 1))); }
   .hall-sign .hs-sub { font-size: clamp(10px, calc(var(--in) * 0.16), 13px); }
@@ -220,14 +243,12 @@ body::after {
 
 /* A phone's boards carry their words only (2026-12-18, the user: no animals on a phone, the words in the very middle
    of the board, not too big). The name and the line under it stand together in the middle of the board, both ways;
-   the lamp before the name is balanced by an empty space as wide after it, so the words themselves are centred. */
+   the lamp hangs outside the name (above), so the words themselves are centred. */
 @container arena (max-width: 599px) {
   .hall-sign .hs-pair { display: none; }
   .hall-sign .hs-glass, .hall-sign[data-art] .hs-glass { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; justify-items: center; row-gap: clamp(2px, calc(var(--sw) * 0.018), 5px); }
   .hall-sign .hs-name { grid-area: auto; font-size: min(clamp(15px, calc(var(--sw) * 0.105), 22px), calc(var(--sw) * 0.7 / (var(--n, 4) + 0.9))); line-height: 1.05; }
   html[lang="en"] .hall-sign .hs-name { font-size: min(clamp(17px, calc(var(--sw) * 0.13), 26px), calc(var(--sw) * 0.76 / (var(--n, 4) * 0.46 + 1))); }
-  .hall-sign .hs-name::after { content: ""; flex: none; width: 0.42em; }
-  .hall-sign.soon .hs-name::after { display: none; }
   .hall-sign .hs-sub { grid-area: auto; font-size: clamp(11px, calc(var(--sw) * 0.066), 14px); line-height: 1.1; white-space: nowrap; text-align: center; }
 }
 
