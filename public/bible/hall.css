@@ -84,7 +84,7 @@ html[lang="en"] .hn-tag { width: 0; min-width: 100%; font-size: clamp(11px, calc
 .hall-title .ft.go .fighter, .hall-lineup .ft.go .fighter { animation-duration: 0.3s; }
 /* the challenger draws back before it punches, with a mark over its head: the time to get out of the way */
 @keyframes wind { 0% { transform: none; filter: none; } 25%, 100% { transform: translateX(calc(var(--f) * -2.5)) rotate(-8deg); filter: brightness(1.5); } }
-.hall-title .ft.wind .fighter, .hall-lineup .ft.wind .fighter { animation: wind 400ms steps(4, end) forwards; }
+.hall-title .ft.wind .fighter, .hall-lineup .ft.wind .fighter { animation: wind 400ms linear forwards; }
 .hall-title .ft.wind .ft-pop::before, .hall-lineup .ft.wind .ft-pop::before { content: "!"; position: absolute; left: 0; bottom: 2px; translate: -50% 0; font-family: var(--disp); font-size: 36px; line-height: 0.8; color: #F0C04A; text-shadow: 2px 0 0 #212E3D, -2px 0 0 #212E3D, 0 2px 0 #212E3D, 0 -2px 0 #212E3D, 2px 2px 0 #212E3D; }
 /* over the player's animal until its first punch: which one is yours, and what to do with it */
 .hall-hint { position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 5; translate: -50% 0; padding: 3px 8px 4px; font-style: normal; font-size: 14px; line-height: 1; white-space: nowrap; color: #212E3D; background: #F0C04A; box-shadow: 0 0 0 2px #212E3D; }
@@ -341,7 +341,7 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 /* the sixty-six books under the three keys of the Testaments, in the colours of their sets: lit where the verses
    come from, with the gap where the New begins */
 .span-rod { display: flex; height: calc(var(--px) * 2); margin: 0 var(--ln); box-shadow: 0 0 0 var(--ln) var(--rim); background: var(--rim); }
-.span-rod s { display: block; min-width: 0; transition: filter 120ms steps(3, end); }
+.span-rod s { display: block; min-width: 0; transition: filter 120ms cubic-bezier(0.23, 1, 0.32, 1); }
 .span-rod s:nth-child(6) { margin-left: var(--px); }
 .span-rod[data-s="ot"] s:nth-child(n+6), .span-rod[data-s="nt"] s:nth-child(-n+5) { filter: brightness(0.22) saturate(0.5); }
 /* the sets that are not in play (any number of them can be chosen, 2026-12-18): app.js marks each one off */
@@ -433,7 +433,7 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .smp-time { margin-left: auto; font-size: clamp(13px, 16cqh, 24px); line-height: 1; font-weight: 400; white-space: nowrap; color: #F0C04A; }
 
 /* ---------- a room: everyone's health, as long as the host has made it ---------- */
-.hall-lineup .ft-bars { width: calc(var(--f) * 2.5 * var(--cells, 3)); transition: width 160ms steps(4, end); }
+.hall-lineup .ft-bars { width: calc(var(--f) * 2.5 * var(--cells, 3)); transition: width 160ms cubic-bezier(0.23, 1, 0.32, 1); }
 .hall-lineup .ft-bars:empty { display: none; }
 
 /* ---------- a phone, or a narrow window: the hall on top, the desk under it ----------
@@ -545,7 +545,7 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
   position: fixed; z-index: 60; box-sizing: border-box; container-type: inline-size;
   grid-template-columns: minmax(0, 1fr); align-content: start; gap: calc(var(--px) * 2);
   margin: 0; padding: calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 3); overflow-y: auto;
-  animation: sheet-in 110ms steps(3, end);
+  animation: sheet-in 110ms linear;
 }
 /* The tray of friends to ask into the room (2026-12-16): the same board as the skill guide. One friend a line: a
    lamp (lit: on line), the animal in what it wears, the name, and the key that asks. Those off line are dimmed. */
@@ -651,9 +651,9 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 /* something was said while the dock was shut: a lamp on its key */
 .chat-dot { position: absolute; right: -4px; top: -4px; display: none; width: 10px; height: 10px; background: #E45841; box-shadow: 0 0 0 2px #1A1411; }
 /* the line did not go (no line to the room just now): the bar shakes its head */
-.chat-bar.no { animation: chat-no 240ms steps(4, end); }
+.chat-bar.no { animation: chat-no 240ms linear; }
 @keyframes chat-no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-@media (prefers-reduced-motion: no-preference) { .chat-line { animation: chat-in 120ms steps(2, end); } }
+@media (prefers-reduced-motion: no-preference) { .chat-line { animation: chat-in 120ms linear; } }
 @keyframes chat-in { from { opacity: 0; translate: 0 4px; } }
 
 @media (max-width: 899px) {
@@ -685,7 +685,7 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .leaf-gain { position: fixed; z-index: 29; display: inline-flex; align-items: center; gap: 4px; pointer-events: none; transform: translate(-50%, -50%);
   font-weight: 400; font-size: 32px; line-height: 1; color: #F6CF5A; white-space: nowrap;
   text-shadow: 2px 0 #3A2414, -2px 0 #3A2414, 0 2px #3A2414, 0 -2px #3A2414, 2px 2px #3A2414;
-  animation: leaf-gain 1s steps(10, end) both; }
+  animation: leaf-gain 1s linear both; }
 .leaf-gain .sico { width: 26px; height: 26px; vertical-align: 0; filter: drop-shadow(2px 2px 0 #3A2414); }
 @keyframes leaf-gain { 0% { transform: translate(-50%, -50%); opacity: 1; } 60% { opacity: 1; } 100% { transform: translate(-50%, calc(-50% - 44px)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .leaf-gain { animation: none; } }

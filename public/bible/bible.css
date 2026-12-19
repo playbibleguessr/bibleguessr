@@ -19,7 +19,7 @@ body > .shell { position: relative; z-index: 1; }
 .bar-invite {
   position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: calc(var(--px) * 3);
   padding: 0 calc(var(--px) * 3); background: #2D5961; color: #FBF3DC; box-shadow: inset 0 calc(var(--ln) * -1) 0 0 #1B3A40, inset 0 var(--ln) 0 0 #4B8791;
-  animation: invite-in 200ms steps(5, end);
+  animation: invite-in 200ms linear;
 }
 @keyframes invite-in { from { translate: 0 -100%; } }
 .bar-invite .tb-face { display: block; flex: none; --f: calc(var(--px) * 0.36); }
@@ -161,7 +161,7 @@ body[data-view="menu"] .bar-name { cursor: default; }
   display: inline-flex; align-items: center; gap: calc(var(--px) * 2); min-height: 44px; margin: 0; padding: 0 calc(var(--px) * 4) 2px calc(var(--px) * 3);
   border: 0; font: inherit; font-size: var(--t-s); line-height: 1; white-space: nowrap; color: #212E3D; background: #F0C04A; cursor: pointer;
   box-shadow: 0 0 0 var(--ln) #212E3D, 0 var(--px) 0 var(--ln) #6E4816;
-  animation: home-ask-in 120ms steps(3, end);
+  animation: home-ask-in 120ms linear;
 }
 .home-ask::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 12px; height: 6px; margin-left: -6px; background: #F0C04A; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .home-ask:active { translate: -50% var(--ln); }
@@ -377,7 +377,7 @@ html:not([lang="en"]) .result .ref[data-len="m"], html:not([lang="en"]) .result 
   position: absolute; left: 0; bottom: calc(100% + var(--px) * 3 + 6px); z-index: 6; margin: 0; padding: calc(var(--px) * 1.5) calc(var(--px) * 3);
   background: var(--c, #FDF5D9); color: #212E3D; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(var(--px));
   box-shadow: inset 0 var(--ln) 0 0 rgba(255, 249, 225,  0.5), 0 -2px 0 0 #212E3D, 0 2px 0 0 #212E3D, -2px 0 0 0 #212E3D, 2px 0 0 0 #212E3D, 0 calc(var(--px) + 2px) 0 0 rgba(16, 28, 41,  0.5);
-  transition: opacity 80ms steps(2, end), transform 80ms steps(2, end);
+  transition: opacity 80ms cubic-bezier(0.23, 1, 0.32, 1), transform 80ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .rod-bubble.on { opacity: 1; transform: none; }
 .rod-bubble b { display: block; font-family: var(--pix); font-size: 24px; line-height: 24px; font-weight: 400; }
@@ -390,12 +390,12 @@ html[lang="en"] .rod-bubble b { font-family: var(--disp); font-size: 34px; text-
 .rod-tip { position: absolute; left: 0; bottom: calc(100% + var(--px) * 2 + 2px); z-index: 5; margin: 0; padding: var(--px) calc(var(--px) * 2); background: var(--ink); color: var(--paper); font-size: var(--t-xs); line-height: 1.2; white-space: nowrap; pointer-events: none; }
 /* looking closer or stepping back (rod.js draws the track and the frame): the new numbers and marks come up with it */
 @keyframes rod-fresh { from { opacity: 0; } }
-.rod.zooming .rod-nums, .rod.zooming .rod-ruler { animation: rod-fresh 300ms steps(4, end) both; }
+.rod.zooming .rod-nums, .rod.zooming .rod-ruler { animation: rod-fresh 300ms linear both; }
 .rod.zooming .rod-thumb { animation: none; }
 /* the answer: guesses stand over the track, the truth under it */
 @keyframes pin-drop { from { transform: translateY(calc(var(--px) * -3)); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pin-rise { from { transform: translateY(calc(var(--px) * 3)); opacity: 0; } to { transform: none; opacity: 1; } }
-.rod-pin { position: absolute; width: calc(var(--px) * 8); height: calc(var(--px) * 8); animation: pin-drop 160ms steps(3, end) both;
+.rod-pin { position: absolute; width: calc(var(--px) * 8); height: calc(var(--px) * 8); animation: pin-drop 160ms linear both;
   box-shadow: 0 calc(-1 * var(--ln)) 0 0 #212E3D, 0 var(--ln) 0 0 #212E3D, calc(-1 * var(--ln)) 0 0 0 #212E3D, var(--ln) 0 0 0 #212E3D; }
 .rod-pin.me { box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line),
   var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow), var(--ln) var(--ln) 0 0 var(--shadow); }
@@ -404,7 +404,7 @@ html[lang="en"] .rod-bubble b { font-family: var(--disp); font-size: 34px; text-
 .rod-stem.t { top: 0; bottom: auto; height: calc(var(--px) * 2); background: var(--line); }
 .rod-dot { position: absolute; bottom: 0; width: calc(var(--px) * 2); height: calc(var(--px) * 2); background: var(--c); }
 .rod[data-mode="show"] .rod-bot { height: calc(var(--px) * 11); }
-.rod-truth { position: absolute; top: calc(var(--px) * 2); z-index: 2; display: grid; place-items: center; width: calc(var(--px) * 8); height: calc(var(--px) * 8); background: var(--go); color: #212E3D; animation: pin-rise 160ms steps(3, end) both;
+.rod-truth { position: absolute; top: calc(var(--px) * 2); z-index: 2; display: grid; place-items: center; width: calc(var(--px) * 8); height: calc(var(--px) * 8); background: var(--go); color: #212E3D; animation: pin-rise 160ms linear both;
   box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
 .rod-truth svg { width: calc(var(--px) * 6); height: calc(var(--px) * 6); }
 .rod-truth.exact { background: var(--gold); }
@@ -577,14 +577,14 @@ body[data-view="play"] .hud {
 }
 @keyframes rod-out-l { from { left: calc(50% - var(--rod)); } }
 @keyframes rod-out-r { from { right: calc(50% - var(--rod)); } }
-.scroll.unroll { animation: scroll-open 420ms steps(7, end) both; }
-.scroll.unroll .rod.l { animation: rod-out-l 420ms steps(7, end) both; }
-.scroll.unroll .rod.r { animation: rod-out-r 420ms steps(7, end) both; }
+.scroll.unroll { animation: scroll-open 420ms linear both; }
+.scroll.unroll .rod.l { animation: rod-out-l 420ms linear both; }
+.scroll.unroll .rod.r { animation: rod-out-r 420ms linear both; }
 @media (prefers-reduced-motion: reduce) { .scroll.unroll, .scroll.unroll .rod { animation: none; } }
 
 /* ---------- the book answers a tap ---------- */
 .book-btn { display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .book-btn:focus-visible { outline: var(--ln) solid var(--go); outline-offset: calc(var(--px) * 2); }
 @media (hover: hover) and (pointer: fine) { .book-btn:hover .book { filter: brightness(1.1); } }
-.book-btn.hop { animation: book-hop 280ms steps(4, end); }
+.book-btn.hop { animation: book-hop 280ms linear; }
 @keyframes book-hop { 40% { transform: translateY(calc(var(--px) * -4)) rotate(-4deg); } }

@@ -204,7 +204,7 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
     var(--lift) calc(var(--ln) + var(--lift)) 0 0 var(--drop),
     calc(var(--ln) + var(--lift)) var(--lift) 0 0 var(--drop),
     var(--lift) var(--lift) 0 0 var(--drop);
-  transition: transform 60ms steps(2, end);
+  transition: transform 60ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .btn:active:not(:disabled):not(.is-off), .btn.down { --lift: 0px; transform: translate(var(--ln), var(--ln)); }
 .btn:disabled, .btn.is-off { --fill: var(--paper-2); --lo: var(--paper-2); --hi: var(--paper-2); color: var(--ink-2); --lift: 0px; transform: translate(var(--ln), var(--ln)); }
@@ -260,7 +260,7 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
 .seg button { position: relative; z-index: 1; min-width: calc(var(--px) * 11); background: none; border: 0; padding: var(--px) calc(var(--px) * 2) calc(var(--px) * 1.5); font-size: var(--t-s); line-height: 1.1; white-space: nowrap; color: inherit; }
 .seg button[aria-checked="true"] { color: var(--ink); }
 .bar .seg button[aria-checked="true"] { color: #212E3D; }
-.seg::before { content: ""; position: absolute; inset: 0 50% 0 0; background: var(--paper); transition: transform 120ms steps(3, end); }
+.seg::before { content: ""; position: absolute; inset: 0 50% 0 0; background: var(--paper); transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
 .bar .seg::before { background: var(--go); }
 .seg:has(button:nth-child(2)[aria-checked="true"])::before { transform: translateX(100%); }
 /* the square keys for dark mode and sound */
@@ -305,7 +305,7 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
 .choice button:disabled[aria-checked="true"] { color: var(--paper); opacity: 0.75; }
 /* on / off */
 .switch { --lift: 0px; --fill: var(--paper-2); position: relative; width: calc(var(--px) * 14); height: calc(var(--px) * 7); margin: var(--px); padding: 0; flex: none; }
-.switch i { position: absolute; top: 0; left: 0; width: calc(var(--px) * 7); height: calc(var(--px) * 7); background: var(--ink); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 color-mix(in srgb, var(--ink) 70%, #000); transition: transform 100ms steps(3, end); }
+.switch i { position: absolute; top: 0; left: 0; width: calc(var(--px) * 7); height: calc(var(--px) * 7); background: var(--ink); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 color-mix(in srgb, var(--ink) 70%, #000); transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1); }
 .switch[aria-checked="true"] { --fill: var(--go); }
 .switch[aria-checked="true"] i { transform: translateX(100%); }
 .switch:disabled { opacity: 0.6; }
@@ -358,10 +358,10 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
 .hearts svg { width: calc(var(--px) * 7); height: calc(var(--px) * 7); }
 .hearts .lost { color: var(--ink-2); opacity: 0.55; }
 @keyframes heart-pop { 0% { transform: scale(1); } 30% { transform: scale(1.5) rotate(-8deg); } 100% { transform: scale(1); } }
-.hearts .pop { animation: heart-pop 420ms steps(6, end); }
+.hearts .pop { animation: heart-pop 420ms linear; }
 /* a bar made of cells: energy, progress, time. Set --cells and --on (how many are lit). */
 .meter { --lift: 0px; position: relative; height: calc(var(--px) * 6); margin: var(--px); background: var(--paper-2); box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); overflow: hidden; }
-.meter > i { position: absolute; inset: 0 auto 0 0; width: var(--at, 0%); background: var(--bar, var(--go)); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--bar-lo, var(--go-lo)), inset 0 var(--ln) 0 0 color-mix(in srgb, var(--bar, var(--go)) 55%, #FFF9E1); transition: width 320ms steps(8, end); }
+.meter > i { position: absolute; inset: 0 auto 0 0; width: var(--at, 0%); background: var(--bar, var(--go)); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--bar-lo, var(--go-lo)), inset 0 var(--ln) 0 0 color-mix(in srgb, var(--bar, var(--go)) 55%, #FFF9E1); transition: width 320ms cubic-bezier(0.23, 1, 0.32, 1); }
 .meter::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to right, transparent 0 calc(var(--px) * 4 - var(--ln)), var(--line) 0 calc(var(--px) * 4)); opacity: 0.9; pointer-events: none; }
 .meter.low > i { --bar: var(--warn); --bar-lo: var(--warn-lo); }
 /* a clock's bar: one long bar with no cells, and it drains evenly (the games repaint it ten times a second) */
@@ -394,7 +394,7 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
 
 /* ---------- menu: the two ways to play ---------- */
 .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--px) * 5); }
-.mode-card { --lift: var(--ln); position: relative; display: grid; gap: calc(var(--px) * 2); align-content: start; text-align: left; padding: calc(var(--px) * 4); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); color: var(--ink); font-size: var(--t-s); transition: transform 60ms steps(2, end); }
+.mode-card { --lift: var(--ln); position: relative; display: grid; gap: calc(var(--px) * 2); align-content: start; text-align: left; padding: calc(var(--px) * 4); margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px); color: var(--ink); font-size: var(--t-s); transition: transform 60ms cubic-bezier(0.23, 1, 0.32, 1); }
 .mode-card .m-name { font-size: var(--t-m); }
 .mode-card:active { --lift: 0px; transform: translate(var(--ln), var(--ln)); }
 @media (hover: hover) and (pointer: fine) { .mode-card:hover { --fill: var(--game); color: #212E3D; } }
@@ -417,7 +417,7 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
   padding: calc(var(--px) * 2) calc(var(--px) * 3) calc(var(--px) * 3); border: 0;
   background: var(--c); color: #212E3D; font-size: var(--t-s); line-height: 1; white-space: nowrap;
   box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--c-lo), 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line), var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow), var(--ln) var(--ln) 0 0 var(--shadow);
-  transition: transform 60ms steps(2, end);
+  transition: transform 60ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .cart:active:not(:disabled) { transform: translate(var(--ln), var(--ln)); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--c-lo), 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
 .cart[data-game="bible"] { --c: #D2C99F; --c-lo: #7393B5; }
@@ -431,7 +431,7 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
 .error { color: var(--warn); }
 :root:not([data-theme="dark"]) .error { color: var(--warn-lo); }
 .toasts { position: fixed; left: 50%; bottom: calc(var(--px) * 6 + env(safe-area-inset-bottom, 0px)); z-index: 60; display: grid; gap: calc(var(--px) * 3); justify-items: center; transform: translateX(-50%); pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
-.toast { padding: calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 2.5); background: var(--ink); color: var(--paper); font-size: var(--t-s); line-height: 1.3; text-align: center; box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--ink), 0 var(--ln) 0 0 var(--ink), calc(-1 * var(--ln)) 0 0 0 var(--ink), var(--ln) 0 0 0 var(--ink), var(--ln) calc(var(--ln) * 2) 0 0 var(--go), calc(var(--ln) * 2) var(--ln) 0 0 var(--go), var(--ln) var(--ln) 0 0 var(--go); transition: transform 160ms steps(4, end), opacity 160ms steps(4, end); }
+.toast { padding: calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 2.5); background: var(--ink); color: var(--paper); font-size: var(--t-s); line-height: 1.3; text-align: center; box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--ink), 0 var(--ln) 0 0 var(--ink), calc(-1 * var(--ln)) 0 0 0 var(--ink), var(--ln) 0 0 0 var(--ink), var(--ln) calc(var(--ln) * 2) 0 0 var(--go), calc(var(--ln) * 2) var(--ln) 0 0 var(--go), var(--ln) var(--ln) 0 0 var(--go); transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms cubic-bezier(0.23, 1, 0.32, 1); }
 .toast.in { transform: translateY(calc(var(--px) * 4)); opacity: 0; }
 .toast.out { transform: translateY(calc(var(--px) * -2)); opacity: 0; }
 .test-note { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; padding: var(--px) calc(var(--px) * 3); background: var(--gold); color: #212E3D; font-size: var(--t-xs); text-align: center; }
@@ -441,18 +441,18 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
    same way. Browsers without cross-page transitions just change page. */
 @view-transition { navigation: auto; }
 ::view-transition-group(root) { animation-duration: 380ms; }
-::view-transition-old(root) { animation: 190ms steps(6, end) both wipe-out; }
-::view-transition-new(root) { animation: 190ms steps(6, end) 190ms both wipe-in; }
+::view-transition-old(root) { animation: 190ms linear both wipe-out; }
+::view-transition-new(root) { animation: 190ms linear 190ms both wipe-in; }
 @keyframes wipe-out { to { clip-path: inset(50% 0 50% 0); } }
 @keyframes wipe-in { from { clip-path: inset(50% 0 50% 0); } to { clip-path: inset(0 0 0 0); } }
 /* a screen inside a game changing: what arrives steps up into place */
 @keyframes step-in { from { transform: translateY(calc(var(--px) * 3)); opacity: 0; } to { transform: none; opacity: 1; } }
-.step-in { animation: step-in 200ms steps(4, end) both; }
+.step-in { animation: step-in 200ms linear both; }
 /* a jolt: something went wrong, or landed hard */
 @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translate(calc(var(--px) * -2), 0); } 40% { transform: translate(calc(var(--px) * 2), var(--px)); } 60% { transform: translate(calc(var(--px) * -1), calc(var(--px) * -1)); } 80% { transform: translate(var(--px), 0); } }
-.shake { animation: shake 280ms steps(5, end); }
+.shake { animation: shake 280ms linear; }
 @keyframes flash { 0%, 100% { filter: none; } 50% { filter: brightness(2.2) saturate(0.2); } }
-.flash { animation: flash 160ms steps(2, end); }
+.flash { animation: flash 160ms linear; }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }

@@ -149,9 +149,9 @@ body[data-bout="road"] .jumbo[data-state="off"] .jumbo-glass { background: #0C0E
 .road-note { min-height: 1.2em; margin: 0; font-size: var(--t-xs); line-height: 1.2; text-align: center; color: #7A6A50; }
 .road-note.error { color: #B8452F; }
 /* another boxer's poster is put up; a win makes it jump */
-.road-bill.swap { animation: road-swap 160ms steps(3, end); }
+.road-bill.swap { animation: road-swap 160ms linear; }
 @keyframes road-swap { 0% { translate: 0 6px; opacity: 0.4; } 100% { translate: 0 0; opacity: 1; } }
-.road-bill.cheer { animation: road-cheer 520ms steps(6, end); }
+.road-bill.cheer { animation: road-cheer 520ms linear; }
 @keyframes road-cheer { 0% { scale: 0.94; } 40% { scale: 1.03; } 70% { scale: 0.99; } 100% { scale: 1; } }
 
 /* ---------- a narrow or low window ---------- */

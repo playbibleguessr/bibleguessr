@@ -57,7 +57,7 @@
     0 calc(var(--ln) * -1) 0 0 var(--rim), 0 var(--ln) 0 0 var(--rim), calc(var(--ln) * -1) 0 0 0 var(--rim), var(--ln) 0 0 0 var(--rim),
     var(--ln) calc(var(--ln) * 2) 0 0 var(--drop), calc(var(--ln) * 2) var(--ln) 0 0 var(--drop);
   touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
-  transition: transform 60ms steps(2, end);
+  transition: transform 60ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .pick small { grid-column: 1; font-size: var(--t-m); line-height: 1; color: #ECDAA8; }
 .pick b { grid-column: 1; display: block; min-width: 0; overflow: hidden; font-family: var(--disp); font-size: 64px; line-height: 48px; font-weight: 400; white-space: nowrap; text-transform: uppercase; text-shadow: var(--ln) var(--ln) 0 var(--lamp-lo); }
@@ -87,7 +87,7 @@ html:not([lang="en"]) .pick[data-level="book"][data-len="s"]:not(.empty) b { fon
 .pick.off::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(0 0 0 / 0.32) 6px 8px); pointer-events: none; }
 .pick.off b, .pick.off small { opacity: 0.55; }
 @keyframes slot-pop { from { transform: translateY(calc(var(--px) * -2)); } to { transform: none; } }
-.pick b.pop { animation: slot-pop 120ms steps(2, end); }
+.pick b.pop { animation: slot-pop 120ms linear; }
 /* the brawl: a book that was given. Its key is locked, and gold */
 .pick.gift { --face: #3D341A; --face-hi: var(--lamp); --face-lo: #2B2719; }
 .pick.gift small { color: var(--lamp); }
@@ -98,11 +98,11 @@ html:not([lang="en"]) .pick[data-level="book"][data-len="s"]:not(.empty) b { fon
 .chooser.console {
   position: fixed; z-index: 35; grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--px) * 2);
   padding: calc(var(--px) * 2) calc(var(--px) * 3) calc(var(--px) * 3);
-  animation: sheet-in 110ms steps(3, end);
+  animation: sheet-in 110ms linear;
 }
 /* the chapters after a book, the verses after a chapter: the tray is up already, only what is on it changes */
 .chooser.console.follow { animation: none; }
-.chooser.follow .ch-grid, .chooser.follow .ch-title { animation: tray-next 120ms steps(3, end); }
+.chooser.follow .ch-grid, .chooser.follow .ch-title { animation: tray-next 120ms linear; }
 @keyframes tray-next { from { opacity: 0; translate: calc(var(--px) * 2) 0; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .chooser.follow .ch-grid, .chooser.follow .ch-title { animation: none; } }
 .ch-head { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--px) * 3); min-width: 0; min-height: 44px; }
@@ -325,11 +325,11 @@ html:not([lang="en"]) .ch-key[data-len="s"] { font-size: 16px; }
 .gym-top .skill.fired-on .pix-art { filter: none; opacity: 1; }
 .gym-top .skill.fired-on .cost { color: #13202F; background: #A9DCE3; }
 .gym-top .skill.fired-on.cut::after { content: none; }
-.gym-top .skill.nope { animation: skill-nope 240ms steps(4, end); }
+.gym-top .skill.nope { animation: skill-nope 240ms linear; }
 @keyframes skill-nope { 0%, 100% { translate: 0 0; } 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
 .gym-top[data-rest] .skill { pointer-events: none; }
 /* what an answer gave back: the bar flashes as it fills */
-.gym-top .bw-bars.gain .bw-bar.mp i b { animation: mp-gain 600ms steps(3, end); }
+.gym-top .bw-bars.gain .bw-bar.mp i b { animation: mp-gain 600ms linear; }
 @keyframes mp-gain { 0%, 60% { filter: brightness(1.7); } 100% { filter: none; } }
 .gym-deck[data-phase="show"] > .gym-top { grid-column: 1 / -1; order: -1; }
 /* Oracle told the book: its stretch of the strip is lit, the rest is dull */

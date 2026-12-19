@@ -514,8 +514,9 @@ function arena(e, def) {
     for (const l of leaves) {
       l.x += l.sp * dt;
       if (l.x > 1.04) { l.x = -0.04; l.y = Math.random(); l.c = pick(LEAVES); }
-      const x = Math.round((l.x * W) / u) * u;
-      const y = Math.round((top + l.y * (H - top) + Math.sin(t * l.sw + l.ph) * u * 3) / u) * u;
+      // on whole screen pixels, not on the picture's coarser grid: a leaf glides rather than hops
+      const x = Math.round(l.x * W);
+      const y = Math.round(top + l.y * (H - top) + Math.sin(t * l.sw + l.ph) * u * 3);
       if (y < top - u * 4) continue;
       g.fillStyle = l.c;
       g.globalAlpha = 0.9;
@@ -531,8 +532,8 @@ function arena(e, def) {
       flock.x += flock.dir * 0.085 * dt;
       g.fillStyle = '#3A3F5C';
       for (let i = 0; i < flock.n; i++) {
-        const x = Math.round((flock.x - flock.dir * i * 0.022) * W / u) * u;
-        const y = Math.round((e.Y(flock.y) + (i % 2 ? u * 4 : 0) + Math.sin(t * 2 + i) * u) / u) * u;
+        const x = Math.round((flock.x - flock.dir * i * 0.022) * W);
+        const y = Math.round(e.Y(flock.y) + (i % 2 ? u * 4 : 0) + Math.sin(t * 2 + i) * u);
         const up = Math.floor(t * 5 + i) % 2;
         g.fillRect(x, y, u, u);
         g.fillRect(x - u, y + (up ? -u : u), u, u);
@@ -557,8 +558,8 @@ const layers = new Set();
 let running = false, last = 0;
 function tick(now) {
   requestAnimationFrame(tick);
-  if (now - last < 40) return;                // about 24 frames a second
-  const dt = Math.min(0.1, (now - last) / 1000);
+  // every frame the screen shows (2026-12-18: held to 24 a second, the scene was seen to stutter)
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
   for (const layer of layers) if (layer.on()) layer.frame(dt, now / 1000);
 }

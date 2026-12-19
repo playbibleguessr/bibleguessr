@@ -68,7 +68,7 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 .ring-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
 .ring { position: absolute; inset: 0; }
 @keyframes ring-lit { 0% { filter: brightness(1.45) saturate(1.15); } 100% { filter: none; } }
-.ring-box.lit .ring-art { animation: ring-lit 880ms steps(4, end); }
+.ring-box.lit .ring-art { animation: ring-lit 880ms linear; }
 /* the two rows they stand in: how far down the ring's picture their feet are (its floor runs from 26% to 78%) */
 .ft[data-row="b"] { top: 46%; z-index: 46; }
 .ft[data-row="f"] { top: 66%; z-index: 66; }
@@ -92,10 +92,10 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 .hpb, .mpb { position: relative; display: block; height: max(3px, var(--f)); background: #404E5E; }
 .mpb { height: max(2px, calc(var(--f) * 0.7)); }
 .hpb b, .hpb u, .mpb b, .bw-bar i b, .bw-bar i u { position: absolute; inset: 0 auto 0 0; }
-.hpb b, .bw-bar.hp i b { width: var(--hp, 100%); background: #E45841; transition: width 120ms steps(3, end); }
+.hpb b, .bw-bar.hp i b { width: var(--hp, 100%); background: #E45841; transition: width 120ms cubic-bezier(0.23, 1, 0.32, 1); }
 /* the white bar behind the red one: it lags, so a hit can be read */
 .hpb u, .bw-bar.hp i u { width: var(--hp, 100%); background: #FFF9E1; transition: width 640ms linear 320ms; }
-.mpb b, .bw-bar.mp i b { width: var(--mp, 0%); background: #61BAC6; transition: width 320ms steps(5, end); }
+.mpb b, .bw-bar.mp i b { width: var(--mp, 0%); background: #61BAC6; transition: width 320ms cubic-bezier(0.23, 1, 0.32, 1); }
 .ft-body { position: relative; display: block; margin: 0; padding: 0; border: 0; background: none; cursor: default; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .ft-body:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
 /* nobody chosen yet: an arrow bobs over every rival my punch could be for */
@@ -132,7 +132,7 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 /* they come into the ring each from their own side */
 @keyframes walk-in { from { translate: calc(var(--from, -1) * var(--f) * 28) 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
 .ft[data-side="r"] { --from: 1; }
-.ft.walk-in { animation: walk-in 420ms steps(6, end) both; animation-delay: var(--wait, 0ms); }
+.ft.walk-in { animation: walk-in 420ms linear both; animation-delay: var(--wait, 0ms); }
 
 /* a punch: run at the target, land it, walk back. --dx and --dy are set for each punch (brawl.js). */
 @keyframes lunge { 0% { translate: 0 0; } 30%, 46% { translate: var(--dx, 0) var(--dy, 0); } 100% { translate: 0 0; } }
@@ -149,17 +149,17 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 @keyframes jab-up { 0% { transform: none; } 30% { transform: translate(calc(var(--f) * 3), calc(var(--f) * -2)) rotate(10deg); } 100% { transform: none; } }
 @keyframes air-out { 0%, 62% { opacity: 0; } 62.1%, 100% { opacity: 1; } }
 @keyframes air-in { 0%, 62% { opacity: 1; } 62.1%, 100% { opacity: 0; } }
-.ft.jab .fighter img { animation: jab-up 320ms steps(5, end); }
-.ft.jab .fighter:has(.hit) img { animation: jab-up 320ms steps(5, end), air-out 320ms linear; }
-.ft.jab .fighter img.hit { animation: jab-up 320ms steps(5, end), air-in 320ms linear; }
+.ft.jab .fighter img { animation: jab-up 320ms linear; }
+.ft.jab .fighter:has(.hit) img { animation: jab-up 320ms linear, air-out 320ms linear; }
+.ft.jab .fighter img.hit { animation: jab-up 320ms linear, air-in 320ms linear; }
 /* hit: white for an instant, and knocked back */
 @keyframes hurt { 0% { filter: brightness(6) saturate(0); transform: none; } 30% { filter: brightness(6) saturate(0); transform: translateX(calc(var(--kx, 1) * var(--f) * 4)); } 55% { filter: none; transform: translateX(calc(var(--kx, 1) * var(--f) * 4)); } 100% { filter: none; transform: none; } }
-.ft.hurt .ft-body { animation: hurt 340ms steps(5, end); }
+.ft.hurt .ft-body { animation: hurt 340ms linear; }
 /* Using a skill (brawl.js: fx). It gathers itself while the price is drawn out of its mana bar; then it lets go:
    white for an instant, a hop, and a hard outline in its family's colour (--cast) that is gone as it lands. A ring
    opens on the canvas under its feet at the same moment. */
 @keyframes gather { to { transform: translateY(calc(var(--f) * 0.8)) scale(1.05, 0.93); filter: brightness(1.3); } }
-.ft.gather .ft-body { transform-origin: 50% 100%; animation: gather 220ms steps(3, end); }
+.ft.gather .ft-body { transform-origin: 50% 100%; animation: gather 220ms linear; }
 @keyframes let-go {
   0% { transform: translateY(calc(var(--f) * 0.8)) scale(1.05, 0.93); filter: brightness(6) saturate(0) drop-shadow(var(--o) 0 0 transparent) drop-shadow(calc(var(--o) * -1) 0 0 transparent) drop-shadow(0 var(--o) 0 transparent) drop-shadow(0 calc(var(--o) * -1) 0 transparent); }
   14% { transform: translateY(calc(var(--f) * -3.5)) scale(0.95, 1.07); filter: brightness(6) saturate(0) drop-shadow(var(--o) 0 0 transparent) drop-shadow(calc(var(--o) * -1) 0 0 transparent) drop-shadow(0 var(--o) 0 transparent) drop-shadow(0 calc(var(--o) * -1) 0 transparent); }
@@ -167,22 +167,22 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
   64% { transform: translateY(calc(var(--f) * -1)); filter: brightness(1.35) saturate(1) drop-shadow(var(--o) 0 0 var(--cast)) drop-shadow(calc(var(--o) * -1) 0 0 var(--cast)) drop-shadow(0 var(--o) 0 var(--cast)) drop-shadow(0 calc(var(--o) * -1) 0 var(--cast)); }
   100% { transform: none; filter: brightness(1) saturate(1) drop-shadow(var(--o) 0 0 transparent) drop-shadow(calc(var(--o) * -1) 0 0 transparent) drop-shadow(0 var(--o) 0 transparent) drop-shadow(0 calc(var(--o) * -1) 0 transparent); }
 }
-.ft.let-go .ft-body { --o: max(2px, calc(var(--f) * 0.7)); transform-origin: 50% 100%; animation: let-go 480ms steps(8, end); }
+.ft.let-go .ft-body { --o: max(2px, calc(var(--f) * 0.7)); transform-origin: 50% 100%; animation: let-go 480ms linear; }
 .ft-shock { position: absolute; left: 50%; bottom: calc(var(--f) * -2.8); z-index: -1; width: calc(var(--f) * 28); height: calc(var(--f) * 7.5); margin-left: calc(var(--f) * -14); border: max(2px, calc(var(--f) * 0.7)) solid var(--cast, #61BAC6); border-radius: 50%; opacity: 0; pointer-events: none; }
 @keyframes shock { 0% { transform: scale(0.3); opacity: 1; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
-.ft.let-go .ft-shock { animation: shock 380ms steps(6, end); }
+.ft.let-go .ft-shock { animation: shock 380ms linear; }
 /* A skill reaches it. Wiped: white for an instant, then the colour is out of it for a moment. Blacked out: it stands
    in the dark, the light catching it once more before it goes. */
 @keyframes wiped { 0%, 18% { filter: brightness(6) saturate(0); } 19%, 78% { filter: brightness(1.25) saturate(0); } 100% { filter: none; } }
-.ft.wiped .ft-body { animation: wiped 520ms steps(6, end); }
+.ft.wiped .ft-body { animation: wiped 520ms linear; }
 @keyframes dimmed { 0%, 22% { filter: brightness(0.1); } 23%, 34% { filter: brightness(1.2); } 35%, 84% { filter: brightness(0.1); } 100% { filter: none; } }
-.ft.dimmed .ft-body { animation: dimmed 620ms steps(8, end); }
+.ft.dimmed .ft-body { animation: dimmed 620ms linear; }
 /* Babel: it is spun round twice on the spot, as its verse is */
 @keyframes turned { 0%, 100% { scale: 1 1; } 14%, 36% { scale: -1 1; filter: brightness(1.5); } 37%, 59% { scale: 1 1; filter: none; } 60%, 82% { scale: -1 1; filter: brightness(1.5); } }
 .ft.turned .ft-body { animation: turned 520ms steps(1, end); }
 /* out: up, over, down */
 @keyframes ko { 0% { transform: none; filter: brightness(6) saturate(0); } 20% { transform: translateY(calc(var(--f) * -7)) rotate(-25deg); filter: none; } 60%, 80% { transform: translateY(calc(var(--f) * 3)) rotate(90deg); opacity: 1; } 100% { transform: translateY(calc(var(--f) * 3)) rotate(90deg); opacity: 0; } }
-.ft.ko .ft-body { animation: ko 1000ms steps(10, end) forwards; }
+.ft.ko .ft-body { animation: ko 1000ms linear forwards; }
 .ft.ko .fighter { animation: none; }
 /* a ghost: pale, see-through, floating over where it stood */
 @keyframes ghost { 50% { transform: translateY(calc(var(--f) * -2)); } }
@@ -218,7 +218,7 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 .ft-up { position: absolute; left: calc(100% + 12px); top: 50%; translate: 0 -50%; font-family: var(--disp); font-style: normal; font-size: 18px; line-height: 0.8; letter-spacing: 0.02em; white-space: nowrap; color: #EA8C3C; text-shadow: 1px 1px 0 #212E3D, -1px 1px 0 #212E3D, 1px -1px 0 #212E3D, -1px -1px 0 #212E3D; pointer-events: none; }
 .ft-up:empty { display: none; }
 @container (min-width: 760px) { .ft-up { font-size: 24px; } }
-.ft-hex b { display: block; width: 10px; height: 8px; box-shadow: 0 0 0 1px #212E3D, 0 0 0 2px #C5B2D8; animation: hex-in 260ms steps(3, end); }
+.ft-hex b { display: block; width: 10px; height: 8px; box-shadow: 0 0 0 1px #212E3D, 0 0 0 2px #C5B2D8; animation: hex-in 260ms linear; }
 .ft-hex .hx-b { background: linear-gradient(#EEE1BA 0 0) 50% 50% / 100% 2px no-repeat #6E8090; }
 .ft-hex .hx-r { background: linear-gradient(#F0C04A 0 0) 0 2px / 6px 2px no-repeat, linear-gradient(#F0C04A 0 0) 100% 4px / 6px 2px no-repeat, #2D5961; }
 .ft-hex .hx-d { background: linear-gradient(135deg, transparent 0 40%, #E45841 40% 60%, transparent 60%) #0E1A27; }
@@ -227,7 +227,7 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 .bw-bar.mp i s { width: 2px; margin-left: -1px; }
 /* the price has just been paid: what is left of the bar flashes */
 @keyframes mp-spent { 0%, 60% { filter: brightness(3) saturate(0); } 100% { filter: none; } }
-.mpb.spent b { animation: mp-spent 260ms steps(2, end); }
+.mpb.spent b { animation: mp-spent 260ms linear; }
 /* a fighter's bar flashes once it holds the price of a skill to throw at the others, so everyone can see who may;
    my own on the deck flashes when it is full */
 @keyframes mp-full { 50% { filter: brightness(1.7); } }
@@ -236,7 +236,7 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 /* words that jump out over a fighter: the verdict, then the damage */
 .ft-pop { position: absolute; left: 50%; top: 0; z-index: 6; width: 0; height: 0; pointer-events: none; }
 @keyframes pop-up { 0% { translate: 0 8px; scale: 0.6; opacity: 0; } 12% { translate: 0 -6px; scale: 1.25; opacity: 1; } 22% { scale: 1; } 78% { translate: 0 -20px; opacity: 1; } 100% { translate: 0 -32px; opacity: 0; } }
-.bw-pop { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); white-space: nowrap; font-weight: 400; animation: pop-up 1400ms steps(14, end) forwards; }
+.bw-pop { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); white-space: nowrap; font-weight: 400; animation: pop-up 1400ms linear forwards; }
 .bw-pop.tier { padding: 2px 6px 3px; font-size: 14px; line-height: 16px; color: #E2D4AE; background: #52606F; box-shadow: 0 0 0 2px #212E3D; }
 .bw-pop.tier.heavy { color: #212E3D; background: #EA8B3C; }
 .bw-pop.tier.hit { color: #212E3D; background: #61BAC6; }
@@ -267,7 +267,7 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
   background: #192B3D padding-box;
 }
 @keyframes struck { 0%, 100% { translate: 0 0; } 25% { translate: calc(var(--px) * -2) var(--px); } 50% { translate: calc(var(--px) * 2) 0; } 75% { translate: calc(var(--px) * -1) calc(var(--px) * -1); } }
-.jumbo.struck { animation: struck 300ms steps(4, end); }
+.jumbo.struck { animation: struck 300ms linear; }
 /* the glass: dark blue, lit from behind, fine lines across it */
 .jumbo-glass { position: relative; display: grid; min-height: 0; overflow: hidden; background: #192B3D; color: #FFF9E1; box-shadow: 0 0 0 var(--ln) #112031; }
 .jumbo-glass::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255, 249, 225,  0.045) 3px 4px); }
@@ -298,7 +298,7 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 /* Babel reaches me: the glass flips over on its middle, and the words on its other face run back to front (brawl.js
    swaps them while it is edge-on) */
 @keyframes say-turn { 0%, 100% { transform: scaleX(1); filter: none; } 30% { transform: scaleX(0.4); } 50% { transform: scaleX(0.02); filter: brightness(3); } 70% { transform: scaleX(0.4); } }
-.say.turn { animation: say-turn 320ms steps(8, end); }
+.say.turn { animation: say-turn 320ms linear; }
 @container (max-width: 520px) { .say { padding: var(--px) calc(var(--px) * 2.5); font-size: var(--t-s); } }
 @container (max-height: 260px) { .jumbo { --jb: 10px; } .say { padding-block: var(--px); font-size: 16px; line-height: 1.35; } }
 /* where it was from: large, in gold. The plate is a container, so its letters are sized by the glass they are on
@@ -334,10 +334,10 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 @keyframes plug { 50% { opacity: 0.3; } }
 .power-cut svg { animation: plug 1.2s steps(1, end) infinite; }
 @keyframes tube-off { 0% { transform: scale(1, 1); } 45% { transform: scale(1, 0.03); } 80% { transform: scale(0.03, 0.03); opacity: 1; } 100% { transform: scale(0.03, 0.03); opacity: 0; } }
-.power-cut::before { content: ""; position: absolute; inset: 0; background: #F7EBC5; animation: tube-off 380ms steps(8, end) forwards; }
+.power-cut::before { content: ""; position: absolute; inset: 0; background: #F7EBC5; animation: tube-off 380ms linear forwards; }
 /* and the lamps over the ring stutter, for everyone */
 @keyframes flick { 0%, 100% { filter: none; } 15% { filter: brightness(0.35); } 30% { filter: brightness(0.9); } 45% { filter: brightness(0.3); } 70% { filter: brightness(0.75); } }
-.arena.flick .ring-box { animation: flick 560ms steps(7, end); }
+.arena.flick .ring-box { animation: flick 560ms linear; }
 
 /* ---------- things that fly over the arena ---------- */
 .arena-fx { position: absolute; inset: 0; z-index: 110; pointer-events: none; }
@@ -347,7 +347,7 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 .mote { position: absolute; left: 0; top: 0; margin: -2px 0 0 -2px; box-shadow: 0 0 0 1px #212E3D; }
 /* the skill's plate over the caster's head: its icon on the family's colour, its name, what it cost. A stub under
    it points at the caster. */
-.cast-plate { --fam: #61BAC6; position: absolute; z-index: 2; display: flex; align-items: stretch; height: 28px; font-size: 16px; line-height: 28px; font-weight: 400; color: #FFF9E1; white-space: nowrap; background: #212E3D; box-shadow: 0 0 0 2px var(--fam), 0 0 0 4px #212E3D; animation: plate-in 200ms steps(4, end) both, plate-out 240ms steps(4, end) 1200ms forwards; }
+.cast-plate { --fam: #61BAC6; position: absolute; z-index: 2; display: flex; align-items: stretch; height: 28px; font-size: 16px; line-height: 28px; font-weight: 400; color: #FFF9E1; white-space: nowrap; background: #212E3D; box-shadow: 0 0 0 2px var(--fam), 0 0 0 4px #212E3D; animation: plate-in 200ms linear both, plate-out 240ms linear 1200ms forwards; }
 .cast-plate.foe { --fam: #C5B2D8; }
 .cast-plate::before, .cast-plate::after { content: ""; position: absolute; z-index: -1; height: 2px; background: var(--fam); box-shadow: 0 0 0 2px #212E3D; }
 .cast-plate::before { left: calc(50% - 4px); top: calc(100% + 2px); width: 8px; }
@@ -376,7 +376,7 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 .bw-bars { display: grid; gap: calc(var(--px) * 1.5); min-width: 0; }
 .bw-bar { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) 2.2em; align-items: center; gap: var(--px); margin: 0; font-size: var(--t-xs); line-height: 1; }
 /* what a skill of mine cost goes up off the number */
-.mp-spent { position: absolute; right: 0; bottom: 70%; z-index: 2; font-style: normal; font-size: 22px; line-height: 0.8; color: #61BAC6; text-shadow: 1px 1px 0 #212E3D, -1px 1px 0 #212E3D, 1px -1px 0 #212E3D, -1px -1px 0 #212E3D; pointer-events: none; animation: mp-spent-up 900ms steps(9, end) both; }
+.mp-spent { position: absolute; right: 0; bottom: 70%; z-index: 2; font-style: normal; font-size: 22px; line-height: 0.8; color: #61BAC6; text-shadow: 1px 1px 0 #212E3D, -1px 1px 0 #212E3D, 1px -1px 0 #212E3D, -1px -1px 0 #212E3D; pointer-events: none; animation: mp-spent-up 900ms linear both; }
 @keyframes mp-spent-up { 0% { translate: 0 8px; opacity: 0; } 12% { translate: 0 0; opacity: 1; } 75% { translate: 0 -6px; opacity: 1; } 100% { translate: 0 -12px; opacity: 0; } }
 .bw-bar small { font-size: var(--t-xs); color: var(--ink-2); }
 .bw-bar i { position: relative; display: block; height: calc(var(--px) * 2.5); background: #404E5E; box-shadow: 0 0 0 var(--ln) #212E3D; }
@@ -428,7 +428,7 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 @keyframes stamped { 0%, 34% { background: #F0C04A; } 35%, 60% { background: #70541B; } 100% { background: #3D341A; } }
 @keyframes stamped-name { 0%, 34% { color: #212E3D; text-shadow: none; scale: 1.1; } 35%, 100% { scale: 1; } }
 .pick.stamped { animation: stamped 440ms steps(4, end) 200ms; }
-.pick.stamped b, .well-gift.stamped b { animation: stamped-name 440ms steps(4, end) 200ms; }
+.pick.stamped b, .well-gift.stamped b { animation: stamped-name 440ms linear 200ms; }
 /* my slider is wiped (brawl.js: goBlank): what was on the track goes from left to right under a wiper, and then the
    two names at its ends blink, because they are all that is left to go by */
 @keyframes edge-blink { 0%, 49% { color: #F0C04A; } 50%, 100% { color: #6E8090; } }
@@ -582,14 +582,14 @@ html[lang="en"] .jumbo-ans.tight .ans-ref b { font-size: clamp(24px, min(5.6cqw,
 .gym-bag[data-grade="0"] img[data-g="0"], .gym-bag[data-grade="1"] img[data-g="1"], .gym-bag[data-grade="2"] img[data-g="2"], .gym-bag[data-grade="3"] img[data-g="3"], .gym-bag[data-grade="4"] img[data-g="4"] { visibility: visible; }
 @keyframes bag-idle { 0%, 100% { rotate: -0.8deg; } 50% { rotate: 0.8deg; } }
 @keyframes bag-drop { 0% { translate: 0 -100%; } 70% { translate: 0 3%; } 100% { translate: 0 0; } }
-.bag-swing.fresh { animation: bag-drop 460ms steps(8, end), bag-idle 3.6s ease-in-out 460ms infinite; }
+.bag-swing.fresh { animation: bag-drop 460ms linear, bag-idle 3.6s ease-in-out 460ms infinite; }
 /* hit: it only shudders · swings a little · swings · swings hard · and, burst, what is left of it whips about */
 @keyframes bag-sw0 { 0%, 100% { translate: 0 0; } 20% { translate: calc(var(--f) * 0.5) 0; } 45% { translate: calc(var(--f) * -0.4) 0; } 70% { translate: calc(var(--f) * 0.2) 0; } }
 @keyframes bag-sw1 { 0% { rotate: 0deg; } 16% { rotate: -5deg; } 42% { rotate: 3deg; } 66% { rotate: -1.6deg; } 86% { rotate: 0.7deg; } 100% { rotate: 0deg; } }
 @keyframes bag-sw2 { 0% { rotate: 0deg; } 13% { rotate: -12deg; } 34% { rotate: 8deg; } 54% { rotate: -5deg; } 72% { rotate: 2.8deg; } 88% { rotate: -1.2deg; } 100% { rotate: 0deg; } }
 @keyframes bag-sw3 { 0% { rotate: 0deg; } 11% { rotate: -21deg; } 29% { rotate: 14deg; } 46% { rotate: -9deg; } 62% { rotate: 5.5deg; } 77% { rotate: -3deg; } 90% { rotate: 1.4deg; } 100% { rotate: 0deg; } }
 @keyframes bag-sw4 { 0% { rotate: 0deg; } 9% { rotate: -30deg; } 24% { rotate: 22deg; } 40% { rotate: -15deg; } 55% { rotate: 10deg; } 70% { rotate: -6deg; } 84% { rotate: 3deg; } 100% { rotate: 0deg; } }
-.bag-swing.sw-0 { animation: bag-sw0 320ms steps(6, end), bag-idle 3.6s ease-in-out 320ms infinite; }
+.bag-swing.sw-0 { animation: bag-sw0 320ms linear, bag-idle 3.6s ease-in-out 320ms infinite; }
 .bag-swing.sw-1 { animation: bag-sw1 1000ms ease-in-out, bag-idle 3.6s ease-in-out 1000ms infinite; }
 .bag-swing.sw-2 { animation: bag-sw2 1400ms ease-in-out, bag-idle 3.6s ease-in-out 1400ms infinite; }
 .bag-swing.sw-3 { animation: bag-sw3 1900ms ease-in-out, bag-idle 3.6s ease-in-out 1900ms infinite; }
@@ -601,11 +601,11 @@ html[lang="en"] .jumbo-ans.tight .ans-ref b { font-size: clamp(24px, min(5.6cqw,
 .gym-bag[data-grade="3"] .bag-sand { display: block; }
 .bag-shadow { position: absolute; left: 55%; top: 70%; z-index: 40; width: calc(var(--f) * 12); height: calc(var(--f) * 3); margin: calc(var(--f) * -1.5) 0 0 calc(var(--f) * -6); border-radius: 50%; background: rgba(50, 71, 92,  0.3); }
 .bag-pile { position: absolute; left: 55%; top: 70%; z-index: 66; width: calc(var(--bw) * 1.67); height: calc(var(--bw) * 0.43); margin: calc(var(--bw) * -0.43 + var(--f) * 0.6) 0 0 calc(var(--bw) * -0.985); background: url("/img/bag-pile.png?v=3") 50% 100% / 100% 100% no-repeat; image-rendering: pixelated; transform-origin: 50% 100%; scale: 0; }
-.bag-pile[data-on="3"] { scale: 1; transition: scale 1600ms steps(6, end) 500ms; }
-.bag-pile[data-on="4"] { translate: calc(var(--bw) * 0.15) 0; scale: 1.5 1.4; transition: scale 500ms steps(4, end) 250ms; }
+.bag-pile[data-on="3"] { scale: 1; transition: scale 1600ms cubic-bezier(0.23, 1, 0.32, 1) 500ms; }
+.bag-pile[data-on="4"] { translate: calc(var(--bw) * 0.15) 0; scale: 1.5 1.4; transition: scale 500ms cubic-bezier(0.23, 1, 0.32, 1) 250ms; }
 /* where the glove met it, and what flies out of one that bursts */
 @keyframes gym-pow { 0% { scale: 0.5; opacity: 1; } 60% { scale: 1.25; opacity: 1; } 100% { scale: 1.5; opacity: 0; } }
-.gym-pow { position: absolute; z-index: 95; width: calc(var(--f) * 9); height: calc(var(--f) * 9); margin: calc(var(--f) * -4.5) 0 0 calc(var(--f) * -4.5); background: #FFF9E1; clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%); pointer-events: none; animation: gym-pow 260ms steps(5, end) forwards; }
+.gym-pow { position: absolute; z-index: 95; width: calc(var(--f) * 9); height: calc(var(--f) * 9); margin: calc(var(--f) * -4.5) 0 0 calc(var(--f) * -4.5); background: #FFF9E1; clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%); pointer-events: none; animation: gym-pow 260ms linear forwards; }
 .gym-pow.g0 { display: none; }
 .gym-pow.g3, .gym-pow.g4 { width: calc(var(--f) * 15); height: calc(var(--f) * 15); margin: calc(var(--f) * -7.5) 0 0 calc(var(--f) * -7.5); background: #F4D37C; }
 @keyframes gym-bit { 0% { translate: 0 0; opacity: 1; } 55% { translate: var(--dx) var(--dy); opacity: 1; } 100% { translate: calc(var(--dx) * 1.25) calc(var(--dy) + var(--fall)); opacity: 0; } }
@@ -654,7 +654,7 @@ body[data-gym] .gauge { display: block; grid-area: 1 / 2 / 4 / 3; width: clamp(1
 .sc-lamp { --d: max(calc(var(--u) * 28), 4px); position: absolute; right: calc(100% + var(--u) * 42); z-index: 1; width: var(--d); height: var(--d); margin-bottom: calc(var(--d) / -2); background: #2A3C51; box-shadow: 0 0 0 var(--ln) #1B2A3C; }
 .sc-lamp::after { content: ""; position: absolute; left: calc(var(--u) * 150); top: calc(50% - var(--ln) / 2); width: calc(var(--u) * 46); height: var(--ln); background: #6D8192; }
 @keyframes sc-lit { 0% { scale: 2.4; filter: brightness(2); } 100% { scale: 1; filter: none; } }
-.sc-lamp.on { background: var(--lamp); box-shadow: 0 0 0 var(--ln) #1B2A3C, 0 0 calc(var(--px) * 2) calc(var(--ln) / 2) rgba(240, 192, 74,  0.65); animation: sc-lit 420ms steps(4, end); }
+.sc-lamp.on { background: var(--lamp); box-shadow: 0 0 0 var(--ln) #1B2A3C, 0 0 calc(var(--px) * 2) calc(var(--ln) / 2) rgba(240, 192, 74,  0.65); animation: sc-lit 420ms linear; }
 /* the number is on the scale, so the strip does not say it again */
 @media (min-width: 600px) { body[data-gym] .hud .tally { display: none; } }
 @media (max-width: 599px) {
@@ -720,29 +720,29 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 .ln-post::before, .ln-post::after { content: ""; position: absolute; clip-path: polygon(0 0, 100% 0, 100% var(--c), calc(100% - 3px) var(--c), calc(100% - 3px) calc(100% - var(--c)), 100% calc(100% - var(--c)), 100% 100%, 0 100%, 0 calc(100% - var(--c)), 3px calc(100% - var(--c)), 3px var(--c), 0 var(--c)); }
 .ln-post::before { --c: 7px; inset: -2px -5px; background: #13202F; }
 .ln-post::after { --c: 3px; inset: 0 -3px; background: linear-gradient(90deg, #F0C04A 0 3px, #F6DF9A 3px 5px, #F0C04A 5px); }
-.lane.ring .ln-post { animation: ln-ring 240ms steps(3, end) var(--t); }
+.lane.ring .ln-post { animation: ln-ring 240ms linear var(--t); }
 @keyframes ln-ring { 0% { filter: brightness(2.4); transform: scaleY(1.45); } 50% { filter: brightness(1.5); transform: scaleY(0.9); } 100% { filter: none; transform: none; } }
 /* the sparks the post throws */
 .ln-sparks { position: absolute; z-index: 6; width: 0; height: 0; pointer-events: none; }
 .ln-sparks i { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; background: #F6DF9A; box-shadow: 0 0 0 1px #13202F; opacity: 0; }
 .ln-sparks i:nth-child(odd) { background: #FFF9E1; }
 .lane.mine .ln-sparks i { left: -3px; top: -3px; width: 6px; height: 6px; }
-.lane.ring .ln-sparks i { animation: ln-spark 400ms steps(4, end) var(--t); }
+.lane.ring .ln-sparks i { animation: ln-spark 400ms linear var(--t); }
 @keyframes ln-spark { from { transform: none; opacity: 1; } to { transform: translate(var(--sx), var(--sy)); opacity: 0; } }
 /* the marks on the bar and the wires to the heads: each is there the moment its head lands, and bright for a blink */
 .ln-wires { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .ln-wires path { fill: none; }
-.ln-wires .w { animation: tape-on 1ms steps(1, end) backwards, ln-lit 180ms steps(2, end); animation-delay: calc(var(--d, 0ms) + 200ms); }
+.ln-wires .w { animation: tape-on 1ms steps(1, end) backwards, ln-lit 180ms linear; animation-delay: calc(var(--d, 0ms) + 200ms); }
 @keyframes tape-on { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ln-lit { from { filter: brightness(1.9); } to { filter: none; } }
 /* the gold line from the nearest's mark to the verse */
-.ln-link { position: absolute; z-index: 2; height: 3px; background: #F0C04A; box-shadow: 0 0 0 1px #13202F; animation: ln-zap 220ms steps(4, end) var(--t) backwards; }
+.ln-link { position: absolute; z-index: 2; height: 3px; background: #F0C04A; box-shadow: 0 0 0 1px #13202F; animation: ln-zap 220ms linear var(--t) backwards; }
 .ln-link[hidden] { display: none; }
 @keyframes ln-zap { from { transform: scaleX(0); } to { transform: none; } }
 /* a head: mine drops from above, a rival's rises from below; it lands with a start */
-.ln-who { --T: var(--tr); --dy: 14px; position: absolute; z-index: 4; display: grid; justify-items: center; transform-origin: 50% 0; animation: ln-drop 240ms steps(4, end) backwards, ln-land 150ms steps(2, end); animation-delay: var(--d, 0ms), calc(var(--d, 0ms) + 240ms); }
+.ln-who { --T: var(--tr); --dy: 14px; position: absolute; z-index: 4; display: grid; justify-items: center; transform-origin: 50% 0; animation: ln-drop 240ms linear backwards, ln-land 150ms linear; animation-delay: var(--d, 0ms), calc(var(--d, 0ms) + 240ms); }
 .ln-who.me { --T: var(--tm); --dy: -14px; z-index: 5; transform-origin: 50% 100%; }
-.lane.ring .ln-who.best { animation-name: ln-drop, ln-pop; animation-duration: 240ms, 340ms; animation-timing-function: steps(4, end), steps(4, end); }
+.lane.ring .ln-who.best { animation-name: ln-drop, ln-pop; animation-duration: 240ms, 340ms; animation-timing-function: linear, linear; }
 @keyframes ln-drop { from { opacity: 0; transform: translateY(var(--dy)); } to { opacity: 1; transform: none; } }
 @keyframes ln-land { from { scale: 1.1 0.9; } to { scale: 1 1; } }
 @keyframes ln-pop { 0% { scale: 1.3; } 50% { scale: 0.94; } 100% { scale: 1; } }
@@ -815,7 +815,7 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
   clip-path: polygon(0 0, 100% 0, 100% 33.4%, 83.3% 33.4%, 83.3% 66.7%, 66.6% 66.7%, 66.6% 100%, 33.4% 100%, 33.4% 66.7%, 16.7% 66.7%, 16.7% 33.4%, 0 33.4%);
 }
 .skill-tip.under::after { top: auto; bottom: calc(100% + var(--ln) * 2); scale: 1 -1; }
-@media (prefers-reduced-motion: no-preference) { .skill-tip { animation: tip-in 100ms steps(2, end); } }
+@media (prefers-reduced-motion: no-preference) { .skill-tip { animation: tip-in 100ms linear; } }
 @keyframes tip-in { from { opacity: 0; translate: 0 2px; } }
 /* the room's grey start key, pressed on a phone: why it cannot start yet, over the key (app.js hostStart) */
 .start-why .tip-what { display: block; }
@@ -835,10 +835,10 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 .ft-say::before, .ft-say::after { content: ""; position: absolute; left: clamp(9px, calc(50% - var(--say-x, 0px)), calc(100% - 9px)); top: 100%; }
 .ft-say::before { width: 12px; height: 6px; margin-left: -6px; background: #212E3D; clip-path: polygon(0 0, 100% 0, 100% 33.4%, 83.3% 33.4%, 83.3% 66.7%, 66.6% 66.7%, 66.6% 100%, 33.4% 100%, 33.4% 66.7%, 16.7% 66.7%, 16.7% 33.4%, 0 33.4%); }
 .ft-say::after { width: 8px; height: 4px; margin-left: -4px; background: #FFF9E1; clip-path: polygon(0 0, 100% 0, 100% 50%, 75% 50%, 75% 100%, 25% 100%, 25% 50%, 0 50%); }
-.ft-say.out { opacity: 0; transition: opacity 160ms steps(2, end); }
+.ft-say.out { opacity: 0; transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1); }
 /* a wide hall: the name tags grow there, and the bubbles with them */
 @container (min-width: 760px) { .ft-say { max-width: min(46cqw, 264px); padding: 4px 9px 5px; font-size: 18px; line-height: 20px; } }
-@media (prefers-reduced-motion: no-preference) { .ft-say:not(.still) { animation: say-in 140ms steps(3, end); } }
+@media (prefers-reduced-motion: no-preference) { .ft-say:not(.still) { animation: say-in 140ms linear; } }
 @keyframes say-in { from { opacity: 0; scale: 0.6; } }
 
 /* ---------- the three ways to play a room (2026-12-17) ----------
@@ -861,11 +861,11 @@ body[data-hall][data-view="play"] .hud[data-teams] { row-gap: calc(var(--px) * 1
 .tb-meter u, .tb-meter b { position: absolute; inset: 0 auto 0 0; width: var(--hp, 100%); }
 .team-bar[data-team="1"] .tb-meter u, .team-bar[data-team="1"] .tb-meter b { inset: 0 0 0 auto; }
 .tb-meter u { background: #FFF9E1; transition: width 640ms linear 320ms; }
-.tb-meter b { background: var(--c); box-shadow: inset 0 3px 0 0 var(--c-hi), inset 0 -3px 0 0 var(--c-lo); transition: width 120ms steps(3, end); }
+.tb-meter b { background: var(--c); box-shadow: inset 0 3px 0 0 var(--c-hi), inset 0 -3px 0 0 var(--c-lo); transition: width 120ms cubic-bezier(0.23, 1, 0.32, 1); }
 .tb-num { min-width: 2.2em; font-size: 22px; line-height: 0.7; text-align: center; }
 .team-bar.mine .tb-name::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; vertical-align: 1px; background: #C6D858; box-shadow: 0 0 0 1px #13202F; }
 .team-bar.down { filter: grayscale(0.7) brightness(0.8); }
-.team-bar.struck { animation: tb-struck 260ms steps(4, end); }
+.team-bar.struck { animation: tb-struck 260ms linear; }
 @keyframes tb-struck { 0% { filter: brightness(1.9); } 100% { filter: none; } }
 @media (min-width: 760px) {
   .team-bar { gap: 8px; padding: 3px 8px 3px 3px; font-size: 14px; }

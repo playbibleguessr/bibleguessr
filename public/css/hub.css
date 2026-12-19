@@ -18,7 +18,7 @@ body.hub > * { position: relative; z-index: 1; }
 
 /* ---------- the world: the scene of the game under the cursor, over the whole page ---------- */
 .world { position: fixed !important; inset: 0; z-index: 0 !important; overflow: hidden; background: #14163A; }
-.w { position: absolute; inset: 0; opacity: 0; background-repeat: no-repeat; background-size: cover; transition: opacity 240ms steps(4, end); }
+.w { position: absolute; inset: 0; opacity: 0; background-repeat: no-repeat; background-size: cover; transition: opacity 240ms cubic-bezier(0.23, 1, 0.32, 1); }
 .w.on { opacity: 1; }
 .w-bible { background-color: #1D1E45; background-image: url("/img/room.webp?v=1"); background-position: center 62%; }
 .w-stakes { background-color: #25235C; background-image: url("/img/stakes-scene.webp?v=1"); background-position: center bottom; }
@@ -79,8 +79,8 @@ body.hub > * { position: relative; z-index: 1; }
   pointer-events: none;
 }
 @keyframes cart-drop { from { transform: translateY(-34%); } to { transform: none; } }
-.cart-in.drop { animation: cart-drop 200ms steps(5, end); }
-.console.go .cart-in { transform: translateY(14%); transition: transform 120ms steps(3, end); }
+.cart-in.drop { animation: cart-drop 200ms linear; }
+.console.go .cart-in { transform: translateY(14%); transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
 
 /* the screen */
 .scr {
@@ -108,7 +108,7 @@ body.hub > * { position: relative; z-index: 1; }
 .say { grid-area: 2 / 1; }
 /* a new game arriving on the screen: it drops in */
 @keyframes drop-in { from { transform: translateY(-16px); } to { transform: none; } }
-#diorama.swap { animation: drop-in 180ms steps(4, end); }
+#diorama.swap { animation: drop-in 180ms linear; }
 /* switched on: the screen blinks white once */
 @keyframes boot { 0%, 40% { opacity: 1; } 41%, 70% { opacity: 0; } 71%, 100% { opacity: 1; } }
 .scr::after { content: ""; position: absolute; inset: 0; z-index: 4; background: #FBFBFF; opacity: 0; pointer-events: none; }
@@ -192,7 +192,7 @@ body.hub > * { position: relative; z-index: 1; }
   background: var(--paper); color: var(--ink);
   text-decoration: none;
   box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line);
-  transition: transform 80ms steps(2, end);
+  transition: transform 80ms cubic-bezier(0.23, 1, 0.32, 1);
   -webkit-user-select: none; user-select: none;
   -webkit-touch-callout: none;
 }
@@ -202,7 +202,7 @@ body.hub > * { position: relative; z-index: 1; }
 .slot[data-game="atlas"] { --c: #49B6FF; }
 .slot[data-game="soon"] { --c: #8E8EAE; }
 /* the cartridge stands a little taller than its row */
-.slot .cart-img { width: clamp(60px, 7.8vh, 86px); height: auto; margin: -8px 0 -4px; transition: transform 80ms steps(2, end); }
+.slot .cart-img { width: clamp(60px, 7.8vh, 86px); height: auto; margin: -8px 0 -4px; transition: transform 80ms cubic-bezier(0.23, 1, 0.32, 1); }
 .slot .nm { font-family: var(--disp); font-size: clamp(42px, 5.6vh, 62px); line-height: 0.9; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
 .slot.soon { color: var(--ink-2); cursor: default; }
 .slot.soon .nm { letter-spacing: 0.12em; }

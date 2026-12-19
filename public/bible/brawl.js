@@ -1062,7 +1062,7 @@ export function createBrawl(env) {
         { transform: `translate(${x0}px, ${at.bar.y}px)` },
         { transform: `translate(${x0 + (k % 2 ? size * 2 : -size * 2)}px, ${at.bar.y - size * 3}px)`, offset: 0.3 },
         { transform: `translate(${x1}px, ${at.y}px)` },
-      ], { duration: CAST_MS - wait, delay: wait, easing: 'steps(5, end)' });
+      ], { duration: CAST_MS - wait, delay: wait, easing: 'linear' });
     }
     pulse(from, 'gather', CAST_MS + 40);
   }
@@ -1082,7 +1082,7 @@ export function createBrawl(env) {
       const px = (u) => `translate(${at.x + Math.cos(a) * far * u}px, ${at.y + Math.sin(a) * far * u}px)`;
       fly(bit('mote', { width: `${big}px`, height: `${big}px`, background: cols[k % cols.length] }),
         [{ transform: px(0.3), opacity: 1 }, { transform: px(1), opacity: 1, offset: 0.72 }, { transform: px(1.12), opacity: 0 }],
-        { duration: k % 2 ? 300 : 360, easing: 'steps(6, end)' });
+        { duration: k % 2 ? 300 : 360, easing: 'linear' });
     }
     plate(at, kind, price);
   }
@@ -1112,14 +1112,14 @@ export function createBrawl(env) {
         { clipPath: 'inset(0 0% 0 0%)', offset: 0.6 },
         { clipPath: 'inset(0 30% 0 30%)', offset: 0.8 },
         { clipPath: 'inset(0 50% 0 50%)' },
-      ], { duration: 620, easing: 'steps(12, end)' });
+      ], { duration: 620, easing: 'linear' });
       const size = Math.max(3, Math.round(at.w / 13));
       [0, 40, 60, 130, 150, 240].forEach((wait, k) => {
         const x = at.x + (((k * 37) % 100) / 100 - 0.5) * w;
         const up = (y, o) => ({ transform: `translate(${x}px, ${y}px)`, opacity: o });
         fly(bit('mote', { width: `${size}px`, height: `${size}px`, background: GOLD[k % 3] }),
           [up(at.foot - size, 1), { ...up(at.top - at.h * 0.1, 1), offset: 0.8 }, up(at.top - at.h * 0.35, 0)],
-          { duration: 440 + (k % 3) * 70, delay: wait, easing: 'steps(7, end)' });
+          { duration: 440 + (k % 3) * 70, delay: wait, easing: 'linear' });
       });
     },
     // the glove is cocked: three bars shoot out of the caster the way it faces, and a star cracks where they end
@@ -1133,7 +1133,7 @@ export function createBrawl(env) {
         const go = (far, o) => ({ transform: `translateX(${Math.round(dir * at.w * far)}px)`, opacity: o });
         fly(bit('fx-line', { width: `${w}px`, height: `${u}px`, background: j ? '#FFF9E1' : '#F0C04A', left: `${Math.round(x0)}px`, top: `${Math.round(y - u / 2)}px` }),
           [go(0, 0), { ...go(0.25, 1), offset: 0.3 }, { ...go(0.6, 1), offset: 0.8 }, go(0.75, 0)],
-          { duration: 420 - wait, delay: wait, easing: 'steps(8, end)' });
+          { duration: 420 - wait, delay: wait, easing: 'linear' });
       });
       after(200, () => pow(at.x + dir * at.w * 1.05, at.y, false));
     },
@@ -1153,7 +1153,7 @@ export function createBrawl(env) {
           { transform: `translateX(${at.x}px)`, opacity: 1 },
           { transform: `translateX(${end}px)`, opacity: 1, offset: 0.92 },
           { transform: `translateX(${end}px)`, opacity: 0 },
-        ], { duration: far / speed, easing: `steps(${Math.max(4, Math.round(far / 12))}, end)` });
+        ], { duration: far / speed, easing: 'linear' });
       }
       for (const id of to) { const p = placeOf(ftEl(id)); after(p ? Math.abs(p.x - at.x) / speed : 0, () => landOn(id, 'blank')); }
     },
@@ -1172,7 +1172,7 @@ export function createBrawl(env) {
           { transform: `translateX(${at.x}px)`, opacity: 1 },
           { transform: `translateX(${end}px)`, opacity: 1, offset: 0.92 },
           { transform: `translateX(${end}px)`, opacity: 0 },
-        ], { duration: far / speed, easing: `steps(${Math.max(4, Math.round(far / 12))}, end)` });
+        ], { duration: far / speed, easing: 'linear' });
       }
       for (const id of to) { const p = placeOf(ftEl(id)); after(p ? Math.abs(p.x - at.x) / speed : 0, () => landOn(id, 'babel')); }
     },
@@ -1205,7 +1205,7 @@ export function createBrawl(env) {
             { transform: `translate(${x}px, ${at.top + at.h * (0.25 + ((k * 53) % 50) / 100)}px)`, opacity: 1 },
             { transform: `translate(${x + lean}px, ${at.foot - size}px)`, opacity: 1, offset: 0.85 },
             { transform: `translate(${x + lean * 2}px, ${at.foot - size}px)`, opacity: 0 },
-          ], { duration: 340 + (k % 3) * 60, delay: wait, easing: 'steps(6, end)' });
+          ], { duration: 340 + (k % 3) * 60, delay: wait, easing: 'linear' });
         });
       }
     }
@@ -1223,7 +1223,7 @@ export function createBrawl(env) {
         { transform: `translate(${x}px, ${y}px)`, opacity: 1 },
         { transform: `translate(${x + dx * 0.6}px, ${y + fall * 0.3}px)`, opacity: 1, offset: 0.4 },
         { transform: `translate(${x + dx}px, ${y + fall}px)`, opacity: 0 },
-      ], { duration: 380 + Math.random() * 300, delay: Math.random() * 120, easing: 'steps(6, end)' });
+      ], { duration: 380 + Math.random() * 300, delay: Math.random() * 120, easing: 'linear' });
     }
   }
   // My verse turns back to front: the glass flips over on its middle, and the words on its other face run the other
@@ -1286,7 +1286,7 @@ export function createBrawl(env) {
           { transform: 'none', opacity: 1 },
           { transform: 'translateY(-6px)', opacity: 1, offset: 0.25 },
           { transform: 'translateY(72px)', opacity: 0 },
-        ], { duration: 420, delay: 90 * k, easing: 'steps(6, end)', fill: 'both' });
+        ], { duration: 420, delay: 90 * k, easing: 'linear', fill: 'both' });
         if (k === keys.length - 1) fall.onfinish = () => ghost.remove();
       });
     }
@@ -1532,7 +1532,7 @@ export function createBrawl(env) {
       const fly = s.animate([
         { transform: `translate(${x}px, ${y}px)`, opacity: 1 },
         { transform: `translate(${x + Math.cos(a) * far}px, ${y + Math.sin(a) * far + 18}px)`, opacity: 0 },
-      ], { duration: 520 + Math.random() * 260, easing: 'steps(6, end)' });
+      ], { duration: 520 + Math.random() * 260, easing: 'linear' });
       fly.onfinish = () => s.remove();
     }
   }

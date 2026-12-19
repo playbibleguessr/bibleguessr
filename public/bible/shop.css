@@ -80,16 +80,16 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 @keyframes shop-pop { 0% { scale: 0.9 1.08; } 55% { scale: 1.05 0.96; } 100% { scale: 1 1; } }
 @keyframes shop-cheer { 0%, 50%, 100% { translate: -50% 0; } 25%, 75% { translate: -50% -16%; } }
 @keyframes shop-bump { from { scale: 1.35; color: #FFF6CF; } }
-.shop[open] { animation: shop-fade 180ms steps(4, end); }
-.shop[open] .shop-board { animation: shop-drop 280ms steps(7, end) both; }
-.shop[open] .shop-plank { animation: shop-rise 280ms steps(7, end) 60ms both; }
-.shop[open] .shop-stand { animation: shop-rise 280ms steps(7, end) 30ms both; }
-.shop.leaving { animation: shop-out 130ms steps(3, end) forwards; pointer-events: none; }
-.shop-grid.swap { animation: shop-swap 160ms steps(4, end); }
-.shop-me.pop { animation: shop-pop 220ms steps(5, end); }
-.shop-me.cheer { animation: shop-cheer 560ms steps(8, end); }
+.shop[open] { animation: shop-fade 180ms linear; }
+.shop[open] .shop-board { animation: shop-drop 280ms linear both; }
+.shop[open] .shop-plank { animation: shop-rise 280ms linear 60ms both; }
+.shop[open] .shop-stand { animation: shop-rise 280ms linear 30ms both; }
+.shop.leaving { animation: shop-out 130ms linear forwards; pointer-events: none; }
+.shop-grid.swap { animation: shop-swap 160ms linear; }
+.shop-me.pop { animation: shop-pop 220ms linear; }
+.shop-me.cheer { animation: shop-cheer 560ms linear; }
 .shop-purse b { display: inline-block; transform-origin: 100% 50%; }
-.shop-purse.bump b { animation: shop-bump 300ms steps(5, end); }
+.shop-purse.bump b { animation: shop-bump 300ms linear; }
 .shop-tile:active { translate: 0 2px; }
 .shop-tile[aria-selected="true"]:active { translate: -2px 0; }
 @media (prefers-reduced-motion: reduce) {
