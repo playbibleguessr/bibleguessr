@@ -791,8 +791,10 @@ function createAccounts({
       if (!Number.isInteger(r.d) || r.d < 0 || r.d >= VERSES) return json(res, 400, { error: 'rounds' });
       e.said += 1;
       e.ms += Math.min(Math.floor(ms), ROUND_MS_MAX);
-      e.acc += accFor(r.d);
-      e.pay += Math.pow(0.5, r.d / OLD_HALF);      // 经验和金币还按原来的曲线发（只改了显示的准确率）
+      // z：这一节用了铁拳、书卷没猜对，是 0 分（2026-12-19）：准确率和奖励都按 0 算
+      const zero = r.z === true && r.bk !== true && r.d > 0;
+      e.acc += zero ? 0 : accFor(r.d);
+      e.pay += zero ? 0 : Math.pow(0.5, r.d / OLD_HALF);      // 经验和金币还按原来的曲线发（只改了显示的准确率）
       if (r.d === 0) e.exact += 1;
       if (r.d === 0 || r.bk === true) e.book += 1;
     }

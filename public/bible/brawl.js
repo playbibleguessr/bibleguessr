@@ -103,11 +103,14 @@ const PIX = {
   book: ['............', '.####..####.', '#....##....#', '#.##.##.##.#', '#....##....#', '#.##.##.##.#', '#....##....#', '#.##.##.##.#', '#....##....#', '.####..####.', '.....##.....', '............'],
   blank: ['............', '............', '....####....', '....#..#....', '#####..#####', '#...#..#...#', '#...#..#...#', '#####..#####', '....#..#....', '....####....', '............', '............'],
   dark: ['............', '..##....##..', '..##....##..', '.##########.', '.##########.', '.##########.', '..########..', '...######...', '....####....', '.....##.....', '.....##.....', '.....##.....'],
+  swap: ['............', '..#######...', '.#.......#..', '.#......###.', '.#.......#..', '............', '............', '..#.......#.', '.###......#.', '..#.......#.', '...#######..', '............'],
   left: ['............', '........##..', '......####..', '....######..', '..########..', '##########..', '##########..', '..########..', '....######..', '......####..', '........##..', '............'],
 };
-// All five skills have a drawn picture (img/sk-*.png; the Iron Fist's glove and Babel's tower came on 2026-12-13).
-// The squares above are what is shown for a name with no picture: today only the arrow.
-const PIX_ART = { book: 'book', blank: 'lock', dark: 'plug', fist: 'fist', babel: 'babel' };
+// All six skills have a drawn picture (img/sk-*.png; the Iron Fist's glove and Babel's tower came on 2026-12-13,
+// the Reroll's sheet and arrows, W70, on 2026-12-19). The squares above are what is shown for a name with no picture:
+// today only the arrow.
+const PIX_ART = { book: 'book', blank: 'lock', dark: 'plug', fist: 'fist', babel: 'babel', swap: 'swap' };
+export function skillPix(name, size = 0) { return pix(name, size); }
 function pix(name, size = 0) {
   if (PIX_ART[name]) return `<img class="pix-art" src="/img/sk-${PIX_ART[name]}.png?v=1" alt="" width="${size || 24}" height="${size || 24}" draggable="false">`;
   let out = '';
@@ -130,12 +133,12 @@ const T = {
     punch: 'Punch!', answer: 'Answer', punched: 'Punched', answered: 'Answered', noPunch: 'No punch', waitAll: 'Waiting for the others…',
     book: 'Book', chapter: 'Chapter', verse: 'Verse', close: 'Close', ot: 'OT', nt: 'NT', ntLine: 'New Testament', rod: 'Where in the Bible',
     t_exact: 'Spot on!', t_heavy: 'Heavy hit', t_hit: 'Hit', t_graze: 'Graze', t_miss: 'Miss', t_none: 'No punch',
-    s_book: 'Oracle', s_fist: 'Ironfist', s_blank: 'Disarm', s_babel: 'Babel', s_dark: 'Eclipse', punchFist: 'Ironfist!',
+    s_book: 'Oracle', s_fist: 'Ironfist', s_swap: 'Reroll', s_blank: 'Disarm', s_babel: 'Babel', s_dark: 'Eclipse', punchFist: 'Ironfist!',
     anyone: 'Random', e_cd: 'Cooling down: {n} more round', e_cds: 'Cooling down: {n} more rounds', cdLeft: 'Rounds left: {n}', e_mp: 'Needs {n} MP', e_early: 'Not ready yet', e_target: 'No rival left to hit',
     e_wait0: 'Wait for the verse to appear', e_waitHalf: 'Wait until half the verse is shown', e_waitPart: 'Wait until {n}% of the verse is shown', e_waitAll: 'Wait until the whole verse is shown', e_waitSecs: 'Wait {n}s after the verse appears', cost: '{n} MP',
     e_closed: 'Too late', e_net: 'Lost connection for a moment. Try again', e_answered: "You've already punched", e_ghost: 'Ghosts can only use skills on rivals', e_used: 'Already used this round', e_either: 'Oracle and Ironfist: only one per round',
-    e_dark: 'Your big screen is dark. Unavailable this round',
-    blanked: 'Disarmed! Only a bare slider is left', darked: 'Your big screen has gone dark!', babeled: 'Your verse has been reversed!', fisted: 'Guess only the book. The right book scores full marks', full: 'Enough MP! Lit skills are ready',
+    e_dark: 'Your big screen is dark. Unavailable this round', e_late: 'Not in the last {n}s of a round', swapped: 'New verse! Guess again',
+    blanked: 'Disarmed! Only a bare slider is left', darked: 'Your big screen has gone dark!', babeled: 'Your verse has been reversed!', fisted: 'Guess only the book. Right book: full marks. Wrong book: zero', full: 'Enough MP! Lit skills are ready',
     ghost: "You're a ghost now. Keep answering to earn MP, and use skills on the living",
     target: 'Target', truth: 'It was',
     watching: 'Spectating', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
@@ -149,12 +152,12 @@ const T = {
     punch: '出拳！', answer: '作答', punched: '已出拳', answered: '已作答', noPunch: '没出拳', waitAll: '等其他人…',
     book: '书卷', chapter: '章', verse: '节', close: '关闭', ot: '旧约', nt: '新约', ntLine: '新约', rod: '出自哪里',
     t_exact: '全中！', t_heavy: '重击', t_hit: '普攻', t_graze: '擦伤', t_miss: '打空', t_none: '没出拳',
-    s_book: '天启', s_fist: '铁拳', s_blank: '缴械', s_babel: '巴别', s_dark: '熄灯', punchFist: '铁拳！',
+    s_book: '天启', s_fist: '铁拳', s_swap: '翻篇', s_blank: '缴械', s_babel: '巴别', s_dark: '熄灯', punchFist: '铁拳！',
     anyone: '随机', e_cd: '冷却中，还要 {n} 回合', e_cds: '冷却中，还要 {n} 回合', cdLeft: '还要 {n} 回合', e_mp: '蓝不够，要 {n}', e_early: '还不能用', e_target: '现在没人会中招',
     e_wait0: '经文出来才能用', e_waitHalf: '经文出到一半才能用', e_waitPart: '经文出到 {n}% 才能用', e_waitAll: '经文出完才能用', e_waitSecs: '经文出现 {n} 秒后才能用', cost: '{n} 蓝',
     e_closed: '来不及了', e_net: '网络卡了一下，再试一次', e_answered: '你已经出拳了', e_ghost: '幽灵只能对对手放技能', e_used: '这回合用过了', e_either: '天启和铁拳一回合只能用一个',
-    e_dark: '大屏幕熄灯了，这回合用不了',
-    blanked: '被缴械了，只剩一根滑块！', darked: '你的大屏幕熄灯了！', babeled: '你的经文被倒过来了！', fisted: '只猜书卷，猜对就是满分', full: '蓝够了，亮着的技能可以用',
+    e_dark: '大屏幕熄灯了，这回合用不了', e_late: '最后 {n} 秒不能用', swapped: '经文换了，重新猜！',
+    blanked: '被缴械了，只剩一根滑块！', darked: '你的大屏幕熄灯了！', babeled: '你的经文被倒过来了！', fisted: '只猜书卷：猜对满分，猜错 0 分', full: '蓝够了，亮着的技能可以用',
     ghost: '你变成幽灵了：接着答题攒蓝，放技能捣乱',
     target: '目标', truth: '出自',
     watching: '观战中', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
@@ -164,15 +167,18 @@ const T = {
     m_ffa: '大乱斗', m_teams: '队伍对决', m_royale: '大逃杀', team0: '红队', team1: '蓝队', teamWin: '{x}获胜！', farOut: '猜得最远的出局', out: '出局！', road: '冠军之路',
   },
 };
-const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', either: 'e_either', target: 'e_target', dark: 'e_dark', cd: 'e_cd', unavailable: 'e_net' };
-// The five skills, in the order they stand on the deck (what each is called is in T: s_book and so on). Each has its
+const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', either: 'e_either', target: 'e_target', dark: 'e_dark', cd: 'e_cd', late: 'e_late', unavailable: 'e_net' };
+// The six skills, in the order they stand on the deck (what each is called is in T: s_book and so on). Each has its
 // price in mana and its moment: how much of the verse must be up before it can be used (cost and from, in
-// site/brawl-config.js). The first two are for me; the other three fall on every rival still in the fight who has not
-// punched yet, for this round only.
-//   book   Oracle: I am told the book          fist   Ironfist: the book alone is my answer, and the right book is full marks
-//   blank  Disarm: their three keys are gone   babel  Babel: their verse is turned back to front   dark  Eclipse: their screen is dead
-const SKILLS = ['book', 'fist', 'blank', 'babel', 'dark'];
-const SELF = new Set(['book', 'fist']);
+// site/brawl-config.js). The first three are for me; the other three fall on every rival still in the fight who has
+// not punched yet, for this round only. Disarm stands last: it is the dearest (the user, 2026-12-19).
+//   book   Oracle: I am told the book          fist   Ironfist: the book alone is my answer; the right book is full marks, a wrong one nothing
+//   swap   Reroll: the round's verse is changed for an easy one, for everybody; punches already thrown are void
+//   babel  Babel: their verse is turned back to front   dark  Eclipse: their screen is dead   blank  Disarm: their three keys are gone
+const SKILLS = ['book', 'fist', 'swap', 'babel', 'dark', 'blank'];
+const SELF = new Set(['book', 'fist', 'swap']);
+// Oracle and Ironfist do not go together in one round; the Reroll goes with either
+const PAIR = { book: 'fist', fist: 'book' };
 const FOE = SKILLS.filter((k) => !SELF.has(k));
 // A verse turned back to front, letter by letter (Babel). Brackets and quotation marks are swapped for their partners,
 // so they still open and close the right way round.
@@ -184,8 +190,8 @@ const backwards = (text, byWord) => (byWord
   : Array.from(text).reverse().map((c) => PAIRS[c] || c).join(''));
 // What the five skills do, for the guide a room's screen opens (app.js puts it up). rules: { skills } as the server
 // has them (bw:rules), so the price, the rest between two uses and the moment are the ones the game is played with.
-const GUIDE = { en: {"book": "Tells you which book the verse is from", "fist": "Guess only the book. The right book scores full marks", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle or Ironfist"}, zh: {"book": "直接告诉你是哪一卷书", "fist": "只猜书卷，猜对就是满分", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来", "dark": "对手的大屏幕熄灭，天启和铁拳也用不了"} };
-const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gEither": "Only one of these two per round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能用", "gSelf": "给自己", "gFoe": "打所有对手", "gEither": "这两个一回合只能用一个"} };
+const GUIDE = { en: {"book": "Tells you which book the verse is from", "fist": "Guess only the book. The right book scores full marks, a wrong book scores zero", "swap": "Swaps this round's verse for an easy one, for everyone. Punches already thrown are void: guess again", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle, Ironfist or Reroll"}, zh: {"book": "直接告诉你是哪一卷书", "fist": "只猜书卷：猜对就是满分，猜错就是 0 分", "swap": "把这一回合的经文换成一节简单的，所有人的都换；已经出拳的要重新猜", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来", "dark": "对手的大屏幕熄灭，天启、铁拳和翻篇也用不了"} };
+const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gEither": "Oracle and Ironfist: only one per round", "gUntil": "Not in the last {n}s of a round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能用", "gSelf": "给自己", "gFoe": "打所有对手", "gEither": "天启和铁拳一回合只能用一个", "gUntil": "回合最后 {n} 秒不能用"} };
 export function skillGuideHTML(lang, rules) {
   const L = lang === 'zh' ? 'zh' : 'en';
   const w = (key, vars = {}) => GUIDE_T[L][key].replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
@@ -196,7 +202,7 @@ export function skillGuideHTML(lang, rules) {
       <span class="gd-ico" aria-hidden="true">${pix(k, 28)}</span>
       <b>${T[L]['s_' + k]}</b>
       <span class="gd-num"><i class="num">${w('gCost', { n: r.cost })}</i>${r.cd > 0 ? `<small>${w(r.cd === 1 ? 'gCd' : 'gCds', { n: r.cd })}</small>` : ''}</span>
-      <p>${GUIDE[L][k]}${secs ? `<small>${w('gWait', { n: secs })}</small>` : ''}</p>
+      <p>${GUIDE[L][k]}${secs ? `<small>${w('gWait', { n: secs })}</small>` : ''}${r.until > 0 ? `<small>${w('gUntil', { n: Math.round(r.until / 1000) })}</small>` : ''}</p>
     </li>`;
   };
   return `<div class="gd-body">
@@ -209,7 +215,7 @@ export function skillGuideHTML(lang, rules) {
 const CAST_MS = 220;
 const FAMILY = { self: ['#61BAC6', '#FFF9E1', '#B3DBD2'], foe: ['#C5B2D8', '#FFF9E1', '#E4D5DE'] };
 const GOLD = ['#F0C04A', '#FFF9E1', '#F6DD93'];
-const VOICE = { book: 'skillBook', fist: 'skillFist', blank: 'skillBlank', babel: 'skillBabel', dark: 'skillDark' };
+const VOICE = { book: 'skillBook', fist: 'skillFist', swap: 'skillSwap', blank: 'skillBlank', babel: 'skillBabel', dark: 'skillDark' };
 
 // The ring the fighters stand in is a picture (img/ring.png): seen from the front and a little above, the red corner
 // on the left and the blue one on the right. Where the fighters are stood on it is spots(), further down.
@@ -277,6 +283,8 @@ export function createBrawl(env) {
       // to front · fist: I have armed the Iron Fist (the book alone is my answer) · gift: the book I was told · at:
       // where my thumb is on a wiped bar
       fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, gift: null, used: {}, cd: {}, at: null, busy: false, toldFull: false,
+      // q: how many times this round's verse has been changed (Reroll) · hold: until when my Eclipse waits again after one
+      q: 0, hold: 0, holdFrom: 0,
       result: null, final: null, shown: -1, sum: [], card: '',
     };
   }
@@ -324,6 +332,7 @@ export function createBrawl(env) {
     if (d.k === 'round') round(d);
     else if (d.k === 'in') { const p = G.pl.get(d.id); if (p) { p.in = true; markFighter(p); if (d.id !== me.id && G.phase !== 'show') sound.play('tick'); paintWait(); paintSkills(); } }
     else if (d.k === 'fx') fx(d);
+    else if (d.k === 'gift') gifted(d);
     else if (d.k === 'result') { if (d.r === G.r) result(d); else sync(); }
   }
   // ask the server where things stand: on walking in, and whenever the line has been down
@@ -382,18 +391,21 @@ export function createBrawl(env) {
       r: d.r, mult: d.mult, text: { en: d.en, zh: d.zh }, ms: d.ms, phase: 'ask',
       t0: snap ? Date.now() - snap.since : Date.now() + d.lead, ends: snap ? Date.now() + snap.left : Date.now() + d.lead + d.ms,
       sel: { b: null, c: null, v: null }, bare: false, aim: null, locked: null, blind: false,
-      fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, gift: null, used: {}, at: null, busy: false,
+      fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, gift: null, used: {}, at: null, busy: false, q: 0, hold: 0, holdFrom: 0,
       result: null, shown: -1, sum: [],
     });
     lastWarn = 0;
     if (snap) {
       for (const p of snap.pl) { const q = G.pl.get(p.id); if (q) q.in = !!p.in; }
       for (const kind of FOE) for (const id of (snap.hex && snap.hex[kind]) || []) G.hex[kind].add(id);
+      G.q = Number.isInteger(snap.q) ? snap.q : 0;
       if (snap.me) {
         G.aim = snap.me.aim || null;
         G.fx = { blank: !!snap.me.blank, babel: !!snap.me.babel, dark: !!snap.me.dark };
         G.back = G.fx.babel;
         if (snap.me.fist) { G.fist = true; G.used.fist = true; }
+        if (snap.me.swap) G.used.swap = true;
+        if (snap.me.hold > 0) { G.holdFrom = Date.now(); G.hold = Date.now() + snap.me.hold; }
         if (snap.me.book !== null && snap.me.book !== undefined) { G.gift = snap.me.book; G.used.book = true; if (!G.fx.blank) G.sel.b = snap.me.book; }
         if (G.fx.blank) G.bare = true;
         if (snap.me.ans) { G.locked = { ...snap.me.ans }; G.sel = { ...snap.me.ans }; G.blind = G.fx.blank; G.phase = 'wait'; }
@@ -745,7 +757,8 @@ export function createBrawl(env) {
   // (A skill with `after` goes by the clock alone: that many milliseconds from the verse's first letter.)
   function opensAt(k) {
     const def = G.cfg.skills[k];
-    if (Number.isFinite(def.after)) return G.t0 + def.after;
+    // (an Eclipse waits its second again after someone else's Reroll: G.hold)
+    if (Number.isFinite(def.after)) return Math.max(G.t0 + def.after, k === 'dark' ? G.hold || 0 : 0);
     const { per, all } = pace();
     return G.t0 + Math.max(per, all * (def.from || 0));
   }
@@ -777,7 +790,9 @@ export function createBrawl(env) {
     if (self && G.fx.dark) return { ok: false, why: 'e_dark' };
     if (self && G.used[k]) return { ok: false, why: 'e_used' };
     // the Oracle and the Iron Fist do not go together: whichever is used first shuts the other for the round
-    if (self && G.used[k === 'book' ? 'fist' : 'book']) return { ok: false, why: 'e_either' };
+    if (PAIR[k] && G.used[PAIR[k]]) return { ok: false, why: 'e_either' };
+    // the Reroll shuts for the last seconds of a round: there would be no time left to choose again
+    if (def.until > 0 && Date.now() > G.ends - def.until) return { ok: false, why: 'e_late', vars: { n: Math.round(def.until / 1000) } };
     const cool = self ? 0 : cooling(k);
     if (cool > 0) return { ok: false, why: cool > 1 ? 'e_cds' : 'e_cd', vars: { n: cool } };
     if (p.mp < def.cost) return { ok: false, why: 'e_mp', vars: { n: def.cost } };
@@ -797,7 +812,15 @@ export function createBrawl(env) {
       b.classList.toggle('ready', st.ok && !G.busy);
       b.classList.toggle('poor', !p || !def || p.mp < def.cost);      // I have not got its price: the price in its corner is dull
       // dead for this round: with the screen (a blackout), or because the other of my own two has been used
-      b.classList.toggle('cut', asking && SELF.has(k) && (!!G.fx.dark || !!G.used[k === 'book' ? 'fist' : 'book']));
+      // (the Reroll also once it has been used, and for the last seconds of a round, when it is shut)
+      const span = asking && def && def.until > 0 ? [G.t0, G.ends - def.until] : null;
+      const late = !!span && now > span[1];
+      b.classList.toggle('cut', asking && SELF.has(k) && (!!G.fx.dark || (!!PAIR[k] && !!G.used[PAIR[k]]) || late || (k === 'swap' && !!G.used.swap)));
+      // The Reroll's time runs out as the round goes: a line along its foot, full when the verse comes up, drains
+      // to nothing at the moment the key shuts, and then the key goes grey (the user, 2026-12-19)
+      const closing = !!span && now >= span[0] && !late && !G.fx.dark && !G.used.swap && !!p && p.alive && G.phase === 'ask';
+      b.classList.toggle('closing', closing);
+      if (closing) b.style.setProperty('--left', `${(clamp((span[1] - now) / Math.max(1, span[1] - span[0]), 0, 1) * 100).toFixed(1)}%`);
       // Cooling: the key is dark. In the round it was thrown that is all; in the rounds after, the number of rounds
       // it is still shut for (this one counted) stands where its icon was: 2, then 1 for a skill that cools two.
       const cool = SELF.has(k) ? 0 : cooling(k);
@@ -810,7 +833,8 @@ export function createBrawl(env) {
       const opens = asking && def ? opensAt(k) : 0;
       const shut = asking && now < opens;
       b.classList.toggle('shut', shut);
-      if (shut) b.style.setProperty('--open', `${Math.round(clamp((now - G.t0) / Math.max(1, opens - G.t0), 0, 1) * 100)}%`);
+      const since = k === 'dark' && G.hold > G.t0 && opens === G.hold ? G.holdFrom : G.t0;      // (an Eclipse held back by a Reroll fills from the Reroll)
+      if (shut) b.style.setProperty('--open', `${Math.round(clamp((now - since) / Math.max(1, opens - since), 0, 1) * 100)}%`);
       b.setAttribute('aria-disabled', String(!st.ok));
     }
   }
@@ -835,7 +859,8 @@ export function createBrawl(env) {
     if (cool > 0) notes.push(t(cool === 1 ? 'e_cd' : 'e_cds', { n: cool }));
     else if (def.cd > 0) notes.push(w(def.cd === 1 ? 'gCd' : 'gCds', { n: def.cd }));
     if (secs) notes.push(w('gWait', { n: secs }));
-    if (SELF.has(k)) notes.push(t('e_either'));
+    if (PAIR[k]) notes.push(t('e_either'));
+    if (def.until > 0) notes.push(w('gUntil', { n: Math.round(def.until / 1000) }));
     return `<p class="tip-head"><b>${t('s_' + k)}</b><i class="num">${w('gCost', { n: def.cost })}</i></p><p class="tip-what">${GUIDE[L][k]}</p>${notes.map((n) => `<p class="tip-note">${esc(n)}</p>`).join('')}`;
   }
   function showTip(b) {
@@ -1028,6 +1053,7 @@ export function createBrawl(env) {
     const price = f && was > f.mp ? was - f.mp : G.cfg.skills[kind].cost;
     const to = !SELF.has(kind) && Array.isArray(d.to) ? d.to : [];
     for (const id of to) G.hex[kind].add(id);
+    if (kind === 'swap') swapped(d);      // the verse is another one from this moment, whatever is drawn after
     const from = ftEl(d.f);
     const at = placeOf(from);
     paintSkills();
@@ -1046,6 +1072,46 @@ export function createBrawl(env) {
       sound.play(VOICE[kind]);
       ENDING[kind](at, to);
     });
+  }
+  // The Reroll: the round's verse is changed, for everybody, at once. Every punch thrown at the old one is void, mine
+  // too: I choose again (the keys come back empty, the bare bar's thumb is lifted). What holds for the round still
+  // holds: an Iron Fist stays armed, taken keys stay taken, a verse turned back to front is the new one turned, a dead
+  // screen stays dead. The book an Oracle told is told again by the server, for the new verse (gifted()). The clock
+  // runs on. Everybody else's Eclipse waits its second again.
+  function swapped(d) {
+    if (!G || (G.phase !== 'ask' && G.phase !== 'wait') || typeof d.en !== 'string' || typeof d.zh !== 'string') return;
+    G.text = { en: d.en, zh: d.zh };
+    G.q = Number.isInteger(d.q) ? d.q : G.q + 1;
+    for (const p of G.pl.values()) p.in = false;
+    const my = mine();
+    if (my) {
+      if (Date.now() < G.ends) G.phase = 'ask';
+      G.locked = null;
+      G.blind = false;
+      G.sel = { b: null, c: null, v: null };
+      G.at = null;
+      G.gift = null;      // told again in a moment, if I had an Oracle
+      const wait = G.cfg.skills.dark && Number.isFinite(G.cfg.skills.dark.after) ? G.cfg.skills.dark.after : 0;
+      if (d.f !== me.id && wait > 0) { G.holdFrom = Date.now(); G.hold = G.holdFrom + wait; }
+    }
+    els.rim.classList.remove('on');
+    paintScreen();
+    screen('on');
+    markAll();
+    paintDeck();
+    toast(t('swapped'));
+    if (d.f !== me.id) buzz('tap');
+  }
+  // the book of the round's new verse, for me alone: I had an Oracle when the verse was changed
+  function gifted(d) {
+    if (!G || d.r !== G.r || d.q !== G.q || !Number.isInteger(d.b) || !bible.books[d.b] || (G.phase !== 'ask' && G.phase !== 'wait')) return;
+    G.gift = d.b;
+    G.used.book = true;
+    if (G.phase === 'ask') {
+      if (!G.bare) { const one = bible.books[d.b].ch.length === 1; G.sel = { b: d.b, c: one ? 1 : null, v: null }; }
+      paintDeck();
+      pulse($('.pick[data-level="book"], .well-gift', els.app), 'stamped', 700);
+    }
   }
   // beat one: the price leaves the bar. `left` is how full the bar will be afterwards (0 to 1).
   function draw(from, at, kind, price, left) {
@@ -1121,6 +1187,15 @@ export function createBrawl(env) {
           [up(at.foot - size, 1), { ...up(at.top - at.h * 0.1, 1), offset: 0.8 }, up(at.top - at.h * 0.35, 0)],
           { duration: 440 + (k % 3) * 70, delay: wait, easing: 'linear' });
       });
+    },
+    // the page is turned: sparks drop from the foot of the big screen, whose verse has just changed
+    swap() {
+      const scr = $('#jumbo');
+      const host = $('#fx');
+      if (!scr || !host) return;
+      const box = host.getBoundingClientRect();
+      const r = scr.getBoundingClientRect();
+      [[0.3, 0, 5], [0.7, 70, 5], [0.5, 140, 6]].forEach(([u, wait, n]) => after(wait, () => shower(r.left - box.left + r.width * u, r.bottom - box.top - 2, n)));
     },
     // the glove is cocked: three bars shoot out of the caster the way it faces, and a star cracks where they end
     fist(at) {
@@ -1500,8 +1575,10 @@ export function createBrawl(env) {
     if (el && !reduced) { el.classList.remove('jab'); void el.offsetWidth; el.classList.add('jab'); setTimeout(() => el.classList.remove('jab'), 400); }
     paintDeck();
     markAll();
-    const res = await room.send('bw:answer', { b: G.locked.b, c: G.locked.c, v: G.locked.v, aim });
-    if (!G || G.r !== r || G.phase !== 'wait') return;
+    const q = G.q;
+    const res = await room.send('bw:answer', { b: G.locked.b, c: G.locked.c, v: G.locked.v, aim, q });
+    // (the verse was changed under my punch: swapped() has already handed the choice back)
+    if (!G || G.r !== r || G.q !== q || G.phase !== 'wait') return;
     if (!res.ok && res.code === 'unavailable' && Date.now() < G.ends) {
       // it never got there: hand the choice back
       G.phase = 'ask';
@@ -1743,7 +1820,7 @@ export function createBrawl(env) {
     // the chooser first, while it is up: a number typed there is a chapter or a verse
     if (G.phase === 'ask' && picker && picker.isOpen && picker.key(e)) return true;
     // 1 to 5 are the skills. The three for the others can still be thrown after my own punch is in.
-    if (/^[1-5]$/.test(k) && (G.phase === 'ask' || G.phase === 'wait')) { useSkill(SKILLS[Number(k) - 1]); return true; }
+    if (/^[1-6]$/.test(k) && (G.phase === 'ask' || G.phase === 'wait')) { useSkill(SKILLS[Number(k) - 1]); return true; }
     if (G.phase !== 'ask') return false;
     if (k === 'Enter') { const b = $('#go'); if (b && !b.disabled) b.click(); return true; }
     if (picker && picker.key(e)) return true;

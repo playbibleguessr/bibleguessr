@@ -385,7 +385,7 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 .bw-bar i { position: relative; display: block; height: calc(var(--px) * 2.5); background: #404E5E; box-shadow: 0 0 0 var(--ln) #212E3D; }
 .bw-bar .num { font-size: 22px; line-height: 0.7; text-align: right; text-shadow: none; }
 .bw-bars.ghost .bw-bar.hp { opacity: 0.35; }
-.skills { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--px) * 1.5); min-width: 0; padding: var(--ln); }
+.skills { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--px) * 1.5); min-width: 0; padding: var(--ln); }
 .skill {
   position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 0; min-height: calc(var(--px) * 11); margin: 0; padding: 3px 2px 2px; border: 0;
   font: inherit; font-size: var(--t-xs); line-height: 14px; color: var(--ink-2); background: var(--paper-2); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -393,16 +393,19 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 }
 .skill svg { width: 24px; height: 24px; opacity: 0.55; }
 .skill span { max-width: 100%; overflow: hidden; white-space: nowrap; }
-/* the two for me, then a little apart the three for everyone else */
+/* the three for me, then a little apart the three for everyone else */
 .skill.foe { --glow: #C5B2D8; }
-.skill:nth-child(3) { margin-left: calc(var(--px) * 1.5); }
+.skill:not(.foe) + .skill.foe { margin-left: calc(var(--px) * 1.5); }
 /* its price, in the corner: blue when I have it, dull when I have not */
 .skill .cost { position: absolute; right: 0; top: 0; min-width: 20px; padding: 2px 3px 1px; font-style: normal; font-size: 18px; line-height: 0.75; text-align: center; color: #212E3D; background: #61BAC6; }
 .skill.poor .cost { color: #B0B4A6; background: #344353; }
 /* its moment has not come: a line along its foot fills as the verse comes up, and is full when the skill opens */
 .skill.shut::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--open, 0%); height: var(--ln); background: var(--glow); }
 .skill.poor.shut::after { background: #637C94; }
-/* my screen has been cut off: my own two skills are dead for the round, whatever mana I have */
+/* the Reroll's time runs out with the round: a line along its foot drains to nothing, and then the key is grey (.cut) */
+.skill.closing::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(to right, #F0C04A 0 var(--left, 100%), rgb(0 0 0 / 0.5) var(--left, 100%) 100%); pointer-events: none; }
+.skill.closing.poor::after { background: linear-gradient(to right, #8A7A52 0 var(--left, 100%), rgb(0 0 0 / 0.5) var(--left, 100%) 100%); }
+/* my screen has been cut off: my own skills are dead for the round, whatever mana I have */
 .skill.cut { color: #6A7C8C; background: #223447; animation: none; }
 .skill.cut svg { opacity: 0.3; color: inherit; }
 .skill.cut .cost { color: #6A7C8C; background: #2F4254; }
@@ -467,7 +470,7 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
   .bw-top { grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); gap: calc(var(--px) * 5); }
   .bw-bar i { height: calc(var(--px) * 3); }
   .skill { grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: calc(var(--px) * 2); font-size: var(--t-s); line-height: 1.1; padding-inline: calc(var(--px) * 2); }
-  .skill:nth-child(3) { margin-left: calc(var(--px) * 3); }
+  .skill:not(.foe) + .skill.foe { margin-left: calc(var(--px) * 3); }
 }
 /* ---------- a phone: everything a size smaller, so the arena keeps its room ---------- */
 @media (max-width: 599px) {
@@ -890,3 +893,11 @@ body[data-hall][data-view="play"] .hud[data-teams] { row-gap: calc(var(--px) * 1
 .team-dot { display: block; width: 14px; height: 14px; background: #E45841; box-shadow: 0 0 0 2px #13202F; }
 .bw-board li[data-team="1"] .team-dot { background: #4F8FDB; }
 @media (prefers-reduced-motion: reduce) { .team-bar.struck { animation: none; } .tb-meter u { transition: none; } }
+/* A phone with six skills (2026-12-19): beside the two bars each key was 36px wide, too small for a thumb and for
+   its name. The two bars now lie side by side on a line of their own, and the six keys have the whole width under
+   them (about 52px each). */
+@media (max-width: 599px) {
+  .bw-deck .bw-top:not(.gym-top) { grid-template-columns: minmax(0, 1fr); gap: calc(var(--px) * 1.5); }
+  .bw-deck .bw-top:not(.gym-top) .bw-bars { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(var(--px) * 3); }
+  .bw-deck .bw-top:not(.gym-top) .skill { font-size: 12px; letter-spacing: -0.02em; }
+}

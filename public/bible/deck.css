@@ -343,3 +343,12 @@ html:not([lang="en"]) .ch-key[data-len="s"] { font-size: 16px; }
   html[lang="en"] .gym-top .skills { grid-template-columns: repeat(2, minmax(98px, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .gym-top .skill.nope, .gym-top .bw-bars.gain .bw-bar.mp i b { animation: none; } }
+
+/* Solo's third skill, Reroll (2026-12-19). Three keys: a little narrower each on a wide screen; on a phone the bar
+   has a line of its own and the three keys the whole width under it (beside the bar they would not fit). */
+.gym-top .skills.n3 { grid-template-columns: repeat(3, minmax(calc(var(--px) * 20), 1fr)); }
+@media (max-width: 599px) {
+  .gym-top.n3 { grid-template-columns: minmax(0, 1fr); gap: calc(var(--px) * 1.5); }
+  .gym-top .skills.n3, html[lang="en"] .gym-top .skills.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+

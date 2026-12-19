@@ -17,7 +17,7 @@ import { createPicker } from '/bible/pick.js';
 import { openRoom, identify, isLive, goLive, palsOnline, invite, onInvite, onAccount } from '/bible/net.js';
 import { lifeBehind } from '/js/life.js';
 import { sceneFrame, watchScene } from '/bible/scene.js';
-import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML } from '/bible/brawl.js';
+import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML, skillPix } from '/bible/brawl.js';
 import { createGym } from '/bible/gym.js';
 import { createHall } from '/bible/hall.js';
 import { createChat } from '/bible/chat.js';
@@ -176,7 +176,7 @@ const T = {
     road: "Champion's Road", quitBout: 'Quit', roadSub: '16 boxers', roadAt: '{a} of {b} beaten', party: 'Party', partySub: 'Dozens in one room', soon: 'Coming soon',
     dare: 'Challenge a friend', dareAgain: 'Copy link', dareMaking: 'Creating link…', dareCopied: 'Link copied. Send it to a friend', dareFail: "Couldn't create the link. Try again", dareText: 'I scored {score} on these {n} verses in Bible Guessr. Can you beat me?',
     dareFrom: "{name}'s challenge", dareSet: '{n} verses, {d}', dareGo: 'Take the challenge', dareGone: 'This challenge has expired', dareWin: 'You win by {x}', dareLose: '{x} behind', dareTie: "It's a tie", dareBoard: 'Everyone who took this challenge', dareYou: 'You', darePass: 'Pass it on',
-    punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_fist: 'Ironfist', skTip_book: 'Tells you which book the verse is from', skTip_fist: 'Guess only the book. The right book scores full marks', skCost: '{n} MP',
+    punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_fist: 'Ironfist', sk_swap: 'Reroll', skTip_swap: 'Swaps this verse for an easy one', skLate: 'Not in the last {n}s', skSwapped: 'New verse!', skTip_book: 'Tells you which book the verse is from', skTip_fist: 'Guess only the book. The right book scores full marks, a wrong book scores zero', skCost: '{n} MP',
     slide: 'Slide through the whole Bible', stepBack: 'One verse back', stepOn: 'One verse forward',
     locked: 'Locked in', waitingFor: 'Waiting for {n}…', waitingAll: 'Everyone is in', noGuess: 'No guess',
     v_exact: 'Bullseye!', v_chapter: 'Right chapter', v_book: 'Right book', v_close: 'Close', v_warm: 'Warm', v_far: 'Far off', v_lost: 'Way off', v_none: "Time's up",
@@ -230,7 +230,7 @@ const T = {
     road: '冠军之路', quitBout: '退出', roadSub: '16 位拳手', roadAt: '已打赢 {a}/{b}', party: '聚会模式', partySub: '几十人同场', soon: '即将推出',
     dare: '挑战朋友', dareAgain: '复制链接', dareMaking: '正在生成链接…', dareCopied: '链接已复制，发给朋友吧', dareFail: '链接没生成出来，再试一次', dareText: '这 {n} 节经文我在 Bible Guessr 拿了 {score} 分，你能赢我吗？',
     dareFrom: '{name} 的战书', dareSet: '{n} 题，{d}', dareGo: '接受挑战', dareGone: '这封战书已经过期了', dareWin: '你赢了 {x} 分', dareLose: '差 {x} 分', dareTie: '打平了', dareBoard: '这封战书的战绩', dareYou: '我', darePass: '转发战书',
-    punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_fist: '铁拳', skTip_book: '直接告诉你是哪一卷书', skTip_fist: '只猜书卷，猜对就是满分', skCost: '{n} 蓝',
+    punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_fist: '铁拳', sk_swap: '翻篇', skTip_swap: '把这一节换成一节简单的经文', skLate: '最后 {n} 秒不能用', skSwapped: '经文换了！', skTip_book: '直接告诉你是哪一卷书', skTip_fist: '只猜书卷：猜对就是满分，猜错就是 0 分', skCost: '{n} 蓝',
     slide: '在整本圣经里滑动选经文', stepBack: '上一节', stepOn: '下一节',
     locked: '已确定', waitingFor: '等 {n} 人…', waitingAll: '都答完了', noGuess: '没作答',
     v_exact: '正中！', v_chapter: '同一章', v_book: '同一卷', v_close: '就在隔壁', v_warm: '不算远', v_far: '差远了', v_lost: '南辕北辙', v_none: '时间到',
@@ -872,7 +872,7 @@ const chat = createChat({ stage: $('#stage'), ring: stageIn, t: (key) => t(key),
 // ---------- choosing verses ----------
 // Every verse at the chosen level, in the part of the Bible being played, is as likely as any other.
 // The rules: no verse twice in one game, and none of the few that have no English words.
-function chooseVerses(cfg) {
+function chooseVerses(cfg, skip = null, tries = Infinity) {
   const runs = scopeRuns(cfg.s);
   let pool = [];
   for (const [a, n] of pools[LEVELS.indexOf(cfg.d)] || []) {
@@ -881,14 +881,23 @@ function chooseVerses(cfg) {
   let size = pool.reduce((sum, [, n]) => sum + n, 0);
   if (size < cfg.n * 3) { pool = runs.map(([a, z]) => [a, z - a]); size = pool.reduce((sum, [, n]) => sum + n, 0); }   // the levels did not load: any verse will do
   const picked = new Set();
-  while (picked.size < cfg.n) {
+  while (picked.size < cfg.n && tries-- > 0) {
     let k = Math.floor(Math.random() * size);
     for (const [a, n] of pool) {
-      if (k < n) { if (!bible.gaps.has(a + k)) picked.add(a + k); break; }
+      if (k < n) { if (!bible.gaps.has(a + k) && !(skip && skip.has(a + k))) picked.add(a + k); break; }
       k -= n;
     }
   }
   return [...picked];
+}
+// Reroll's new verse (2026-12-19): an easy one from the part of the Bible being played, not one of this game's;
+// if there is none left, any verse of that part.
+function easyVerse(cfg, skip) {
+  for (const d of ['easy', null]) {
+    const [q] = chooseVerses({ ...cfg, d, n: 1 }, skip, 400);
+    if (q !== undefined) return q;
+  }
+  return null;
 }
 
 // ---------- menu ----------
@@ -1390,9 +1399,10 @@ function soloLock(guess) {
   // the middle be the very verse, it is still one verse off.
   const part = !!S.play.locked && S.play.locked.v === null;
   const d = guess === null ? 0 : Math.max(Math.abs(guess - truth), part ? 1 : 0);
-  // Ironfist: the book alone was asked of me, and the right book is full marks (how far off stays what it was)
+  // Ironfist: the book alone was asked of me. The right book is full marks, a wrong book is nothing (the user,
+  // 2026-12-19; a wrong book used to score by how far off it was). How far off stays what it was.
   const fisted = !!S.play.fist && guess !== null && bible.refAt(guess).b === bible.refAt(truth).b;
-  const mine = guess === null ? null : { g: guess, d, s: fisted ? TOP : scoreFor(d) };
+  const mine = guess === null ? null : { g: guess, d, s: fisted ? TOP : S.play.fist ? 0 : scoreFor(d) };
   // what this answer gives back to the mana bar: the bar fills once the answer is up
   if (solo) {
     const gain = soloGain(truth, S.play.locked, !!S.play.fist);
@@ -1423,6 +1433,7 @@ function finishGame() {
     for (const r of S.rounds) {
       rec.n += 1;
       const row = { d: Number.isInteger(r.guess) && Number.isInteger(r.d) ? r.d : null, ms: Math.round(r.ms || 0), bk: false };
+      if (r.zero) row.z = true;      // an Ironfist on the wrong book: nothing (the profile's accuracy counts it as 0 too)
       sheet.push(row);
       if (!Number.isInteger(r.guess)) continue;
       const a = bible.refAt(r.truth), b = bible.refAt(r.guess);
@@ -1579,7 +1590,13 @@ async function renderDare(code) {
 // starts with one skill's worth, so the first verse can already try one. An Ironfist's right book gives back what a
 // right book gives (30), not a bullseye's 55: it must not pay for itself.
 const SOLO_MP = { cap: 200, start: 50, cost: 50, heavy: 40, heavyMax: 55, hit: 30, graze: 20, miss: 10 };
-const SOLO_SKILLS = ['book', 'fist'];
+// Reroll (2026-12-19, the user's request: solo has it too): the verse is swapped for an easy one, once a verse. Oracle
+// and Ironfist go on to the new verse. With a clock, not in its last 8 seconds (the clock does not start again). A
+// challenge I took has no Reroll: its verses are the challenger's, and everyone answers the same ones.
+const SOLO_SKILLS = ['book', 'fist', 'swap'];
+const SOLO_SWAP_UNTIL = 8000;
+const soloSkills = () => (solo && solo.duel ? SOLO_SKILLS.filter((k) => k !== 'swap') : SOLO_SKILLS);
+const swapShutAt = (p) => (p.ends ? p.ends - SOLO_SWAP_UNTIL : Infinity);
 function soloGain(truth, said, fist) {
   if (!said || said.b === null) return 0;
   const ref = bible.refAt(truth);
@@ -1590,7 +1607,8 @@ function soloGain(truth, said, fist) {
     const near = Math.min(1, Math.max(0, n > 1 ? 1 - Math.abs(said.v - ref.v) / (n - 1) : 1));
     return Math.round(SOLO_MP.heavy + (SOLO_MP.heavyMax - SOLO_MP.heavy) * near);
   }
-  return bible.books[said.b].g === bible.books[ref.b].g ? SOLO_MP.graze : SOLO_MP.miss;
+  // (an Ironfist on the wrong book is nothing, 2026-12-19: it gives back what a miss gives, as in the brawl)
+  return !fist && bible.books[said.b].g === bible.books[ref.b].g ? SOLO_MP.graze : SOLO_MP.miss;
 }
 // The bar and the two keys: over the three keys while a verse is asked, and over the answer too (where the bar fills
 // with what the answer gave back and the keys rest), so the deck is the same from the one to the other.
@@ -1598,11 +1616,12 @@ function soloTopHTML(asking) {
   if (S.mode !== 'solo' || !solo) return '';
   const p = S.play;
   const mp = asking ? solo.mp : solo.was ?? solo.mp;
-  const keys = SOLO_SKILLS.map((k) => `<button class="skill" type="button" data-kind="${k}" data-blip="off" title="${esc(t('skTip_' + k))}" aria-label="${esc(`${t('sk_' + k)}, ${t('skCost', { n: SOLO_MP.cost })}. ${t('skTip_' + k)}`)}"><img class="pix-art" src="/img/sk-${k}.png?v=1" alt="" width="24" height="24" draggable="false"><span>${t('sk_' + k)}</span><i class="cost num">${SOLO_MP.cost}</i></button>`).join('');
+  const list = soloSkills();
+  const keys = list.map((k) => `<button class="skill" type="button" data-kind="${k}" data-blip="off" title="${esc(t('skTip_' + k))}" aria-label="${esc(`${t('sk_' + k)}, ${t('skCost', { n: SOLO_MP.cost })}. ${t('skTip_' + k)}`)}">${skillPix(k)}<span>${t('sk_' + k)}</span><i class="cost num">${SOLO_MP.cost}</i></button>`).join('');
   return `
-        <div class="bw-top gym-top" id="gym-top"${asking ? '' : ' data-rest="1"'}>
+        <div class="bw-top gym-top${list.length > 2 ? ' n3' : ''}" id="gym-top"${asking ? '' : ' data-rest="1"'}>
           <div class="bw-bars" id="solo-bars" style="--mp:${(mp / SOLO_MP.cap) * 100}%"><p class="bw-bar mp"><small>${t('mana')}</small><i><b></b></i><span class="num" id="solo-mp">${mp}</span></p></div>
-          <div class="skills" id="solo-skills">${keys}</div>
+          <div class="skills${list.length > 2 ? ' n3' : ''}" id="solo-skills">${keys}</div>
         </div>`;
 }
 function paintSoloTop() {
@@ -1610,38 +1629,81 @@ function paintSoloTop() {
   const top = $('#gym-top');
   if (!top || !solo || !p) return;
   const asking = p.phase === 'ask';
-  const used = p.gift !== null && p.gift !== undefined ? 'book' : p.fist ? 'fist' : null;
+  const pair = p.gift !== null && p.gift !== undefined ? 'book' : p.fist ? 'fist' : null;
+  const shut = swapShutAt(p);
+  const late = Date.now() > shut;
+  const poor = solo.mp < SOLO_MP.cost;
   for (const b of $$('.skill', top)) {
     const k = b.dataset.kind;
-    const poor = solo.mp < SOLO_MP.cost;
-    b.classList.toggle('fired-on', used === k);
-    b.classList.toggle('cut', !asking || (used !== null && used !== k));
-    b.classList.toggle('poor', asking && used === null && poor);
-    b.classList.toggle('ready', asking && used === null && !poor);
-    b.setAttribute('aria-disabled', String(!asking || used !== null || poor));
+    const on = k === 'swap' ? !!p.swap : pair === k;
+    // closed to me now: the other of the pair was cast; or the verse was swapped, is being swapped, or it is too late
+    const off = k === 'swap' ? on || late || !!p.swapping : pair !== null;
+    b.classList.toggle('fired-on', on);
+    b.classList.toggle('cut', !asking || (off && !on));
+    b.classList.toggle('poor', asking && !off && poor);
+    b.classList.toggle('ready', asking && !off && !poor);
+    b.setAttribute('aria-disabled', String(!asking || off || poor));
+    if (k !== 'swap') continue;
+    // the line under Reroll: full when the verse comes, gone when it shuts
+    const from = (p.at || Date.now()) + LEAD_MS;
+    const open = asking && !off && Number.isFinite(shut) && shut > from;
+    b.classList.toggle('closing', open);
+    if (open) b.style.setProperty('--left', `${Math.min(100, Math.max(0, ((shut - Date.now()) / (shut - from)) * 100))}%`);
   }
 }
-function soloSkill(k) {
+async function soloSkill(k) {
   const p = S.play;
-  if (S.mode !== 'solo' || !solo || !p || p.phase !== 'ask' || !SOLO_SKILLS.includes(k)) return;
-  const key = $(`#gym-top .skill[data-kind="${k}"]`);
-  const used = (p.gift !== null && p.gift !== undefined) || p.fist;
-  if (used || solo.mp < SOLO_MP.cost) {
+  if (S.mode !== 'solo' || !solo || !p || p.phase !== 'ask' || !soloSkills().includes(k)) return;
+  const keyEl = () => $(`#gym-top .skill[data-kind="${k}"]`);
+  const nope = (word) => {
+    const key = keyEl();
     sound.play('wrong');
     buzz('bad');
     if (key && !reduced) { key.classList.remove('nope'); void key.offsetWidth; key.classList.add('nope'); }
+    if (word) toast(word, 1600);
+  };
+  const pair = (p.gift !== null && p.gift !== undefined) || p.fist;
+  if (solo.mp < SOLO_MP.cost) { nope(); return; }
+  if (k === 'swap') {
+    if (p.swap || p.swapping) { nope(); return; }
+    if (Date.now() > swapShutAt(p)) { nope(t('skLate', { n: SOLO_SWAP_UNTIL / 1000 })); return; }
+    const q = easyVerse(solo.cfg, new Set(solo.ids));
+    if (q === null) { nope(); return; }
+    // its words are fetched first: nothing is paid for a verse that cannot be shown
+    p.swapping = true;
+    paintSoloTop();
+    const ok = await loadVerses([q]);
+    if (S.play !== p) return;
+    p.swapping = false;
+    if (!ok || p.phase !== 'ask' || S.view !== 'play') { paintSoloTop(); if (!ok && p.phase === 'ask') nope(t('e_verses')); return; }
+    solo.mp -= SOLO_MP.cost;
+    p.swap = true;
+    p.q = q;
+    solo.ids[solo.r] = q;      // the game's list is what was played (a challenge made of it carries this verse)
+    p.failed = false;
+    p.at = Date.now() - (p.ends ? LEAD_MS : 0);      // the answer's time is counted from the new verse
+    // the choice is handed back; Oracle names the new verse's book, Ironfist still asks for the book alone
+    if (p.gift !== null && p.gift !== undefined) { p.gift = bible.refAt(q).b; p.sel.b = p.gift; p.sel.c = bible.books[p.gift].ch.length === 1 ? 1 : null; p.sel.v = null; }
+    else { p.sel.b = null; p.sel.c = null; p.sel.v = null; const thumb = $('#slide-in'); if (thumb) thumb.value = '0'; }      // (the slider's thumb goes back to its start, as on a new verse)
+    loadNote(q);
+    paintStage();
+    toast(t('skSwapped'), 1400);
+  } else if (pair) {
+    nope();
     return;
-  }
-  solo.mp -= SOLO_MP.cost;
-  if (k === 'book') {
-    // Oracle: the book is told and its key is locked on it; chapter and verse are still mine to find
-    p.gift = bible.refAt(p.q).b;
-    if (p.sel.b !== p.gift) { p.sel.b = p.gift; p.sel.c = bible.books[p.gift].ch.length === 1 ? 1 : null; p.sel.v = null; }
   } else {
-    // Ironfist: the book alone is asked for
-    p.fist = true;
-    p.sel.c = null; p.sel.v = null;
+    solo.mp -= SOLO_MP.cost;
+    if (k === 'book') {
+      // Oracle: the book is told and its key is locked on it; chapter and verse are still mine to find
+      p.gift = bible.refAt(p.q).b;
+      if (p.sel.b !== p.gift) { p.sel.b = p.gift; p.sel.c = bible.books[p.gift].ch.length === 1 ? 1 : null; p.sel.v = null; }
+    } else {
+      // Ironfist: the book alone is asked for
+      p.fist = true;
+      p.sel.c = null; p.sel.v = null;
+    }
   }
+  const key = keyEl();
   p.guess = guessOf(p.sel);
   if (picker) { picker.close(false); picker.set({ sel: p.sel, gift: p.gift ?? null, only: !!p.fist }); }
   paintSlideSkill();
@@ -1657,7 +1719,7 @@ function soloSkill(k) {
   }
   if (key) { key.classList.remove('fired'); void key.offsetWidth; key.classList.add('fired'); }
   paintSoloTop();
-  sound.play(k === 'book' ? 'right' : 'land');
+  sound.play(k === 'book' ? 'right' : k === 'swap' ? 'skillSwap' : 'land');
   buzz('ok');
 }
 // the slider under a skill: Oracle lights the told book's stretch of the strip (the thumb stays inside it); Ironfist
@@ -1679,7 +1741,7 @@ let ticker = 0;
 let lastWarn = 0;
 function beginRound({ r, n, q, ends }) {
   clearInterval(ticker);
-  S.play = { r, n, q, ends, at: Date.now(), phase: 'ask', sel: { b: null, c: null, v: null }, guess: null, result: null, failed: false, locked: null, gift: null, fist: false };
+  S.play = { r, n, q, ends, at: Date.now(), phase: 'ask', sel: { b: null, c: null, v: null }, guess: null, result: null, failed: false, locked: null, gift: null, fist: false, swap: false, swapping: false };
   lastWarn = 0;
   const fresh = setView('play');
   scene.set('open');
@@ -1709,6 +1771,7 @@ function tick() {
   if (!p || !p.ends) return;
   const leftMs = p.ends - Date.now();
   paintClock(leftMs);
+  if (S.mode === 'solo' && p.phase === 'ask') paintSoloTop();      // Reroll's line runs down, and its key shuts
   if (leftMs <= 0 && p.phase === 'ask') lockIn(true);
 }
 function paintClock(leftMs) {
@@ -2112,7 +2175,7 @@ function reveal(result) {
   // ms: how long this verse took me, from the moment it was up to the punch (2026-12-19, the user's rule: not to the
   // answer coming in; the profile's average time, solo only; the server counts it only for verses I answered)
   const shut = p.lockAt || Date.now();
-  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked, ms: Math.max(0, shut - (p.at || shut) - (p.ends ? LEAD_MS : 0)) });
+  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked, zero: !!p.fist && !!result.mine && bible.refAt(result.mine.g).b !== bible.refAt(result.truth).b, ms: Math.max(0, shut - (p.at || shut) - (p.ends ? LEAD_MS : 0)) });
   S.total = S.mode === 'solo' ? before + gained : myTotalFromState();
   renderPlay();
   stepIn($('#result'), $('.deck'));
@@ -3275,7 +3338,7 @@ function hostToLobby() {
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const el = e.target instanceof Element ? e.target : document.body;
-  if (el.closest('.bar, .chat')) return;      // nor a key pressed in the room's chat: 1 to 5 and Enter are words there, not skills and punches
+  if (el.closest('.bar, .chat')) return;      // nor a key pressed in the room's chat: 1 to 6 and Enter are words there, not skills and punches
   if (el.closest('dialog')) return;      // nor one in a sheet of letter paper (papers.js): its Esc shuts the sheet only, and must not also go back a screen or arm leaving the room (2026-12-16)
   const typing = el.matches('input, textarea, select');
   const k = e.key;
@@ -3289,8 +3352,8 @@ document.addEventListener('keydown', (e) => {
   if (S.view === 'play' && S.play) {
     const p = S.play;
     if (p.phase === 'ask') {
-      // solo: 1 and 2 are the two skills (not while a chooser is up: a number typed there is a chapter or a verse)
-      if (S.mode === 'solo' && (k === '1' || k === '2') && !el.matches('input:not([type="range"]), textarea, select') && !(picker && picker.isOpen)) { e.preventDefault(); soloSkill(SOLO_SKILLS[Number(k) - 1]); return; }
+      // solo: 1, 2 and 3 are the skills (not while a chooser is up: a number typed there is a chapter or a verse)
+      if (S.mode === 'solo' && (k === '1' || k === '2' || k === '3') && !el.matches('input:not([type="range"]), textarea, select') && !(picker && picker.isOpen)) { e.preventDefault(); soloSkill(SOLO_SKILLS[Number(k) - 1]); return; }
       if (picker && picker.key(e)) { e.preventDefault(); return; }
       // Enter is the punch (a key of the deck or the chooser that has the focus gets its own press instead)
       if (k === 'Enter') {
