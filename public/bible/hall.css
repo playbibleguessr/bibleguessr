@@ -689,3 +689,9 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .leaf-gain .sico { width: 26px; height: 26px; vertical-align: 0; filter: drop-shadow(2px 2px 0 #3A2414); }
 @keyframes leaf-gain { 0% { transform: translate(-50%, -50%); opacity: 1; } 60% { opacity: 1; } 100% { transform: translate(-50%, calc(-50% - 44px)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .leaf-gain { animation: none; } }
+/* The set tray on an iPhone (2026-12-19, the user's screenshot): Safari shared the sheet's spare height out among the
+   rows of keys, so each key stood as tall as a quarter of the screen. Every row is now only as tall as what is in it,
+   the keys stand at the top of the sheet, and the spare room stays empty under them. */
+.span-tray.guide.console { grid-auto-rows: max-content; grid-template-rows: max-content; }
+.span-tray .set-keys { align-self: start; align-content: start; grid-auto-rows: max-content; }
+.span-tray .set-key { align-self: start; height: auto; }
