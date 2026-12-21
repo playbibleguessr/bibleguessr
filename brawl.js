@@ -510,7 +510,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // 每个技能有自己的价钱，蓝够了才能放；还要等经文出到它规定的地方（价钱 cost 和时机 from 都在 brawl-config.js）。
   //   book     天启：告诉自己正确答案属于八类里的哪一类（cfg.cats，比如保罗书信）。出题范围只有一类的局放不了（不扣蓝）。
   //            （2026-12-20 晚起；以前先是直接告诉哪一卷，2026-12-20 白天是新约还是旧约）
-  //   compass  寻迹：自己先选好一节（书卷、章、节），告诉自己正确的经文在它往后还是往前、差多少节以内（距离档，见 dialOf）；
+  //   compass  寻迹：自己先选好一节（书卷、章、节），告诉自己正确的经文在它往后还是往前、差几节（准确的节数，见 dialOf）；
   //            正好就是这一节就说是。开了铁拳以后放不了（铁拳只交书卷，要查距离得先查再开铁拳）
   //   fist     铁拳：这一回合自己只猜书卷，书卷对了就是满分；书卷不对是 0 分。冷却 1 回合
   // 给自己的三个一回合里可以连着放（2026-12-20 用户定的；以前天启和铁拳一回合只能用一个），每个一回合一次。
@@ -521,6 +521,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // 两个人都放了“缴械”，各自打到对方，别人只算一次；一个放“缴械”一个放“熄灯”，两个都生效。
   // 幽灵只能放后三个。被熄灯的人这一回合放不了给自己的三个（后三个照样能放，所以能拿“巴别”还手）；被缴械的人什么都照样能放。
   // 有冷却的（cd，见 brawl-config.js：后三个和铁拳）：活着的人放了一次，要再等 cd 回合才能再放；幽灵没有冷却。
+  // 冷却是每个人、每个技能各算各的（用户 2026-12-20 再说了一次）：别人放了同一招不影响我，我放了这一招不影响我的别的招。
   // p.cd[kind] 记的是“到第几回合为止还不能放”。
   // 这个技能还要等几回合（0 = 现在就能放）。放的那一回合剩下的时间也算在冷却里
   function cdLeft(g, p, kind) {
@@ -531,15 +532,12 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   }
   // 一个技能这回合几时能放：经文第一个字出现以后多少毫秒（after 是写死的毫秒数，from 是经文出到几成）
   const opensAfter = (g, def) => (Number.isFinite(def.after) ? def.after : g.typeMin * (def.from || 0));
-  // 寻迹报给页面的：way 方向（1 往后，-1 往前，0 正是这一节）和 n 距离档（差多少节以内，cfg.skills.compass.bands；
-  // over = 1 是比最后一档还远）。准确的节数只留在服务器上（p.fx.compass.d），不发给页面
+  // 寻迹报给页面的：way 方向（1 往后，-1 往前，0 正是这一节）和 n 差几节（准确的节数；用户 2026-12-20 定的，
+  // 当天试过只报距离档，用户不要）。比 cap（5000）还远：n 就是 cap，over = 1，页面写「5,000+」，准确的数不发
   function dialOf(d) {
-    const bands = (cfg.skills.compass && cfg.skills.compass.bands) || [];
-    const way = Math.sign(d);
+    const cap = (cfg.skills.compass && cfg.skills.compass.cap) || Infinity;
     const n = Math.abs(d);
-    if (!bands.length || d === 0) return { way, n, over: 0 };
-    const band = bands.find((x) => n <= x);
-    return band === undefined ? { way, n: bands[bands.length - 1], over: 1 } : { way, n: band, over: 0 };
+    return n > cap ? { way: Math.sign(d), n: cap, over: 1 } : { way: Math.sign(d), n, over: 0 };
   }
   // at：寻迹要的那一节（页面交上来的 { b, c, v }）。电脑放寻迹不带，见下面
   function cast(g, p, kind, at = null) {
@@ -571,7 +569,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         }
         if (i < 0 && p.bot) { const span = booksOf(g.opts); const b = pickOne(span.length ? span : [0]); i = B.books[b].start + Math.floor(random() * B.books[b].n); }
         if (i < 0) return { ok: false, code: 'pick' };            // 还没选好一节：不扣蓝
-        // d：正确的经文比这一节往后几节（负数是往前，0 就是这一节）。页面只拿到方向和距离档
+        // d：正确的经文比这一节往后几节（负数是往前，0 就是这一节）。页面拿到方向和差几节
         p.fx.compass = { i, d: g.truth - i };
         Object.assign(out, dialOf(p.fx.compass.d));
       } else p.fx.fist = true;                                    // 铁拳：从现在起这一回合他只交书卷（answer 里的 noted）
@@ -703,7 +701,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       since: asking ? t - g.startAt : 0,                 // 负数：大屏幕还在报回合数，经文还没开始出
       typed: asking ? g.typeMs : 0,
       hex: asking ? { blank: [...g.hex.blank], babel: [...g.hex.babel], dark: [...g.hex.dark] } : { blank: [], babel: [], dark: [] },
-      // book：用了天启的，是八类里的第几类；compass：用了寻迹的，量的那一节（b、c、v）、方向和距离档（dialOf，没有准确的节数）
+      // book：用了天启的，是八类里的第几类；compass：用了寻迹的，量的那一节（b、c、v）、方向和差几节（dialOf）
       me: p ? { id: p.id, ans: p.ans ? { b: p.ans.b, c: p.ans.c, v: p.ans.v } : null, aim: p.aim, blank: !!p.fx.blank, babel: !!p.fx.babel, dark: !!p.fx.dark, fist: !!p.fx.fist, cd: { ...p.cd }, book: p.fx.book ?? null, compass: asking && p.fx.compass ? { ...B.refAt(p.fx.compass.i), ...dialOf(p.fx.compass.d) } : null } : null,
       last: asking ? null : g.last,
     };

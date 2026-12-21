@@ -180,7 +180,7 @@ const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_ans
 //   book     Oracle: I am told which of the eight sets the answer is in (Paul's letters, say). Not in a game whose
 //            range is one set already (2026-12-20 evening; before that it told the Testament, and first the book)
 //   compass  Trace (寻迹; the user's name, for now): once I have chosen a verse, I am told which way the answer is from
-//            it and within how many verses (a band: 10, 50, 100 ...; the server never sends the exact count)
+//            it and exactly how many verses away it is (the user, 2026-12-20: not a band)
 //   fist     Ironfist: the book alone is my answer; the right book is full marks, a wrong one nothing. Rests a round.
 //            Once it is on, Trace cannot be used: Trace first, then Ironfist
 //   babel  Babel: their verse is turned back to front   dark  Eclipse: their screen is dead   blank  Disarm: their three keys are gone
@@ -198,7 +198,7 @@ const backwards = (text, byWord) => (byWord
   : Array.from(text).reverse().map((c) => PAIRS[c] || c).join(''));
 // What the five skills do, for the guide a room's screen opens (app.js puts it up). rules: { skills } as the server
 // has them (bw:rules), so the price, the rest between two uses and the moment are the ones the game is played with.
-const GUIDE = { en: {"book": "Tells you which set of books the answer is in, such as Paul's letters", "compass": "Pick a verse first. Tells you which way the answer is from it, and within how many verses", "fist": "Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle, Trace or Ironfist"}, zh: {"book": "告诉你正确答案属于哪一类，比如保罗书信", "compass": "先选好一节经文：告诉你答案在它往后还是往前，差多少节以内", "fist": "只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来", "dark": "对手的大屏幕熄灭，天启、寻迹和铁拳也用不了"} };
+const GUIDE = { en: {"book": "Tells you which set of books the answer is in, such as Paul's letters", "compass": "Pick a verse first. Tells you which way the answer is from it, and exactly how many verses away", "fist": "Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle, Trace or Ironfist"}, zh: {"book": "告诉你正确答案属于哪一类，比如保罗书信", "compass": "先选好一节经文：告诉你答案在它往后还是往前，差几节", "fist": "只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来", "dark": "对手的大屏幕熄灭，天启、寻迹和铁拳也用不了"} };
 const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gUntil": "Not in the last {n}s of a round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能用", "gSelf": "给自己", "gFoe": "打所有对手", "gUntil": "回合最后 {n} 秒不能用"} };
 export function skillGuideHTML(lang, rules) {
   const L = lang === 'zh' ? 'zh' : 'en';
@@ -224,7 +224,7 @@ const CAST_MS = 220;
 const FAMILY = { self: ['#61BAC6', '#FFF9E1', '#B3DBD2'], foe: ['#C5B2D8', '#FFF9E1', '#E4D5DE'] };
 const GOLD = ['#F0C04A', '#FFF9E1', '#F6DD93'];
 // The line of a Trace reading: the words, and the arrow on the side the answer lies (after the words for later, before
-// them for earlier). n is the band (10, 50, 100 ...), over: further than the last one ("5,000+").
+// them for earlier). n is how many verses away; over: further than that (the cap, 5,000), written "5,000+".
 export function dialLine(dial, t, arrowSvg) {
   if (dial.way === 0) return esc(t('dialHere'));
   const num = `${Number(dial.n).toLocaleString('en-US')}${dial.over ? '+' : ''}`;
@@ -302,9 +302,8 @@ export function createBrawl(env) {
       sel: { b: null, c: null, v: null }, bare: false, tt: 0, aim: null, locked: null, blind: false,
       // fx: what has been done to me this round · hex: who is under which of the three · back: my verse is shown back
       // to front · fist: I have armed the Iron Fist (the book alone is my answer) · cat: the set I was told (Oracle:
-      // 0 to 7) · dial: what my Trace said ({ b, c, v } it measured from, way 1 later / -1 earlier / 0 this one, n the
-      // band it is within, over: further than the last band, bare: measured off a bare bar) · at: where my thumb is on
-      // a wiped bar
+      // 0 to 7) · dial: what my Trace said ({ b, c, v } it measured from, way 1 later / -1 earlier / 0 this one, n how
+      // many verses, over: further than 5,000, bare: measured off a bare bar) · at: where my thumb is on a wiped bar
       fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, cat: null, dial: null, used: {}, cd: {}, at: null, busy: false, toldFull: false,
       result: null, final: null, shown: -1, sum: [], card: '',
     };
@@ -1429,7 +1428,7 @@ export function createBrawl(env) {
     paintSkills();
   }
   // What my Trace said, beside the punch: the verse it measured from (not off a bare bar), and which way the answer is
-  // and within how many verses, with an arrow the way to go (the Bible runs left to right, Genesis to Revelation, as on
+  // and how many verses away, with an arrow the way to go (the Bible runs left to right, Genesis to Revelation, as on
   // the lane): "100 verses later →", "← 100 verses earlier", "Exactly right!" (the user's words, 2026-12-20)
   function dialHTML() {
     const dial = G.dial;

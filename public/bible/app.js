@@ -176,7 +176,7 @@ const T = {
     road: "Champion's Road", quitBout: 'Quit', roadSub: '16 boxers', roadAt: '{a} of {b} beaten', party: 'Party', partySub: 'Dozens in one room', soon: 'Coming soon',
     dare: 'Challenge a friend', dareAgain: 'Copy link', dareMaking: 'Creating link…', dareCopied: 'Link copied. Send it to a friend', dareFail: "Couldn't create the link. Try again", dareText: 'I scored {score} on these {n} verses in Bible Guessr. Can you beat me?',
     dareFrom: "{name}'s challenge", dareSet: '{n} verses, {d}', dareGo: 'Take the challenge', dareGone: 'This challenge has expired', dareWin: 'You win by {x}', dareLose: '{x} behind', dareTie: "It's a tie", dareBoard: 'Everyone who took this challenge', dareYou: 'You', darePass: 'Pass it on',
-    punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_compass: 'Trace', sk_fist: 'Ironfist', skTip_book: "Tells you which set of books the answer is in, such as Paul's letters", skTip_compass: 'Pick a verse first. Tells you which way the answer is from it, and within how many verses', skPick: 'Pick a verse first', skOne: 'This game is already limited to this set', skFist: 'Ironfist is on: no Trace now. Trace first, then Ironfist', skCd: 'Cooling down: not on this verse', dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exactly right!', skTip_fist: 'Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it', skCost: '{n} MP',
+    punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_compass: 'Trace', sk_fist: 'Ironfist', skTip_book: "Tells you which set of books the answer is in, such as Paul's letters", skTip_compass: 'Pick a verse first. Tells you which way the answer is from it, and exactly how many verses away', skPick: 'Pick a verse first', skOne: 'This game is already limited to this set', skFist: 'Ironfist is on: no Trace now. Trace first, then Ironfist', skCd: 'Cooling down: not on this verse', dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exactly right!', skTip_fist: 'Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it', skCost: '{n} MP',
     slide: 'Slide through the whole Bible', stepBack: 'One verse back', stepOn: 'One verse forward',
     locked: 'Locked in', waitingFor: 'Waiting for {n}…', waitingAll: 'Everyone is in', noGuess: 'No guess',
     v_exact: 'Bullseye!', v_chapter: 'Right chapter', v_book: 'Right book', v_close: 'Close', v_warm: 'Warm', v_far: 'Far off', v_lost: 'Way off', v_none: "Time's up",
@@ -230,7 +230,7 @@ const T = {
     road: '冠军之路', quitBout: '退出', roadSub: '16 位拳手', roadAt: '已打赢 {a}/{b}', party: '聚会模式', partySub: '几十人同场', soon: '即将推出',
     dare: '挑战朋友', dareAgain: '复制链接', dareMaking: '正在生成链接…', dareCopied: '链接已复制，发给朋友吧', dareFail: '链接没生成出来，再试一次', dareText: '这 {n} 节经文我在 Bible Guessr 拿了 {score} 分，你能赢我吗？',
     dareFrom: '{name} 的战书', dareSet: '{n} 题，{d}', dareGo: '接受挑战', dareGone: '这封战书已经过期了', dareWin: '你赢了 {x} 分', dareLose: '差 {x} 分', dareTie: '打平了', dareBoard: '这封战书的战绩', dareYou: '我', darePass: '转发战书',
-    punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_compass: '寻迹', sk_fist: '铁拳', skTip_book: '告诉你正确答案属于哪一类，比如保罗书信', skTip_compass: '先选好一节经文：告诉你答案在它往后还是往前，差多少节以内', skPick: '先选好一节经文', skOne: '本局已限定此分类', skFist: '开了铁拳就不能再用寻迹：要先查再开铁拳', skCd: '冷却中，这一节用不了', dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节！', skTip_fist: '只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹', skCost: '{n} 蓝',
+    punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_compass: '寻迹', sk_fist: '铁拳', skTip_book: '告诉你正确答案属于哪一类，比如保罗书信', skTip_compass: '先选好一节经文：告诉你答案在它往后还是往前，差几节', skPick: '先选好一节经文', skOne: '本局已限定此分类', skFist: '开了铁拳就不能再用寻迹：要先查再开铁拳', skCd: '冷却中，这一节用不了', dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节！', skTip_fist: '只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹', skCost: '{n} 蓝',
     slide: '在整本圣经里滑动选经文', stepBack: '上一节', stepOn: '下一节',
     locked: '已确定', waitingFor: '等 {n} 人…', waitingAll: '都答完了', noGuess: '没作答',
     v_exact: '正中！', v_chapter: '同一章', v_book: '同一卷', v_close: '就在隔壁', v_warm: '不算远', v_far: '差远了', v_lost: '南辕北辙', v_none: '时间到',
@@ -1578,7 +1578,7 @@ async function renderDare(code) {
 // tiers), and the brawl's three skills for oneself can be bought with it, at the brawl's prices (SOLO_SKILL, the
 // same numbers as brawl-config.js: change both). Oracle tells which of the eight sets the answer is in (not in a game
 // of one set: there it only says so, free); Trace (寻迹, code name compass), once a verse is chosen, tells which way the
-// answer is from it and within how many verses (SOLO_BANDS, the brawl's bands); Ironfist asks for the book alone and
+// answer is from it and exactly how many verses away; Ironfist asks for the book alone and
 // gives full marks for the right one, and then rests for a verse; once it is on, Trace cannot be used. All three can be
 // used on one verse, one after another (the user, 2026-12-20). A game starts with 50, so the first verse can already
 // try one. An Ironfist's right book gives back what a right book gives (30), not a bullseye's 55: it must not pay for
@@ -1587,13 +1587,10 @@ async function renderDare(code) {
 const SOLO_MP = { cap: 200, start: 50, heavy: 40, heavyMax: 55, hit: 30, graze: 20, miss: 10 };
 const SOLO_SKILL = { book: { cost: 25 }, compass: { cost: 50 }, fist: { cost: 75, cd: 1 } };
 const SOLO_SKILLS = ['book', 'compass', 'fist'];
-// Trace's bands: the answer is within this many verses (the same as brawl-config.js skills.compass.bands: change both)
-const SOLO_BANDS = [10, 50, 100, 500, 1000, 5000];
-function bandOf(d) {
-  const n = Math.abs(d);
-  const band = SOLO_BANDS.find((x) => n <= x);
-  return { way: Math.sign(d), n: d === 0 ? 0 : band ?? SOLO_BANDS[SOLO_BANDS.length - 1], over: d !== 0 && band === undefined };
-}
+// a Trace reading: which way (1 later, -1 earlier, 0 this one) and exactly how many verses away, or past 5,000 just
+// "5,000+" (as in the brawl: brawl-config.js skills.compass.cap)
+const DIAL_CAP = 5000;
+const dialOf = (d) => (Math.abs(d) > DIAL_CAP ? { way: Math.sign(d), n: DIAL_CAP, over: true } : { way: Math.sign(d), n: Math.abs(d), over: false });
 // a whole verse chosen; which of the eight sets a book is in; is the game's range one set alone (no Oracle then)
 const whole = (sel) => !!sel && sel.b !== null && sel.c !== null && sel.v !== null;
 const setOfBook = (b) => SETS[bible.books[b].g] ?? 0;
@@ -1685,8 +1682,8 @@ function soloSkill(k) {
     p.cat = setOfBook(bible.refAt(p.q).b);
     if (p.sel.b !== null && setOfBook(p.sel.b) !== p.cat) { p.sel.b = null; p.sel.c = null; p.sel.v = null; }
   } else if (k === 'compass') {
-    // Trace: which way the answer is from the one chosen (later in the Bible, or earlier) and within how many verses
-    p.dial = { b: p.sel.b, c: p.sel.c, v: p.sel.v, ...bandOf(p.q - bible.indexOf(p.sel.b, p.sel.c, p.sel.v)) };
+    // Trace: which way the answer is from the one chosen (later in the Bible, or earlier) and how many verses away
+    p.dial = { b: p.sel.b, c: p.sel.c, v: p.sel.v, ...dialOf(p.q - bible.indexOf(p.sel.b, p.sel.c, p.sel.v)) };
   } else {
     // Ironfist: the book alone is asked for
     p.fist = true;
@@ -1713,7 +1710,7 @@ function soloSkill(k) {
   buzz('ok');
 }
 // What Trace said, beside the punch (as in the brawl): the verse it measured from, and which way the answer is and
-// within how many verses, with an arrow the way to go (Genesis to the left, Revelation to the right, as on the slider)
+// how many verses away, with an arrow the way to go (Genesis to the left, Revelation to the right, as on the slider)
 function dialHTML(dial) {
   if (!dial) return '';
   return `<p class="dial-read${dial.way === 0 ? ' here' : ''}" id="dial"><small>${esc(selText(dial))}</small><b>${dialLine(dial, t, skillPix('left', 14))}</b></p>`;
