@@ -957,3 +957,22 @@ body[data-hall][data-view="play"] .hud[data-teams] { row-gap: calc(var(--px) * 1
 .fl-dmg { margin-left: 0.15em; font-style: normal; font-size: 22px; line-height: 0.8; color: #E45841; }
 @media (prefers-reduced-motion: no-preference) { .fl-line { animation: chat-in 120ms linear; } }
 @media (max-width: 899px) { .fight-log { display: none; } }
+
+/* ---------- 2026-12-21: Babel brings the clock down to 15 seconds ---------- */
+/* its key: a line along its foot shrinks with the clock, and is gone when the skill shuts (the last 15 seconds) */
+.skill.timed::before { content: ""; position: absolute; left: 0; bottom: 0; width: var(--left, 0%); height: calc(var(--ln) * 2); background: var(--glow); pointer-events: none; }
+.skill.timed.poor::before, .skill.timed.cooling::before { background: #637C94; }
+.skill.timed.shut::after { display: none; }
+/* the clock when a Babel brings it down: its number flashes violet three times */
+@keyframes clock-cut { 0%, 33%, 67% { color: #C5B2D8; } 17%, 50%, 83%, 100% { color: inherit; } }
+.hud .clock.cut .num { animation: clock-cut 700ms steps(1, end); }
+/* the last screen on a phone: the chat's two keys stand in a strip of their own under the winner's board, not over
+   its foot (2026-12-21). Only while the chat is there (a room's fight; solo has none) */
+@media (max-width: 899px) {
+  body[data-hall][data-view="final"] .stage:has(> .chat:not([hidden])) { padding-bottom: 54px; }
+}
+
+/* 2026-12-21: health runs to 5000 and more (a full punch is 1000), five figures in a team duel; the number keeps
+   its own width so it never runs into the 蓝 label beside it on a phone */
+.bw-bar.hp { grid-template-columns: auto minmax(0, 1fr) max-content; }
+.bw-bar.hp .num { min-width: 2.2em; }

@@ -27,8 +27,8 @@ const STAGES = [
   { an: 8, books: [0, 65], d: 'hard' },        // 16 狮子 · 冠军战：整本圣经
 ];
 
-const first = { hp: 60, heavy: 0.05, hit: 0.15, miss: 0.45, cast: 0, from: 0.5, to: 0.95 };
-const last = { hp: 160, heavy: 0.4, hit: 0.35, miss: 0.08, cast: 0.6, from: 0.2, to: 0.6 };
+const first = { hp: 2000, heavy: 0.05, hit: 0.15, miss: 0.45, cast: 0, from: 0.5, to: 0.95 };
+const last = { hp: 5500, heavy: 0.4, hit: 0.35, miss: 0.08, cast: 0.6, from: 0.2, to: 0.6 };
 const mix = (k, a, b) => a + (b - a) * (k / (STAGES.length - 1));
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -41,7 +41,7 @@ function stageOf(k) {
   const miss = r2(mix(k, first.miss, last.miss));
   return {
     ...s,
-    hp: Math.round(mix(k, first.hp, last.hp) / 10) * 10,                       // 对手的血
+    hp: Math.round(mix(k, first.hp, last.hp) / 100) * 100,                     // 对手的血（2026-12-21 伤害放大到满分 1000 以后跟着放大：以前 60–160）
     odds: { heavy, hit, graze: r2(Math.max(0, 1 - heavy - hit - miss)), miss },     // 对手每回合抽到哪一档
     cast: k < 3 ? 0 : r2(mix(k, first.cast, last.cast)),                        // 对手蓝够了以后每回合放技能的机会（前三关不放）
     pace: [r2(mix(k, first.from, last.from)), r2(mix(k, first.to, last.to))],   // 对手在回合的哪一段时间里出拳（越早越重）
@@ -49,7 +49,7 @@ function stageOf(k) {
 }
 
 module.exports = {
-  hp: 100,           // 玩家的血
+  hp: 3500,          // 玩家的血（2026-12-21 以前是 100，伤害放大以后跟着放大）
   seconds: 25,       // 每回合几秒
   stages: STAGES.length,
   stageOf,

@@ -505,10 +505,10 @@ window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(
 // A brawl's two own settings: how much health everyone starts with, and how many seconds a round lasts. The choices
 // are the server's (hpChoices, teamHpChoices and secondsChoices in site/brawl-config.js): keep the lists the same.
 // In a team duel the health is a whole team's, and goes up to 600 (the user's rule, 2026-12-17).
-const HP_MIN = 50, HP_MAX = 300, HP_TEAM_MAX = 600, HP_STEP = 50;
+const HP_MIN = 2500, HP_MAX = 15000, HP_TEAM_MAX = 30000, HP_STEP = 2500;   // 要和 brawl-config.js 的 hpChoices / teamHpChoices 一样（2026-12-21 起满分一拳 1000）
 const hpMax = (gm) => (gm === 'teams' ? HP_TEAM_MAX : HP_MAX);
 const SEC_MIN = 10, SEC_MAX = 60, SEC_STEP = 5;
-const DEFAULT_CFG = { n: 5, s: 'all', t: 0, d: 'easy', hp: 150, sec: 20 };
+const DEFAULT_CFG = { n: 5, s: 'all', t: 0, d: 'easy', hp: 5000, sec: 20 };
 const GAME_MODES = ['ffa', 'teams', 'royale'];
 const N_MIN = 3, N_MAX = 20, T_MIN = 10, T_MAX = 120, T_STEP = 5;
 function tidyCfg(c) {
@@ -520,7 +520,7 @@ function tidyCfg(c) {
   // pv: whether a room of mine is on the board of rooms ('pub') or can only be come to by its link ('priv')
   // gm: how a room is played ('ffa' the brawl, 'teams' a team duel, 'royale' a battle royale: site/brawl.js)
   const gm = GAME_MODES.includes(src.gm) ? src.gm : 'ffa';
-  return { gm, n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: stepped(src.hp, HP_MIN, hpMax(gm), HP_STEP, DEFAULT_CFG.hp), sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec), pv: src.pv === 'priv' ? 'priv' : 'pub' };
+  return { gm, n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: Number(src.hp) >= HP_MIN ? stepped(src.hp, HP_MIN, hpMax(gm), HP_STEP, DEFAULT_CFG.hp) : DEFAULT_CFG.hp, sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec), pv: src.pv === 'priv' ? 'priv' : 'pub' };
 }
 const S = {
   view: '',              // menu | setup | entry | lobby | play | final | brawl

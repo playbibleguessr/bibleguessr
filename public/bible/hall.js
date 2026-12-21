@@ -1110,10 +1110,10 @@ export function createHall(env) {
     if (mode === 'lineup' && bout && bout.ring.isConnected) bout.hear(id, m);
   }
   // Everyone's health in a room that is filling: a bar over each fighter, as long as the host has made it (a cell
-  // for every fifty). The host's slider calls this as it moves.
+  // for every 2500, one slider step, since 2026-12-21). The host's slider calls this as it moves.
   function health(hp) {
     const el = $('#hall-arena', host);
-    if (el && mode === 'lineup' && hp > 0) el.style.setProperty('--cells', String(hp / 50));
+    if (el && mode === 'lineup' && hp > 0) el.style.setProperty('--cells', String(Math.max(1, Math.round(hp / 2500))));
   }
   // Solo's settings, on the title screen's big screen. sample: an example of the verses that will be asked, put up
   // the way a verse of the game is. card: a lamp for each verse of the game (n of max), and the time for each.

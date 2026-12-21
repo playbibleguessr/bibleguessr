@@ -200,7 +200,7 @@ const backwards = (text, byWord) => (byWord
   : Array.from(text).reverse().map((c) => PAIRS[c] || c).join(''));
 // What the five skills do, for the guide a room's screen opens (app.js puts it up). rules: { skills } as the server
 // has them (bw:rules), so the price, the rest between two uses and the moment are the ones the game is played with.
-const GUIDE = { en: {"book": "Tells you which set of books the answer is in, such as Paul's letters", "compass": "Pick a verse first. Tells you which way the answer is from it, and exactly how many verses away", "fist": "Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle, Trace or Ironfist"}, zh: {"book": "告诉你正确答案属于哪一类，比如保罗书信", "compass": "先选好一节经文：告诉你答案在它往后还是往前，差几节", "fist": "只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来", "dark": "对手的大屏幕熄灭，天启、寻迹和铁拳也用不了"} };
+const GUIDE = { en: {"book": "Tells you which set of books the answer is in, such as Paul's letters", "compass": "Pick a verse first. Tells you which way the answer is from it, and exactly how many verses away", "fist": "Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed, and the round's clock drops to 15 seconds for everyone", "dark": "Rivals' big screens go dark"}, zh: {"book": "告诉你正确答案属于哪一类，比如保罗书信", "compass": "先选好一节经文：告诉你答案在它往后还是往前，差几节", "fist": "只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来，这回合的倒计时马上变成 15 秒（所有人）", "dark": "对手的大屏幕熄灭"} };
 const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gUntil": "Not in the last {n}s of a round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能用", "gSelf": "给自己", "gFoe": "打所有对手", "gUntil": "回合最后 {n} 秒不能用"} };
 export function skillGuideHTML(lang, rules) {
   const L = lang === 'zh' ? 'zh' : 'en';
@@ -474,7 +474,8 @@ export function createBrawl(env) {
       els.rim.classList.toggle('on', low && asking && secs > 0);
       if (low && asking && secs > 0 && secs !== lastWarn) { lastWarn = secs; sound.play('warn'); }
     }
-    speedText = `×${(1 + G.cfg.speedBonus * clamp(leftMs / G.ms, 0, 1)).toFixed(2)}`;
+    // (the speed goes by the round's own length, as the server counts it: a Babel brings the end forward, not this)
+    speedText = `×${(1 + G.cfg.speedBonus * clamp((G.t0 + G.ms - now) / G.ms, 0, 1)).toFixed(2)}`;
     for (const el of $$('.speed', els.app)) el.textContent = speedText;
     paintSkills();
     if (leftMs <= 0 && G.phase === 'ask') {
@@ -809,9 +810,8 @@ export function createBrawl(env) {
     const self = SELF.has(k);
     if (self && !p.alive) return { ok: false, why: 'e_ghost' };
     if (self && G.phase !== 'ask') return { ok: false, why: 'e_answered' };
-    // my screen is dead: my own three skills are dead with it for the round, however much mana I have. (Keys taken
-    // away do not stop any of them, and the three for the others can be thrown in the dark.)
-    if (self && G.fx.dark) return { ok: false, why: 'e_dark' };
+    // (a dead screen or keys taken away stop none of my skills: since 2026-12-21 the user's rule; before it, a
+    // blackout shut my own three for the round)
     if (self && G.used[k]) return { ok: false, why: 'e_used' };
     // the Oracle in a game whose verses are all from one set: there is nothing to tell (pressed, it says so, free)
     if (k === 'book' && G.cfg.one) return { ok: false, why: 'e_one' };
@@ -839,8 +839,11 @@ export function createBrawl(env) {
       const st = skillState(k);
       b.classList.toggle('ready', st.ok && !G.busy);
       b.classList.toggle('poor', !p || !def || p.mp < def.cost);      // I have not got its price: the price in its corner is dull
-      // dead for this round: my own three, with the screen (a blackout)
-      b.classList.toggle('cut', asking && SELF.has(k) && !!G.fx.dark);
+      // a skill that shuts for the last seconds of a round (Babel, the last 15): a line along its foot shrinks with
+      // the clock, and is gone when the skill shuts. Another player's Babel brings the clock down, and the line with it
+      const late = asking && def && def.until > 0;
+      b.classList.toggle('timed', !!late);
+      if (late) b.style.setProperty('--left', `${Math.round(clamp((G.ends - def.until - now) / Math.max(1, G.ms - def.until), 0, 1) * 1000) / 10}%`);
       // Cooling: the key is dark. In the round it was thrown that is all; in the rounds after, the number of rounds
       // it is still shut for (this one counted) stands where its icon was: 2, then 1 for a skill that cools two.
       const cool = cooling(k);
@@ -1083,6 +1086,13 @@ export function createBrawl(env) {
     const price = f && was > f.mp ? was - f.mp : G.cfg.skills[kind].cost;
     const to = !SELF.has(kind) && Array.isArray(d.to) ? d.to : [];
     for (const id of to) G.hex[kind].add(id);
+    // Babel: the round's clock drops to what the server says is left (15 seconds), for everyone, the caster too
+    if (Number.isFinite(d.left) && d.left < G.ends - Date.now()) {
+      G.ends = Date.now() + d.left;
+      lastWarn = -1;
+      tick();
+      pulse($('#clock'), 'cut', 700);
+    }
     const from = ftEl(d.f);
     const at = placeOf(from);
     paintSkills();
@@ -1747,15 +1757,15 @@ export function createBrawl(env) {
       if (b && !reduced) { b.style.setProperty('--kx', String(dir)); b.classList.remove('hurt'); void b.offsetWidth; b.classList.add('hurt'); }
       sound.play('hurt');
       const spot = spotOf(b);
-      const big = h.d >= 20 || !!h.out;
+      const big = h.d >= (G.cfg.top || 1000) * 1.1 || !!h.out;      // about a fast, exact punch (top = the full punch, 1000 since 2026-12-21)
       if (spot) { burst(spot.x, spot.y, big ? 12 : 6); pow(spot.x, spot.y, big); }
-      if (h.t === me.id) { buzz('bad'); flashHit(h.out ? 40 : h.d); }
+      if (h.t === me.id) { buzz('bad'); flashHit(h.out ? 1 : h.d / ((G.cfg.top || 1000) * 2.2)); }
     });
   }
   // I have been hit: the edges of the whole screen glow red and fade, redder for a harder punch
-  function flashHit(d) {
+  function flashHit(d) {      // d: how hard, 0 to 1 (1 = about two full punches in one round, or a knockout)
     const el = els.rim;
-    el.style.setProperty('--pow', String(clamp(0.4 + d / 40, 0.4, 1)));
+    el.style.setProperty('--pow', String(clamp(0.4 + d, 0.4, 1)));
     el.classList.remove('hit');
     void el.offsetWidth;
     el.classList.add('hit');

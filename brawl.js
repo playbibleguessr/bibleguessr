@@ -79,7 +79,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
   // 发给页面的那一份数值。血量和每回合秒数是房主开局时选的（bw:start），每一局自己记着：g.hp、g.seconds
   const pub = {
-    mp: cfg.mp, leadMs: cfg.leadMs, cap: cfg.capPerRound,
+    mp: cfg.mp, leadMs: cfg.leadMs, cap: cfg.capPerRound, top: cfg.heavyMax,
     roundStep: cfg.roundStep, speedBonus: cfg.speedBonus, behindBonus: cfg.behindBonus || 0, maxRounds: cfg.maxRounds,
     tiers: cfg.tiers, skills: cfg.skills, cats: cfg.cats, anim: cfg.anim,
   };
@@ -198,25 +198,30 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
   // ---------- 判命中 ----------
   // ans: { b, c, v }，c 和 v 可以是 null（只猜了书卷，或者只猜到章）。fist: 这一拳是用了“铁拳”打的（章和节不算）
+  // 伤害（2026-12-21 用户定的）：每差 3 节少 1 点（一档宽 dmgZero ÷ heavyMax 节）。差 0–2 节是 heavyMax（1000），差 2997–2999 节是 1，
+  // 差 dmgZero 节（3000）或更远是 0；差几节和结算横轴、准确率是同一个量法（posOf：只猜书卷算那卷的正中间，只猜到章算那一章的正中间）。
+  // 以前是分档的：同一章 12–18、同一卷 7、同一大类 3，所以同一卷里差 1 章和差 50 章打得一样重（用户觉得不对）。
+  // 档（tier）现在只是头顶那两个字和回蓝：同一章是重击、同一卷是普攻；书卷不对但还有伤害（差不到 dmgZero 节）是擦伤，没有伤害是打空
   function judge(ans, ref) {
     const T = cfg.tiers;
     if (!ans) return { tier: 'none', base: 0, mp: cfg.noAnswerMp };
     // 铁拳没猜对书卷：0 分（2026-12-19 用户定的）。算打空：没有伤害，回的蓝和打空一样；zero 让准确率、奖励也记 0
     if (ans.fist && ans.b !== ref.b) return { tier: 'miss', base: 0, mp: T.miss.mp, zero: true };
+    // 铁拳：这一拳只看书卷，书卷对了就是满分，和正好猜中那一节一样（伤害、回蓝、“全中”都一样）
+    if (ans.fist) return { tier: 'heavy', base: cfg.heavyMax, mp: cfg.heavyMpMax, exact: true };
+    const base = Math.max(0, cfg.heavyMax - Math.floor(Math.abs(posOf(ans) - posOf(ref)) / ((cfg.dmgZero || 3000) / cfg.heavyMax) + 1e-9));
     if (ans.b === ref.b) {
-      // 铁拳：这一拳只看书卷，书卷对了就是满分，和正好猜中那一节一样（伤害、回蓝、“全中”都一样）
-      if (ans.fist) return { tier: 'heavy', base: cfg.heavyMax, mp: cfg.heavyMpMax, exact: true };
       if (ans.c === ref.c) {
-        // 没有暴击：同一章里离得越近，伤害越高、回的蓝也越多，正好那一节就是这一档的最高值（exact 只用来在页面上写一句“全中”、记一次数）
-        if (ans.v === null) return { tier: 'heavy', base: T.heavy.dmg, mp: T.heavy.mp };
+        // 同一章：回的蓝同一章里离得越近越多，正好那一节最多（exact 只用来在页面上写一句“全中”、记一次数）
+        if (ans.v === null) return { tier: 'heavy', base, mp: T.heavy.mp };
         const n = B.chapterOf(ref.b, ref.c).n;
         const near = clamp(n > 1 ? 1 - Math.abs(ans.v - ref.v) / (n - 1) : 1, 0, 1);      // 正好那一节是 1，差得最远是 0
-        return { tier: 'heavy', base: T.heavy.dmg + (cfg.heavyMax - T.heavy.dmg) * near, mp: Math.round(T.heavy.mp + (cfg.heavyMpMax - T.heavy.mp) * near), exact: ans.v === ref.v };
+        return { tier: 'heavy', base, mp: Math.round(T.heavy.mp + (cfg.heavyMpMax - T.heavy.mp) * near), exact: ans.v === ref.v };
       }
-      return { tier: 'hit', base: T.hit.dmg, mp: T.hit.mp };
+      return { tier: 'hit', base, mp: T.hit.mp };
     }
-    if (B.books[ans.b].cat === B.books[ref.b].cat) return { tier: 'graze', base: T.graze.dmg, mp: T.graze.mp };
-    return { tier: 'miss', base: T.miss.dmg, mp: T.miss.mp };
+    if (base > 0) return { tier: 'graze', base, mp: T.graze.mp };
+    return { tier: 'miss', base: 0, mp: T.miss.mp };
   }
 
   // ---------- 结算界面上的「准确率」 ----------
@@ -281,14 +286,16 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
     for (const p of pl) {
       const j = judge(p.ans, ref);
-      const left = p.ans ? clamp(g.endsAt - p.ans.at, 0, ms) : 0;
+      // 快慢按这回合本来的长短算（从经文出现起用了多久）：巴别把倒计时提前了，已经出了拳的人不吃亏，谁也不多拿
+      const left = p.ans ? clamp(g.startAt + ms - p.ans.at, 0, ms) : 0;
       const speed = 1 + cfg.speedBonus * (left / ms);
       // 幽灵照样答题，但打不出伤害。pow 是没取整的力道（准 × 回合 × 快），打谁定了以后再乘落后加成
       const pow = p.alive ? j.base * mult * speed : 0;
       // 结算界面的四个数用的：counts 这一回合算不算数（回合开始时还站着，或者倒下以后照样出了拳；
       // 倒下以后不再出拳的回合不算，免得把人越拖越低）、acc 猜得多准、used 从经文出现到出拳用了多少毫秒（没出拳算整个回合）
       // far：离正确答案多少节（大逃杀按它排谁最远；没出拳是无穷远，用铁拳猜对书卷是 0）
-      p.round = { tier: j.tier, exact: !!j.exact, mp: j.mp, raw: Math.round(pow), pow, taken: 0, at: p.ans ? p.ans.at : Infinity,
+      // took：这回合已经有几拳打在他身上（大乱斗里第二拳起减半，见下面）
+      p.round = { tier: j.tier, exact: !!j.exact, mp: j.mp, raw: Math.round(pow), pow, taken: 0, took: 0, at: p.ans ? p.ans.at : Infinity,
         // （铁拳没猜对书卷是 0 分：排在所有猜了的人后面，只比没出拳的近）
         far: p.ans ? (j.exact ? 0 : j.zero ? B.total : Math.abs(posOf(p.ans) - posOf(ref))) : Infinity,
         // used 从这节经文出现算起
@@ -296,7 +303,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     }
 
     // 出拳：最准的先打。大家是同时出的拳，所以这回合被打倒的人，自己那一拳照样算数
-    const order = fighters.filter((p) => p.round.raw > 0)
+    const order = fighters.filter((p) => p.round.pow > 0)
       .sort((a, b) => rankOf(b.round.tier) - rankOf(a.round.tier) || b.round.raw - a.round.raw || a.round.at - b.round.at);
     const hits = [];
     // 同时倒下的人谁排前面：这回合命中等级高的，再比回合开始时的血
@@ -318,7 +325,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         if (!t) continue;
         // 落后加成按两队的血差算；一队一回合最多掉 capPerRound × 这一队的人数
         const up = upOf(g, startT[a.team], startT[t.team], g.teamHp);
-        const d = Math.min(Math.round(a.round.pow * up), Math.max(0, cfg.capPerRound * T[t.team].n - takenT[t.team]));
+        // 不到 1 点算打空（这一拳不打）；打得出的至少 1 点，到了上限也是（2026-12-21：以前到了上限会打出 0 点）
+        if (a.round.pow * up < 1) { a.round.tier = 'miss'; continue; }
+        const d = Math.max(1, Math.min(Math.round(a.round.pow * up), cfg.capPerRound * T[t.team].n - takenT[t.team]));
         takenT[t.team] += d;
         t.round.taken += d;
         T[t.team].hp = Math.max(0, T[t.team].hp - d);
@@ -361,7 +370,13 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
           if (!t) continue;
           // 落后加成：回合开始时自己的血比对方少多少（占开局满血的几成），这一拳就重几成。大家同时出拳，所以都按回合开始时的血算
           const up = upOf(g, startHp.get(a.id), startHp.get(t.id));
-          const d = Math.min(Math.round(a.round.pow * up), Math.max(0, cfg.capPerRound - t.round.taken));      // 一回合最多掉这么多血
+          const full = a.round.pow * up;
+          // 不到 1 点：算打空，这一拳不打（2026-12-21 用户定的：最小伤害是 1，再小就是打空）
+          if (full < 1) { a.round.tier = 'miss'; continue; }
+          // 一个人一回合挨好几拳（2026-12-21 用户定的）：第一拳照算，第二拳起每一拳比前一拳再减一半（× 0.5、× 0.25……），
+          // 按打出去的先后（最准的先打）；减完最少 1 点。一回合最多掉 capPerRound 点血，但打得出的一拳至少 1 点（以前到了上限会打出 0 点）
+          const d = Math.max(1, Math.min(Math.round(full * Math.pow(0.5, t.round.took)), cfg.capPerRound - t.round.taken));
+          t.round.took += 1;
           t.round.taken += d;
           t.hp = Math.max(0, t.hp - d);
           a.stats.dmg += d;
@@ -515,11 +530,12 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   //   fist     铁拳：这一回合自己只猜书卷，书卷对了就是满分；书卷不对是 0 分。冷却 1 回合
   // 给自己的三个一回合里可以连着放（2026-12-20 用户定的；以前天启和铁拳一回合只能用一个），每个一回合一次。
   //   blank    缴械：其他人选书卷、章、节的按钮没了，只剩一根没有刻度、没有颜色的滑块。第一个字出来就能用
-  //   babel    巴别：其他人大屏幕上的经文整节倒过来。经文出完才能用
+  //   babel    巴别：其他人大屏幕上的经文整节倒过来，这一回合的倒计时（所有人的）马上变成 cut 毫秒（15 秒）。
+  //            剩下不到 until（15 秒）就放不了（2026-12-21 用户定的）
   //   dark     熄灯：其他人的大屏幕黑掉。经文第一个字出现 3 秒以后才能用（skills.dark.after）
   // 后三个打的是场上其他所有还活着、还没出拳的人，只管这一回合。同一招一个人一回合只中一次：
   // 两个人都放了“缴械”，各自打到对方，别人只算一次；一个放“缴械”一个放“熄灯”，两个都生效。
-  // 幽灵只能放后三个。被熄灯的人这一回合放不了给自己的三个（后三个照样能放，所以能拿“巴别”还手）；被缴械的人什么都照样能放。
+  // 幽灵只能放后三个。被熄灯、被缴械的人什么都照样能放（2026-12-21 用户定的；以前被熄灯的人这一回合放不了给自己的三个）。
   // 有冷却的（cd，见 brawl-config.js：后三个和铁拳）：活着的人放了一次，要再等 cd 回合才能再放；幽灵没有冷却。
   // 冷却是每个人、每个技能各算各的（用户 2026-12-20 再说了一次）：别人放了同一招不影响我，我放了这一招不影响我的别的招。
   // p.cd[kind] 记的是“到第几回合为止还不能放”。
@@ -553,7 +569,6 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     if (SELF.includes(kind)) {
       if (!p.alive) return { ok: false, code: 'ghost' };          // 幽灵只能捣乱
       if (p.ans) return { ok: false, code: 'answered' };
-      if (p.fx.dark) return { ok: false, code: 'dark' };          // 大屏幕被熄灯了：这一回合给自己的三个都用不了
       if (p.fx[kind] !== undefined) return { ok: false, code: 'used' };
       if (kind === 'book') {
         if (oneSet(g.opts)) return { ok: false, code: 'one' };   // 这一局本来就只有这一类：不扣蓝
@@ -579,6 +594,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (!hit.length) return { ok: false, code: 'target' };       // 都出拳了，或者都已经中过这一招：不白扣蓝
       for (const t of hit) { g.hex[kind].add(t.id); t.fx[kind] = true; }
       fx.to = hit.map((t) => t.id);
+      if (def.cut > 0) cutClock(g, def.cut);
+      if (def.cut > 0) fx.left = Math.max(0, g.endsAt - now());      // 页面按它把倒计时拨过去
       if (p.alive && def.cd > 0) { p.cd[kind] = g.r + def.cd; out.cd = p.cd[kind]; }      // 冷却：到这一回合为止不能再放
     }
     p.mp -= def.cost;
@@ -587,6 +604,22 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     send(g, fx);
     return out;
   }
+  // 巴别：这一回合还剩不止 ms 毫秒的话，就只剩 ms 毫秒（所有人一起）。结算的定时器跟着提前；还没出拳的电脑重新在剩下的时间里挑个时候出拳
+  // （原来定的时候要是更早，就还是那个时候，botAnswer 只算第一次）
+  function cutClock(g, ms) {
+    const t = now();
+    if (g.endsAt - t <= ms) return;
+    g.endsAt = t + ms;
+    clearTimeout(g.roundTimer);
+    g.timers.delete(g.roundTimer);
+    g.roundTimer = later(g, g.endsAt - t + cfg.graceMs, () => finish(g));
+    for (const p of g.players.values()) {
+      if (!p.bot || p.ans) continue;
+      const pace = p.pace || [cfg.bot.answerFrom, cfg.bot.answerTo];
+      g.botTimers.push(later(g, Math.max(0, g.startAt - t) + (g.endsAt - Math.max(t, g.startAt)) * rnd(pace[0], pace[1]), () => { botAnswer(g, p, false); }));
+    }
+  }
+
   // ---------- 电脑对手 ----------
   function planBot(g, p) {
     // 电脑打谁：有时随便挑一个还站着的，其余时候打血最多的
@@ -640,13 +673,16 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const n = B.chapterOf(ref.b, ref.c).n;
     // 猜错书卷的时候猜哪一卷：只在这一局出题的那一段里猜（booksOf）。冠军之路上律法书的拳手猜错了也还是律法书里的
     // 一卷，不会猜到启示录去（用户 2026-12-17 定的）；房间里选了旧约、新约或者某一类，电脑对手也只在那里面猜。
-    // 擦边：同一大类里的另一卷；打空：别的大类里的一卷。那一段里没有这样的书卷（整段只有一个大类，或者这一类只有
-    // 一卷）：就在这一段里随便另挑一卷，判成什么由 judge 说了算。整段只有一卷：改猜这一卷的另一章
+    // 擦伤：另一卷，但离得不到 dmgZero 节（只交书卷，算那卷的正中间；有同一大类的就先挑同一大类的）；打空：离得更远的一卷
+    // （2026-12-21 伤害改成直线以后的意思，见 judge）。那一段里没有这样的书卷：就在这一段里随便另挑一卷，判成什么由 judge 说了算。
+    // 整段只有一卷：改猜这一卷的另一章
     let wrongBooks = [];
     if (tier === 'graze' || tier === 'miss') {
       const inSpan = booksOf(g.opts).filter((b) => b !== ref.b);
-      const fit = inSpan.filter((b) => (B.books[b].cat === bk.cat) === (tier === 'graze'));
-      wrongBooks = fit.length ? fit : inSpan;
+      const close = (b) => Math.abs(B.books[b].start + B.books[b].n / 2 - posOf(ref)) < (cfg.dmgZero || 3000);
+      const fit = inSpan.filter((b) => close(b) === (tier === 'graze'));
+      const kin = fit.filter((b) => B.books[b].cat === bk.cat);
+      wrongBooks = tier === 'graze' && kin.length ? kin : fit.length ? fit : inSpan;
       if (!wrongBooks.length) tier = 'hit';
     }
     let a = { b: ref.b, c: ref.c, v: ref.v };
