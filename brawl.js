@@ -198,10 +198,19 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
   // ---------- 判命中 ----------
   // ans: { b, c, v }，c 和 v 可以是 null（只猜了书卷，或者只猜到章）。fist: 这一拳是用了“铁拳”打的（章和节不算）
-  // 伤害（2026-12-21 用户定的）：每差 3 节少 1 点（一档宽 dmgZero ÷ heavyMax 节）。差 0–2 节是 heavyMax（1000），差 2997–2999 节是 1，
+  // 伤害（2026-12-21 晚上用户定的）：满分 heavyMax（500），每一档少 1 点，越远一档越宽（bands：3 / 4 / 5 / 10 节），
   // 差 dmgZero 节（3000）或更远是 0；差几节和结算横轴、准确率是同一个量法（posOf：只猜书卷算那卷的正中间，只猜到章算那一章的正中间）。
   // 以前是分档的：同一章 12–18、同一卷 7、同一大类 3，所以同一卷里差 1 章和差 50 章打得一样重（用户觉得不对）。
   // 档（tier）现在只是头顶那两个字和回蓝：同一章是重击、同一卷是普攻；书卷不对但还有伤害（差不到 dmgZero 节）是擦伤，没有伤害是打空
+  // 差 off 节一共掉了几档：bands 是 [到差几节为止, 这一段每几节一档]，越远一档越宽（brawl-config.js）
+  function stepsOff(off) {
+    let lost = 0, from = 0;
+    for (const [to, w] of cfg.bands || [[cfg.dmgZero || 3000, (cfg.dmgZero || 3000) / cfg.heavyMax]]) {
+      if (off >= to) { lost += (to - from) / w; from = to; continue; }
+      return lost + Math.floor((off - from) / w + 1e-9);
+    }
+    return lost;
+  }
   function judge(ans, ref) {
     const T = cfg.tiers;
     if (!ans) return { tier: 'none', base: 0, mp: cfg.noAnswerMp };
@@ -209,7 +218,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     if (ans.fist && ans.b !== ref.b) return { tier: 'miss', base: 0, mp: T.miss.mp, zero: true };
     // 铁拳：这一拳只看书卷，书卷对了就是满分，和正好猜中那一节一样（伤害、回蓝、“全中”都一样）
     if (ans.fist) return { tier: 'heavy', base: cfg.heavyMax, mp: cfg.heavyMpMax, exact: true };
-    const base = Math.max(0, cfg.heavyMax - Math.floor(Math.abs(posOf(ans) - posOf(ref)) / ((cfg.dmgZero || 3000) / cfg.heavyMax) + 1e-9));
+    const off = Math.abs(posOf(ans) - posOf(ref));
+    const base = off >= (cfg.dmgZero || 3000) ? 0 : Math.max(0, cfg.heavyMax - stepsOff(off));
     if (ans.b === ref.b) {
       if (ans.c === ref.c) {
         // 同一章：回的蓝同一章里离得越近越多，正好那一节最多（exact 只用来在页面上写一句“全中”、记一次数）
