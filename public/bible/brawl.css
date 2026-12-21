@@ -898,3 +898,62 @@ body[data-hall][data-view="play"] .hud[data-teams] { row-gap: calc(var(--px) * 1
   .bw-deck .bw-top:not(.gym-top) .bw-bars { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(var(--px) * 3); }
   .bw-deck .bw-top:not(.gym-top) .skill { font-size: 12px; letter-spacing: -0.02em; }
 }
+
+/* ---------- a wide screen: the deck at about four fifths, the ring and the big screen larger (2026-12-20) ----------
+   The user: on a computer the deck (the verse keys and the skills) a little smaller, about 80% of what it was, and the
+   ring and the big screen over it larger by as much. The deck keeps the column's width, so the chat dock and the fight
+   log still stand beside the ring over its two top corners; its rows, keys and words are about a fifth smaller, and
+   the arena over it takes the height that frees (the ring and the screen are sized from the arena). The screen may
+   also grow wider than before as the arena grows taller (it stopped at 780px). Phones are as they were. */
+@media (min-width: 900px) {
+  body[data-hall][data-view="play"] #app > .deck.console { --pick-h: 104px; gap: 6px; padding: 10px; }
+  body[data-hall][data-view="play"] #app .bw-top { gap: calc(var(--px) * 4); }
+  body[data-hall][data-view="play"] #app .bw-bars { gap: var(--px); }
+  body[data-hall][data-view="play"] #app .bw-bar i { height: 10px; }
+  body[data-hall][data-view="play"] #app .bw-bar .num { font-size: 18px; }
+  body[data-hall][data-view="play"] #app .skill { min-height: 36px; padding-block: 2px 1px; }
+  body[data-hall][data-view="play"] #app .skill .pix-art { width: 22px; height: 22px; }
+  body[data-hall][data-view="play"] #app .skill svg { width: 20px; height: 20px; }
+  body[data-hall][data-view="play"] #app .skill .cost { font-size: 16px; }
+  body[data-hall][data-view="play"] #app .skill.cooling.counting .cd { width: 20px; height: 20px; font-size: 28px; }
+  body[data-hall][data-view="play"] #app .pick { padding: 6px 14px 8px 18px; }
+  body[data-hall][data-view="play"] #app .pick small { font-size: var(--t-s); }
+  body[data-hall][data-view="play"] #app .pick b { font-size: 52px; line-height: 40px; }
+  body[data-hall][data-view="play"] #app .pick[data-level="book"][data-len="m"] b { font-size: 46px; }
+  body[data-hall][data-view="play"] #app .pick[data-level="book"][data-len="s"] b { font-size: 36px; }
+  html:not([lang="en"]) body[data-hall][data-view="play"] #app .pick[data-level="book"]:not(.empty) b { font-size: 36px; line-height: 40px; }
+  body[data-hall][data-view="play"] #app .pick .pick-more { width: 14px; height: 14px; }
+  body[data-hall][data-view="play"] #app .deck-row .btn { min-height: 40px; font-size: 20px; }
+  body[data-hall][data-view="play"] #app .punch .num { font-size: 22px; }
+  body[data-hall][data-view="play"] #app .dial-read { gap: var(--px); }
+  body[data-hall][data-view="play"] #app .dial-read small { font-size: 14px; }
+  body[data-hall][data-view="play"] #app .dial-read b { font-size: var(--t-s); }
+  body[data-hall][data-view="play"] #app .bw-said, body[data-hall][data-view="play"] #app .bw-sum { min-height: calc(var(--px) * 11); }
+  body[data-hall][data-view="play"] #app .well.bare { min-height: calc(var(--pick-h) + var(--ln) * 3); }
+  body[data-hall][data-view="play"] .arena .jumbo-spot { width: min(96cqw, max(780px, 160cqh), 1040px); }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  body[data-hall][data-view="play"] #app > .deck.console { --pick-h: 90px; padding-block: 8px; }
+}
+
+/* ---------- the fight log (fightlog.js, 2026-12-20, the user's request) ----------
+   Over the deck's top right corner, as the chat dock is over its top left: what happens in the fight, a line at a
+   time, on the same dark plates as the chat's lines (no box round them). Who did it in gold (me in green), a skill in
+   its family's colour with its little picture, the damage in red. The newest line at the foot, the older ones a
+   little dimmer. It lets the mouse through to the ring. Wide screens only. */
+.fight-log { position: absolute; right: calc(var(--px) * 2); bottom: calc(var(--px) * 2); z-index: 95; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; width: min(300px, calc(100% - var(--px) * 4)); pointer-events: none; }
+.fight-log[hidden] { display: none; }
+.fl-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; column-gap: 0.3em; max-width: 100%; margin: 0; padding: 2px 8px 3px; font-size: var(--t-s); line-height: 1.25; color: #FFF9E1; background: rgb(17 28 39 / 0.9); overflow-wrap: anywhere; }
+.fl-line.cut { display: none; }
+.fl-line:nth-last-child(n + 2) { color: #D9CFB4; }
+.fl-line:nth-last-child(n + 3) { opacity: 0.8; }
+.fl-who, .fl-sk { text-shadow: none; }
+.fl-who { font-weight: 400; color: #F0C04A; }
+.fl-who.me { color: #C6D858; }
+.fl-sk { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; color: #61BAC6; }
+.fl-sk.foe { color: #C5B2D8; }
+.fl-sk .pix-art, .fl-sk svg { flex: none; width: 16px; height: 16px; align-self: center; }
+.fl-sk svg { fill: currentColor; }
+.fl-dmg { margin-left: 0.15em; font-style: normal; font-size: 22px; line-height: 0.8; color: #E45841; }
+@media (prefers-reduced-motion: no-preference) { .fl-line { animation: chat-in 120ms linear; } }
+@media (max-width: 899px) { .fight-log { display: none; } }

@@ -656,6 +656,39 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 @media (prefers-reduced-motion: no-preference) { .chat-line { animation: chat-in 120ms linear; } }
 @keyframes chat-in { from { opacity: 0; translate: 0 4px; } }
 
+/* ---------- the emoji key and its wheel (2026-12-20, the user's request) ----------
+   A second key beside the chat key, with a face on it. It opens a wheel over the dock: a dark disc with stepped
+   edges, eight emoji round it and a key in its middle that shuts it. One press on an emoji says it in the room. */
+.chat-bar { position: relative; }
+.chat-emo .ico { color: #F0C04A; }
+.chat.spun .chat-emo { color: #212E3D; background: #F0C04A; box-shadow: inset 0 var(--ln) 0 0 #F6DC93, inset 0 calc(var(--ln) * -1) 0 0 #B5872B, 0 0 0 var(--ln) #1A1411; }
+.chat.spun .chat-emo .ico { color: #212E3D; }
+.chat-emo:focus-visible { outline: var(--ln) solid #FFF9E1; outline-offset: var(--ln); }
+.chat-wheel {
+  --step: polygon(30% 0, 70% 0, 70% 4%, 82% 4%, 82% 9%, 91% 9%, 91% 18%, 96% 18%, 96% 30%, 100% 30%, 100% 70%, 96% 70%, 96% 82%, 91% 82%, 91% 91%, 82% 91%, 82% 96%, 70% 96%, 70% 100%, 30% 100%, 30% 96%, 18% 96%, 18% 91%, 9% 91%, 9% 82%, 4% 82%, 4% 70%, 0 70%, 0 30%, 4% 30%, 4% 18%, 9% 18%, 9% 9%, 18% 9%, 18% 4%, 30% 4%);
+  position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 3; width: 188px; height: 188px; pointer-events: auto;
+  filter: drop-shadow(4px 6px 0 rgb(40 44 78 / 0.45));
+}
+.chat-wheel[hidden] { display: none; }
+.chat-wheel::before, .chat-wheel::after { content: ""; position: absolute; clip-path: var(--step); pointer-events: none; }
+.chat-wheel::before { inset: 0; background: #1A1411; }
+.chat-wheel::after { inset: 3px; background: #22323F; box-shadow: inset 0 3px 0 0 #2E4456; }
+.cw-emo, .cw-hub { position: absolute; left: 50%; top: 50%; z-index: 1; display: grid; place-items: center; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cw-emo { width: 46px; height: 46px; margin: -23px 0 0 -23px; transform: rotate(var(--a)) translateY(-63px) rotate(calc(var(--a) * -1)); }
+.cw-emo span { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 28px; line-height: 1; }
+.cw-emo:hover, .cw-emo:focus-visible { background: rgb(240 192 74 / 0.22); box-shadow: 0 0 0 var(--ln) #F0C04A; outline: 0; }
+.cw-emo:active span { translate: 0 var(--ln); }
+.cw-hub { width: 36px; height: 36px; margin: -18px 0 0 -18px; color: #F0C04A; background: #2D5961; box-shadow: inset 0 var(--ln) 0 0 #62999A, inset 0 calc(var(--ln) * -1) 0 0 #1E3F48, 0 0 0 var(--ln) #1A1411; }
+.cw-hub:hover, .cw-hub:focus-visible { color: #FFF9E1; outline: 0; }
+.cw-hub:focus-visible { box-shadow: inset 0 var(--ln) 0 0 #62999A, inset 0 calc(var(--ln) * -1) 0 0 #1E3F48, 0 0 0 var(--ln) #FFF9E1; }
+@media (prefers-reduced-motion: no-preference) { .chat-wheel:not([hidden]) { animation: cw-in 140ms steps(3, end); } }
+@keyframes cw-in { from { opacity: 0; scale: 0.9; } }
+/* an emoji said: a little larger in the line, and much larger in the bubble */
+.chat-line .emo { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 1.2em; line-height: 1; }
+.ft-say.emo { padding: 2px 6px 3px; }
+.ft-say.emo span { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 26px; line-height: 30px; }
+@container (min-width: 760px) { .ft-say.emo span { font-size: 34px; line-height: 38px; } }
+
 @media (max-width: 899px) {
   .chat { width: min(420px, calc(100% - var(--px) * 4)); }
   .chat:not(.open) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }

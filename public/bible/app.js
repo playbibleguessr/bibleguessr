@@ -21,6 +21,7 @@ import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML, skillPix, dialLine 
 import { createGym } from '/bible/gym.js';
 import { createHall } from '/bible/hall.js';
 import { createChat } from '/bible/chat.js';
+import { createFightLog } from '/bible/fightlog.js';
 import { createPapers } from '/bible/papers.js';
 import { createAccount } from '/bible/account.js';
 import { createShop, shopIcon } from '/bible/shop.js';
@@ -189,7 +190,7 @@ const T = {
     askIn: 'Invite friends', ask: 'Invite', asked: 'Invited', offline: 'Offline', askNone: 'No friends yet. Add one with a friend code on your profile.',
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
-    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
+    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
     room: 'Room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
@@ -243,7 +244,7 @@ const T = {
     askIn: '邀请好友', ask: '邀请', asked: '已邀请', offline: '不在线', askNone: '还没有好友。到个人主页的「好友」里用好友码添加。',
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
-    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
+    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
     room: '房间号', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
@@ -611,8 +612,10 @@ const hallway = createHall({
 
 // ---------- the brawl ----------
 // The other way to play in a room: the server runs it (site/brawl.js) and /bible/brawl.js shows it.
+// the fight log over the deck's top right corner (fightlog.js, 2026-12-20): what the fight tells it is brawl.js's
+const fightLog = createFightLog({ stage: $('#stage'), ring: stageIn });
 const brawl = createBrawl({
-  bible, me, els: { hud, stageIn, app, rim },
+  bible, me, els: { hud, stageIn, app, rim }, log: fightLog,
   lang: () => lang, room: () => S.room, isHost: () => S.isHost,
   show: (css) => setView('brawl', css),
   // the server called the brawl off: back to the room

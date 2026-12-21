@@ -134,6 +134,7 @@ const T = {
     punch: 'Punch!', answer: 'Answer', punched: 'Punched', answered: 'Answered', noPunch: 'No punch', waitAll: 'Waiting for the others…',
     book: 'Book', chapter: 'Chapter', verse: 'Verse', close: 'Close', ot: 'OT', nt: 'NT', ntLine: 'New Testament', rod: 'Where in the Bible',
     t_exact: 'Spot on!', t_heavy: 'Heavy hit', t_hit: 'Hit', t_graze: 'Graze', t_miss: 'Miss', t_none: 'No punch',
+    lg_name: 'Fight log', lg_cast: '{a} used {s}', lg_exact: '{a} landed a perfect hit on {b}', lg_heavy: '{a} hit {b} hard', lg_hit: '{a} hit {b}', lg_graze: '{a} grazed {b}', lg_out: '{a} knocked {b} out', lg_ko: '{b} is down',
     s_book: 'Oracle', s_compass: 'Trace', s_fist: 'Ironfist', s_blank: 'Disarm', s_babel: 'Babel', s_dark: 'Eclipse', punchFist: 'Ironfist!',
     anyone: 'Random', e_cd: 'Cooling down: {n} more round', e_cds: 'Cooling down: {n} more rounds', cdLeft: 'Rounds left: {n}', e_mp: 'Needs {n} MP', e_early: 'Not ready yet', e_target: 'No rival left to hit',
     e_wait0: 'Wait for the verse to appear', e_waitHalf: 'Wait until half the verse is shown', e_waitPart: 'Wait until {n}% of the verse is shown', e_waitAll: 'Wait until the whole verse is shown', e_waitSecs: 'Wait {n}s after the verse appears', cost: '{n} MP',
@@ -155,6 +156,7 @@ const T = {
     punch: '出拳！', answer: '作答', punched: '已出拳', answered: '已作答', noPunch: '没出拳', waitAll: '等其他人…',
     book: '书卷', chapter: '章', verse: '节', close: '关闭', ot: '旧约', nt: '新约', ntLine: '新约', rod: '出自哪里',
     t_exact: '全中！', t_heavy: '重击', t_hit: '普攻', t_graze: '擦伤', t_miss: '打空', t_none: '没出拳',
+    lg_name: '战况', lg_cast: '{a}使用了{s}', lg_exact: '{a}暴击了{b}', lg_heavy: '{a}重击了{b}', lg_hit: '{a}打中了{b}', lg_graze: '{a}擦伤了{b}', lg_out: '{a}把{b}打出局', lg_ko: '{b}倒下了',
     s_book: '天启', s_compass: '寻迹', s_fist: '铁拳', s_blank: '缴械', s_babel: '巴别', s_dark: '熄灯', punchFist: '铁拳！',
     anyone: '随机', e_cd: '冷却中，还要 {n} 回合', e_cds: '冷却中，还要 {n} 回合', cdLeft: '还要 {n} 回合', e_mp: '蓝不够，要 {n}', e_early: '还不能用', e_target: '现在没人会中招',
     e_wait0: '经文出来才能用', e_waitHalf: '经文出到一半才能用', e_waitPart: '经文出到 {n}% 才能用', e_waitAll: '经文出完才能用', e_waitSecs: '经文出现 {n} 秒后才能用', cost: '{n} 蓝',
@@ -241,6 +243,10 @@ export function createBrawl(env) {
   const { bible, els, me } = env;      // els: { hud, stageIn, app, rim }
   const lang = () => env.lang();
   const t = (key, vars = {}) => (T[lang()][key] ?? T.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  // ---------- the fight log (fightlog.js, 2026-12-20): a line for each skill used and each punch that lands ----------
+  const flog = env.log || null;
+  const who = (p) => ({ text: nameOf(p), me: p.id === me.id });
+  function logLine(key, vars) { if (flog) flog.add(T[lang()][key] ?? T.en[key] ?? key, vars); }
   const bookName = (b) => (lang() === 'zh' ? bible.books[b].zh : bible.books[b].en);
   const refText = (r) => `${bookName(r.b)} ${r.c}:${r.v}`;
   const selText = (sel) => {
@@ -311,6 +317,7 @@ export function createBrawl(env) {
 
   // ---------- on and off the screen ----------
   function open() {
+    if (flog) flog.show(true, t('lg_name'));
     env.show('play');
     els.rim.classList.remove('on', 'hit');
     els.stageIn.dataset.phase = 'brawl';
@@ -331,6 +338,7 @@ export function createBrawl(env) {
   }
   function close() {
     hideTip();
+    if (flog) flog.show(false);
     clearTimers();
     clearInterval(ticker);
     cancelAnimationFrame(typing);
@@ -1071,6 +1079,7 @@ export function createBrawl(env) {
     if (f && Number.isFinite(d.mp)) f.mp = d.mp;      // what it has left is so from now; its bar drops when the skill is let go
     const kind = d.kind;
     if (!Object.prototype.hasOwnProperty.call(G.cfg.skills, kind)) { if (f) markFighter(f); return; }
+    if (f) logLine('lg_cast', { a: who(f), s: { text: t('s_' + kind), icon: pix(kind, 16), foe: !SELF.has(kind) } });
     const price = f && was > f.mp ? was - f.mp : G.cfg.skills[kind].cost;
     const to = !SELF.has(kind) && Array.isArray(d.to) ? d.to : [];
     for (const id of to) G.hex[kind].add(id);
@@ -1655,10 +1664,11 @@ export function createBrawl(env) {
     });
     at += A.tiers;
 
-    // the punches, the best first
+    // the punches, the best first (each told in the log as it lands, with how well its thrower guessed)
+    const tierOf = new Map(d.tiers.map(([id, tier, exact]) => [id, exact ? 'exact' : tier]));
     for (const h of d.hits) {
       const when = at;
-      after(when, () => playHit(h, d.per));
+      after(when, () => playHit(h, d.per, tierOf.get(h.f)));
       at += d.per;
     }
 
@@ -1672,7 +1682,7 @@ export function createBrawl(env) {
         for (const id of d.ko) {
           const el = ftEl(id);
           const p = G.pl.get(id);
-          if (G.mode !== 'royale') pop(el, t('ko'), 'tier ko');
+          if (G.mode !== 'royale') { pop(el, t('ko'), 'tier ko'); if (p) logLine('lg_ko', { b: who(p) }); }
           if (el && !reduced) el.classList.add('ko');
           after(A.ko - 500, () => { if (p) { p.alive = false; p.hp = 0; } if (el) el.classList.remove('ko'); markAll(); paintHud(); });
           if (id === me.id) after(A.ko - 300, () => { toast(t('ghost'), 4200); buzz('bad'); });
@@ -1699,7 +1709,7 @@ export function createBrawl(env) {
   }
 
   // one punch: the fighter turns to its target, runs at it, lands it, and walks back
-  function playHit(h, per) {
+  function playHit(h, per, tier = 'hit') {
     const a = ftEl(h.f);
     const b = ftEl(h.t);
     const target = G.pl.get(h.t);
@@ -1728,6 +1738,12 @@ export function createBrawl(env) {
       if (target && G.tm) { G.tm[target.team] = h.hp; for (const q of G.pl.values()) if (q.team === target.team) q.hp = h.hp; paintTeams(); joltTeam(target.team); paintBars(); }
       else if (target && !h.out) { target.hp = h.hp; markFighter(target); }
       if (h.out) pop(b, t('out'), 'tier ko'); else pop(b, `-${h.d}`, 'dmg');
+      // the log: who hit whom, and how hard (a punch that did nothing is not told)
+      const thrower = G.pl.get(h.f);
+      if (thrower && target && (h.out || h.d > 0)) {
+        const key = h.out ? 'lg_out' : ['exact', 'heavy', 'hit', 'graze'].includes(tier) ? `lg_${tier}` : 'lg_hit';
+        logLine(key, { a: who(thrower), b: who(target), n: h.out ? 0 : h.d });
+      }
       if (b && !reduced) { b.style.setProperty('--kx', String(dir)); b.classList.remove('hurt'); void b.offsetWidth; b.classList.add('hurt'); }
       sound.play('hurt');
       const spot = spotOf(b);
@@ -1752,6 +1768,7 @@ export function createBrawl(env) {
     clearInterval(ticker);
     rod = null;
     dropPicker();
+    if (flog) flog.show(false);
     env.show('final');
     const rows = G.final;
     // a Champion's Road bout ends on the road's own screen (road.js): won or lost, and what comes next

@@ -10,6 +10,9 @@
 // A bubble never covers the glass of the big screen (the verse must stay readable, and a bubble that could cover
 // it would be a way to spoil a rival's round): where there is no room over the name it slides down over the
 // speaker's own name and bars instead. Text is only ever written as text, never as markup.
+// Beside the chat key, a key with a face on it (2026-12-20, the user's request) opens a wheel of eight emoji; one
+// press on the wheel says that emoji in the room as a line of its own (the same line, the same limits), and its
+// bubble over the speaker is drawn larger.
 import { icon } from '/js/arcade.js';
 
 const MAX = 60;            // characters in one line: CHAT_MAX in server.js
@@ -20,6 +23,9 @@ const BURST = 4;           // lines in a row, then one more every EVERY_MS: the 
 const EVERY_MS = 1700;     // CHAT_EVERY_MS in server.js), counted a little slower here so that the page stops a line before the server would drop it
 const SAY_MS = [2600, 70, 6500];      // a bubble stays this long, plus this for each character, and never longer than this
 
+// the wheel, clockwise from the top. Each is a single character (nothing joined with a zero-width joiner, which
+// the server's tidying would break apart). No rainbow (the user, 2026-12-16).
+export const EMOJI = ['\u{1F44D}', '\u{1F602}', '\u{1F62E}', '\u{1F62D}', '\u{1F621}', '\u{1F525}', '\u{1F94A}', '\u{1F64F}'];
 const tidy = (raw) => Array.from(String(raw ?? '').replace(/\s+/g, ' ').trim()).slice(0, MAX).join('');
 
 // stage: the hall's own box (the dock is hung in it) · ring: where the fighters are drawn · t: the words ·
@@ -33,6 +39,11 @@ export function createChat({ stage, ring, t, send }) {
     <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
     <form class="chat-bar" id="chat-bar" autocomplete="off" novalidate>
       <button class="chat-key" id="chat-key" type="button" aria-expanded="false" aria-controls="chat-in">${icon('chat', 24)}<i class="chat-dot" aria-hidden="true"></i></button>
+      <button class="chat-key chat-emo" id="chat-emo" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="chat-wheel">${icon('smile', 24)}</button>
+      <div class="chat-wheel" id="chat-wheel" role="menu" hidden>
+        ${EMOJI.map((e, i) => `<button class="cw-emo" type="button" role="menuitem" data-i="${i}" style="--a:${i * 45}deg"><span>${e}</span></button>`).join('')}
+        <button class="cw-hub" type="button" data-shut>${icon('cross', 18)}</button>
+      </div>
       <input class="chat-in" id="chat-in" type="text" maxlength="${MAX}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
       <button class="chat-send" id="chat-send" type="submit">${icon('play', 18)}</button>
     </form>`;
@@ -42,6 +53,9 @@ export function createChat({ stage, ring, t, send }) {
   const key = el.querySelector('#chat-key');
   const field = el.querySelector('#chat-in');
   const sendKey = el.querySelector('#chat-send');
+  const emoKey = el.querySelector('#chat-emo');
+  const wheel = el.querySelector('#chat-wheel');
+  const hub = wheel.querySelector('.cw-hub');
 
   let open = false;
   let credit = BURST;
@@ -54,6 +68,9 @@ export function createChat({ stage, ring, t, send }) {
     field.placeholder = t('chatPh');
     sendKey.setAttribute('aria-label', t('chatSend'));
     log.setAttribute('aria-label', t('chat'));
+    emoKey.setAttribute('aria-label', t('chatEmo'));
+    wheel.setAttribute('aria-label', t('chatEmo'));
+    hub.setAttribute('aria-label', t('chatEmoShut'));
   }
   words();
 
@@ -105,17 +122,56 @@ export function createChat({ stage, ring, t, send }) {
     log.scrollTop = log.scrollHeight;
   }
 
-  function submit() {
-    const text = tidy(field.value);
-    if (!text) { field.value = ''; return; }
+  // say a line, if the limit allows and there is a line to the room; if not, the bar shakes its head
+  function say(text) {
     const now = Date.now();
     credit = Math.min(BURST, credit + (now - creditAt) / EVERY_MS);
     creditAt = now;
-    // too many lines too fast, or no line to the room just now: the bar shakes its head and the words stay in the field
-    if (credit < 1 || !send(text)) { bar.classList.remove('no'); void bar.offsetWidth; bar.classList.add('no'); return; }
+    if (credit < 1 || !send(text)) { bar.classList.remove('no'); void bar.offsetWidth; bar.classList.add('no'); return false; }
     credit -= 1;
-    field.value = '';
+    return true;
   }
+  function submit() {
+    const text = tidy(field.value);
+    if (!text) { field.value = ''; return; }
+    // (when it did not go, the words stay in the field)
+    if (say(text)) field.value = '';
+  }
+
+  // ---------- the emoji wheel ----------
+  let spun = false;
+  const emos = [...wheel.querySelectorAll('.cw-emo')];
+  function away(e) { if (!wheel.contains(e.target) && !emoKey.contains(e.target)) spin(false); }
+  function spin(next, back = false) {
+    if (spun === next) return;
+    spun = next;
+    wheel.hidden = !next;
+    emoKey.setAttribute('aria-expanded', String(next));
+    el.classList.toggle('spun', next);
+    if (next) {
+      document.addEventListener('pointerdown', away, true);
+      emos[0].focus({ preventScroll: true });
+    } else {
+      document.removeEventListener('pointerdown', away, true);
+      if (back) emoKey.focus({ preventScroll: true });
+    }
+  }
+  emoKey.addEventListener('click', () => spin(!spun, true));
+  wheel.addEventListener('click', (e) => {
+    const b = e.target.closest('.cw-emo');
+    if (b) { if (say(EMOJI[Number(b.dataset.i)])) spin(false, true); return; }
+    if (e.target.closest('[data-shut]')) spin(false, true);
+  });
+  // round the wheel with the arrow keys; Escape shuts it
+  wheel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); spin(false, true); return; }
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const at = emos.indexOf(document.activeElement);
+    emos[(at < 0 ? 0 : at + step + emos.length) % emos.length].focus({ preventScroll: true });
+  });
 
   key.addEventListener('click', () => {
     if (open) { field.blur(); setOpen(false); return; }
@@ -183,7 +239,7 @@ export function createChat({ stage, ring, t, send }) {
     if (!id) return;
     drop(id);
     const b = document.createElement('p');
-    b.className = 'ft-say';
+    b.className = EMOJI.includes(text) ? 'ft-say emo' : 'ft-say';
     const s = document.createElement('span');
     s.textContent = text;
     b.appendChild(s);
@@ -225,6 +281,7 @@ export function createChat({ stage, ring, t, send }) {
     b.textContent = who.name || '?';
     const s = document.createElement('span');
     s.textContent = text;
+    if (EMOJI.includes(text)) s.className = 'emo';
     p.append(b, s);
     log.appendChild(p);
     while (log.children.length > KEEP) log.firstElementChild.remove();
@@ -258,6 +315,7 @@ export function createChat({ stage, ring, t, send }) {
     if (on) { if (el.hidden) { el.hidden = false; words(); } return; }
     if (el.hidden) return;
     if (el.contains(document.activeElement)) document.activeElement.blur();
+    spin(false);
     setOpen(false);
     el.hidden = true;
     clearInterval(fitting); fitting = 0;
