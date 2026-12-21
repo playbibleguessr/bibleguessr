@@ -12,17 +12,19 @@
 // books then have two keys at the chooser's head that go straight to the Old Testament and to the New.
 //
 //   const picker = createPicker({ root, bible, lang, t, sets, onChange });
-//   picker.set({ sel, gift, only })   paint the three keys. sel is { b, c, v } and is changed in place when something
-//                                is chosen; gift is a book that was given (the brawl's Oracle): its key is then
-//                                locked; only: the book alone is asked for (the brawl's Iron Fist): the chapter's
-//                                key and the verse's are shut, and nothing comes up after a book is chosen
+//   picker.set({ sel, cat, catName, only })   paint the three keys. sel is { b, c, v } and is changed in place when
+//                                something is chosen; cat is a set that was told (the Oracle: one of the eight, 0 to 7,
+//                                as `sets` counts them) and catName its name: the book key says the name, and in its
+//                                tray only that set's books keep their colour, the others are grey and cannot be
+//                                pressed (the user, 2026-12-20); only: the book alone is asked for (the Iron Fist): the
+//                                chapter's key and the verse's are shut, and nothing comes up after a book is chosen
 //   picker.open(level)           'book' | 'chapter' | 'verse'
 //   picker.close()
 //   picker.isOpen
 //   picker.key(event)            the keyboard: true if the key was the picker's
 //   picker.refresh()             the language changed
 // onChange(sel, level) is called once a choice has been made. t(word) gives 'book', 'chapter', 'verse', 'close',
-// 'ot' and 'nt'.
+// 'ot', 'nt' and 'ntLine'.
 // On the keyboard: B, C and V open the three choosers; in one, the arrows walk the buttons, a number typed goes to
 // that chapter or verse, Enter chooses and Esc shuts it.
 import { sound, haptic, icon } from '/js/arcade.js';
@@ -41,7 +43,8 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
   const oneChapter = (b) => books[b].ch.length === 1;
   const firstNew = Math.max(0, books.findIndex((bk) => bible.groups[bk.g] && bible.groups[bk.g].t === 1));      // Matthew
   let sel = { b: null, c: null, v: null };
-  let gift = null;
+  let cat = null;         // the set the Oracle told (0 to 7), or null
+  let catName = '';       // and its name
   let only = false;       // the book alone is asked for: the other two keys are shut
   let open = null;        // the level whose chooser is up
   let sheet = null;
@@ -57,7 +60,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
   });
 
   // what there is to choose from at each level, as things stand
-  const can = (lv) => (lv === 'book' ? gift === null : only ? false : lv === 'chapter' ? sel.b !== null && !oneChapter(sel.b) : sel.c !== null);
+  const can = (lv) => (lv === 'book' ? true : only ? false : lv === 'chapter' ? sel.b !== null && !oneChapter(sel.b) : sel.c !== null);
   const valueOf = (lv) => (lv === 'book' ? (sel.b === null ? null : nameOf(sel.b)) : only ? null : lv === 'chapter' ? (sel.c === null ? null : String(sel.c)) : (sel.v === null ? null : String(sel.v)));
   // the key to press next: the first thing not chosen yet
   const nextOf = () => (sel.b === null ? 'book' : only ? null : sel.c === null ? 'chapter' : sel.v === null ? 'verse' : null);
@@ -69,14 +72,14 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
       const val = valueOf(lv);
       const b = el.querySelector('b');
       const text = val ?? '--';
-      el.querySelector('small').textContent = t(lv);
+      el.querySelector('small').textContent = lv === 'book' && cat !== null && catName ? catName : t(lv);
       if (b.textContent !== text) {
         b.textContent = text;
         if (popped === lv && !reduced) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
       }
       el.classList.toggle('empty', val === null);
       el.classList.toggle('next', lv === next && can(lv));
-      el.classList.toggle('gift', lv === 'book' && gift !== null);
+      el.classList.toggle('gift', lv === 'book' && cat !== null);
       el.classList.toggle('off', only && lv !== 'book');
       el.disabled = !can(lv);
       el.setAttribute('aria-expanded', String(open === lv));
@@ -102,11 +105,13 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     if (lv === 'book') {
       // Between Malachi and Matthew a bar runs the whole width of the tray with the New Testament's name on it, so
       // the place where one ends and the other begins is seen going by as the tray is scrolled.
+      // (a set the Oracle told: every other set's books are grey and cannot be pressed)
       const bar = `<p class="ch-div" role="separator" aria-label="${esc(t('ntLine'))}"><span>${esc(t('ntLine'))}</span></p>`;
       return books.map((bk, b) => {
         const n = [...nameOf(b)].length;
         const len = zh() ? (n > 4 ? 's' : 'l') : (n > 11 ? 's' : n > 8 ? 'm' : 'l');      // how large its name can be written
-        return `${b === firstNew ? bar : ''}<button class="ch-key" type="button" data-k="${b}" data-len="${len}" data-blip="off" style="--c:var(--set-${setOf(b)})" aria-pressed="${sel.b === b}">${label(b)}</button>`;
+        const off = cat !== null && setOf(b) !== cat;
+        return `${b === firstNew ? bar : ''}<button class="ch-key${off ? ' dim' : ''}" type="button" data-k="${b}" data-len="${len}" data-blip="off" style="--c:var(--set-${setOf(b)})" aria-pressed="${sel.b === b}"${off ? ' disabled' : ''}>${label(b)}</button>`;
       }).join('');
     }
     const n = lv === 'chapter' ? books[sel.b].ch.length : books[sel.b].ch[sel.c - 1];
@@ -182,8 +187,8 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
       sound.play('move');
       buzz('tap');
     });
-    // what is chosen already is in view, and has the focus (the first button, if nothing is)
-    const cur = sheet.querySelector('.ch-key[aria-pressed="true"]') || sheet.querySelector('.ch-key');
+    // what is chosen already is in view, and has the focus (the first button that can be pressed, if nothing is)
+    const cur = sheet.querySelector('.ch-key[aria-pressed="true"]:not(:disabled)') || sheet.querySelector('.ch-key:not(:disabled)');
     if (cur) {
       const el = body();
       el.scrollTop = Math.max(0, cur.offsetTop - (el.clientHeight - cur.offsetHeight) / 2);
@@ -251,7 +256,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
       return false;
     }
     if (k === 'Escape') { close(); return true; }
-    const keys = [...sheet.querySelectorAll('.ch-key')];
+    const keys = [...sheet.querySelectorAll('.ch-key:not(:disabled)')];      // (a grey book is passed over)
     const at = keys.indexOf(document.activeElement);
     const go = (i) => { const el = keys[Math.min(keys.length - 1, Math.max(0, i))]; if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); } return true; };
     if (/^\d$/.test(k) && open !== 'book') {
@@ -282,7 +287,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
 
   paint();
   return {
-    set(to) { sel = to.sel; gift = to.gift ?? null; only = !!to.only; if (open && !can(open)) shut(); paint(); },
+    set(to) { sel = to.sel; cat = Number.isInteger(to.cat) ? to.cat : null; catName = to.catName || ''; only = !!to.only; if (open && !can(open)) shut(); paint(); },
     open: show,
     close,
     key,

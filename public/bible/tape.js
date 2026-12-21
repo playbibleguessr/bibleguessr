@@ -81,17 +81,22 @@ export function createTape({ books, bookName, fighters, fighterHTML }) {
     return chapterAt(a.b, c) + (given(a.v) ? clamp(a.v, 1, n) - 1 : (n - 1) / 2);
   }
   // Everyone in the round: at (their place), off (how many verses from the verse; full marks count as none, and
-  // stand on the verse itself), best (nearest of all; nobody when fewer than two answered), k (their turn in the
-  // reveal, the furthest first, and of two as near as each other mine last), d (when they set off).
+  // stand on the verse itself), best (framed in gold: the nearest of all, nobody when fewer than two answered), k
+  // (their turn in the reveal, the furthest first, and of two as near as each other mine last), d (when they set off).
+  // d.win, in a battle royale only (2026-12-20): who won the round, as the server settled it (the one whose punch put
+  // the others out). The gold frame is theirs, wherever the heads hang (an Ironfist on the wrong book can hang
+  // nearer than the winner and still be out), and theirs is the last head to land; null: nobody's. Where every head
+  // hangs is the same as ever.
   function places(d) {
     const ref = placeOf(d.ref);
     const rows = d.who.map((q) => { const at = q.tier === 'exact' ? ref : placeOf(q); return { q, at, off: Math.abs(at - ref) }; });
-    const order = rows.slice().sort((a, b) => b.off - a.off || (a.q.me ? 1 : 0) - (b.q.me ? 1 : 0));
+    const won = d.win !== undefined;
+    const order = rows.slice().sort((a, b) => (won ? (a.q.id === d.win ? 1 : 0) - (b.q.id === d.win ? 1 : 0) : 0) || b.off - a.off || (a.q.me ? 1 : 0) - (b.q.me ? 1 : 0));
     const n = order.length;
-    const least = n ? order[n - 1].off : 0;
+    const least = n ? Math.min(...order.map((r) => r.off)) : 0;
     const span = SPAN[Math.min(n, SPAN.length - 1)];
     const out = new Map();
-    order.forEach((r, k) => out.set(r.q.id, { at: r.at, off: r.off, best: n >= 2 && r.off - least < 1e-9, k, d: Math.round(LEAD + (n > 1 ? span * Math.pow(k / (n - 1), EASE) : 0)) }));
+    order.forEach((r, k) => out.set(r.q.id, { at: r.at, off: r.off, best: n >= 2 && (won ? r.q.id === d.win : r.off - least < 1e-9), k, d: Math.round(LEAD + (n > 1 ? span * Math.pow(k / (n - 1), EASE) : 0)) }));
     return { ref, of: out, order: order.map((r) => r.q) };
   }
   // The reveal's moments, in milliseconds from when the lane is drawn. lands: when each head lands, in the order
@@ -100,7 +105,8 @@ export function createTape({ books, bookName, fighters, fighterHTML }) {
     const pl = places(d);
     const lands = pl.order.map((q) => pl.of.get(q.id).d + DROP);
     const me = d.who.find((q) => q.me);
-    return { n: lands.length, lands, at: lands.length ? lands[lands.length - 1] : 0, ring: lands.length >= 2, mine: !!(me && pl.of.get(me.id).best) };
+    const ring = pl.order.some((q) => pl.of.get(q.id).best);
+    return { n: lands.length, lands, at: lands.length ? lands[lands.length - 1] : 0, ring, mine: !!(me && pl.of.get(me.id).best) };
   }
 
   // an animal's head: its picture, cut to the head and hung in a small frame that the ears and the hat stand out of
@@ -301,8 +307,9 @@ export function createTape({ books, bookName, fighters, fighterHTML }) {
     svg.setAttribute('viewBox', `0 0 ${W} ${height}`);
     svg.innerHTML = wires;
 
-    // ----- the gold line from the nearest's mark to the verse: along the bar's top if it is mine, else its foot -----
-    const last = pl.order.length >= 2 ? items.find((it) => it.q.id === pl.order[pl.order.length - 1].id) : null;
+    // ----- the gold line from the gold-framed one's mark to the verse: along the bar's top if it is mine, else its foot -----
+    const gold = pl.order.slice().reverse().find((q) => pl.of.get(q.id).best);
+    const last = gold ? items.find((it) => it.q.id === gold.id) : null;
     if (last && Math.abs(last.x - tx) > hw + 1) {
       const a = Math.min(last.x, tx);
       const b = Math.max(last.x, tx);

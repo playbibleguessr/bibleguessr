@@ -91,7 +91,6 @@ html:not([lang="en"]) .pick[data-level="book"][data-len="s"]:not(.empty) b { fon
 /* the brawl: a book that was given. Its key is locked, and gold */
 .pick.gift { --face: #3D341A; --face-hi: var(--lamp); --face-lo: #2B2719; }
 .pick.gift small { color: var(--lamp); }
-.pick.gift .pick-more { visibility: hidden; }
 
 /* ---------- the chooser: a tray of buttons over the deck ---------- */
 @keyframes sheet-in { from { transform: translateY(calc(var(--px) * 4)); opacity: 0; } }
@@ -170,6 +169,10 @@ html:not([lang="en"]) .ch-key[data-len="s"] { font-size: 16px; }
     inset 0 0 0 var(--ln) #212E3D, inset 0 0 0 calc(var(--ln) * 2) #FFF9E1,
     0 calc(var(--ln) * -1) 0 0 var(--rim), 0 var(--ln) 0 0 var(--rim), calc(var(--ln) * -1) 0 0 0 var(--rim), var(--ln) 0 0 0 var(--rim); }
 .ch-key:focus-visible { outline: var(--ln) solid #FFF9E1; outline-offset: var(--ln); z-index: 1; }
+/* a book outside the set the Oracle told: grey, and it cannot be pressed (2026-12-20) */
+.ch-key.dim { --c: #46515F !important; color: #7D8996; cursor: default; }
+.ch-key.dim:active { transform: none; }
+.ch-key.dim:hover { filter: none; }
 @media (hover: hover) and (pointer: fine) { .ch-key:hover { filter: brightness(1.14); } .pick:hover:not(:disabled) { --face: #587189; } }
 /* there is more below */
 .ch-more { position: absolute; left: 50%; bottom: var(--ln); display: grid; place-items: center; width: 40px; height: 16px; margin-left: -20px; background: var(--rim); color: var(--lamp); pointer-events: none; animation: blink 1s steps(1, end) infinite; }
@@ -182,7 +185,7 @@ html:not([lang="en"]) .ch-key[data-len="s"] { font-size: 16px; }
 .console .rod-end { color: var(--quiet); }
 /* the brawl, the keys taken away: the bare bar stands where they stood, in as much room */
 .well.bare { display: grid; align-content: center; min-height: calc(var(--pick-h) + var(--ln) * 3); }
-/* a book that was given is still named over it */
+/* a Testament that was told (the Oracle) is still named over it */
 .well-gift { display: flex; align-items: center; gap: calc(var(--px) * 2); margin: 0 0 var(--px); font-size: var(--t-s); line-height: 1; color: var(--lamp); }
 .well-gift small { font-size: inherit; color: var(--quiet); }
 /* and the keys themselves, as they drop off the deck */
@@ -234,6 +237,15 @@ html:not([lang="en"]) .ch-key[data-len="s"] { font-size: 16px; }
 .deck-row .btn[hidden] { display: none; }
 .deck-row .btn.wide { flex: 1; width: auto; }
 .key-go { min-width: calc(var(--px) * 56); }
+/* what the Compass said, beside the punch (brawl.js and app.js: dialHTML): the verse it measured from, small, and how
+   far on or back the answer is, in gold, with an arrow the way to go (Genesis is to the left, Revelation to the right) */
+.dial-read { flex: none; display: grid; gap: calc(var(--px) * 1.5); min-width: 0; max-width: 48%; margin: 0 calc(var(--px) * 4) 0 calc(var(--px) * 2); line-height: 1; }
+.dial-read small { overflow: hidden; font-size: var(--t-s); color: var(--quiet); white-space: nowrap; text-overflow: ellipsis; }
+.dial-read b { display: flex; align-items: center; gap: calc(var(--px) * 1.5); font-family: var(--pix); font-size: var(--t-m); font-weight: 400; color: var(--lamp); white-space: nowrap; text-shadow: var(--ln) var(--ln) 0 var(--lamp-lo); }
+.dial-read .dial-way { display: grid; flex: none; }
+.dial-read .dial-way.on svg { transform: scaleX(-1); }
+.dial-read.here b { color: var(--go); }
+.dial-read.stamped b { animation: stamped-name 440ms linear 200ms; }
 
 /* ---------- once it is answered, solo: the result in the display, the rod, a word about the verse ---------- */
 .gym-res { flex-wrap: wrap; align-items: center; gap: var(--px) calc(var(--px) * 3); padding: calc(var(--px) * 1.5) calc(var(--px) * 3); }
@@ -281,6 +293,9 @@ html:not([lang="en"]) .ch-key[data-len="s"] { font-size: 16px; }
   .deck-row .btn { margin-right: calc(var(--px) * 1.5); }
   .deck-row .btn:last-child { margin-right: var(--px); }
   .key-go { flex: 1; min-width: 0; padding-inline: calc(var(--px) * 2); }
+  .dial-read { margin-right: calc(var(--px) * 2.5); }
+  .dial-read small { font-size: 14px; }
+  .dial-read b { font-size: var(--t-s); }
   .gym-res .gain { font-size: 36px; line-height: 28px; }
 }
 /* a short phone: less air, three lines of the note */

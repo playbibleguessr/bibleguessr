@@ -103,13 +103,14 @@ const PIX = {
   book: ['............', '.####..####.', '#....##....#', '#.##.##.##.#', '#....##....#', '#.##.##.##.#', '#....##....#', '#.##.##.##.#', '#....##....#', '.####..####.', '.....##.....', '............'],
   blank: ['............', '............', '....####....', '....#..#....', '#####..#####', '#...#..#...#', '#...#..#...#', '#####..#####', '....#..#....', '....####....', '............', '............'],
   dark: ['............', '..##....##..', '..##....##..', '.##########.', '.##########.', '.##########.', '..########..', '...######...', '....####....', '.....##.....', '.....##.....', '.....##.....'],
-  swap: ['............', '..#######...', '.#.......#..', '.#......###.', '.#.......#..', '............', '............', '..#.......#.', '.###......#.', '..#.......#.', '...#######..', '............'],
+  compass: ['.....#......', '.....#......', '....###.....', '....###.....', '...#####....', '###########.', '...#####....', '....###.....', '....###.....', '.....#......', '.....#......', '............'],
   left: ['............', '........##..', '......####..', '....######..', '..########..', '##########..', '##########..', '..########..', '....######..', '......####..', '........##..', '............'],
 };
-// All six skills have a drawn picture (img/sk-*.png; the Iron Fist's glove and Babel's tower came on 2026-12-13,
-// the Reroll's sheet and arrows, W70, on 2026-12-19). The squares above are what is shown for a name with no picture:
-// today only the arrow.
-const PIX_ART = { book: 'book', blank: 'lock', dark: 'plug', fist: 'fist', babel: 'babel', swap: 'swap' };
+// Five of the six skills have a drawn picture (img/sk-*.png; the Iron Fist's glove and Babel's tower came on
+// 2026-12-13). The squares above are what is shown for a name with no picture: the arrow, and Trace (its code name is
+// still compass) until its picture comes (W71; add compass: 'compass' here once it is img/sk-compass.png).
+// (The Reroll of 2026-12-19 was taken out on 2026-12-20; its picture, img/sk-swap.png, is kept but not used.)
+const PIX_ART = { book: 'book', blank: 'lock', dark: 'plug', fist: 'fist', babel: 'babel' };
 export function skillPix(name, size = 0) { return pix(name, size); }
 function pix(name, size = 0) {
   if (PIX_ART[name]) return `<img class="pix-art" src="/img/sk-${PIX_ART[name]}.png?v=1" alt="" width="${size || 24}" height="${size || 24}" draggable="false">`;
@@ -133,11 +134,13 @@ const T = {
     punch: 'Punch!', answer: 'Answer', punched: 'Punched', answered: 'Answered', noPunch: 'No punch', waitAll: 'Waiting for the others…',
     book: 'Book', chapter: 'Chapter', verse: 'Verse', close: 'Close', ot: 'OT', nt: 'NT', ntLine: 'New Testament', rod: 'Where in the Bible',
     t_exact: 'Spot on!', t_heavy: 'Heavy hit', t_hit: 'Hit', t_graze: 'Graze', t_miss: 'Miss', t_none: 'No punch',
-    s_book: 'Oracle', s_fist: 'Ironfist', s_swap: 'Reroll', s_blank: 'Disarm', s_babel: 'Babel', s_dark: 'Eclipse', punchFist: 'Ironfist!',
+    s_book: 'Oracle', s_compass: 'Trace', s_fist: 'Ironfist', s_blank: 'Disarm', s_babel: 'Babel', s_dark: 'Eclipse', punchFist: 'Ironfist!',
     anyone: 'Random', e_cd: 'Cooling down: {n} more round', e_cds: 'Cooling down: {n} more rounds', cdLeft: 'Rounds left: {n}', e_mp: 'Needs {n} MP', e_early: 'Not ready yet', e_target: 'No rival left to hit',
     e_wait0: 'Wait for the verse to appear', e_waitHalf: 'Wait until half the verse is shown', e_waitPart: 'Wait until {n}% of the verse is shown', e_waitAll: 'Wait until the whole verse is shown', e_waitSecs: 'Wait {n}s after the verse appears', cost: '{n} MP',
-    e_closed: 'Too late', e_net: 'Lost connection for a moment. Try again', e_answered: "You've already punched", e_ghost: 'Ghosts can only use skills on rivals', e_used: 'Already used this round', e_either: 'Oracle and Ironfist: only one per round',
-    e_dark: 'Your big screen is dark. Unavailable this round', e_late: 'Not in the last {n}s of a round', swapped: 'New verse! Guess again',
+    e_closed: 'Too late', e_net: 'Lost connection for a moment. Try again', e_answered: "You've already punched", e_ghost: 'Ghosts can only use skills on rivals', e_used: 'Already used this round', e_pick: 'Pick a verse first', e_one: 'This game is already limited to this set', e_fist: 'Ironfist is on: no Trace now. Trace first, then Ironfist',
+    e_dark: 'Your big screen is dark. Unavailable this round', e_late: 'Not in the last {n}s of a round',
+    dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exactly right!',
+    set_0: 'Pentateuch', set_1: 'History', set_2: 'Poetry and wisdom', set_3: 'Major prophets', set_4: 'Minor prophets', set_5: 'Gospels and Acts', set_6: "Paul's letters", set_7: 'Letters and Revelation',
     blanked: 'Disarmed! Only a bare slider is left', darked: 'Your big screen has gone dark!', babeled: 'Your verse has been reversed!', fisted: 'Guess only the book. Right book: full marks. Wrong book: zero', full: 'Enough MP! Lit skills are ready',
     ghost: "You're a ghost now. Keep answering to earn MP, and use skills on the living",
     target: 'Target', truth: 'It was',
@@ -152,11 +155,13 @@ const T = {
     punch: '出拳！', answer: '作答', punched: '已出拳', answered: '已作答', noPunch: '没出拳', waitAll: '等其他人…',
     book: '书卷', chapter: '章', verse: '节', close: '关闭', ot: '旧约', nt: '新约', ntLine: '新约', rod: '出自哪里',
     t_exact: '全中！', t_heavy: '重击', t_hit: '普攻', t_graze: '擦伤', t_miss: '打空', t_none: '没出拳',
-    s_book: '天启', s_fist: '铁拳', s_swap: '翻篇', s_blank: '缴械', s_babel: '巴别', s_dark: '熄灯', punchFist: '铁拳！',
+    s_book: '天启', s_compass: '寻迹', s_fist: '铁拳', s_blank: '缴械', s_babel: '巴别', s_dark: '熄灯', punchFist: '铁拳！',
     anyone: '随机', e_cd: '冷却中，还要 {n} 回合', e_cds: '冷却中，还要 {n} 回合', cdLeft: '还要 {n} 回合', e_mp: '蓝不够，要 {n}', e_early: '还不能用', e_target: '现在没人会中招',
     e_wait0: '经文出来才能用', e_waitHalf: '经文出到一半才能用', e_waitPart: '经文出到 {n}% 才能用', e_waitAll: '经文出完才能用', e_waitSecs: '经文出现 {n} 秒后才能用', cost: '{n} 蓝',
-    e_closed: '来不及了', e_net: '网络卡了一下，再试一次', e_answered: '你已经出拳了', e_ghost: '幽灵只能对对手放技能', e_used: '这回合用过了', e_either: '天启和铁拳一回合只能用一个',
-    e_dark: '大屏幕熄灯了，这回合用不了', e_late: '最后 {n} 秒不能用', swapped: '经文换了，重新猜！',
+    e_closed: '来不及了', e_net: '网络卡了一下，再试一次', e_answered: '你已经出拳了', e_ghost: '幽灵只能对对手放技能', e_used: '这回合用过了', e_pick: '先选好一节经文', e_one: '本局已限定此分类', e_fist: '开了铁拳就不能再用寻迹：要先查再开铁拳',
+    e_dark: '大屏幕熄灯了，这回合用不了', e_late: '最后 {n} 秒不能用',
+    dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节！',
+    set_0: '摩西五经', set_1: '历史书', set_2: '诗歌智慧书', set_3: '大先知书', set_4: '小先知书', set_5: '福音书和使徒行传', set_6: '保罗书信', set_7: '普通书信和启示录',
     blanked: '被缴械了，只剩一根滑块！', darked: '你的大屏幕熄灯了！', babeled: '你的经文被倒过来了！', fisted: '只猜书卷：猜对满分，猜错 0 分', full: '蓝够了，亮着的技能可以用',
     ghost: '你变成幽灵了：接着答题攒蓝，放技能捣乱',
     target: '目标', truth: '出自',
@@ -167,18 +172,21 @@ const T = {
     m_ffa: '大乱斗', m_teams: '队伍对决', m_royale: '大逃杀', team0: '红队', team1: '蓝队', teamWin: '{x}获胜！', farOut: '猜得最远的出局', out: '出局！', road: '冠军之路',
   },
 };
-const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', either: 'e_either', target: 'e_target', dark: 'e_dark', cd: 'e_cd', late: 'e_late', unavailable: 'e_net' };
+const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', pick: 'e_pick', one: 'e_one', fist: 'e_fist', target: 'e_target', dark: 'e_dark', cd: 'e_cd', late: 'e_late', unavailable: 'e_net' };
 // The six skills, in the order they stand on the deck (what each is called is in T: s_book and so on). Each has its
 // price in mana and its moment: how much of the verse must be up before it can be used (cost and from, in
 // site/brawl-config.js). The first three are for me; the other three fall on every rival still in the fight who has
 // not punched yet, for this round only. Disarm stands last: it is the dearest (the user, 2026-12-19).
-//   book   Oracle: I am told the book          fist   Ironfist: the book alone is my answer; the right book is full marks, a wrong one nothing
-//   swap   Reroll: the round's verse is changed for an easy one, for everybody; punches already thrown are void
+//   book     Oracle: I am told which of the eight sets the answer is in (Paul's letters, say). Not in a game whose
+//            range is one set already (2026-12-20 evening; before that it told the Testament, and first the book)
+//   compass  Trace (寻迹; the user's name, for now): once I have chosen a verse, I am told which way the answer is from
+//            it and within how many verses (a band: 10, 50, 100 ...; the server never sends the exact count)
+//   fist     Ironfist: the book alone is my answer; the right book is full marks, a wrong one nothing. Rests a round.
+//            Once it is on, Trace cannot be used: Trace first, then Ironfist
 //   babel  Babel: their verse is turned back to front   dark  Eclipse: their screen is dead   blank  Disarm: their three keys are gone
-const SKILLS = ['book', 'fist', 'swap', 'babel', 'dark', 'blank'];
-const SELF = new Set(['book', 'fist', 'swap']);
-// Oracle and Ironfist do not go together in one round; the Reroll goes with either
-const PAIR = { book: 'fist', fist: 'book' };
+// My own three can all be used in one round, one after another (the user, 2026-12-20: they used to exclude each other).
+const SKILLS = ['book', 'compass', 'fist', 'babel', 'dark', 'blank'];
+const SELF = new Set(['book', 'compass', 'fist']);
 const FOE = SKILLS.filter((k) => !SELF.has(k));
 // A verse turned back to front, letter by letter (Babel). Brackets and quotation marks are swapped for their partners,
 // so they still open and close the right way round.
@@ -190,8 +198,8 @@ const backwards = (text, byWord) => (byWord
   : Array.from(text).reverse().map((c) => PAIRS[c] || c).join(''));
 // What the five skills do, for the guide a room's screen opens (app.js puts it up). rules: { skills } as the server
 // has them (bw:rules), so the price, the rest between two uses and the moment are the ones the game is played with.
-const GUIDE = { en: {"book": "Tells you which book the verse is from", "fist": "Guess only the book. The right book scores full marks, a wrong book scores zero", "swap": "Swaps this round's verse for an easy one, for everyone. Punches already thrown are void: guess again", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle, Ironfist or Reroll"}, zh: {"book": "直接告诉你是哪一卷书", "fist": "只猜书卷：猜对就是满分，猜错就是 0 分", "swap": "把这一回合的经文换成一节简单的，所有人的都换；已经出拳的要重新猜", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来", "dark": "对手的大屏幕熄灭，天启、铁拳和翻篇也用不了"} };
-const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gEither": "Oracle and Ironfist: only one per round", "gUntil": "Not in the last {n}s of a round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能用", "gSelf": "给自己", "gFoe": "打所有对手", "gEither": "天启和铁拳一回合只能用一个", "gUntil": "回合最后 {n} 秒不能用"} };
+const GUIDE = { en: {"book": "Tells you which set of books the answer is in, such as Paul's letters", "compass": "Pick a verse first. Tells you which way the answer is from it, and within how many verses", "fist": "Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed", "dark": "Rivals' big screens go dark, and they can't use Oracle, Trace or Ironfist"}, zh: {"book": "告诉你正确答案属于哪一类，比如保罗书信", "compass": "先选好一节经文：告诉你答案在它往后还是往前，差多少节以内", "fist": "只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来", "dark": "对手的大屏幕熄灭，天启、寻迹和铁拳也用不了"} };
+const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gUntil": "Not in the last {n}s of a round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能用", "gSelf": "给自己", "gFoe": "打所有对手", "gUntil": "回合最后 {n} 秒不能用"} };
 export function skillGuideHTML(lang, rules) {
   const L = lang === 'zh' ? 'zh' : 'en';
   const w = (key, vars = {}) => GUIDE_T[L][key].replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
@@ -206,7 +214,7 @@ export function skillGuideHTML(lang, rules) {
     </li>`;
   };
   return `<div class="gd-body">
-    <section class="gd-group"><p class="gd-fam">${w('gSelf')}</p><ul class="gd-list">${SKILLS.filter((k) => SELF.has(k)).map(row).join('')}</ul><p class="gd-rule">${w('gEither')}</p></section>
+    <section class="gd-group"><p class="gd-fam">${w('gSelf')}</p><ul class="gd-list">${SKILLS.filter((k) => SELF.has(k)).map(row).join('')}</ul></section>
     <section class="gd-group foe"><p class="gd-fam foe">${w('gFoe')}</p><ul class="gd-list">${FOE.map(row).join('')}</ul></section>
   </div>`;
 }
@@ -215,7 +223,16 @@ export function skillGuideHTML(lang, rules) {
 const CAST_MS = 220;
 const FAMILY = { self: ['#61BAC6', '#FFF9E1', '#B3DBD2'], foe: ['#C5B2D8', '#FFF9E1', '#E4D5DE'] };
 const GOLD = ['#F0C04A', '#FFF9E1', '#F6DD93'];
-const VOICE = { book: 'skillBook', fist: 'skillFist', swap: 'skillSwap', blank: 'skillBlank', babel: 'skillBabel', dark: 'skillDark' };
+// The line of a Trace reading: the words, and the arrow on the side the answer lies (after the words for later, before
+// them for earlier). n is the band (10, 50, 100 ...), over: further than the last one ("5,000+").
+export function dialLine(dial, t, arrowSvg) {
+  if (dial.way === 0) return esc(t('dialHere'));
+  const num = `${Number(dial.n).toLocaleString('en-US')}${dial.over ? '+' : ''}`;
+  const one = dial.n === 1 && !dial.over;
+  const words = esc(t(dial.way > 0 ? (one ? 'dialOn1' : 'dialOn') : (one ? 'dialBack1' : 'dialBack'), { n: num }));
+  return dial.way > 0 ? `${words}<i class="dial-way on">${arrowSvg}</i>` : `<i class="dial-way">${arrowSvg}</i>${words}`;
+}
+const VOICE = { book: 'skillBook', compass: 'skillCompass', fist: 'skillFist', blank: 'skillBlank', babel: 'skillBabel', dark: 'skillDark' };
 
 // The ring the fighters stand in is a picture (img/ring.png): seen from the front and a little above, the red corner
 // on the left and the blue one on the right. Where the fighters are stood on it is spots(), further down.
@@ -232,6 +249,10 @@ export function createBrawl(env) {
     if (sel.v === null) return bible.books[sel.b].ch.length === 1 ? bookName(sel.b) : lang() === 'zh' ? `${bookName(sel.b)} ${sel.c} 章` : `${bookName(sel.b)} ${sel.c}`;
     return `${bookName(sel.b)} ${sel.c}:${sel.v}`;
   };
+  // a whole verse chosen (a book, a chapter and a verse), and which of the eight sets a book is in (the game's own
+  // split, brawl-config.js cats: the one the Oracle tells and the one a graze is judged by)
+  const whole = (sel) => !!sel && sel.b !== null && sel.c !== null && sel.v !== null;
+  const setOfBook = (b) => (G && Array.isArray(G.cfg.cats) ? G.cfg.cats[bible.books[b].g] : null) ?? 0;
   // (the boxer of a Champion's Road bout is called by its stage: env.rivalName)
   const nameOf = (p) => (p.id === '~r' && env.rivalName && G && Number.isInteger(G.cfg.road) ? env.rivalName(G.cfg.road) : p.bot ? t('cpu', { n: p.name.replace(/\D/g, '') || '' }) : p.name);
 
@@ -280,11 +301,11 @@ export function createBrawl(env) {
       ids: seats.map((p) => p.id), r: 0, mult: 1, phase: 'intro', text: null, t0: 0, ends: 0, ms: cfg.seconds * 1000,
       sel: { b: null, c: null, v: null }, bare: false, tt: 0, aim: null, locked: null, blind: false,
       // fx: what has been done to me this round · hex: who is under which of the three · back: my verse is shown back
-      // to front · fist: I have armed the Iron Fist (the book alone is my answer) · gift: the book I was told · at:
-      // where my thumb is on a wiped bar
-      fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, gift: null, used: {}, cd: {}, at: null, busy: false, toldFull: false,
-      // q: how many times this round's verse has been changed (Reroll) · hold: until when my Eclipse waits again after one
-      q: 0, hold: 0, holdFrom: 0,
+      // to front · fist: I have armed the Iron Fist (the book alone is my answer) · cat: the set I was told (Oracle:
+      // 0 to 7) · dial: what my Trace said ({ b, c, v } it measured from, way 1 later / -1 earlier / 0 this one, n the
+      // band it is within, over: further than the last band, bare: measured off a bare bar) · at: where my thumb is on
+      // a wiped bar
+      fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, cat: null, dial: null, used: {}, cd: {}, at: null, busy: false, toldFull: false,
       result: null, final: null, shown: -1, sum: [], card: '',
     };
   }
@@ -332,7 +353,6 @@ export function createBrawl(env) {
     if (d.k === 'round') round(d);
     else if (d.k === 'in') { const p = G.pl.get(d.id); if (p) { p.in = true; markFighter(p); if (d.id !== me.id && G.phase !== 'show') sound.play('tick'); paintWait(); paintSkills(); } }
     else if (d.k === 'fx') fx(d);
-    else if (d.k === 'gift') gifted(d);
     else if (d.k === 'result') { if (d.r === G.r) result(d); else sync(); }
   }
   // ask the server where things stand: on walking in, and whenever the line has been down
@@ -391,22 +411,20 @@ export function createBrawl(env) {
       r: d.r, mult: d.mult, text: { en: d.en, zh: d.zh }, ms: d.ms, phase: 'ask',
       t0: snap ? Date.now() - snap.since : Date.now() + d.lead, ends: snap ? Date.now() + snap.left : Date.now() + d.lead + d.ms,
       sel: { b: null, c: null, v: null }, bare: false, aim: null, locked: null, blind: false,
-      fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, gift: null, used: {}, at: null, busy: false, q: 0, hold: 0, holdFrom: 0,
+      fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, cat: null, dial: null, used: {}, at: null, busy: false,
       result: null, shown: -1, sum: [],
     });
     lastWarn = 0;
     if (snap) {
       for (const p of snap.pl) { const q = G.pl.get(p.id); if (q) q.in = !!p.in; }
       for (const kind of FOE) for (const id of (snap.hex && snap.hex[kind]) || []) G.hex[kind].add(id);
-      G.q = Number.isInteger(snap.q) ? snap.q : 0;
       if (snap.me) {
         G.aim = snap.me.aim || null;
         G.fx = { blank: !!snap.me.blank, babel: !!snap.me.babel, dark: !!snap.me.dark };
         G.back = G.fx.babel;
         if (snap.me.fist) { G.fist = true; G.used.fist = true; }
-        if (snap.me.swap) G.used.swap = true;
-        if (snap.me.hold > 0) { G.holdFrom = Date.now(); G.hold = Date.now() + snap.me.hold; }
-        if (snap.me.book !== null && snap.me.book !== undefined) { G.gift = snap.me.book; G.used.book = true; if (!G.fx.blank) G.sel.b = snap.me.book; }
+        if (Number.isInteger(snap.me.book)) { G.cat = snap.me.book; G.used.book = true; }
+        if (snap.me.compass && Number.isInteger(snap.me.compass.way)) { const c = snap.me.compass; G.dial = { b: c.b, c: c.c, v: c.v, way: c.way, n: c.n, over: !!c.over, bare: !!snap.me.blank }; G.used.compass = true; }
         if (G.fx.blank) G.bare = true;
         if (snap.me.ans) { G.locked = { ...snap.me.ans }; G.sel = { ...snap.me.ans }; G.blind = G.fx.blank; G.phase = 'wait'; }
       }
@@ -742,7 +760,7 @@ export function createBrawl(env) {
   // a skill's key: its icon, its name, and its price in the corner
   const skillsHTML = () => `<div class="skills" id="skills">${SKILLS.map((k) => {
     const cost = G.cfg.skills[k].cost;
-    return `<button class="skill${SELF.has(k) ? '' : ' foe'}" type="button" data-kind="${k}" aria-label="${esc(`${t('s_' + k)}, ${t('cost', { n: cost })}`)}">${pix(k, 24)}<span>${t('s_' + k)}</span><i class="cost num">${cost}</i>${SELF.has(k) ? '' : '<b class="cd num" aria-hidden="true"></b>'}</button>`;
+    return `<button class="skill${SELF.has(k) ? '' : ' foe'}" type="button" data-kind="${k}" aria-label="${esc(`${t('s_' + k)}, ${t('cost', { n: cost })}`)}">${pix(k, 24)}<span>${t('s_' + k)}</span><i class="cost num">${cost}</i>${G.cfg.skills[k].cd > 0 ? '<b class="cd num" aria-hidden="true"></b>' : ''}</button>`;
   }).join('')}</div>`;
   // How the verse comes up in the language I read it in: how long one letter takes, and the whole of it (typeTo()
   // writes it at this pace).
@@ -757,8 +775,7 @@ export function createBrawl(env) {
   // (A skill with `after` goes by the clock alone: that many milliseconds from the verse's first letter.)
   function opensAt(k) {
     const def = G.cfg.skills[k];
-    // (an Eclipse waits its second again after someone else's Reroll: G.hold)
-    if (Number.isFinite(def.after)) return Math.max(G.t0 + def.after, k === 'dark' ? G.hold || 0 : 0);
+    if (Number.isFinite(def.after)) return G.t0 + def.after;
     const { per, all } = pace();
     return G.t0 + Math.max(per, all * (def.from || 0));
   }
@@ -767,8 +784,8 @@ export function createBrawl(env) {
     const from = G.cfg.skills[k].from || 0;
     return from <= 0 ? { why: 'e_wait0' } : from >= 1 ? { why: 'e_waitAll' } : from === 0.5 ? { why: 'e_waitHalf' } : { why: 'e_waitPart', vars: { n: Math.round(from * 100) } };
   };
-  // The two skills for the others cool down after I throw one (`cd` rounds, in the server's numbers): how many rounds
-  // until it can be thrown again, 0 when it can. A fighter who is down has no cooling at all. The round it was
+  // A skill with a rest (`cd` rounds, in the server's numbers: the three for the others, and the Iron Fist) cools down
+  // after I use it: how many rounds until it can be used again, 0 when it can. A fighter who is down has no cooling at all. The round it was
   // thrown in counts as cooling too, so the key shows the number from the moment it is used.
   function cooling(k) {
     const p = mine();
@@ -785,19 +802,23 @@ export function createBrawl(env) {
     const self = SELF.has(k);
     if (self && !p.alive) return { ok: false, why: 'e_ghost' };
     if (self && G.phase !== 'ask') return { ok: false, why: 'e_answered' };
-    // my screen is dead: my own two skills are dead with it for the round, however much mana I have. (Keys taken
-    // away do not stop either of them, and the three for the others can be thrown in the dark.)
+    // my screen is dead: my own three skills are dead with it for the round, however much mana I have. (Keys taken
+    // away do not stop any of them, and the three for the others can be thrown in the dark.)
     if (self && G.fx.dark) return { ok: false, why: 'e_dark' };
     if (self && G.used[k]) return { ok: false, why: 'e_used' };
-    // the Oracle and the Iron Fist do not go together: whichever is used first shuts the other for the round
-    if (PAIR[k] && G.used[PAIR[k]]) return { ok: false, why: 'e_either' };
-    // the Reroll shuts for the last seconds of a round: there would be no time left to choose again
+    // the Oracle in a game whose verses are all from one set: there is nothing to tell (pressed, it says so, free)
+    if (k === 'book' && G.cfg.one) return { ok: false, why: 'e_one' };
+    // Ironfist is on: the book alone is my answer, so Trace (which wants a whole verse) is shut for the round
+    if (k === 'compass' && G.fist) return { ok: false, why: 'e_fist' };
+    // (a skill that shuts for the last seconds of a round: none does today)
     if (def.until > 0 && Date.now() > G.ends - def.until) return { ok: false, why: 'e_late', vars: { n: Math.round(def.until / 1000) } };
-    const cool = self ? 0 : cooling(k);
+    const cool = cooling(k);
     if (cool > 0) return { ok: false, why: cool > 1 ? 'e_cds' : 'e_cd', vars: { n: cool } };
     if (p.mp < def.cost) return { ok: false, why: 'e_mp', vars: { n: def.cost } };
     if (Date.now() < opensAt(k)) return { ok: false, ...early(k) };      // not enough of the verse is up yet
     if (!self && !caught(k).length) return { ok: false, why: 'e_target' };
+    // Trace measures from a verse: a book, a chapter and a verse must all be chosen (on a bare bar the thumb is one)
+    if (k === 'compass' && !whole(G.sel)) return { ok: false, why: 'e_pick' };
     return { ok: true, why: '' };
   }
   function paintSkills() {
@@ -811,19 +832,11 @@ export function createBrawl(env) {
       const st = skillState(k);
       b.classList.toggle('ready', st.ok && !G.busy);
       b.classList.toggle('poor', !p || !def || p.mp < def.cost);      // I have not got its price: the price in its corner is dull
-      // dead for this round: with the screen (a blackout), or because the other of my own two has been used
-      // (the Reroll also once it has been used, and for the last seconds of a round, when it is shut)
-      const span = asking && def && def.until > 0 ? [G.t0, G.ends - def.until] : null;
-      const late = !!span && now > span[1];
-      b.classList.toggle('cut', asking && SELF.has(k) && (!!G.fx.dark || (!!PAIR[k] && !!G.used[PAIR[k]]) || late || (k === 'swap' && !!G.used.swap)));
-      // The Reroll's time runs out as the round goes: a line along its foot, full when the verse comes up, drains
-      // to nothing at the moment the key shuts, and then the key goes grey (the user, 2026-12-19)
-      const closing = !!span && now >= span[0] && !late && !G.fx.dark && !G.used.swap && !!p && p.alive && G.phase === 'ask';
-      b.classList.toggle('closing', closing);
-      if (closing) b.style.setProperty('--left', `${(clamp((span[1] - now) / Math.max(1, span[1] - span[0]), 0, 1) * 100).toFixed(1)}%`);
+      // dead for this round: my own three, with the screen (a blackout)
+      b.classList.toggle('cut', asking && SELF.has(k) && !!G.fx.dark);
       // Cooling: the key is dark. In the round it was thrown that is all; in the rounds after, the number of rounds
       // it is still shut for (this one counted) stands where its icon was: 2, then 1 for a skill that cools two.
-      const cool = SELF.has(k) ? 0 : cooling(k);
+      const cool = cooling(k);
       const count = cool > 0 && def && (G.cd[k] || 0) - G.r < def.cd ? String(cool) : '';
       b.classList.toggle('cooling', cool > 0);
       b.classList.toggle('counting', count !== '');
@@ -833,8 +846,7 @@ export function createBrawl(env) {
       const opens = asking && def ? opensAt(k) : 0;
       const shut = asking && now < opens;
       b.classList.toggle('shut', shut);
-      const since = k === 'dark' && G.hold > G.t0 && opens === G.hold ? G.holdFrom : G.t0;      // (an Eclipse held back by a Reroll fills from the Reroll)
-      if (shut) b.style.setProperty('--open', `${Math.round(clamp((now - since) / Math.max(1, opens - since), 0, 1) * 100)}%`);
+      if (shut) b.style.setProperty('--open', `${Math.round(clamp((now - G.t0) / Math.max(1, opens - G.t0), 0, 1) * 100)}%`);
       b.setAttribute('aria-disabled', String(!st.ok));
     }
   }
@@ -853,13 +865,12 @@ export function createBrawl(env) {
     const def = G.cfg.skills[k];
     const L = lang() === 'zh' ? 'zh' : 'en';
     const w = (key, vars = {}) => GUIDE_T[L][key].replace(/\{(\w+)\}/g, (_, x) => String(vars[x]));
-    const cool = SELF.has(k) ? 0 : cooling(k);
+    const cool = cooling(k);
     const secs = def.after > 0 ? Math.round(def.after / 100) / 10 : 0;
     const notes = [];
     if (cool > 0) notes.push(t(cool === 1 ? 'e_cd' : 'e_cds', { n: cool }));
     else if (def.cd > 0) notes.push(w(def.cd === 1 ? 'gCd' : 'gCds', { n: def.cd }));
     if (secs) notes.push(w('gWait', { n: secs }));
-    if (PAIR[k]) notes.push(t('e_either'));
     if (def.until > 0) notes.push(w('gUntil', { n: Math.round(def.until / 1000) }));
     return `<p class="tip-head"><b>${t('s_' + k)}</b><i class="num">${w('gCost', { n: def.cost })}</i></p><p class="tip-what">${GUIDE[L][k]}</p>${notes.map((n) => `<p class="tip-note">${esc(n)}</p>`).join('')}`;
   }
@@ -924,10 +935,11 @@ export function createBrawl(env) {
     if (!st.ok) { sound.play('wrong'); toast(t(st.why, st.vars)); return; }
     const r = G.r;
     const self = SELF.has(k);
+    const sent = { ...G.sel };      // (Trace measures from this)
     G.busy = true;
     if (self) G.used[k] = true;
     paintSkills();
-    const res = await env.room().send('bw:skill', { kind: k });
+    const res = await env.room().send('bw:skill', { kind: k, ...(k === 'compass' ? { at: { b: G.sel.b, c: G.sel.c, v: G.sel.v } } : {}) });
     if (!G) return;
     G.busy = false;
     if (G.r !== r) { paintSkills(); return; }
@@ -940,15 +952,24 @@ export function createBrawl(env) {
       paintSkills();
       return;
     }
-    if (res.cd) G.cd[k] = res.cd;      // thrown at the others: it cools until that round is over
+    if (res.cd) G.cd[k] = res.cd;      // it cools until that round is over
     if (k === 'book') {
-      // the book is given. It is chosen for me, and only the chapter and the verse are left; on the bare bar its
-      // name is all I get, and where it lies is still mine to find
-      G.gift = res.b;
+      // The set is told. The book key says its name, and in its tray only that set's books keep their colour: the rest
+      // are grey and cannot be pressed (pick.js: cat). A book already chosen in another set is dropped. On the bare
+      // bar its name is all I get.
+      G.cat = Number.isInteger(res.cat) ? res.cat : null;
       if (G.phase === 'ask') {
-        if (!G.bare) { const one = bible.books[res.b].ch.length === 1; G.sel = { b: res.b, c: one ? 1 : null, v: null }; }
+        if (!G.bare && G.sel.b !== null && G.cat !== null && setOfBook(G.sel.b) !== G.cat) G.sel = { b: null, c: null, v: null };
         paintDeck();
         pulse($('.pick[data-level="book"], .well-gift', els.app), 'stamped', 700);      // struck into its key, as the light comes down in the ring
+      }
+    } else if (k === 'compass') {
+      // How far the answer is from the verse I had chosen, and which way: it stands beside the punch until the round
+      // is over. (Off a bare bar, the verse it was measured from is not named: I am not told where my thumb is.)
+      G.dial = { b: sent.b, c: sent.c, v: sent.v, way: Math.sign(Number(res.way) || 0), n: Number(res.n) || 0, over: !!res.over, bare: G.bare };
+      if (G.phase === 'ask') {
+        paintDeck();
+        pulse($('#dial', els.app), 'stamped', 700);
       }
     } else if (k === 'fist') {
       // Armed: from now on the book alone is my answer (the server takes no chapter or verse from me this round).
@@ -986,6 +1007,7 @@ export function createBrawl(env) {
   //             family's colour, a ring opens on the canvas under its feet, sparks fly out to the eight points of a
   //             compass, and the skill's plate (icon, name, what it cost) stands over its head.
   //   then      book: a shaft of gold light comes down on the caster from the big screen, dust going up it
+  //             compass: a needle of gold motes swings once round the caster
   //             fist: bars shoot out of the caster the way it faces, and a star cracks where they end
   //             wipe: a wiper goes out from the caster to both ropes, and whoever it passes loses their colour as it
   //                   goes by (so the nearest is caught first)
@@ -1053,7 +1075,6 @@ export function createBrawl(env) {
     const price = f && was > f.mp ? was - f.mp : G.cfg.skills[kind].cost;
     const to = !SELF.has(kind) && Array.isArray(d.to) ? d.to : [];
     for (const id of to) G.hex[kind].add(id);
-    if (kind === 'swap') swapped(d);      // the verse is another one from this moment, whatever is drawn after
     const from = ftEl(d.f);
     const at = placeOf(from);
     paintSkills();
@@ -1072,46 +1093,6 @@ export function createBrawl(env) {
       sound.play(VOICE[kind]);
       ENDING[kind](at, to);
     });
-  }
-  // The Reroll: the round's verse is changed, for everybody, at once. Every punch thrown at the old one is void, mine
-  // too: I choose again (the keys come back empty, the bare bar's thumb is lifted). What holds for the round still
-  // holds: an Iron Fist stays armed, taken keys stay taken, a verse turned back to front is the new one turned, a dead
-  // screen stays dead. The book an Oracle told is told again by the server, for the new verse (gifted()). The clock
-  // runs on. Everybody else's Eclipse waits its second again.
-  function swapped(d) {
-    if (!G || (G.phase !== 'ask' && G.phase !== 'wait') || typeof d.en !== 'string' || typeof d.zh !== 'string') return;
-    G.text = { en: d.en, zh: d.zh };
-    G.q = Number.isInteger(d.q) ? d.q : G.q + 1;
-    for (const p of G.pl.values()) p.in = false;
-    const my = mine();
-    if (my) {
-      if (Date.now() < G.ends) G.phase = 'ask';
-      G.locked = null;
-      G.blind = false;
-      G.sel = { b: null, c: null, v: null };
-      G.at = null;
-      G.gift = null;      // told again in a moment, if I had an Oracle
-      const wait = G.cfg.skills.dark && Number.isFinite(G.cfg.skills.dark.after) ? G.cfg.skills.dark.after : 0;
-      if (d.f !== me.id && wait > 0) { G.holdFrom = Date.now(); G.hold = G.holdFrom + wait; }
-    }
-    els.rim.classList.remove('on');
-    paintScreen();
-    screen('on');
-    markAll();
-    paintDeck();
-    toast(t('swapped'));
-    if (d.f !== me.id) buzz('tap');
-  }
-  // the book of the round's new verse, for me alone: I had an Oracle when the verse was changed
-  function gifted(d) {
-    if (!G || d.r !== G.r || d.q !== G.q || !Number.isInteger(d.b) || !bible.books[d.b] || (G.phase !== 'ask' && G.phase !== 'wait')) return;
-    G.gift = d.b;
-    G.used.book = true;
-    if (G.phase === 'ask') {
-      if (!G.bare) { const one = bible.books[d.b].ch.length === 1; G.sel = { b: d.b, c: one ? 1 : null, v: null }; }
-      paintDeck();
-      pulse($('.pick[data-level="book"], .well-gift', els.app), 'stamped', 700);
-    }
   }
   // beat one: the price leaves the bar. `left` is how full the bar will be afterwards (0 to 1).
   function draw(from, at, kind, price, left) {
@@ -1188,14 +1169,16 @@ export function createBrawl(env) {
           { duration: 440 + (k % 3) * 70, delay: wait, easing: 'linear' });
       });
     },
-    // the page is turned: sparks drop from the foot of the big screen, whose verse has just changed
-    swap() {
-      const scr = $('#jumbo');
-      const host = $('#fx');
-      if (!scr || !host) return;
-      const box = host.getBoundingClientRect();
-      const r = scr.getBoundingClientRect();
-      [[0.3, 0, 5], [0.7, 70, 5], [0.5, 140, 6]].forEach(([u, wait, n]) => after(wait, () => shower(r.left - box.left + r.width * u, r.bottom - box.top - 2, n)));
+    // a needle of gold motes swings once round the caster, in steps, and settles
+    compass(at) {
+      const size = Math.max(3, Math.round(at.w / 12));
+      const far = at.w * 0.62;
+      for (let k = 0; k < 8; k++) {
+        const spot = (turn) => { const a = (Math.PI / 4) * (k + turn * 8) - Math.PI / 2; return `translate(${Math.round(at.x + Math.cos(a) * far)}px, ${Math.round(at.y + Math.sin(a) * far * 0.8)}px)`; };
+        fly(bit('mote', { width: `${size + (k % 2 ? 0 : 1)}px`, height: `${size + (k % 2 ? 0 : 1)}px`, background: GOLD[k % 3] }),
+          [{ transform: spot(0), opacity: 0 }, { transform: spot(0), opacity: 1, offset: 0.1 }, { transform: spot(0.5), opacity: 1, offset: 0.55 }, { transform: spot(1), opacity: 1, offset: 0.85 }, { transform: spot(1), opacity: 0 }],
+          { duration: 620, delay: k * 18, easing: 'steps(12, end)' });
+      }
     },
     // the glove is cocked: three bars shoot out of the caster the way it faces, and a star cracks where they end
     fist(at) {
@@ -1376,6 +1359,7 @@ export function createBrawl(env) {
     if (!G || G.phase !== 'ask') return;
     paintKeys();
     if (sel.v !== null || G.fist) { const go = $('#go'); if (go && !go.disabled) go.focus({ preventScroll: true }); }      // nothing left to choose: the punch is next
+    paintSkills();      // (Trace lights once a whole verse is chosen)
   }
   // My keys were taken: k is how far along the bare bar the thumb stands, and the verse that far through the Bible
   // is my answer
@@ -1386,6 +1370,7 @@ export function createBrawl(env) {
     paintKeys();
     const bar = $('#rod', els.app);
     if (bar) bar.setAttribute('aria-valuetext', `${Math.round(k * 100)}%`);
+    paintSkills();
   }
 
   function paintDeck() {
@@ -1401,20 +1386,20 @@ export function createBrawl(env) {
     const top = `<div class="bw-top">${barsHTML()}${skillsHTML()}</div>`;
     const hold = deckH ? ` style="min-height:${deckH}px"` : '';
     if (choosing()) {
-      // the three keys; or, when a rival has taken them, the bare bar (a book that was given is still named over it)
-      const given = G.gift !== null ? `<p class="well-gift"><small>${t('book')}</small><b>${esc(bookName(G.gift))}</b></p>` : '';
+      // the three keys; or, when a rival has taken them, the bare bar (a Testament that was told is still named over it)
+      const given = G.cat !== null ? `<p class="well-gift"><b>${esc(t('set_' + G.cat))}</b></p>` : '';
       els.app.innerHTML = `
         <section class="deck console bw-deck" data-phase="ask"${G.bare ? ' data-bare' : ''}${G.phase === 'intro' ? ' inert' : ''}>
           ${top}
           ${G.bare ? `<div class="well bare">${given}<div id="rod" tabindex="0" role="slider" aria-label="${esc(t('rod'))}"></div></div>` : '<div class="picks" id="picks"></div>'}
-          <div class="deck-row"><button class="btn punch key-go wide" id="go" type="button"></button></div>
+          <div class="deck-row">${dialHTML()}<button class="btn punch key-go wide" id="go" type="button"></button></div>
         </section>`;
       if (G.bare) {
         rod = createRod({ root: $('#rod'), bible, lang, onChange: onRod, sets: G.cfg.cats });
         rod.pick({ level: 'blank', sel: { at: G.at } });
       } else {
         picker = createPicker({ root: $('#picks'), bible, lang, t, sets: G.cfg.cats, onChange: onPick });
-        picker.set({ sel: G.sel, gift: G.gift, only: G.fist });
+        picker.set({ sel: G.sel, cat: G.cat, catName: G.cat !== null ? t('set_' + G.cat) : '', only: G.fist });
       }
       $('#go').addEventListener('click', () => punch());
       paintKeys();
@@ -1442,6 +1427,14 @@ export function createBrawl(env) {
     if (tipFor && !tipFor.isConnected) hideTip();      // the deck was drawn anew under the note: its key is gone
     paintBars();
     paintSkills();
+  }
+  // What my Trace said, beside the punch: the verse it measured from (not off a bare bar), and which way the answer is
+  // and within how many verses, with an arrow the way to go (the Bible runs left to right, Genesis to Revelation, as on
+  // the lane): "100 verses later →", "← 100 verses earlier", "Exactly right!" (the user's words, 2026-12-20)
+  function dialHTML() {
+    const dial = G.dial;
+    if (!dial) return '';
+    return `<p class="dial-read${dial.way === 0 ? ' here' : ''}" id="dial">${dial.bare ? '' : `<small>${esc(selText(dial))}</small>`}<b>${dialLine(dial, t, pix('left', 14))}</b></p>`;
   }
   // after my punch: what I said, whom it is for, who is still thinking
   function paintWait() {
@@ -1471,7 +1464,10 @@ export function createBrawl(env) {
       const a = { b, c: given(c) ? c : null, v: given(v) ? v : null };
       return { id, name: nameOf(q), an: q.an, w: q.w, ...a, tier: tierOf.get(id) || 'miss', me: id === me.id, out: !q.alive, said: selText(a) };
     });
-    return { ref: d.ref, truth: t('truth'), who };
+    // a battle royale: the gold frame is the round's winner's, the one whose punch put the others out (the server's
+    // own settling, in hits), not merely the nearest head (2026-12-20)
+    const win = G.mode === 'royale' ? ((d.hits || []).find((h) => h.out) || {}).f ?? null : undefined;
+    return { ref: d.ref, truth: t('truth'), who, win };
   }
   // The lane is as big as the well lets it be: what is left of the well's height once a row of lines is under it.
   // My own verdict (what it got, and what I said) is the one line of words that goes with the lane. It stands in
@@ -1575,10 +1571,8 @@ export function createBrawl(env) {
     if (el && !reduced) { el.classList.remove('jab'); void el.offsetWidth; el.classList.add('jab'); setTimeout(() => el.classList.remove('jab'), 400); }
     paintDeck();
     markAll();
-    const q = G.q;
-    const res = await room.send('bw:answer', { b: G.locked.b, c: G.locked.c, v: G.locked.v, aim, q });
-    // (the verse was changed under my punch: swapped() has already handed the choice back)
-    if (!G || G.r !== r || G.q !== q || G.phase !== 'wait') return;
+    const res = await room.send('bw:answer', { b: G.locked.b, c: G.locked.c, v: G.locked.v, aim });
+    if (!G || G.r !== r || G.phase !== 'wait') return;
     if (!res.ok && res.code === 'unavailable' && Date.now() < G.ends) {
       // it never got there: hand the choice back
       G.phase = 'ask';

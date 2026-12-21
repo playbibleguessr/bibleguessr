@@ -156,8 +156,8 @@ const FX = {
   skillBook: () => { run([N.E5, N.A5, N.C6], 0.3, 0.1, 0.07); tone('sine', N.C6 * 1.5, 0, 0.5, 0.05, 0.2); },
   // the Iron Fist is cocked: a low thump, and iron ringing over it
   skillFist: () => { tone('triangle', 150, 52, 0.22, 0.24); tone('sine', 96, 40, 0.3, 0.18, 0.02); bar(N.E5, 0.3, 0.07, 0.05); bar(N.A5, 0.4, 0.05, 0.09); },
-  // the Reroll, a page is turned: a quick rustle, and two notes stepping up to the new verse
-  skillSwap: () => { hiss(0.16, 0.3, 0.12, 1.1); bar(N.G5, 0.14, 0.09, 0.08); bar(N.C6, 0.3, 0.1, 0.19); },
+  // the Compass: the needle ticks round, slowing, and settles on a note
+  skillCompass: () => { [0, 0.045, 0.095, 0.155, 0.225].forEach((at) => tone('square', 1900, 0, 0.018, 0.035, at)); bar(N.A5, 0.14, 0.08, 0.3); bar(N.E5 * 2, 0.4, 0.09, 0.4); },
   // Babel, the words turn round: three notes up, and the same three back down
   skillBabel: () => { [N.C5, N.E5, N.G5, N.G5, N.E5, N.C5].forEach((f, k) => bar(f, 0.13, 0.09, k * 0.07 + (k > 2 ? 0.05 : 0))); hiss(0.2, 0.2, 0.2, 1.3); },
   // the marks are rubbed off the slider: a long stroke that falls away

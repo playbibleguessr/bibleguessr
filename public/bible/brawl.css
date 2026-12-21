@@ -402,9 +402,6 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 /* its moment has not come: a line along its foot fills as the verse comes up, and is full when the skill opens */
 .skill.shut::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--open, 0%); height: var(--ln); background: var(--glow); }
 .skill.poor.shut::after { background: #637C94; }
-/* the Reroll's time runs out with the round: a line along its foot drains to nothing, and then the key is grey (.cut) */
-.skill.closing::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(to right, #F0C04A 0 var(--left, 100%), rgb(0 0 0 / 0.5) var(--left, 100%) 100%); pointer-events: none; }
-.skill.closing.poor::after { background: linear-gradient(to right, #8A7A52 0 var(--left, 100%), rgb(0 0 0 / 0.5) var(--left, 100%) 100%); }
 /* my screen has been cut off: my own skills are dead for the round, whatever mana I have */
 .skill.cut { color: #6A7C8C; background: #223447; animation: none; }
 .skill.cut svg { opacity: 0.3; color: inherit; }

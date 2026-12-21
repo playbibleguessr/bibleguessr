@@ -17,7 +17,7 @@ import { createPicker } from '/bible/pick.js';
 import { openRoom, identify, isLive, goLive, palsOnline, invite, onInvite, onAccount } from '/bible/net.js';
 import { lifeBehind } from '/js/life.js';
 import { sceneFrame, watchScene } from '/bible/scene.js';
-import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML, skillPix } from '/bible/brawl.js';
+import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML, skillPix, dialLine } from '/bible/brawl.js';
 import { createGym } from '/bible/gym.js';
 import { createHall } from '/bible/hall.js';
 import { createChat } from '/bible/chat.js';
@@ -176,7 +176,7 @@ const T = {
     road: "Champion's Road", quitBout: 'Quit', roadSub: '16 boxers', roadAt: '{a} of {b} beaten', party: 'Party', partySub: 'Dozens in one room', soon: 'Coming soon',
     dare: 'Challenge a friend', dareAgain: 'Copy link', dareMaking: 'Creating link…', dareCopied: 'Link copied. Send it to a friend', dareFail: "Couldn't create the link. Try again", dareText: 'I scored {score} on these {n} verses in Bible Guessr. Can you beat me?',
     dareFrom: "{name}'s challenge", dareSet: '{n} verses, {d}', dareGo: 'Take the challenge', dareGone: 'This challenge has expired', dareWin: 'You win by {x}', dareLose: '{x} behind', dareTie: "It's a tie", dareBoard: 'Everyone who took this challenge', dareYou: 'You', darePass: 'Pass it on',
-    punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_fist: 'Ironfist', sk_swap: 'Reroll', skTip_swap: 'Swaps this verse for an easy one', skLate: 'Not in the last {n}s', skSwapped: 'New verse!', skTip_book: 'Tells you which book the verse is from', skTip_fist: 'Guess only the book. The right book scores full marks, a wrong book scores zero', skCost: '{n} MP',
+    punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_compass: 'Trace', sk_fist: 'Ironfist', skTip_book: "Tells you which set of books the answer is in, such as Paul's letters", skTip_compass: 'Pick a verse first. Tells you which way the answer is from it, and within how many verses', skPick: 'Pick a verse first', skOne: 'This game is already limited to this set', skFist: 'Ironfist is on: no Trace now. Trace first, then Ironfist', skCd: 'Cooling down: not on this verse', dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exactly right!', skTip_fist: 'Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it', skCost: '{n} MP',
     slide: 'Slide through the whole Bible', stepBack: 'One verse back', stepOn: 'One verse forward',
     locked: 'Locked in', waitingFor: 'Waiting for {n}…', waitingAll: 'Everyone is in', noGuess: 'No guess',
     v_exact: 'Bullseye!', v_chapter: 'Right chapter', v_book: 'Right book', v_close: 'Close', v_warm: 'Warm', v_far: 'Far off', v_lost: 'Way off', v_none: "Time's up",
@@ -230,7 +230,7 @@ const T = {
     road: '冠军之路', quitBout: '退出', roadSub: '16 位拳手', roadAt: '已打赢 {a}/{b}', party: '聚会模式', partySub: '几十人同场', soon: '即将推出',
     dare: '挑战朋友', dareAgain: '复制链接', dareMaking: '正在生成链接…', dareCopied: '链接已复制，发给朋友吧', dareFail: '链接没生成出来，再试一次', dareText: '这 {n} 节经文我在 Bible Guessr 拿了 {score} 分，你能赢我吗？',
     dareFrom: '{name} 的战书', dareSet: '{n} 题，{d}', dareGo: '接受挑战', dareGone: '这封战书已经过期了', dareWin: '你赢了 {x} 分', dareLose: '差 {x} 分', dareTie: '打平了', dareBoard: '这封战书的战绩', dareYou: '我', darePass: '转发战书',
-    punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_fist: '铁拳', sk_swap: '翻篇', skTip_swap: '把这一节换成一节简单的经文', skLate: '最后 {n} 秒不能用', skSwapped: '经文换了！', skTip_book: '直接告诉你是哪一卷书', skTip_fist: '只猜书卷：猜对就是满分，猜错就是 0 分', skCost: '{n} 蓝',
+    punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_compass: '寻迹', sk_fist: '铁拳', skTip_book: '告诉你正确答案属于哪一类，比如保罗书信', skTip_compass: '先选好一节经文：告诉你答案在它往后还是往前，差多少节以内', skPick: '先选好一节经文', skOne: '本局已限定此分类', skFist: '开了铁拳就不能再用寻迹：要先查再开铁拳', skCd: '冷却中，这一节用不了', dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节！', skTip_fist: '只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹', skCost: '{n} 蓝',
     slide: '在整本圣经里滑动选经文', stepBack: '上一节', stepOn: '下一节',
     locked: '已确定', waitingFor: '等 {n} 人…', waitingAll: '都答完了', noGuess: '没作答',
     v_exact: '正中！', v_chapter: '同一章', v_book: '同一卷', v_close: '就在隔壁', v_warm: '不算远', v_far: '差远了', v_lost: '南辕北辙', v_none: '时间到',
@@ -890,16 +890,6 @@ function chooseVerses(cfg, skip = null, tries = Infinity) {
   }
   return [...picked];
 }
-// Reroll's new verse (2026-12-19): an easy one from the part of the Bible being played, not one of this game's;
-// if there is none left, any verse of that part.
-function easyVerse(cfg, skip) {
-  for (const d of ['easy', null]) {
-    const [q] = chooseVerses({ ...cfg, d, n: 1 }, skip, 400);
-    if (q !== undefined) return q;
-  }
-  return null;
-}
-
 // ---------- menu ----------
 // the stage on the menus: one verse and where it is from, which is the whole game in a picture
 // The verse is written on a scroll: two rods and the parchment between them. A new one unrolls from the middle,
@@ -1382,7 +1372,7 @@ async function startSolo() {
     sound.play('wrong');
     return;
   }
-  solo = { ids, r: 0, t0: Date.now(), mp: SOLO_MP.start, cfg: { ...S.cfg } };
+  solo = { ids, r: 0, t0: Date.now(), mp: SOLO_MP.start, cd: {}, cfg: { ...S.cfg } };
   // which animal does the punching this time: my own if I am signed in; for a guest, any but the last one
   soloFighter = signedIn() ? fighter : (soloFighter + 1 + Math.floor(Math.random() * (FIGHTERS.length - 1))) % FIGHTERS.length;
   S.mode = 'solo';
@@ -1565,7 +1555,7 @@ async function renderDare(code) {
     dareAt = '';
     history.replaceState(null, '', location.pathname);
     S.cfg = d.cfg;      // this game is played as the challenge was (my own settings come back with the score)
-    solo = { ids: d.ids, r: 0, t0: Date.now(), mp: SOLO_MP.start, cfg: d.cfg, duel: d };
+    solo = { ids: d.ids, r: 0, t0: Date.now(), mp: SOLO_MP.start, cd: {}, cfg: d.cfg, duel: d };
     soloFighter = fighter;
     S.newBest = false; S.rounds = []; S.total = 0;
     freeDeck();
@@ -1582,21 +1572,39 @@ async function renderDare(code) {
   btn.focus({ preventScroll: true });
 }
 
-// ---------- solo: mana and the two skills for myself (2026-12-17) ----------
+// ---------- solo: mana and the three skills for myself (2026-12-17; the three of 2026-12-20) ----------
 // Solo is where the brawl is practised: an answer gives mana back by how near it was, as in the brawl (same chapter
 // 40 to 55, same book 30, same part of the Bible 20, anything else 10, none for no answer: site/brawl-config.js,
-// tiers), and two of the brawl's skills can be bought with it, at the brawl's price. Oracle tells the book; Ironfist
-// asks for the book alone and gives full marks for the right one. One of the two in a verse, as in the brawl. A game
-// starts with one skill's worth, so the first verse can already try one. An Ironfist's right book gives back what a
-// right book gives (30), not a bullseye's 55: it must not pay for itself.
-const SOLO_MP = { cap: 200, start: 50, cost: 50, heavy: 40, heavyMax: 55, hit: 30, graze: 20, miss: 10 };
-// Reroll (2026-12-19, the user's request: solo has it too): the verse is swapped for an easy one, once a verse. Oracle
-// and Ironfist go on to the new verse. With a clock, not in its last 8 seconds (the clock does not start again). A
-// challenge I took has no Reroll: its verses are the challenger's, and everyone answers the same ones.
-const SOLO_SKILLS = ['book', 'fist', 'swap'];
-const SOLO_SWAP_UNTIL = 8000;
-const soloSkills = () => (solo && solo.duel ? SOLO_SKILLS.filter((k) => k !== 'swap') : SOLO_SKILLS);
-const swapShutAt = (p) => (p.ends ? p.ends - SOLO_SWAP_UNTIL : Infinity);
+// tiers), and the brawl's three skills for oneself can be bought with it, at the brawl's prices (SOLO_SKILL, the
+// same numbers as brawl-config.js: change both). Oracle tells which of the eight sets the answer is in (not in a game
+// of one set: there it only says so, free); Trace (寻迹, code name compass), once a verse is chosen, tells which way the
+// answer is from it and within how many verses (SOLO_BANDS, the brawl's bands); Ironfist asks for the book alone and
+// gives full marks for the right one, and then rests for a verse; once it is on, Trace cannot be used. All three can be
+// used on one verse, one after another (the user, 2026-12-20). A game starts with 50, so the first verse can already
+// try one. An Ironfist's right book gives back what a right book gives (30), not a bullseye's 55: it must not pay for
+// itself.
+// (Reroll, 2026-12-19, was taken out on 2026-12-20.)
+const SOLO_MP = { cap: 200, start: 50, heavy: 40, heavyMax: 55, hit: 30, graze: 20, miss: 10 };
+const SOLO_SKILL = { book: { cost: 25 }, compass: { cost: 50 }, fist: { cost: 75, cd: 1 } };
+const SOLO_SKILLS = ['book', 'compass', 'fist'];
+// Trace's bands: the answer is within this many verses (the same as brawl-config.js skills.compass.bands: change both)
+const SOLO_BANDS = [10, 50, 100, 500, 1000, 5000];
+function bandOf(d) {
+  const n = Math.abs(d);
+  const band = SOLO_BANDS.find((x) => n <= x);
+  return { way: Math.sign(d), n: d === 0 ? 0 : band ?? SOLO_BANDS[SOLO_BANDS.length - 1], over: d !== 0 && band === undefined };
+}
+// a whole verse chosen; which of the eight sets a book is in; is the game's range one set alone (no Oracle then)
+const whole = (sel) => !!sel && sel.b !== null && sel.c !== null && sel.v !== null;
+const setOfBook = (b) => SETS[bible.books[b].g] ?? 0;
+const soloOneSet = () => !!solo && !!solo.cfg && setsOf(solo.cfg.s).length === 1;
+// what the three keys of the picker are told: what is chosen, the set the Oracle told (and its name), Ironfist
+const pickTo = (p) => ({ sel: p.sel, cat: p.cat ?? null, catName: Number.isInteger(p.cat) ? t('set_' + p.cat) : '', only: !!p.fist });
+// how many more verses a skill rests for, this one counted (0: it can be used). solo.cd[k] is the last verse it rests on
+function soloCooling(k) {
+  const until = solo && solo.cd ? solo.cd[k] : undefined;
+  return S.play && Number.isInteger(until) && S.play.r <= until ? until - S.play.r + 1 : 0;
+}
 function soloGain(truth, said, fist) {
   if (!said || said.b === null) return 0;
   const ref = bible.refAt(truth);
@@ -1616,44 +1624,44 @@ function soloTopHTML(asking) {
   if (S.mode !== 'solo' || !solo) return '';
   const p = S.play;
   const mp = asking ? solo.mp : solo.was ?? solo.mp;
-  const list = soloSkills();
-  const keys = list.map((k) => `<button class="skill" type="button" data-kind="${k}" data-blip="off" title="${esc(t('skTip_' + k))}" aria-label="${esc(`${t('sk_' + k)}, ${t('skCost', { n: SOLO_MP.cost })}. ${t('skTip_' + k)}`)}">${skillPix(k)}<span>${t('sk_' + k)}</span><i class="cost num">${SOLO_MP.cost}</i></button>`).join('');
+  const list = SOLO_SKILLS;
+  const keys = list.map((k) => `<button class="skill" type="button" data-kind="${k}" data-blip="off" title="${esc(t('skTip_' + k))}" aria-label="${esc(`${t('sk_' + k)}, ${t('skCost', { n: SOLO_SKILL[k].cost })}. ${t('skTip_' + k)}`)}">${skillPix(k)}<span>${t('sk_' + k)}</span><i class="cost num">${SOLO_SKILL[k].cost}</i>${SOLO_SKILL[k].cd ? '<b class="cd num" aria-hidden="true"></b>' : ''}</button>`).join('');
   return `
         <div class="bw-top gym-top${list.length > 2 ? ' n3' : ''}" id="gym-top"${asking ? '' : ' data-rest="1"'}>
           <div class="bw-bars" id="solo-bars" style="--mp:${(mp / SOLO_MP.cap) * 100}%"><p class="bw-bar mp"><small>${t('mana')}</small><i><b></b></i><span class="num" id="solo-mp">${mp}</span></p></div>
           <div class="skills${list.length > 2 ? ' n3' : ''}" id="solo-skills">${keys}</div>
         </div>`;
 }
+// The keys: lit when they can be used now. One used on this verse stays pressed; Ironfist, the verse after it was
+// used, is dark with the number of verses it still rests for; Trace is lit only once a whole verse is chosen and while
+// Ironfist is off; Oracle is never lit in a game of one set.
 function paintSoloTop() {
   const p = S.play;
   const top = $('#gym-top');
   if (!top || !solo || !p) return;
   const asking = p.phase === 'ask';
-  const pair = p.gift !== null && p.gift !== undefined ? 'book' : p.fist ? 'fist' : null;
-  const shut = swapShutAt(p);
-  const late = Date.now() > shut;
-  const poor = solo.mp < SOLO_MP.cost;
   for (const b of $$('.skill', top)) {
     const k = b.dataset.kind;
-    const on = k === 'swap' ? !!p.swap : pair === k;
-    // closed to me now: the other of the pair was cast; or the verse was swapped, is being swapped, or it is too late
-    const off = k === 'swap' ? on || late || !!p.swapping : pair !== null;
+    const on = !!(p.used && p.used[k]);
+    const cool = on ? 0 : soloCooling(k);
+    const poor = solo.mp < SOLO_SKILL[k].cost;
+    const can = asking && !on && cool === 0;
+    const wait = (k === 'compass' && (!whole(p.sel) || !!p.fist)) || (k === 'book' && soloOneSet());
     b.classList.toggle('fired-on', on);
-    b.classList.toggle('cut', !asking || (off && !on));
-    b.classList.toggle('poor', asking && !off && poor);
-    b.classList.toggle('ready', asking && !off && !poor);
-    b.setAttribute('aria-disabled', String(!asking || off || poor));
-    if (k !== 'swap') continue;
-    // the line under Reroll: full when the verse comes, gone when it shuts
-    const from = (p.at || Date.now()) + LEAD_MS;
-    const open = asking && !off && Number.isFinite(shut) && shut > from;
-    b.classList.toggle('closing', open);
-    if (open) b.style.setProperty('--left', `${Math.min(100, Math.max(0, ((shut - Date.now()) / (shut - from)) * 100))}%`);
+    b.classList.toggle('cut', !asking);
+    b.classList.toggle('cooling', asking && cool > 0);
+    b.classList.toggle('counting', asking && cool > 0);
+    const cdEl = $('.cd', b);
+    if (cdEl) cdEl.textContent = asking && cool > 0 ? String(cool) : '';
+    b.classList.toggle('poor', can && poor);
+    b.classList.toggle('ready', can && !poor && !wait);
+    b.setAttribute('aria-disabled', String(!can || poor || wait));
   }
 }
-async function soloSkill(k) {
+function soloSkill(k) {
   const p = S.play;
-  if (S.mode !== 'solo' || !solo || !p || p.phase !== 'ask' || !soloSkills().includes(k)) return;
+  if (S.mode !== 'solo' || !solo || !p || p.phase !== 'ask' || !SOLO_SKILLS.includes(k)) return;
+  const def = SOLO_SKILL[k];
   const keyEl = () => $(`#gym-top .skill[data-kind="${k}"]`);
   const nope = (word) => {
     const key = keyEl();
@@ -1662,75 +1670,73 @@ async function soloSkill(k) {
     if (key && !reduced) { key.classList.remove('nope'); void key.offsetWidth; key.classList.add('nope'); }
     if (word) toast(word, 1600);
   };
-  const pair = (p.gift !== null && p.gift !== undefined) || p.fist;
-  if (solo.mp < SOLO_MP.cost) { nope(); return; }
-  if (k === 'swap') {
-    if (p.swap || p.swapping) { nope(); return; }
-    if (Date.now() > swapShutAt(p)) { nope(t('skLate', { n: SOLO_SWAP_UNTIL / 1000 })); return; }
-    const q = easyVerse(solo.cfg, new Set(solo.ids));
-    if (q === null) { nope(); return; }
-    // its words are fetched first: nothing is paid for a verse that cannot be shown
-    p.swapping = true;
-    paintSoloTop();
-    const ok = await loadVerses([q]);
-    if (S.play !== p) return;
-    p.swapping = false;
-    if (!ok || p.phase !== 'ask' || S.view !== 'play') { paintSoloTop(); if (!ok && p.phase === 'ask') nope(t('e_verses')); return; }
-    solo.mp -= SOLO_MP.cost;
-    p.swap = true;
-    p.q = q;
-    solo.ids[solo.r] = q;      // the game's list is what was played (a challenge made of it carries this verse)
-    p.failed = false;
-    p.at = Date.now() - (p.ends ? LEAD_MS : 0);      // the answer's time is counted from the new verse
-    // the choice is handed back; Oracle names the new verse's book, Ironfist still asks for the book alone
-    if (p.gift !== null && p.gift !== undefined) { p.gift = bible.refAt(q).b; p.sel.b = p.gift; p.sel.c = bible.books[p.gift].ch.length === 1 ? 1 : null; p.sel.v = null; }
-    else { p.sel.b = null; p.sel.c = null; p.sel.v = null; const thumb = $('#slide-in'); if (thumb) thumb.value = '0'; }      // (the slider's thumb goes back to its start, as on a new verse)
-    loadNote(q);
-    paintStage();
-    toast(t('skSwapped'), 1400);
-  } else if (pair) {
-    nope();
-    return;
+  if (p.used[k]) { nope(); return; }
+  if (soloCooling(k) > 0) { nope(t('skCd')); return; }
+  if (k === 'book' && soloOneSet()) { nope(t('skOne')); return; }      // free: nothing is taken
+  if (k === 'compass' && p.fist) { nope(t('skFist')); return; }
+  if (solo.mp < def.cost) { nope(); return; }
+  if (k === 'compass' && !whole(p.sel)) { nope(t('skPick')); return; }
+  solo.mp -= def.cost;
+  p.used[k] = true;
+  if (def.cd) solo.cd[k] = p.r + def.cd;
+  if (k === 'book') {
+    // Oracle: the set is told. The book key says its name, and in its tray the other sets' books are grey; the
+    // slider's thumb stays inside it. A book already chosen in another set is dropped.
+    p.cat = setOfBook(bible.refAt(p.q).b);
+    if (p.sel.b !== null && setOfBook(p.sel.b) !== p.cat) { p.sel.b = null; p.sel.c = null; p.sel.v = null; }
+  } else if (k === 'compass') {
+    // Trace: which way the answer is from the one chosen (later in the Bible, or earlier) and within how many verses
+    p.dial = { b: p.sel.b, c: p.sel.c, v: p.sel.v, ...bandOf(p.q - bible.indexOf(p.sel.b, p.sel.c, p.sel.v)) };
   } else {
-    solo.mp -= SOLO_MP.cost;
-    if (k === 'book') {
-      // Oracle: the book is told and its key is locked on it; chapter and verse are still mine to find
-      p.gift = bible.refAt(p.q).b;
-      if (p.sel.b !== p.gift) { p.sel.b = p.gift; p.sel.c = bible.books[p.gift].ch.length === 1 ? 1 : null; p.sel.v = null; }
-    } else {
-      // Ironfist: the book alone is asked for
-      p.fist = true;
-      p.sel.c = null; p.sel.v = null;
-    }
+    // Ironfist: the book alone is asked for
+    p.fist = true;
+    p.sel.c = null; p.sel.v = null;
   }
   const key = keyEl();
   p.guess = guessOf(p.sel);
-  if (picker) { picker.close(false); picker.set({ sel: p.sel, gift: p.gift ?? null, only: !!p.fist }); }
+  if (picker) { picker.close(false); picker.set(pickTo(p)); }
   paintSlideSkill();
   if (slidePut) slidePut();
   paintKeys();
+  paintDial();
   // the price comes off the bar, and what it cost goes up off the number
   const bars = $('#solo-bars');
   const num = $('#solo-mp');
   if (bars) bars.style.setProperty('--mp', `${(solo.mp / SOLO_MP.cap) * 100}%`);
   if (num) {
     num.textContent = String(solo.mp);
-    if (!reduced) { const gone = document.createElement('i'); gone.className = 'mp-spent num'; gone.textContent = `-${SOLO_MP.cost}`; num.parentElement.append(gone); setTimeout(() => gone.remove(), 950); }
+    if (!reduced) { const gone = document.createElement('i'); gone.className = 'mp-spent num'; gone.textContent = `-${def.cost}`; num.parentElement.append(gone); setTimeout(() => gone.remove(), 950); }
   }
   if (key) { key.classList.remove('fired'); void key.offsetWidth; key.classList.add('fired'); }
   paintSoloTop();
-  sound.play(k === 'book' ? 'right' : k === 'swap' ? 'skillSwap' : 'land');
+  sound.play(k === 'book' ? 'right' : k === 'compass' ? 'skillCompass' : 'land');
   buzz('ok');
 }
-// the slider under a skill: Oracle lights the told book's stretch of the strip (the thumb stays inside it); Ironfist
-// leaves the strip as it is (the thumb then only names a book)
+// What Trace said, beside the punch (as in the brawl): the verse it measured from, and which way the answer is and
+// within how many verses, with an arrow the way to go (Genesis to the left, Revelation to the right, as on the slider)
+function dialHTML(dial) {
+  if (!dial) return '';
+  return `<p class="dial-read${dial.way === 0 ? ' here' : ''}" id="dial"><small>${esc(selText(dial))}</small><b>${dialLine(dial, t, skillPix('left', 14))}</b></p>`;
+}
+function paintDial() {
+  const p = S.play;
+  const go = $('#go');
+  const old = $('#dial');
+  if (old) old.remove();
+  if (!p || !go || !p.dial) return;
+  go.insertAdjacentHTML('beforebegin', dialHTML(p.dial));
+  const el = $('#dial');
+  if (el && !reduced) { el.classList.add('stamped'); setTimeout(() => el.classList.remove('stamped'), 700); }
+}
+// the slider under a skill: Oracle lights the told set's stretch of the strip (the thumb stays inside it);
+// Ironfist leaves the strip as it is (the thumb then only names a book)
 function paintSlideSkill() {
   const p = S.play;
   const strip = $('.slide-books');
   if (!p || !strip) return;
-  const told = p.gift ?? null;
+  const told = Number.isInteger(p.cat) ? p.cat : null;
   strip.classList.toggle('told', told !== null);
-  [...strip.children].forEach((el, k) => el.classList.toggle('lit', k === told));
+  [...strip.children].forEach((el, k) => el.classList.toggle('lit', told !== null && setOfBook(k) === told));
 }
 
 // ---------- a round: asking ----------
@@ -1741,7 +1747,7 @@ let ticker = 0;
 let lastWarn = 0;
 function beginRound({ r, n, q, ends }) {
   clearInterval(ticker);
-  S.play = { r, n, q, ends, at: Date.now(), phase: 'ask', sel: { b: null, c: null, v: null }, guess: null, result: null, failed: false, locked: null, gift: null, fist: false, swap: false, swapping: false };
+  S.play = { r, n, q, ends, at: Date.now(), phase: 'ask', sel: { b: null, c: null, v: null }, guess: null, result: null, failed: false, locked: null, cat: null, dial: null, fist: false, used: {} };
   lastWarn = 0;
   const fresh = setView('play');
   scene.set('open');
@@ -1771,7 +1777,6 @@ function tick() {
   if (!p || !p.ends) return;
   const leftMs = p.ends - Date.now();
   paintClock(leftMs);
-  if (S.mode === 'solo' && p.phase === 'ask') paintSoloTop();      // Reroll's line runs down, and its key shuts
   if (leftMs <= 0 && p.phase === 'ask') lockIn(true);
 }
 function paintClock(leftMs) {
@@ -1926,14 +1931,17 @@ function wireSlide() {
   let lastBook = p.sel.b;
   const take = (i) => {
     if (S.play !== p || p.phase !== 'ask') return;
-    // Oracle told the book: the thumb stays inside it. Ironfist: the thumb names a book and no more.
-    const lo = p.gift !== null ? bible.starts[p.gift] : 0;
-    const hi = p.gift !== null ? bible.starts[p.gift] + bible.books[p.gift].n - 1 : last;
+    // Oracle told the set: the thumb stays inside it (its books run side by side). Ironfist: the thumb names a book
+    // and no more.
+    const inSet = Number.isInteger(p.cat) ? bible.books.map((bk, b) => b).filter((b) => setOfBook(b) === p.cat) : [];
+    const lo = inSet.length ? bible.starts[inSet[0]] : 0;
+    const hi = inSet.length ? (inSet[inSet.length - 1] + 1 < bible.books.length ? bible.starts[inSet[inSet.length - 1] + 1] - 1 : last) : last;
     const r = bible.refAt(Math.min(hi, Math.max(lo, Math.round(i))));
     p.sel.b = r.b; p.sel.c = p.fist ? null : r.c; p.sel.v = p.fist ? null : r.v;
-    if (picker) { picker.close(false); picker.set({ sel: p.sel, gift: p.gift, only: p.fist }); }
+    if (picker) { picker.close(false); picker.set(pickTo(p)); }
     p.guess = guessOf(p.sel);
     paintKeys();
+    paintSoloTop();      // (Trace lights once a whole verse is chosen)
     put();
     if (r.b !== lastBook) { lastBook = r.b; sound.play('tick', 0.5); }      // a click as the thumb crosses into another book
   };
@@ -1970,10 +1978,10 @@ function paintDeck() {
     app.innerHTML = `
       <section class="deck console${S.mode === 'solo' ? ' gym-deck' : ''}" data-phase="ask">${soloTopHTML(true)}
         <div class="picks" id="picks"></div>${S.mode === 'solo' ? slideHTML() : ''}
-        <div class="deck-row"><button class="btn punch key-go wide" id="go" type="button">${t('punch')}</button></div>
+        <div class="deck-row">${dialHTML(p.dial)}<button class="btn punch key-go wide" id="go" type="button">${t('punch')}</button></div>
       </section>`;
     picker = createPicker({ root: $('#picks'), bible, lang: () => lang, t, onChange: onPick });
-    picker.set({ sel: p.sel, gift: p.gift ?? null, only: !!p.fist });
+    picker.set(pickTo(p));
     wireSlide();
     paintSlideSkill();
     for (const b of $$('#gym-top .skill')) b.addEventListener('click', () => soloSkill(b.dataset.kind));
@@ -2109,6 +2117,7 @@ function onPick(sel) {
   if (!p || p.phase !== 'ask') return;
   p.guess = guessOf(sel);
   paintKeys();
+  if (S.mode === 'solo') paintSoloTop();      // (Trace lights once a whole verse is chosen)
   if (slidePut) slidePut();      // solo: the slider's thumb goes where the keys say
   if (sel.v !== null) { const go = $('#go'); if (go) go.focus({ preventScroll: true }); }      // nothing left to choose: the punch is next
 }

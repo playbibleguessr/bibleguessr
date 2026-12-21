@@ -5,7 +5,7 @@
 //   bw:answer  交答案：哪一卷、哪一章、哪一节，打谁（打谁是玩家自己点的；没点就交上来的，按 defaultTarget 的规矩替他挑）
 //   bw:aim     换攻击目标（结算前随时可以换）
 //   bw:skill   放技能（每个有自己的价钱，蓝够了才能放；经文出到它规定的地方才能放）：
-//                book 天启、fist 铁拳、swap 翻篇是给自己的；
+//                book 天启、compass 寻迹、fist 铁拳是给自己的（寻迹要带上自己选的那一节：b、c、v）；
 //                blank 缴械、babel 巴别、dark 熄灯是给场上其他所有还活着、还没出拳的人的，只管这一回合
 //   bw:sync    断线重连、半路进房间的人，要一份现在的局面
 //   bw:stop    房主收场，回房间
@@ -32,7 +32,7 @@ const MODES = ['ffa', 'teams', 'royale'];
 // 出题范围（见 booksOf）：全本、旧约、新约，或者八个大类里任选几类（2026-12-18 用户要多选）：'c' 加上选中的大类号，
 // 从小到大、不重复，比如 'c26' 是诗歌智慧书和保罗书信。别的一律当全本
 const scopeOk = (s) => typeof s === 'string' && (['all', 'ot', 'nt'].includes(s) || (s.length > 1 && /^c0?1?2?3?4?5?6?7?$/.test(s)));
-const SELF = ['book', 'fist', 'swap'];            // 给自己用的技能（swap 翻篇：换一节简单的经文，所有人的都换）
+const SELF = ['book', 'compass', 'fist'];         // 给自己用的技能
 const FOE = ['babel', 'dark', 'blank'];           // 打别人的技能
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -59,15 +59,16 @@ function loadBible(dataFile, levelsFile, cats) {
   };
   const chapterOf = (b, c) => chapters[books[b].first + c - 1];
   const ntStart = books[books.findIndex((bk) => bk.nt)].start;
-  let pools = [[], [[0, total]], []];
+  // 每一节的难度（0 简单、1 普通、2 困难）
+  let level = new Uint8Array(total).fill(1);
   try {
     const runs = JSON.parse(fs.readFileSync(levelsFile, 'utf8')).runs;
-    const out = [[], [], []];
+    const out = new Uint8Array(total).fill(1);
     let k = 0;
-    for (let j = 0; j + 1 < runs.length; j += 2) { if (out[runs[j]]) out[runs[j]].push([k, runs[j + 1]]); k += runs[j + 1]; }
-    if (k === total) pools = out;
+    for (let j = 0; j + 1 < runs.length; j += 2) { if (runs[j] >= 0 && runs[j] <= 2) out.fill(runs[j], k, Math.min(total, k + runs[j + 1])); k += runs[j + 1]; }
+    if (k === total) level = out;
   } catch { /* 没有难度表：所有经文都算普通 */ }
-  return { books, chapters, total, refAt, chapterOf, ntStart, pools };
+  return { books, chapters, total, refAt, chapterOf, ntStart, level };
 }
 
 function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, champOf = () => false, road = null, roadOf = () => null, needUser = () => false }) {
@@ -82,7 +83,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     roundStep: cfg.roundStep, speedBonus: cfg.speedBonus, behindBonus: cfg.behindBonus || 0, maxRounds: cfg.maxRounds,
     tiers: cfg.tiers, skills: cfg.skills, cats: cfg.cats, anim: cfg.anim,
   };
-  const pubOf = (g) => ({ ...pub, hp: g.hp, seconds: g.seconds, type: g.type, mode: g.mode || 'ffa', teamHp: g.teamHp || 0, road: Number.isInteger(g.road) ? g.road : null });
+  // one：这一局出题的范围只有一类（天启放不了，页面上那个键直接提示「本局已限定此分类」）
+  const pubOf = (g) => ({ ...pub, hp: g.hp, seconds: g.seconds, type: g.type, mode: g.mode || 'ffa', teamHp: g.teamHp || 0, road: Number.isInteger(g.road) ? g.road : null, one: oneSet(g.opts) ? 1 : 0 });
   // 一回合多少毫秒；整节经文最多用多久出完（回合短的时候跟着缩短，不然字还没出完时间就到了）
   const msOf = (g) => g.ms || cfg.seconds * 1000;
   const typeCap = (ms) => Math.min(cfg.type.maxMs, Math.round(ms * (cfg.type.share || 1)));
@@ -121,6 +123,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     if (s === 'nt') return every.filter((b) => B.books[b].nt);
     return every;
   }
+  // 这一局出题的书卷是不是全在同一类里（比如房主只选了保罗书信，或者冠军之路上一位律法书的拳手）：这样的局天启没有用，放不了
+  const oneSet = (opts) => new Set(booksOf(opts).map((b) => B.books[b].cat)).size === 1;
   // 第一卷和最后一卷（只拿来看个大概；选了不挨着的几类，中间隔着的书卷不算在里面，见 booksOf）
   function spanOf(opts) { const b = booksOf(opts); return [b[0], b[b.length - 1]]; }
   // 挨在一起的书卷连成一段经文：[[第一节, 节数], …]
@@ -132,34 +136,64 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     }
     return runs;
   }
+  // 一局能出的题（2026-12-20 改）：房主选的范围里，每种难度各一份，每份再分「够长的」和「太短的」两堆。
+  // 永远不出的：英文译本里没有的那几节（文字是空的），和「双胞胎」（见 TWINS）。
+  // lists[难度][0 够长 / 1 太短] 是经文号；size 是一共几节；from、to 是范围的头和尾（只拿来看个大概）
+  // 双胞胎（2026-12-20）：正文和别处一字不差的经文，比如出埃及记 20:2 和申命记 5:6。玩家看到这样一节，分不出系统抽中的是
+  // 哪一处，答了另一处也只算擦伤，所以整组都不出：中文、英文各查一遍，任何一种语言里撞上别处的就算（空的不算）。
+  // 整本圣经一起查，因为玩家并不知道题目是从哪个范围抽的。只管这里（多人模式和冠军之路）；单人模式出题在页面上，照旧
+  const TWINS = new Set();
+  for (const lang of ['zh', 'en']) {
+    const seen = new Map();
+    (text[lang] || []).forEach((t, i) => {
+      const key = String(t || '').replace(/\s+/g, ' ').trim();
+      if (!key) return;
+      const first = seen.get(key);
+      if (first === undefined) seen.set(key, i);
+      else { TWINS.add(first); TWINS.add(i); }
+    });
+  }
+  // 太短的（中文少于 minZh 个字，或者英文少于 minEn 个字母）：1，够长的 0
+  const SHORT = new Uint8Array(B.total);
+  for (let i = 0; i < B.total; i++) SHORT[i] = text.zh[i] && text.en[i] && ([...text.zh[i]].length < cfg.minZh || text.en[i].length < cfg.minEn) ? 1 : 0;
   function poolFor(opts) {
     const runs = runsOf(opts);
     const from = runs[0][0], to = runs[runs.length - 1][0] + runs[runs.length - 1][1];
-    let pool = [];
-    for (const [a, n] of B.pools[LEVELS.indexOf(opts.d)] || []) {
-      for (const [ra, rn] of runs) {
-        const x = Math.max(a, ra), z = Math.min(a + n, ra + rn);
-        if (z > x) pool.push([x, z - x]);
+    const lists = LEVELS.map(() => [[], []]);
+    let size = 0;
+    for (const [a, n] of runs) {
+      for (let i = a; i < a + n; i++) {
+        if (!text.en[i] || !text.zh[i] || TWINS.has(i)) continue;
+        lists[B.level[i]][SHORT[i]].push(i);
+        size += 1;
       }
     }
-    let size = pool.reduce((sum, [, n]) => sum + n, 0);
-    if (size < 80) { pool = runs.map(([a, n]) => [a, n]); size = pool.reduce((sum, [, n]) => sum + n, 0); }
-    return { pool, size, from, to };
+    return { d: LEVELS.includes(opts.d) ? opts.d : 'normal', lists, size, from, to };
   }
 
-  // 只出适合猜的：太短的、已经出过的不出；英文译本里没有的那几节（文字是空的）永远不出
-  function pickVerse(g, from = g.pool) {
-    const { pool, size } = from;
-    for (let tries = 0; tries < 120; tries++) {
-      let k = Math.floor(random() * size);
-      let i = -1;
-      for (const [a, n] of pool) { if (k < n) { i = a + k; break; } k -= n; }
-      if (i < 0 || g.used.has(i) || !text.en[i] || !text.zh[i]) continue;
-      if (tries < 90 && ([...text.zh[i]].length < cfg.minZh || text.en[i].length < cfg.minEn)) continue;
-      return i;
+  // 挑一节（2026-12-20 用户定的规矩）：先出选的难度里还没出过的，哪怕只剩一节；够长的先出，太短的（cfg.minZh、minEn）
+  // 只在这个难度够长的都出过以后。这个难度的都出完了，才放宽到挨着的难度（简单 → 普通 → 困难；困难反过来；
+  // 普通 → 简单和困难一起），范围始终是房主选的那个。整个范围都出过了，才从出过的里面再挑（不挑眼前这一节）。
+  // d 可以另给一个难度（2026-12-19 的「翻篇」用过，它 2026-12-20 删掉了）。双胞胎一个都不在 lists 里，所以哪一步都不会出
+  const NEAR = { easy: [[0], [1], [2]], normal: [[1], [0, 2]], hard: [[2], [1], [0]] };
+  function pickVerse(g, from = g.pool, d = from.d) {
+    const steps = NEAR[d] || NEAR.normal;
+    const fresh = (i) => !g.used.has(i);
+    const pick = (list, ok) => {
+      for (let tries = 0; tries < 24 && list.length; tries++) { const i = list[Math.floor(random() * list.length)]; if (ok(i)) return i; }
+      const left = list.filter(ok);
+      return left.length ? left[Math.floor(random() * left.length)] : -1;
+    };
+    for (const ok of [fresh, (i) => i !== g.truth]) {
+      for (const lv of steps) {
+        for (const len of [0, 1]) {
+          const i = pick(lv.length === 1 ? from.lists[lv[0]][len] : lv.flatMap((x) => from.lists[x][len]), ok);
+          if (i >= 0) return i;
+        }
+      }
     }
-    for (const [a, n] of pool) for (let i = a; i < a + n; i++) if (!g.used.has(i) && text.en[i] && text.zh[i]) return i;
-    return pool[0][0];
+    // 范围里一节能出的都没有（不会有这种范围：最小的一卷也有能出的经文）：就出范围里的第一节
+    return from.from;
   }
 
   // ---------- 判命中 ----------
@@ -257,8 +291,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       p.round = { tier: j.tier, exact: !!j.exact, mp: j.mp, raw: Math.round(pow), pow, taken: 0, at: p.ans ? p.ans.at : Infinity,
         // （铁拳没猜对书卷是 0 分：排在所有猜了的人后面，只比没出拳的近）
         far: p.ans ? (j.exact ? 0 : j.zero ? B.total : Math.abs(posOf(p.ans) - posOf(ref))) : Infinity,
-        // used 从这节经文出现算起：中途被「翻篇」换过经文的，从换上来那一刻算（g.shownAt）
-        counts: p.alive || !!p.ans, acc: accOf(p.ans, ref, j), pay: payOf(p.ans, ref, j), used: p.ans ? clamp(p.ans.at - (g.shownAt || g.startAt), 0, ms) : ms };
+        // used 从这节经文出现算起
+        counts: p.alive || !!p.ans, acc: accOf(p.ans, ref, j), pay: payOf(p.ans, ref, j), used: p.ans ? clamp(p.ans.at - g.startAt, 0, ms) : ms };
     }
 
     // 出拳：最准的先打。大家是同时出的拳，所以这回合被打倒的人，自己那一拳照样算数
@@ -430,9 +464,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     g.hex = { blank: new Set(), babel: new Set(), dark: new Set() };      // 这回合谁中了哪一招
     g.last = null;
     g.closing = false;
-    g.swaps = 0;                  // 这一回合经文被「翻篇」换过几次。页面交答案时带着它看到的是第几节（bw:answer 的 q）
-    g.shownAt = g.startAt;        // 现在这节经文是几时出现的
-    for (const p of g.players.values()) { p.ans = null; p.aim = null; p.round = null; p.fx = {}; p.hold = {}; }
+    for (const p of g.players.values()) { p.ans = null; p.aim = null; p.round = null; p.fx = {}; }
     send(g, { k: 'round', r: g.r, mult: multOf(g.r), en: text.en[g.truth], zh: text.zh[g.truth], ms, lead: cfg.leadMs, typed: g.typeMs, pl: rowsOf(g), ...(g.teams ? { tm: tmOf(g) } : {}) });
     g.roundTimer = later(g, cfg.leadMs + ms + cfg.graceMs, () => finish(g));
     for (const p of g.players.values()) if (p.bot) planBot(g, p);
@@ -468,8 +500,6 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   const noted = (p, a, at) => (p.fx.fist ? { b: a.b, c: null, v: null, fist: true, at } : { b: a.b, c: a.c, v: a.v, at });
   function answer(g, p, a) {
     if (g.state !== 'ask' || p.ans) return false;
-    // 这一拳是冲着被换掉的那节经文出的（出拳和「翻篇」在路上错过了）：不算，页面会让他重新猜
-    if (Number.isInteger(a.q) && a.q !== (g.swaps || 0)) return false;
     p.ans = noted(p, a, now());
     send(g, { k: 'in', id: p.id });
     checkAllIn(g);
@@ -478,16 +508,19 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
   // ---------- 技能 ----------
   // 每个技能有自己的价钱，蓝够了才能放；还要等经文出到它规定的地方（价钱 cost 和时机 from 都在 brawl-config.js）。
-  //   book     天启：告诉自己是哪一卷。经文出完才能用
-  //   fist     铁拳：这一回合自己只猜书卷，书卷对了就是满分；书卷不对是 0 分。第一个字出来就能用
-  //   swap     翻篇：这一回合的经文换成一节简单的，所有人的都换，已经出的拳作废（见 swapVerse）。回合最后 until 毫秒不能用
+  //   book     天启：告诉自己正确答案属于八类里的哪一类（cfg.cats，比如保罗书信）。出题范围只有一类的局放不了（不扣蓝）。
+  //            （2026-12-20 晚起；以前先是直接告诉哪一卷，2026-12-20 白天是新约还是旧约）
+  //   compass  寻迹：自己先选好一节（书卷、章、节），告诉自己正确的经文在它往后还是往前、差多少节以内（距离档，见 dialOf）；
+  //            正好就是这一节就说是。开了铁拳以后放不了（铁拳只交书卷，要查距离得先查再开铁拳）
+  //   fist     铁拳：这一回合自己只猜书卷，书卷对了就是满分；书卷不对是 0 分。冷却 1 回合
+  // 给自己的三个一回合里可以连着放（2026-12-20 用户定的；以前天启和铁拳一回合只能用一个），每个一回合一次。
   //   blank    缴械：其他人选书卷、章、节的按钮没了，只剩一根没有刻度、没有颜色的滑块。第一个字出来就能用
   //   babel    巴别：其他人大屏幕上的经文整节倒过来。经文出完才能用
   //   dark     熄灯：其他人的大屏幕黑掉。经文第一个字出现 3 秒以后才能用（skills.dark.after）
   // 后三个打的是场上其他所有还活着、还没出拳的人，只管这一回合。同一招一个人一回合只中一次：
   // 两个人都放了“缴械”，各自打到对方，别人只算一次；一个放“缴械”一个放“熄灯”，两个都生效。
   // 幽灵只能放后三个。被熄灯的人这一回合放不了给自己的三个（后三个照样能放，所以能拿“巴别”还手）；被缴械的人什么都照样能放。
-  // 后三个有冷却（cd，见 brawl-config.js）：活着的人放了一次，要再等 cd 回合才能再放；幽灵没有冷却。
+  // 有冷却的（cd，见 brawl-config.js：后三个和铁拳）：活着的人放了一次，要再等 cd 回合才能再放；幽灵没有冷却。
   // p.cd[kind] 记的是“到第几回合为止还不能放”。
   // 这个技能还要等几回合（0 = 现在就能放）。放的那一回合剩下的时间也算在冷却里
   function cdLeft(g, p, kind) {
@@ -498,28 +531,51 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   }
   // 一个技能这回合几时能放：经文第一个字出现以后多少毫秒（after 是写死的毫秒数，from 是经文出到几成）
   const opensAfter = (g, def) => (Number.isFinite(def.after) ? def.after : g.typeMin * (def.from || 0));
-  function cast(g, p, kind) {
+  // 寻迹报给页面的：way 方向（1 往后，-1 往前，0 正是这一节）和 n 距离档（差多少节以内，cfg.skills.compass.bands；
+  // over = 1 是比最后一档还远）。准确的节数只留在服务器上（p.fx.compass.d），不发给页面
+  function dialOf(d) {
+    const bands = (cfg.skills.compass && cfg.skills.compass.bands) || [];
+    const way = Math.sign(d);
+    const n = Math.abs(d);
+    if (!bands.length || d === 0) return { way, n, over: 0 };
+    const band = bands.find((x) => n <= x);
+    return band === undefined ? { way, n: bands[bands.length - 1], over: 1 } : { way, n: band, over: 0 };
+  }
+  // at：寻迹要的那一节（页面交上来的 { b, c, v }）。电脑放寻迹不带，见下面
+  function cast(g, p, kind, at = null) {
     const def = Object.prototype.hasOwnProperty.call(cfg.skills, kind) ? cfg.skills[kind] : null;
     if (!def || g.state !== 'ask' || now() >= g.endsAt) return { ok: false, code: 'closed' };
     if (now() < g.startAt + opensAfter(g, def)) return { ok: false, code: 'early' };      // 这个技能这回合还没到能用的时候
-    if (p.hold && now() < (p.hold[kind] || 0)) return { ok: false, code: 'early' };         // 经文刚被别人「翻篇」换过：熄灯要重新等一会儿
-    if (def.until > 0 && now() > g.endsAt - def.until) return { ok: false, code: 'late' };  // 回合快结束了：换了也来不及重新选
+    if (def.until > 0 && now() > g.endsAt - def.until) return { ok: false, code: 'late' };  // 回合快结束了（现在没有技能用它）
     const cool = cdLeft(g, p, kind);
-    if (cool > 0) return { ok: false, code: 'cd', n: cool };          // 还在冷却（只有活着的人、打别人的技能才有）
+    if (cool > 0) return { ok: false, code: 'cd', n: cool };          // 还在冷却（只有活着的人才有）
     if (p.mp < def.cost) return { ok: false, code: 'mp' };
     const out = { ok: true };
     const fx = { k: 'fx', kind, f: p.id };
     if (SELF.includes(kind)) {
       if (!p.alive) return { ok: false, code: 'ghost' };          // 幽灵只能捣乱
       if (p.ans) return { ok: false, code: 'answered' };
-      if (p.fx.dark) return { ok: false, code: 'dark' };          // 大屏幕被熄灯了：这一回合给自己的两个都用不了
+      if (p.fx.dark) return { ok: false, code: 'dark' };          // 大屏幕被熄灯了：这一回合给自己的三个都用不了
       if (p.fx[kind] !== undefined) return { ok: false, code: 'used' };
-      // 天启和铁拳一回合只能用一个（2026-12-13 用户定的）：先用了哪个，另一个这回合就用不了。
-      // 不然两个一起用，等于花 100 蓝直接买一个满分
-      if (kind !== 'swap' && p.fx[kind === 'book' ? 'fist' : 'book'] !== undefined) return { ok: false, code: 'either' };
-      if (kind === 'book') { p.fx.book = g.ref.b; out.b = g.ref.b; }
-      else if (kind === 'fist') p.fx.fist = true;                 // 从现在起这一回合他只交书卷（answer 里的 noted）
-      else { p.fx.swap = true; Object.assign(fx, swapVerse(g, p)); out.q = g.swaps; }
+      if (kind === 'book') {
+        if (oneSet(g.opts)) return { ok: false, code: 'one' };   // 这一局本来就只有这一类：不扣蓝
+        p.fx.book = B.books[g.ref.b].cat;                       // 八类里的第几类（0 摩西五经 … 7 普通书信和启示录）
+        out.cat = p.fx.book;
+      } else if (kind === 'compass') {
+        if (p.fx.fist) return { ok: false, code: 'fist' };      // 开了铁拳就只交书卷了：不扣蓝
+        // 从哪一节量：真人交上来的那一节（书卷、章、节都要有，而且是圣经里真有的一节）；电脑随便在出题的那一段里挑一节
+        let i = -1;
+        if (at && typeof at === 'object') {
+          const { b, c, v } = at;
+          if (Number.isInteger(b) && b >= 0 && b < B.books.length && Number.isInteger(c) && c >= 1 && c <= B.books[b].ch.length && Number.isInteger(v) && v >= 1 && v <= B.books[b].ch[c - 1]) i = B.chapterOf(b, c).start + v - 1;
+        }
+        if (i < 0 && p.bot) { const span = booksOf(g.opts); const b = pickOne(span.length ? span : [0]); i = B.books[b].start + Math.floor(random() * B.books[b].n); }
+        if (i < 0) return { ok: false, code: 'pick' };            // 还没选好一节：不扣蓝
+        // d：正确的经文比这一节往后几节（负数是往前，0 就是这一节）。页面只拿到方向和距离档
+        p.fx.compass = { i, d: g.truth - i };
+        Object.assign(out, dialOf(p.fx.compass.d));
+      } else p.fx.fist = true;                                    // 铁拳：从现在起这一回合他只交书卷（answer 里的 noted）
+      if (p.alive && def.cd > 0) { p.cd[kind] = g.r + def.cd; out.cd = p.cd[kind]; }      // 铁拳的冷却
     } else {
       const hit = [...g.players.values()].filter((t) => t !== p && t.alive && !t.ans && !g.hex[kind].has(t.id) && !(g.teams && t.team === p.team));
       if (!hit.length) return { ok: false, code: 'target' };       // 都出拳了，或者都已经中过这一招：不白扣蓝
@@ -531,46 +587,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     fx.mp = p.mp;
     out.mp = p.mp;
     send(g, fx);
-    if (kind === 'swap') tellBooks(g);
     return out;
   }
-  // 翻篇：这一回合换一节经文，从「简单」那一池里抽（还是房主选的范围；冠军之路是那位拳手的那一段）。
-  //   · 所有人的经文都换；已经出的拳作废（p.ans 清掉），要重新猜。电脑出过拳的，过一会儿重新出
-  //   · 时间照走，不重新计时
-  //   · 这一回合已经生效的技能都照旧：天启改报新经文的书卷（tellBooks 单独告诉本人），铁拳还是只猜书卷，
-  //     缴械的还是只有滑块，巴别的新经文也是倒的，熄灯的屏幕还是黑的
-  //   · 别人的熄灯要从现在起重新等 after 毫秒才能放（放翻篇的人自己不用等）
-  // 返回要并进 fx 消息里的东西：新经文和它是这一回合的第几节
-  function swapVerse(g, by) {
-    if (!g.easy) g.easy = poolFor({ ...g.opts, d: 'easy' });
-    g.truth = pickVerse(g, g.easy);
-    g.used.add(g.truth);
-    g.ref = B.refAt(g.truth);
-    g.swaps = (g.swaps || 0) + 1;
-    g.shownAt = now();
-    // 大家都出完拳、正等着结算的那一小会儿里换了经文：不结算了
-    if (g.allIn) { clearTimeout(g.allIn); g.timers.delete(g.allIn); g.allIn = null; }
-    g.closing = false;
-    const wait = Number.isFinite(cfg.skills.dark && cfg.skills.dark.after) ? cfg.skills.dark.after : 0;
-    const left = g.endsAt - now();
-    for (const p of g.players.values()) {
-      const had = !!p.ans;
-      p.ans = null;
-      if (p.fx.book !== undefined) p.fx.book = g.ref.b;
-      if (p !== by && wait > 0) p.hold = { ...(p.hold || {}), dark: now() + wait };
-      // 电脑出过拳的：隔一会儿再出（还没出的，它原来定好的那一下照旧，到时候按新经文答）
-      if (had && p.bot) g.botTimers.push(later(g, clamp(rnd(1500, 5000), 300, Math.max(300, left - 600)), () => botAnswer(g, p, false)));
-    }
-    return { en: text.en[g.truth], zh: text.zh[g.truth], q: g.swaps, typed: 0 };
-  }
-  // 用了天启的人：新经文是哪一卷，只告诉他自己
-  function tellBooks(g) {
-    for (const p of g.players.values()) {
-      if (p.bot || p.fx.book === undefined || !p.sid) continue;
-      io.to(p.sid).emit('ev', { room: g.room, topic: 'bw', data: { k: 'gift', b: p.fx.book, q: g.swaps, r: g.r }, peer: null });
-    }
-  }
-
   // ---------- 电脑对手 ----------
   function planBot(g, p) {
     // 电脑打谁：有时随便挑一个还站着的，其余时候打血最多的
@@ -593,11 +611,12 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       g.botTimers.push(later(g, when, () => { if (p.mp >= def.cost) cast(g, p, kind); }));
     }
   }
-  // 电脑这回合放不放技能、放哪个。它心里先认准一个（五个里随便挑；幽灵只挑打别人的三个），攒够那个的价钱以后，
+  // 电脑这回合放不放技能、放哪个。它心里先认准一个（六个里随便挑；幽灵只挑打别人的三个），攒够那个的价钱以后，
   // 每回合有 bot.cast 的机会放出去，放完再认准下一个。这样便宜的不会被用个不停，贵的也攒得到
   function botSkill(p, g = null) {
     // 还在冷却的不挑
-    const can = (p.alive ? [...SELF, ...FOE] : FOE).filter((k) => !g || cdLeft(g, p, k) === 0);
+    // （出题范围只有一类的局，天启放不了，也不挑）
+    const can = (p.alive ? [...SELF, ...FOE] : FOE).filter((k) => !g || (cdLeft(g, p, k) === 0 && !(k === 'book' && oneSet(g.opts))));
     if (!can.length) return null;
     if (!can.includes(p.want)) p.want = pickOne(can);
     if (p.mp < cfg.skills[p.want].cost || random() >= (Number.isFinite(p.castP) ? p.castP : cfg.bot.cast)) return null;
@@ -605,8 +624,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     p.want = null;
     return kind;
   }
-  // 电脑先抽一个命中等级，再照着它编一个答案。用了“天启”至少猜对书卷；被缴械、被熄灯、经文被倒过来，各降一级。
-  // 用了“铁拳”的只交书卷：抽到书卷对的（普攻或重击），就是满分
+  // 电脑先抽一个命中等级，再照着它编一个答案。用了“天启”（知道是哪一类）至少擦边，用了“寻迹”至少猜对书卷；
+  // 被缴械、被熄灯、经文被倒过来，各降一级。用了“铁拳”的只交书卷：抽到书卷对的（普攻或重击），就是满分
   function botAnswer(g, p, late) {
     if (g.state !== 'ask' || p.ans) return;
     const odds = p.odds || cfg.bot.odds;      // 冠军之路的对手有自己的命中率
@@ -614,7 +633,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     let tier = 'miss';
     for (const name of TIERS.slice().reverse()) { if (roll < odds[name]) { tier = name; break; } roll -= odds[name]; }
     let rank = rankOf(tier);
-    if (p.fx.book !== undefined) rank = Math.max(rank, rankOf('hit'));
+    if (p.fx.book !== undefined) rank = Math.max(rank, rankOf('graze'));
+    if (p.fx.compass) rank = Math.max(rank, rankOf('hit'));
     rank -= (p.fx.blank ? 1 : 0) + (p.fx.dark ? 1 : 0) + (p.fx.babel ? 1 : 0);
     tier = TIERS[clamp(rank, 0, TIERS.length - 1)];
     const { ref } = g;
@@ -683,8 +703,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       since: asking ? t - g.startAt : 0,                 // 负数：大屏幕还在报回合数，经文还没开始出
       typed: asking ? g.typeMs : 0,
       hex: asking ? { blank: [...g.hex.blank], babel: [...g.hex.babel], dark: [...g.hex.dark] } : { blank: [], babel: [], dark: [] },
-      q: asking ? g.swaps || 0 : 0,                      // 这一回合经文被「翻篇」换过几次
-      me: p ? { id: p.id, ans: p.ans ? { b: p.ans.b, c: p.ans.c, v: p.ans.v } : null, aim: p.aim, blank: !!p.fx.blank, babel: !!p.fx.babel, dark: !!p.fx.dark, fist: !!p.fx.fist, swap: !!p.fx.swap, hold: asking && p.hold && p.hold.dark > t ? p.hold.dark - t : 0, cd: { ...p.cd }, book: p.fx.book ?? null } : null,
+      // book：用了天启的，是八类里的第几类；compass：用了寻迹的，量的那一节（b、c、v）、方向和距离档（dialOf，没有准确的节数）
+      me: p ? { id: p.id, ans: p.ans ? { b: p.ans.b, c: p.ans.c, v: p.ans.v } : null, aim: p.aim, blank: !!p.fx.blank, babel: !!p.fx.babel, dark: !!p.fx.dark, fist: !!p.fx.fist, cd: { ...p.cd }, book: p.fx.book ?? null, compass: asking && p.fx.compass ? { ...B.refAt(p.fx.compass.i), ...dialOf(p.fx.compass.d) } : null } : null,
       last: asking ? null : g.last,
     };
   }
@@ -760,7 +780,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         players: new Map(), used: new Set(), hex: { blank: new Set(), babel: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
       };
       for (const s of seats) {
-        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, hold: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, acc: 0, pay: 0, ms: 0, book: 0 } });
+        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, acc: 0, pay: 0, ms: 0, book: 0 } });
       }
       games.set(p.room, g);
       send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}), ...(s.ch ? { ch: 1 } : {}), ...(teamN ? { tm: s.tm } : {}), ...(s.max ? { mx: s.max } : {}) })), intro: cfg.anim.intro });
@@ -788,7 +808,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (c === null && bk.ch.length === 1) c = 1;
       const v = c !== null && Number.isInteger(p.v) && p.v >= 1 && p.v <= bk.ch[c - 1] ? p.v : null;
       if (typeof p.aim === 'string') me.aim = p.aim.slice(0, 16);
-      return answer(g, me, { b, c, v, q: Number.isInteger(p.q) ? p.q : undefined }) ? { ok: true } : { ok: false, code: Number.isInteger(p.q) && p.q !== (g.swaps || 0) ? 'stale' : 'closed' };
+      return answer(g, me, { b, c, v }) ? { ok: true } : { ok: false, code: 'closed' };
     }));
 
     on('bw:aim', withGame((g, me, p) => {
@@ -797,10 +817,11 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       return { ok: true };
     }));
 
-    on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind)) : { ok: false, code: 'not_playing' })));
+    // 寻迹：p.at 是自己选的那一节 { b, c, v }（cast 里再查一遍）
+    on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind), p.at && typeof p.at === 'object' ? { b: p.at.b, c: p.at.c, v: p.at.v } : null) : { ok: false, code: 'not_playing' })));
   }
 
-  return { attach, games, _test: { spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, botAnswer, botSkill, swapVerse, poolFor, answer, typeMsOf, typeMinOf, bible: B } };
+  return { attach, games, _test: { spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, dialOf, oneSet, botAnswer, botSkill, poolFor, pickVerse, twins: TWINS, answer, typeMsOf, typeMinOf, bible: B } };
 }
 
 module.exports = { createBrawl };
