@@ -856,13 +856,13 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 
 /* ---------- a challenge by link (2026-12-17) ---------- */
 /* the last screen's keys: again, pass the result on, challenge a friend; the link, once made, on a line of its own */
-.final-keys:has(#dare) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(var(--px) * 3); }
-.final-keys:has(#dare) > .btn.wide, .final-keys:has(#dare) > .waiting { grid-column: 1 / -1; }
-.final-keys:has(#dare) .btn { width: 100%; min-width: 0; }
-/* English names are longer than the two half-width keys on a phone: there the keys stand one under the other */
-@media (max-width: 479px) {
-  html[lang="en"] .final-keys:has(#dare) { grid-template-columns: minmax(0, 1fr); }
-}
+/* The two keys share a row when their words fit, and stand one under the other when they do not. Each is at least as
+   wide as its own words (min-width: max-content), so the row breaks exactly when the words would run off a key, in
+   either language and whatever width the card has. Until 2026-12-22 this was decided by the window's width, and
+   "Share your result" ran off its key on a card narrower than the window (the user's report). */
+.final-keys:has(#dare) { display: flex; flex-wrap: wrap; gap: calc(var(--px) * 3); }
+.final-keys:has(#dare) > * { flex: 1 1 100%; }
+.final-keys:has(#dare) > #share, .final-keys:has(#dare) > #dare { flex: 1 1 0; width: auto; min-width: max-content; }
 .dare-link { grid-column: 1 / -1; margin: 0; padding: calc(var(--px) * 2) calc(var(--px) * 3); overflow: hidden; font-size: 24px; line-height: 0.9; white-space: nowrap; text-overflow: ellipsis; color: #F0C04A; background: #13202F; user-select: all; -webkit-user-select: all; }
 .dare-link[hidden] { display: none; }
 /* the door: the big screen says whose challenge it is, what they scored, and on what */
