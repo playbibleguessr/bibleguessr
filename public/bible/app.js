@@ -505,12 +505,23 @@ window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(
 // A brawl's two own settings: how much health everyone starts with, and how many seconds a round lasts. The choices
 // are the server's (hpChoices, teamHpChoices and secondsChoices in site/brawl-config.js): keep the lists the same.
 // In a team duel the health is a whole team's, and goes up to 600 (the user's rule, 2026-12-17).
-const HP_MIN = 2500, HP_MAX = 15000, HP_TEAM_MAX = 30000, HP_STEP = 2500;   // 要和 brawl-config.js 的 hpChoices / teamHpChoices 一样（2026-12-21 起满分一拳 1000）
+const HP_MIN = 2000, HP_MAX = 8000, HP_TEAM_MAX = 16000, HP_STEP = 1000;   // 要和 brawl-config.js 的 hpChoices / teamHpChoices 一样（2026-12-21 起满分一拳 1000）
 const hpMax = (gm) => (gm === 'teams' ? HP_TEAM_MAX : HP_MAX);
 const SEC_MIN = 10, SEC_MAX = 60, SEC_STEP = 5;
-const DEFAULT_CFG = { n: 5, s: 'all', t: 0, d: 'easy', hp: 5000, sec: 20 };
+const DEFAULT_CFG = { n: 5, s: 'all', t: 0, d: 'easy', hp: 3000, sec: 20 };
 const GAME_MODES = ['ffa', 'teams', 'royale'];
 const N_MIN = 3, N_MAX = 20, T_MIN = 10, T_MAX = 120, T_STEP = 5;
+// My saved room settings. Health saved before 2026-12-21's last change (when the default became 3000) is dropped
+// once, so a host who never moved the slider starts from the new default rather than an old one.
+function savedCfg() {
+  const c = store.get('clack-bible-cfg', null);
+  if (c && typeof c === 'object' && store.get('clack-bible-hpv', 0) !== 3) {
+    delete c.hp;
+    store.set('clack-bible-cfg', c);
+  }
+  store.set('clack-bible-hpv', 3);
+  return c;
+}
 function tidyCfg(c) {
   const src = c && typeof c === 'object' ? c : {};
   const n = Number.isFinite(src.n) ? Math.min(N_MAX, Math.max(N_MIN, Math.round(src.n))) : DEFAULT_CFG.n;
@@ -525,7 +536,7 @@ function tidyCfg(c) {
 const S = {
   view: '',              // menu | setup | entry | lobby | play | final | brawl
   mode: 'solo',          // solo | ffa | teams | brawl
-  cfg: tidyCfg(store.get('clack-bible-cfg', null)),
+  cfg: tidyCfg(savedCfg()),
   play: null,            // the round on screen
   rounds: [],            // this game so far, for the summary: { r, truth, guess, d, s, sel }
   total: 0,
@@ -2396,7 +2407,7 @@ function quietLeave() {
 // In a room the settings shown are the host's (onState). Out of it they are my own again, as I last saved them: a
 // guest who went back to solo found the host's verses, seconds and level there, and saved them for good at the
 // first touch (2026-12-16).
-function ownCfg() { S.cfg = tidyCfg(store.get('clack-bible-cfg', null)); }
+function ownCfg() { S.cfg = tidyCfg(savedCfg()); }
 
 // ---------- multiplayer: getting into a room ----------
 let ioLoading = null;
