@@ -445,3 +445,4 @@ Deep Cut 里一个答案第一次出现时，服务器问 Claude 它算不算、
 - 大祭司的白头巾用了 `outfit.swift` 的新选项 `cloth=2`：白色一律不挖，只挖动物自己身上本来就空着的地方（`cloth=1` 还会把一大块不贴着身体的白当成底挖掉，水獭和刺猬的头巾就被挖出了缝）。
 - 商店名字木板换成用户的 W82（`public/img/shop-plank.png`，387×84，四角铜片）。`shop.css` 的 `.shop-plank` 用 `border-image` 九宫格：四个角各 28×30 保持原大，只拉中间的木头。旧图在 `archive/before-plank-2026-12-22/`。
 - 寻迹的图标换成用户的 W71 铜指南针 `public/img/sk-compass.png`（152×172），`brawl.js` 的 `PIX_ART.compass`。原图 `assets-in/w71-sk-compass.webp`。
+- 同一天又装了三套：fit18 邮差 Mail Carrier 1500、fit19 鼓手 Drummer 2000、fit20 侦探 Detective 3500（用户的 W83 / W84 / W85）。现在 20 套。鼓手鸭子站姿脚边被鼓围住的一小块白底是另外手动清掉的。
