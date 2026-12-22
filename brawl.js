@@ -324,16 +324,20 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
     if (mode === 'teams') {
       // 队伍对决：拳打在对面那一队共用的血条上。点了对面的谁，就冲着谁打（只是演出来的样子）；没点就随便挑一个
+      // 2026-12-21 用户定的：每队一回合只打一拳，用这一队离正确答案最近的那个人的答案（一样近的，先出拳的），由他的小动物上去打；
+      // 队里别人的答案不算伤害（回蓝照常）。所以一局多长和每队几个人关系不大，血量和大乱斗一样
       const T = g.teams;
       const startT = T.map((t) => t.hp);
       const dealt = [0, 0];
       const takenT = [0, 0];
+      const lead = [0, 1].map((k) => order.filter((a) => a.team === k).sort((a, b) => a.round.far - b.round.far || a.round.at - b.round.at)[0]).filter(Boolean);
       for (const a of order) {
+        if (!lead.includes(a)) continue;
         const foes = fighters.filter((p) => p.team !== a.team);
         let t = a.aim ? g.players.get(a.aim) : null;
         if (!t || !foes.includes(t)) t = foes.length ? pickOne(foes) : null;
         if (!t) continue;
-        // 落后加成按两队的血差算；一队一回合最多掉 capPerRound × 这一队的人数
+        // 落后加成按两队的血差算；一队一回合最多掉 capPerRound × 这一队的人数（现在每队只打一拳，碰不到）
         const up = upOf(g, startT[a.team], startT[t.team], g.teamHp);
         // 不到 1 点算打空（这一拳不打）；打得出的至少 1 点，到了上限也是（2026-12-21：以前到了上限会打出 0 点）
         if (a.round.pow * up < 1) { a.round.tier = 'miss'; continue; }
@@ -812,7 +816,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const opts = stage ? { d: stage.d, s: 'all', books: stage.books } : { d: LEVELS.includes(p.d) ? p.d : 'easy', s: scopeOk(p.s) ? p.s : 'all' };
       // 血量和每回合秒数：房主用滑块选的，只认 brawl-config.js 里列出来的那几档（冠军之路是定好的）
       const hpList = (mode === 'teams' && cfg.teamHpChoices) || cfg.hpChoices || [];      // 队伍对决的档位更多（到 600）
-      const hp = stage ? road.hp : hpList.includes(p.hp) ? p.hp : cfg.hp;
+      const hp = stage ? road.hp : hpList.includes(p.hp) ? p.hp : (mode === 'teams' && cfg.teamHp) || cfg.hp;
       const seconds = stage ? road.seconds : (cfg.secondsChoices || []).includes(p.sec) ? p.sec : cfg.seconds;
       // 队伍对决：房主滑块上的血量就是每队的血量（两队一样多，不再乘以人数；2026-12-17 用户定的）
       const teamN = mode === 'teams' ? [0, 1].map((k) => seats.filter((s) => s.tm === k).length) : null;

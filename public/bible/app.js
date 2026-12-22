@@ -505,8 +505,10 @@ window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(
 // A brawl's two own settings: how much health everyone starts with, and how many seconds a round lasts. The choices
 // are the server's (hpChoices, teamHpChoices and secondsChoices in site/brawl-config.js): keep the lists the same.
 // In a team duel the health is a whole team's, and goes up to 600 (the user's rule, 2026-12-17).
-const HP_MIN = 2000, HP_MAX = 8000, HP_TEAM_MAX = 16000, HP_STEP = 1000;   // 要和 brawl-config.js 的 hpChoices / teamHpChoices 一样（2026-12-21 起满分一拳 1000）
+const HP_MIN = 2000, HP_MAX = 8000, HP_TEAM_MAX = 8000, HP_STEP = 1000;   // 要和 brawl-config.js 的 hpChoices / teamHpChoices 一样（2026-12-21 起两种都是 2000–8000）
 const hpMax = (gm) => (gm === 'teams' ? HP_TEAM_MAX : HP_MAX);
+const TEAM_HP = 5000;   // a team duel's health when the host has not moved the slider (brawl-config.js teamHp); a brawl's is DEFAULT_CFG.hp
+const hpDefault = (gm) => (gm === 'teams' ? TEAM_HP : DEFAULT_CFG.hp);
 const SEC_MIN = 10, SEC_MAX = 60, SEC_STEP = 5;
 const DEFAULT_CFG = { n: 5, s: 'all', t: 0, d: 'easy', hp: 3000, sec: 20 };
 const GAME_MODES = ['ffa', 'teams', 'royale'];
@@ -531,7 +533,7 @@ function tidyCfg(c) {
   // pv: whether a room of mine is on the board of rooms ('pub') or can only be come to by its link ('priv')
   // gm: how a room is played ('ffa' the brawl, 'teams' a team duel, 'royale' a battle royale: site/brawl.js)
   const gm = GAME_MODES.includes(src.gm) ? src.gm : 'ffa';
-  return { gm, n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: Number(src.hp) >= HP_MIN ? stepped(src.hp, HP_MIN, hpMax(gm), HP_STEP, DEFAULT_CFG.hp) : DEFAULT_CFG.hp, sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec), pv: src.pv === 'priv' ? 'priv' : 'pub' };
+  return { gm, n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: Number(src.hp) >= HP_MIN ? stepped(src.hp, HP_MIN, hpMax(gm), HP_STEP, hpDefault(gm)) : hpDefault(gm), sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec), pv: src.pv === 'priv' ? 'priv' : 'pub' };
 }
 const S = {
   view: '',              // menu | setup | entry | lobby | play | final | brawl
@@ -3147,12 +3149,12 @@ function renderLobby() {
       hostSend();
     }, (key, v) => {
       // a team duel: the health set here is a whole team's, and the slider's name says so
-      // (and it goes further there: the slider's end moves, and a health past the other modes' end comes back to it)
+      // (and a change of mode puts the slider at that mode's own default: 5000 for a team, 3000 otherwise)
       if (key === 'gm') {
         const lab = $('label[for="opt-hp"]'), el = $('#opt-hp');
         if (lab) lab.textContent = t(v === 'teams' ? 'hpTeam' : 'hpOpt');
         if (el) {
-          const hp = Math.min(hpMax(v), Number(S.cfg.hp) || DEFAULT_CFG.hp);
+          const hp = hpDefault(v);
           el.max = String(hpMax(v));
           el.value = String(hp);
           S.cfg.hp = hp;
