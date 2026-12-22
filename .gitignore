@@ -1,0 +1,6 @@
+node_modules/
+.env
+judged-cache.json
+judged-cache-v2.json
+judged-cache-v3.json
+data/

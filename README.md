@@ -431,3 +431,9 @@ Deep Cut 里一个答案第一次出现时，服务器问 Claude 它算不算、
 测试：`test_modes.js` 加了「每队一拳、用最近的」和「别人照样回蓝」，队伍血量上限改成 8000。常见问题「多人模式有哪些玩法？」两种语言都加了这条。隐私页不用改。
 
 队伍对决默认 5000 血（用户定的，同一天）：`brawl-config.js` 的 `teamHp`，页面 `app.js` 的 `TEAM_HP` / `hpDefault`。房主在大乱斗 / 队伍对决 / 大逃杀之间切换时，血量滑块跳到那个模式的默认值（我定的）。模拟：5000 血 9.2 / 7.2 / 6.6 / 6.4 回合（1 打 1 到 4 打 4）。
+
+## 2026-12-22：木匠套装、衣服涨价
+
+- 新套装 fit9 木匠（Carpenter）：图是用户用 `assets-in/outfits/ref-both.png` 一张生成的（站姿和出拳在同一张），由 `assets-in/splitboth.swift` 拆成两张、`outfit.swift` 切、`quant.swift` 压，放在 `public/img/fit/fit9-*`。`wardrobe.js` 加了 FITS / NAMES / HAT。
+- 价格（`accounts.js` PRICES）：最便宜 500，一个价钱最多两套。冬日 500，渔夫、面包师 800，木匠 1000，牧羊人、牛仔 1200，胜利者 1800，百夫长 2500，冠军 4000。已经买了的照样拥有。
+- 同一天又加四套（用户生成的 W73–W76）：fit10 东方博士（Magi）1800，fit11 天使（Angel）2500，fit12 法老（Pharaoh）3000，fit13 消防员（Firefighter）1000。商店共 13 套。天使的白袍、法老的白裙子切的时候要加 `cloth=1`（`assets-in/outfit.swift` 新选项），不然白布会被当成白底挖掉。
