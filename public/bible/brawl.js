@@ -106,11 +106,11 @@ const PIX = {
   compass: ['.....#......', '.....#......', '....###.....', '....###.....', '...#####....', '###########.', '...#####....', '....###.....', '....###.....', '.....#......', '.....#......', '............'],
   left: ['............', '........##..', '......####..', '....######..', '..########..', '##########..', '##########..', '..########..', '....######..', '......####..', '........##..', '............'],
 };
-// Five of the six skills have a drawn picture (img/sk-*.png; the Iron Fist's glove and Babel's tower came on
-// 2026-12-13). The squares above are what is shown for a name with no picture: the arrow, and Trace (its code name is
-// still compass) until its picture comes (W71; add compass: 'compass' here once it is img/sk-compass.png).
+// All six skills have a drawn picture (img/sk-*.png; the Iron Fist's glove and Babel's tower came on 2026-12-13,
+// Trace's brass compass, W71, on 2026-12-22). The squares above are what is shown for a name with no picture: the
+// arrow (and the old compass squares, kept as a fallback).
 // (The Reroll of 2026-12-19 was taken out on 2026-12-20; its picture, img/sk-swap.png, is kept but not used.)
-const PIX_ART = { book: 'book', blank: 'lock', dark: 'plug', fist: 'fist', babel: 'babel' };
+const PIX_ART = { book: 'book', compass: 'compass', blank: 'lock', dark: 'plug', fist: 'fist', babel: 'babel' };
 export function skillPix(name, size = 0) { return pix(name, size); }
 function pix(name, size = 0) {
   if (PIX_ART[name]) return `<img class="pix-art" src="/img/sk-${PIX_ART[name]}.png?v=1" alt="" width="${size || 24}" height="${size || 24}" draggable="false">`;

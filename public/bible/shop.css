@@ -134,8 +134,10 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 @media (hover: hover) and (pointer: fine) { .shop-tile:hover:not([aria-selected="true"]) { background: #FFF6D8; } .shop-tile.worn:hover:not([aria-selected="true"]) { background: #E6F4E2; } }
 
 .shop-plank {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 84px; box-sizing: border-box; padding: 8px 40px 30px;
-  background: url("/img/shop-plank.png?v=1") center / 100% 100% no-repeat; image-rendering: pixelated;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 84px; box-sizing: border-box; padding: 10px 40px;
+  /* W82 (2026-12-22): a long plank with a brass plate in each corner. The corners are cut off and kept at their
+     own size; only the wood between them stretches, so the plates never smear however wide the shop is. */
+  border: 0 solid transparent; border-image: url("/img/shop-plank.png?v=2") 30 28 fill / 30px 28px stretch; image-rendering: pixelated;
 }
 .shop-name { min-width: 0; margin: 0; font-family: var(--disp); font-size: var(--t-m); line-height: 1.1; color: var(--cream); text-shadow: 2px 2px 0 #2A1B14; overflow-wrap: anywhere; }
 .shop-act { flex: none; gap: 6px; }
@@ -155,7 +157,7 @@ body[data-view="play"] .bar .tb-shop { display: none; }
   .shop-tile { padding: 5px 3px 2px; }
   .shop-tag b { font-size: 20px; }
   .shop-tag .sico { width: 18px; height: 18px; }
-  .shop-plank { padding: 4px 20px 20px; }
+  .shop-plank { min-height: 60px; padding: 6px 26px; border-image-width: 21px 20px; }
 }
 
 /* ---------- the locker room: my profile on the board ---------- */

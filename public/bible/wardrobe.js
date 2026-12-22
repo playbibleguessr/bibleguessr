@@ -20,10 +20,10 @@ export const KINDS = ['fit'];
 export const PAD_X = 112;      // clear room left and right of the animal's own picture
 export const PAD_T = 110;      // and over its head
 
-export const FITS = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6', 'fit7', 'fit8', 'fit9', 'fit10', 'fit11', 'fit12', 'fit13'];
+export const FITS = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6', 'fit7', 'fit8', 'fit9', 'fit10', 'fit11', 'fit12', 'fit13', 'fit14', 'fit15', 'fit16', 'fit17'];
 export const NAMES = {
-  zh: { fit1: '冠军', fit2: '牧羊人', fit3: '渔夫', fit4: '牛仔', fit5: '面包师', fit6: '冬日', fit7: '胜利者', fit8: '百夫长', fit9: '木匠', fit10: '东方博士', fit11: '天使', fit12: '法老', fit13: '消防员' },
-  en: { fit1: 'Champion', fit2: 'Shepherd', fit3: 'Fisherman', fit4: 'Cowboy', fit5: 'Baker', fit6: 'Winter', fit7: 'Victor', fit8: 'Centurion', fit9: 'Carpenter', fit10: 'Magi', fit11: 'Angel', fit12: 'Pharaoh', fit13: 'Firefighter' },
+  zh: { fit1: '冠军', fit2: '牧羊人', fit3: '渔夫', fit4: '牛仔', fit5: '面包师', fit6: '冬日', fit7: '胜利者', fit8: '百夫长', fit9: '木匠', fit10: '东方博士', fit11: '天使', fit12: '法老', fit13: '消防员', fit14: '飞行员', fit15: '海盗', fit16: '大祭司', fit17: '园丁' },
+  en: { fit1: 'Champion', fit2: 'Shepherd', fit3: 'Fisherman', fit4: 'Cowboy', fit5: 'Baker', fit6: 'Winter', fit7: 'Victor', fit8: 'Centurion', fit9: 'Carpenter', fit10: 'Magi', fit11: 'Angel', fit12: 'Pharaoh', fit13: 'Firefighter', fit14: 'Aviator', fit15: 'Pirate', fit16: 'High Priest', fit17: 'Gardener' },
 };
 export const kindOf = (id) => String(id).replace(/\d+$/, '');
 export const isItem = (id) => typeof id === 'string' && FITS.includes(id);
@@ -53,6 +53,10 @@ const HAT = {
   fit11: { cat: 35, corgi: 34, duck: 40, fox: 31, frog: 41, hamster: 36, hedgehog: 39, koala: 36, lamb: 39, lion: 38, otter: 41, panda: 40, penguin: 42, pig: 42, rabbit: 34, raccoon: 37 },
   fit12: { cat: 0, corgi: 0, duck: 10, fox: 9, frog: 27, hamster: 8, hedgehog: 3, koala: 12, lamb: 8, lion: 1, otter: 16, panda: 12, penguin: 19, pig: 18, rabbit: 0, raccoon: 11 },
   fit13: { cat: 22, corgi: 2, duck: 33, fox: 9, frog: 54, hamster: 30, hedgehog: 17, koala: 14, lamb: 30, lion: 18, otter: 34, panda: 31, penguin: 34, pig: 38, rabbit: 0, raccoon: 25 },
+  fit14: { cat: 0, corgi: 1, duck: 6, fox: 1, frog: 28, hamster: 4, hedgehog: 0, koala: 1, lamb: 8, lion: 1, otter: 13, panda: 4, penguin: 9, pig: 10, rabbit: 0, raccoon: 0 },
+  fit15: { cat: 12, corgi: 1, duck: 32, fox: 6, frog: 42, hamster: 29, hedgehog: 14, koala: 24, lamb: 27, lion: 12, otter: 34, panda: 29, penguin: 34, pig: 35, rabbit: 0, raccoon: 23 },
+  fit16: { cat: 17, corgi: 6, duck: 32, fox: 12, frog: 48, hamster: 34, hedgehog: 19, koala: 30, lamb: 23, lion: 10, otter: 38, panda: 28, penguin: 36, pig: 37, rabbit: 1, raccoon: 25 },
+  fit17: { cat: 12, corgi: 0, duck: 19, fox: 4, frog: 40, hamster: 23, hedgehog: 11, koala: 18, lamb: 22, lion: 10, otter: 30, panda: 24, penguin: 28, pig: 25, rabbit: 0, raccoon: 13 },
 };
 // the same, for animal FIGHTERS[an] in outfit `key` (0: nothing over the head)
 export const hatOf = (an, key) => (isItem(key) && FIGHTERS[an] && HAT[key] && HAT[key][FIGHTERS[an].key]) || 0;

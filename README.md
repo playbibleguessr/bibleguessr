@@ -437,3 +437,11 @@ Deep Cut 里一个答案第一次出现时，服务器问 Claude 它算不算、
 - 新套装 fit9 木匠（Carpenter）：图是用户用 `assets-in/outfits/ref-both.png` 一张生成的（站姿和出拳在同一张），由 `assets-in/splitboth.swift` 拆成两张、`outfit.swift` 切、`quant.swift` 压，放在 `public/img/fit/fit9-*`。`wardrobe.js` 加了 FITS / NAMES / HAT。
 - 价格（`accounts.js` PRICES）：最便宜 500，一个价钱最多两套。冬日 500，渔夫、面包师 800，木匠 1000，牧羊人、牛仔 1200，胜利者 1800，百夫长 2500，冠军 4000。已经买了的照样拥有。
 - 同一天又加四套（用户生成的 W73–W76）：fit10 东方博士（Magi）1800，fit11 天使（Angel）2500，fit12 法老（Pharaoh）3000，fit13 消防员（Firefighter）1000。商店共 13 套。天使的白袍、法老的白裙子切的时候要加 `cloth=1`（`assets-in/outfit.swift` 新选项），不然白布会被当成白底挖掉。
+
+## 2026-12-22（晚）：四套新衣服、商店木板、寻迹图标
+
+- 新套装 fit14 飞行员 Aviator 2000、fit15 海盗 Pirate 1500、fit16 大祭司 High Priest 3000、fit17 园丁 Gardener 500（用户的 W77 / W78 / W80 / W81，原图在 `assets-in/outfits/`）。现在 17 套；每个价钱最多两套、最便宜 500 的规矩照旧。
+- W79 养蜂人没装：纱网把很多动物的脸压暗了。prompt 改过放回根目录 `生图prompt.md`，等重做。
+- 大祭司的白头巾用了 `outfit.swift` 的新选项 `cloth=2`：白色一律不挖，只挖动物自己身上本来就空着的地方（`cloth=1` 还会把一大块不贴着身体的白当成底挖掉，水獭和刺猬的头巾就被挖出了缝）。
+- 商店名字木板换成用户的 W82（`public/img/shop-plank.png`，387×84，四角铜片）。`shop.css` 的 `.shop-plank` 用 `border-image` 九宫格：四个角各 28×30 保持原大，只拉中间的木头。旧图在 `archive/before-plank-2026-12-22/`。
+- 寻迹的图标换成用户的 W71 铜指南针 `public/img/sk-compass.png`（152×172），`brawl.js` 的 `PIX_ART.compass`。原图 `assets-in/w71-sk-compass.webp`。
