@@ -97,15 +97,14 @@ body::after {
   color: #F3E3B8; text-shadow: 0 var(--ln) 0 rgba(26, 20, 17, 0.7);
 }
 .night .rig-back:active { translate: var(--ln) var(--ln); box-shadow: none; }
-/* a phone: the key stays as tall as its row (it and the key that starts stick to the foot of the window together),
+/* a phone: the key stays as tall as its row,
    but its plate is only as tall as the key beside it (--kh), not as tall as that key and the note under it */
 @media (max-width: 899px) {
   .night .rig-back {
     --kh: 68px;
     align-items: flex-start; min-height: var(--kh); margin: 3px 6px 0 3px; padding-top: calc((var(--kh) - 18px) / 2 - var(--ln)); padding-bottom: 0; line-height: 18px;
     border-image: none; isolation: isolate;
-    /* the desk's own wood behind it, as behind the key that starts: what scrolls under the two does not show through */
-    background: var(--steel); box-shadow: 0 0 0 6px var(--steel), 0 calc(var(--px) * 2) 0 calc(var(--px) * 2) var(--steel);
+    background: none; box-shadow: none;      /* (no patch behind it since 2026-12-22: the keys no longer stick to the window, hall.css) */
   }
   .night .rig-back::before {
     content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: -1; height: var(--kh); box-sizing: border-box;

@@ -438,7 +438,7 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 
 /* ---------- a phone, or a narrow window: the hall on top, the desk under it ----------
    The settings in a column (two sliders to a row where they fit), and under them the way back and the key that
-   starts it, which stay in reach at the foot of the window when the desk is taller than it. */
+   starts it. */
 @media (max-width: 899px) {
   html body[data-view="setup"] .shell, html body[data-view="lobby"] .shell { grid-template-rows: minmax(clamp(200px, 31dvh, 400px), 1fr) auto; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
   html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage { margin: var(--px) var(--px) 0; }      /* as tall as the desk leaves it, and never less than a third of the window */
@@ -455,7 +455,10 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
   .cell-range { flex: 1 1 130px; }
   .cell .val { font-size: var(--t-s); }
   .rig-start { width: 100%; min-width: 0; }
-  .rig-back, .rig-go { position: sticky; bottom: calc(var(--px) * 3 + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--steel); box-shadow: 0 calc(var(--px) * 2) 0 calc(var(--px) * 2) var(--steel); }
+  /* The two keys stay where they are, at the foot of the desk. Until 2026-12-22 they stuck to the foot of the window
+     on a patch of plain colour, and on a phone that patch lay over the desk's wood and hid the last setting (the
+     user's report): a page a little taller than the window is scrolled to reach them instead. */
+  .rig-back, .rig-go { position: relative; }
   .rig-go .status, .rig-go .waiting { max-width: none; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .span-rod s, .hall-lineup .ft-bars { transition: none; } }
