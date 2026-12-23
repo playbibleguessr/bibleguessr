@@ -1244,6 +1244,8 @@ function createAccounts({
     try {
       if (req.method === 'GET') {
         if (p === '/auth/me') return await me(req, res);
+        // 查 Cloudflare 的位置头有没有到（只答有没有，不答是哪里）：站长打开 Managed Transform 之后用来确认
+        if (p === '/auth/where') { const pl = placeOf(req) || {}; return json(res, 200, { country: !!pl.c, region: !!pl.r, city: !!pl.ci }); }
         if (p === '/auth/stats') return await stats(req, res);
         if (p === '/auth/friends') return await friends(req, res);
         if (p === '/auth/shop') return await shop(req, res);
