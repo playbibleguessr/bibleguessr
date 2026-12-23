@@ -704,7 +704,7 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
    its start if it has to (`backwards`). A stepped animation held at its end can stay one step short for good:
    Chrome works out a finished animation's progress from its delay, and for some delays gets a hair under 1. */
 .bw-sum.has-tape { justify-items: stretch; align-content: center; gap: calc(var(--px) * 2); text-align: left; }
-.lane { --tm: 40px; --tr: 32px; --nm: 12px; --zt: 12px; --t: 1200ms; position: relative; min-width: 0; margin: 0; }
+.lane { --tm: 40px; --tr: 32px; --ts: 24px; --nm: 12px; --tg: 12px; --zt: 12px; --t: 1200ms; position: relative; z-index: 6; min-width: 0; margin: 0; }      /* (its own layer, over my verdict's: a crowd's list opens over everything in the well) */
 /* the bar: one colour, lit along its top and shaded along its foot; a book's name at each end */
 .ln-bar { position: absolute; background: #55657A; box-shadow: inset 0 2px 0 0 #6A7B91, inset 0 -2px 0 0 #435164, 0 0 0 2px #13202F; }
 /* (a name lies over any mark that stands at that end: the mark still shows above and below it, and on its wire) */
@@ -739,31 +739,61 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 @keyframes tape-on { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ln-lit { from { filter: brightness(1.9); } to { filter: none; } }
 /* the gold line from the nearest's mark to the verse */
-.ln-link { position: absolute; z-index: 2; height: 3px; background: #F0C04A; box-shadow: 0 0 0 1px #13202F; animation: ln-zap 220ms linear var(--t) backwards; }
+.ln-link { position: absolute; z-index: 2; height: 3px; background: #F0C04A; box-shadow: 0 0 0 1px #13202F; animation: ln-zap 220ms linear var(--ld, var(--t)) backwards; }
 .ln-link[hidden] { display: none; }
 @keyframes ln-zap { from { transform: scaleX(0); } to { transform: none; } }
-/* a head: mine drops from above, a rival's rises from below; it lands with a start */
-.ln-who { --T: var(--tr); --dy: 14px; position: absolute; z-index: 4; display: grid; justify-items: center; transform-origin: 50% 0; animation: ln-drop 240ms linear backwards, ln-land 150ms linear; animation-delay: var(--d, 0ms), calc(var(--d, 0ms) + 240ms); }
-.ln-who.me { --T: var(--tm); --dy: -14px; z-index: 5; transform-origin: 50% 100%; }
+/* a head: mine drops from above, a rival's rises from below; it lands with a start. The box is the head's square;
+   its name and its marks hang from it where tape.js puts them (under it, or beside it in a crowd). */
+.ln-who { --T: var(--tr); --dy: 14px; --by: -6px; position: absolute; z-index: 20; display: block; width: var(--T); height: var(--T); transform-origin: 50% 0; animation: ln-drop 240ms linear backwards, ln-land 150ms linear; animation-delay: var(--d, 0ms), calc(var(--d, 0ms) + 240ms); }
+.ln-who.me { --T: var(--tm); --dy: -14px; --by: 6px; z-index: 21; transform-origin: 50% 100%; }
+.ln-who.sub { --T: var(--ts); }
+.ln-who.fold { display: none; }
 .lane.ring .ln-who.best { animation-name: ln-drop, ln-pop; animation-duration: 240ms, 340ms; animation-timing-function: linear, linear; }
+/* the nearest bumps towards the bar as it lands (over the bar for a rival, down to it for me) */
+.lane.ring .ln-who.near, .lane .ln-who.near { animation-name: ln-drop, ln-bump; animation-duration: 240ms, 220ms; animation-timing-function: linear, steps(4, end); }
 @keyframes ln-drop { from { opacity: 0; transform: translateY(var(--dy)); } to { opacity: 1; transform: none; } }
 @keyframes ln-land { from { scale: 1.1 0.9; } to { scale: 1 1; } }
 @keyframes ln-pop { 0% { scale: 1.3; } 50% { scale: 0.94; } 100% { scale: 1; } }
+@keyframes ln-bump { 0% { translate: 0 0; } 25% { translate: 0 var(--by); } 50% { translate: 0 calc(var(--by) / 2); } 100% { translate: 0 0; } }
 /* the head itself: the animal's own picture, cut to its head (tape.js: HEADS). The frame is the lower two thirds of
    the square; over it nothing is cut, so ears and a hat stand out of it, as far as --pop (tape.js: up to the bar
    for a rival, up to the well's edge for me), where a very tall hat is cut straight. */
 .ln-face { --u: calc(var(--T) / var(--hs, 128)); position: relative; display: block; width: var(--T); height: var(--T); }
 .ln-chip { position: absolute; left: 0; right: 0; top: 34%; bottom: 0; background: #2F4558; box-shadow: inset 0 0 0 2px #B9C3BF, 0 0 0 2px #13202F; }
 .ln-who.me .ln-chip { background: #34492E; box-shadow: inset 0 0 0 2px #C6D858, 0 0 0 2px #13202F; }
-.ln-who.best .ln-chip { background: #5B4A1E; box-shadow: inset 0 0 0 2px #F0C04A, 0 0 0 2px #13202F; }
+.ln-who.best .ln-chip, .ln-who.fan.near .ln-chip { background: #5B4A1E; box-shadow: inset 0 0 0 2px #F0C04A, 0 0 0 2px #13202F; }
 .ln-cut { position: absolute; inset: 0; clip-path: polygon(-60% calc(var(--pop, 20px) * -1), 160% calc(var(--pop, 20px) * -1), 160% calc(34% + 2px), calc(100% - 2px) calc(34% + 2px), calc(100% - 2px) calc(100% - 2px), 2px calc(100% - 2px), 2px calc(34% + 2px), -60% calc(34% + 2px)); }
 .ln-cut .fighter { --f: calc(var(--u) * 12); position: absolute; left: calc(var(--hx, 0) * var(--u)); top: calc(var(--hy, 0) * var(--u)); animation: none; }
 .ln-cut .fighter img { animation: none; }
 .ln-who.out .ln-face { opacity: 0.55; }      /* a ghost's answer */
-/* a rival's name, under its head */
-.ln-nm { display: block; box-sizing: border-box; max-width: min(6.9em, var(--nw, 6.9em)); margin-top: 3px; padding: 1px 3px 2px; overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: var(--nm); line-height: 1; white-space: nowrap; color: #F9EECB; background: #13202F; }
+/* a rival's name, under its head (or beside it, in a crowd; tape.js sets where) */
+.ln-nm { position: absolute; left: 50%; top: calc(var(--T) + 3px); translate: -50% 0; z-index: 1; display: block; box-sizing: border-box; max-width: min(5.5em, var(--nw, 5.5em)); padding: 1px 3px 2px; overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: var(--nm); line-height: 1; white-space: nowrap; color: #F9EECB; background: #13202F; }
 .ln-who.best .ln-nm { color: #212E3D; background: #F0C04A; }
-.lane.dense .ln-nm { display: none; }      /* too many for the line: the heads alone */
+/* 「同点」: the same verse as the one over it in its crowd */
+.ln-same { display: none; margin-right: 3px; padding: 0 2px; font-style: normal; color: #13202F; background: #B9C3BF; }
+.ln-who.same .ln-same { display: inline; }
+/* the marks: 最近 in gold, 胜者 in red, 最远 quietly; before the name under a head, after it in a crowd, beside my own head (tape.js) */
+.ln-tags { position: absolute; left: 0; top: calc(var(--T) + 3px); z-index: 2; display: flex; gap: 3px; pointer-events: none; }
+.ln-tag { display: block; padding: 1px 3px 2px; font-weight: 400; font-size: var(--tg); line-height: 1; white-space: nowrap; text-shadow: none; box-shadow: 0 0 0 2px #13202F; }
+.ln-tag.near { color: #212E3D; background: #F0C04A; }
+.ln-tag.win { color: #FFF9E1; background: #C4452F; }
+.ln-tag.far { color: #C9D3DB; background: #2F4558; box-shadow: inset 0 0 0 1px #6F8196, 0 0 0 2px #13202F; }
+.ln-tag.same { display: none; color: #13202F; background: #B9C3BF; }
+.ln-who.fan.same .ln-tag.same, .ln-list .ln-tag.same { display: block; }
+/* a crowd's others beside its nearest (a low lane): faces only, the names are in the crowd's list */
+.ln-who.fan .ln-nm, .ln-who.fan .ln-tag.near, .ln-who.bare .ln-nm { display: none; }
+.ln-who[data-crowd] { cursor: pointer; }
+/* the +N key of a crowd too tall for the room, and the list it opens */
+.ln-keys { display: contents; }
+.ln-more { position: absolute; z-index: 25; margin: 0; padding: 2px 5px 3px; border: 0; font: inherit; font-size: var(--nm); line-height: 1; white-space: nowrap; color: #F9EECB; background: #2F4558; box-shadow: inset 0 0 0 2px #B9C3BF, 0 0 0 2px #13202F; cursor: pointer; animation: tape-on 1ms steps(1, end) backwards; animation-delay: calc(var(--d, 0ms) + 200ms); }
+.ln-more[aria-expanded="true"] { color: #212E3D; background: #F9EECB; }
+.ln-list { position: absolute; z-index: 40; display: grid; gap: 4px; margin: 0; padding: 6px 8px; overflow-y: auto; overscroll-behavior: contain; list-style: none; font-size: var(--nm); line-height: 1.1; white-space: nowrap; background: #13202F; box-shadow: inset 0 0 0 2px #B9C3BF, 0 0 0 2px #13202F; }
+.ln-list[hidden] { display: none; }
+.ln-list li { --T: var(--ts); display: flex; align-items: center; gap: 6px; }
+.ln-list .ln-face { flex: none; }
+.ln-list b { font-weight: 400; color: #F9EECB; text-shadow: none; }
+.ln-list span { color: #B9C3BF; }
+.ln-list .ln-tag { font-style: normal; }
 .bw-sum.has-tape .sum-lines { justify-content: center; font-size: var(--t-s); }
 /* where there is room for it my verdict stands in the lane's top row, beside my head (brawl.js: layTape) */
 .bw-sum.has-tape.cap .sum-lines { position: absolute; z-index: 5; translate: 0 -50%; flex-wrap: nowrap; white-space: nowrap; }
