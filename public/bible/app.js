@@ -1440,6 +1440,9 @@ function finishGame() {
       rec.n += 1;
       const row = { d: Number.isInteger(r.guess) && Number.isInteger(r.d) ? r.d : null, ms: Math.round(r.ms || 0), bk: false };
       if (r.zero) row.z = true;      // an Ironfist on the wrong book: nothing (the profile's accuracy counts it as 0 too)
+      // an Ironfist on the right book is full marks in the game, so the profile counts it as the very verse: 100%, a
+      // correct verse and a correct book (2026-12-23, the user: the same as multiplayer and the road, brawl.js accOf)
+      if (r.fist && row.d !== null) row.d = 0;
       sheet.push(row);
       if (!Number.isInteger(r.guess)) continue;
       const a = bible.refAt(r.truth), b = bible.refAt(r.guess);
@@ -2197,7 +2200,7 @@ function reveal(result) {
   // ms: how long this verse took me, from the moment it was up to the punch (2026-12-19, the user's rule: not to the
   // answer coming in; the profile's average time, solo only; the server counts it only for verses I answered)
   const shut = p.lockAt || Date.now();
-  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked, zero: !!p.fist && !!result.mine && bible.refAt(result.mine.g).b !== bible.refAt(result.truth).b, ms: Math.max(0, shut - (p.at || shut) - (p.ends ? LEAD_MS : 0)) });
+  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked, zero: !!p.fist && !!result.mine && bible.refAt(result.mine.g).b !== bible.refAt(result.truth).b, fist: !!p.fist && !!result.mine && bible.refAt(result.mine.g).b === bible.refAt(result.truth).b, ms: Math.max(0, shut - (p.at || shut) - (p.ends ? LEAD_MS : 0)) });
   S.total = S.mode === 'solo' ? before + gained : myTotalFromState();
   renderPlay();
   stepIn($('#result'), $('.deck'));
