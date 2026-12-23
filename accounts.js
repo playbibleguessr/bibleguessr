@@ -352,9 +352,12 @@ function createAccounts({
     return v.length > max ? v.slice(0, max) : v;
   };
   const placeOf = (req) => {
-    let c = headWord(req, 'cf-ipcountry', 2).toUpperCase();
+    // 网站在 Render 后面，Render 自己也套着 Cloudflare：我们这边加的 cf-ipcity / cf-region 到不了服务器（2026-12-22 实测），
+    // 所以站长在 Cloudflare 加了一条请求头规则，用不带 cf- 的名字再送一份：x-bg-city / x-bg-region / x-bg-country。两种都认。
+    const pick = (a, b, max) => headWord(req, a, max) || headWord(req, b, max);
+    let c = pick('x-bg-country', 'cf-ipcountry', 2).toUpperCase();
     if (!/^[A-Z][A-Z0-9]$/.test(c) || c === 'XX') c = '';
-    const p = { ci: headWord(req, 'cf-ipcity', 60), r: headWord(req, 'cf-region', 60), c };
+    const p = { ci: pick('x-bg-city', 'cf-ipcity', 60), r: pick('x-bg-region', 'cf-region', 60), c };
     return p.ci || p.r || p.c ? p : null;
   };
   const tidyPlaces = (list) => (Array.isArray(list) ? list : []).filter((x) => x && typeof x === 'object')
@@ -1245,7 +1248,7 @@ function createAccounts({
       if (req.method === 'GET') {
         if (p === '/auth/me') return await me(req, res);
         // 查 Cloudflare 的位置头有没有到（只答有没有，不答是哪里）：站长打开 Managed Transform 之后用来确认
-        if (p === '/auth/where') { const pl = placeOf(req) || {}; return json(res, 200, { country: !!pl.c, region: !!pl.r, city: !!pl.ci, names: Object.keys(req.headers).filter((k) => /^(cf-|x-forwarded|x-real|true-client)/.test(k)).sort() }); }
+        if (p === '/auth/where') { const pl = placeOf(req) || {}; return json(res, 200, { country: !!pl.c, region: !!pl.r, city: !!pl.ci, names: Object.keys(req.headers).filter((k) => /^(cf-|x-bg-|x-forwarded|x-real|true-client)/.test(k)).sort() }); }
         if (p === '/auth/stats') return await stats(req, res);
         if (p === '/auth/friends') return await friends(req, res);
         if (p === '/auth/shop') return await shop(req, res);
