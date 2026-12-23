@@ -59,12 +59,14 @@ const HAT = {
   fit17: { cat: 12, corgi: 0, duck: 19, fox: 4, frog: 40, hamster: 23, hedgehog: 11, koala: 18, lamb: 22, lion: 10, otter: 30, panda: 24, penguin: 28, pig: 25, rabbit: 0, raccoon: 13 },
   fit18: { cat: 17, corgi: 1, duck: 30, fox: 14, frog: 39, hamster: 25, hedgehog: 7, koala: 22, lamb: 25, lion: 12, otter: 30, panda: 28, penguin: 32, pig: 30, rabbit: 0, raccoon: 25 },
   fit19: { cat: 41, corgi: 29, duck: 56, fox: 38, frog: 63, hamster: 54, hedgehog: 45, koala: 48, lamb: 58, lion: 38, otter: 62, panda: 62, penguin: 63, pig: 54, rabbit: 3, raccoon: 52 },
-  fit21: { cat: 1, corgi: 1, duck: 1, fox: 2, frog: 0, hamster: 0, hedgehog: 0, koala: 0, lamb: 0, lion: 2, otter: 1, panda: 0, penguin: 2, pig: 1, rabbit: 0, raccoon: 0 },
+  fit21: { cat: 1, corgi: 1, duck: 1, fox: 2, frog: 15, hamster: 0, hedgehog: 0, koala: 0, lamb: 0, lion: 2, otter: 1, panda: 0, penguin: 2, pig: 1, rabbit: 0, raccoon: 0 },
   fit20: { cat: 18, corgi: 6, duck: 31, fox: 9, frog: 44, hamster: 32, hedgehog: 20, koala: 27, lamb: 23, lion: 9, otter: 42, panda: 30, penguin: 38, pig: 33, rabbit: 0, raccoon: 22 },
 };
 // the same, for animal FIGHTERS[an] in outfit `key` (0: nothing over the head)
 export const hatOf = (an, key) => (isItem(key) && FIGHTERS[an] && HAT[key] && HAT[key][FIGHTERS[an].key]) || 0;
-const srcOf = (an, pose, key) => `/img/fit/${key}-${FIGHTERS[an].key}-${pose === 'p' ? 'p' : 's'}.png?v=1`;
+// a picture redrawn after it went live gets a new number here, so browsers fetch it again (fit21: the frog's headband, 2026-12-23)
+const VER = { fit21: 2 };
+const srcOf = (an, pose, key) => `/img/fit/${key}-${FIGHTERS[an].key}-${pose === 'p' ? 'p' : 's'}.png?v=${VER[key] || 1}`;
 const made = new Map();        // "an|pose|key" -> the picture's address, once it has been fetched
 const making = new Map();
 const failed = new Set();      // a picture that would not load is not asked for again and again: the animal stays plain

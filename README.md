@@ -456,7 +456,7 @@ Deep Cut 里一个答案第一次出现时，服务器问 Claude 它算不算、
 
 ## 2026-12-23：传奇套装（冠军之路奖励）
 
-- 新套装 fit21 传奇（Legend）：全身金甲、金头带、墨镜、金拳套（用户的 W86，原图 `assets-in/outfits/w86-legend.webp`，切法和 fit9 起一样：splitboth → outfit → quant）。青蛙那一只没有头带（生成图本身就没画），其余 31 个齐全。
+- 新套装 fit21 传奇（Legend）：全身金甲、金头带、墨镜、金拳套（用户的 W86，原图 `assets-in/outfits/w86-legend.webp`，切法和 fit9 起一样：splitboth → outfit → quant）。青蛙第一版没有头带，用户另外补了一张（`w86-legend-frogfix.webp`），只重切了青蛙（`outfit.swift only=frog`），图的版本号改成 2（`wardrobe.js` 的 `VER`），浏览器会重新拿。
 - 不卖：`accounts.js` 的 `PRIZE`，在 `ITEMS` 最前面，`price: null, prize: 'road'`；买它回 409 locked。打完冠军之路最后一关时放进 own（record），以前就打完了的人读数据时补上（tidyStats）。
 - 商店（`shop.js`）：格子上价钱的位置换成冠军徽章，下面的键是灰的「冠军之路奖励」；打完的人和别的衣服一样能穿上、脱下。`wardrobe.js` 加了 FITS / NAMES / HAT。
 - 常见问题（冠军之路、金币两条，两种语言）和隐私页（账号存的东西：买下的和赢到的套装）都改了，日期改成 12 月 23 日。
