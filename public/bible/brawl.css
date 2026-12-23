@@ -693,9 +693,10 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
    While a round is settled the deck shows the lane (tape.js). One plain bar is the Bible in order, Genesis at its
    left end and Revelation at its right. The verse is a thin gold post at its very place, and nothing more (the big
    screen names it). My own guess hangs over the bar, straight above its mark; the others' hang in one row under it,
-   each straight under its own mark on a short wire, with its name; heads that guessed near each other overlap, the
-   nearer in front. Everyone is a head in a small frame that the ears and a hat stand out of (mine is larger and
-   framed in my own colour). Nothing is written about distance, but for a quiet 「最远」 by the furthest's name.
+   each on a short straight wire from its own mark, with its name; where they crowd, heads step aside (the wire then
+   meets the head near its corner), and only a crowd one row cannot hold sends a few down to a second row (tape.js).
+   Everyone is a head in a small frame that the ears and a hat stand out of (mine is larger and framed in my own
+   colour). Nothing is written about distance.
    They are shown one after another, the furthest from the verse first: mine drops from above, the others rise from
    below (--d: when each sets off; --t: when the last one, the nearest, lands; both set by tape.js). The nearest is
    framed in gold and stands in front; as it lands it hops, a gold line runs from its mark to the verse, the post
@@ -765,14 +766,12 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 .ln-cut .fighter { --f: calc(var(--u) * 12); position: absolute; left: calc(var(--hx, 0) * var(--u)); top: calc(var(--hy, 0) * var(--u)); animation: none; }
 .ln-cut .fighter img { animation: none; }
 .ln-who.out .ln-face { opacity: 0.55; }      /* a ghost's answer */
-/* a rival's name, under its head: in the middle, unless the lane's edge pushes it in (--nx); left out where it would
-   run into another (.nn), or for the furthest, cut to its 「最远」 alone (.tag) */
-.ln-nm { position: absolute; left: 50%; top: calc(var(--T) + 3px); translate: calc(-50% + var(--nx, 0px)) 0; display: flex; align-items: center; gap: 3px; box-sizing: border-box; max-width: 7.5em; padding: 1px 3px 2px; font-style: normal; font-size: var(--nm); line-height: 1; white-space: nowrap; color: #F9EECB; background: #13202F; }
+/* a rival's name, under its head: in the middle, unless the lane's edge pushes it in (--nx); cut short where there
+   is no room for it (--nw); left out only in a crowd beyond help (.nn) */
+.ln-nm { position: absolute; left: 50%; top: calc(var(--T) + 3px); translate: calc(-50% + var(--nx, 0px)) 0; display: flex; align-items: center; box-sizing: border-box; max-width: var(--nw, 7.5em); padding: 1px 3px 2px; font-style: normal; font-size: var(--nm); line-height: 1; white-space: nowrap; color: #F9EECB; background: #13202F; }
 .ln-nm b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
-.ln-nm.nn, .ln-nm.tag b { display: none; }
+.ln-nm.nn { display: none; }
 .ln-who.best .ln-nm { color: #212E3D; background: #F0C04A; }
-/* the furthest: a quiet mark before its name */
-.ln-far { flex: none; padding: 0 2px; font-style: normal; color: #9AA9B8; box-shadow: inset 0 0 0 1px #4F6175; }
 .bw-sum.has-tape .sum-lines { justify-content: center; font-size: var(--t-s); }
 /* where there is room for it my verdict stands in the lane's top row, beside my head (brawl.js: layTape) */
 .bw-sum.has-tape.cap .sum-lines { position: absolute; z-index: 5; translate: 0 -50%; flex-wrap: nowrap; white-space: nowrap; }
