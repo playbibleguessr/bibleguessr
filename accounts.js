@@ -219,7 +219,8 @@ function createAccounts({
   // 一个名字只能有一个账号用。比较时不分大小写、全角半角，也不管空格（「Ann」「ann」「A nn」算同一个）。
   // bg:n:<整理后名字的指纹> -> 账号号；改名时先抢新名字（没有才写，两个人同时抢只有一个成），成了再放掉旧的。
   // 十六只小动物的名字（中英文）和「CPU」「CPU 3」这种不给账号用：没起名字的游客默认就叫小动物的名字，房间里的电脑叫 CPU。
-  // 自动起名（auto：第一次登录时把这台浏览器上的名字给账号；以前重名的账号）碰上有人用了，就在后面加四位数字。
+  // 自动起名（auto：第一次登录时把这台浏览器上的名字给账号；以前重名的账号）碰上有人用了，就在后面加四位数字；
+  // 这台浏览器上没起过名字（空着或只是小动物名）的，给一个随机英文名（2026-12-22 起，见 englishName）。
   const ANIMAL_WORDS = ['柯基', '猫', '兔子', '仓鼠', '企鹅', '熊猫', '青蛙', '鸭子', '狮子', '小羊', '狐狸', '浣熊', '考拉', '小猪', '水獭', '刺猬',
     'corgi', 'cat', 'rabbit', 'hamster', 'penguin', 'panda', 'frog', 'duck', 'lion', 'lamb', 'fox', 'raccoon', 'koala', 'pig', 'otter', 'hedgehog'];
   const nameKey = (n) => tidyName(n).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
@@ -258,11 +259,38 @@ function createAccounts({
     if ((await kv.get(slot)) === id) await kv.del(slot);
     heldCache.delete(key);
   }
+  // 新玩家的随机英文名（2026-12-22，站长要的）：第一次登录时还没有自己的名字（空着，或者只是默认的小动物名）就给一个，
+  // 形容词 + 自己那只小动物的英文名，比如 SwiftOtter、BraveLamb；被人用了再试别的，试多了才在后面加数字。不超过 14 个字。
+  const NAME_ADJ = ['Brave', 'Swift', 'Lucky', 'Mighty', 'Bold', 'Calm', 'Quick', 'Happy', 'Jolly', 'Clever', 'Gentle', 'Noble',
+    'Bright', 'Sunny', 'Merry', 'Kind', 'Steady', 'Humble', 'Cheery', 'Golden', 'Rapid', 'Keen', 'Daring', 'Faithful', 'Hopeful', 'Loyal', 'Plucky', 'Zesty'];
+  const NAME_PET = ['Corgi', 'Cat', 'Rabbit', 'Hamster', 'Penguin', 'Panda', 'Frog', 'Duck', 'Lion', 'Lamb', 'Fox', 'Raccoon', 'Koala', 'Pig', 'Otter', 'Hedgehog'];
+  const anyOf = (list) => list[crypto.randomInt(list.length)];
+  async function englishName(acct) {
+    const own = Number.isInteger(acct.an) ? NAME_PET[((acct.an % NAME_PET.length) + NAME_PET.length) % NAME_PET.length] : null;
+    for (let k = 0; k < 40; k++) {
+      const pet = own && k < 30 ? own : anyOf(NAME_PET);
+      const tail = k < 12 ? '' : String(crypto.randomInt(k < 24 ? 10 : 100, k < 24 ? 100 : 10000));
+      const name = `${anyOf(NAME_ADJ)}${pet}${tail}`;
+      if (name.length > NAME_MAX) continue;
+      const key = nameKey(name);
+      if (!reserved(key) && await grab(acct.id, key)) return name;
+    }
+    return '';
+  }
+
   // 把账号的名字改成 wanted（还没存）。回 ''（成了）或者 'taken' / 'reserved'
-  async function claimName(acct, wanted, auto = false) {
+  // auto（第一次登录时页面替玩家报的名字）：空着或者是默认的小动物名，就给一个随机英文名（englishName）。
+  async function claimName(acct, wanted, auto = false, fresh = auto) {
     const name = tidyName(wanted);
     const key = nameKey(name);
     const was = acct.name || '';
+    if (auto && was && !key) return '';                 // 已经有名字的，页面空着报上来不算数
+    if (fresh && auto && !was && (!key || reserved(key))) {
+      const pick = await englishName(acct);
+      if (!pick) return 'taken';
+      acct.name = pick;
+      return '';
+    }
     if (!key) { await letGo(acct.id, was); acct.name = ''; return ''; }
     if (key === nameKey(was) && !reserved(key)) { await grab(acct.id, key); acct.name = name; return ''; }
     let pick = '';
@@ -299,7 +327,7 @@ function createAccounts({
     for (const a of accts) {
       const had = a.name;
       a.name = '';
-      if (await claimName(a, had, true)) continue;
+      if (await claimName(a, had, true, false)) continue;   // 老账号整理名字：小动物名照旧加数字，不换成英文名
       if (a.name !== had) moved += 1;
       await save(a);
     }
@@ -353,11 +381,11 @@ function createAccounts({
   };
   const placeOf = (req) => {
     // 网站在 Render 后面，Render 自己也套着 Cloudflare：我们这边加的 cf-ipcity / cf-region 到不了服务器（2026-12-22 实测），
-    // 所以站长在 Cloudflare 加了一条请求头规则，用不带 cf- 的名字再送一份：x-bg-city / x-bg-region / x-bg-country。两种都认。
-    const pick = (a, b, max) => headWord(req, a, max) || headWord(req, b, max);
-    let c = pick('x-bg-country', 'cf-ipcountry', 2).toUpperCase();
+    // 实际上只有国家（cf-ipcountry，Render 那层加的，玩家伪造不了）。站长说只有国家就行。城市、州的头万一以后到了也照收。
+    // 别读不带 cf- 的头（比如 x-bg-city）：那种头玩家自己就能伪造。
+    let c = headWord(req, 'cf-ipcountry', 2).toUpperCase();
     if (!/^[A-Z][A-Z0-9]$/.test(c) || c === 'XX') c = '';
-    const p = { ci: pick('x-bg-city', 'cf-ipcity', 60), r: pick('x-bg-region', 'cf-region', 60), c };
+    const p = { ci: headWord(req, 'cf-ipcity', 60), r: headWord(req, 'cf-region', 60), c };
     return p.ci || p.r || p.c ? p : null;
   };
   const tidyPlaces = (list) => (Array.isArray(list) ? list : []).filter((x) => x && typeof x === 'object')
@@ -1247,8 +1275,6 @@ function createAccounts({
     try {
       if (req.method === 'GET') {
         if (p === '/auth/me') return await me(req, res);
-        // 查 Cloudflare 的位置头有没有到（只答有没有，不答是哪里）：站长打开 Managed Transform 之后用来确认
-        if (p === '/auth/where') { const pl = placeOf(req) || {}; return json(res, 200, { country: !!pl.c, region: !!pl.r, city: !!pl.ci, names: Object.keys(req.headers).filter((k) => /^(cf-|x-bg-|x-forwarded|x-real|true-client)/.test(k)).sort() }); }
         if (p === '/auth/stats') return await stats(req, res);
         if (p === '/auth/friends') return await friends(req, res);
         if (p === '/auth/shop') return await shop(req, res);

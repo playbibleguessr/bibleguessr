@@ -176,7 +176,8 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       if (Number.isInteger(user.an)) mine.an = user.an;
       if (Object.keys(mine).length) local.take(mine);
       const give = {};
-      if (!user.name && local.name()) { give.name = local.name(); give.auto = true; }
+      // no name on the account yet: this browser's name, or none, in which case the server picks a random English one
+      if (!user.name) { give.name = local.name() || ''; give.auto = true; }
       if (!Number.isInteger(user.an)) give.an = local.an();
       if (Object.keys(give).length) post('/auth/me', give).then(took);
     }
