@@ -338,6 +338,9 @@ body::after {
 .pick[aria-expanded="true"] { filter: brightness(0.86); }
 .pick:disabled, .pick.gift { border-image-source: url("/img/plate-wood.png?v=1"); }
 .pick[data-level="book"]::before { left: 10px; top: 10px; bottom: 11px; width: 6px; }
+/* After Oracle the key turns to the gold wooden plate; before a book is chosen its colour strip falls back to a
+   slate blue that shows as a stray blue bar on the gold (the user's report), so it takes the lamp gold instead. */
+.pick.gift.empty[data-level="book"]::before { background: var(--lamp); }
 .pick[data-level="book"] { padding-left: calc(var(--px) * 6); }
 
 /* ---------- 13. the scale ----------
