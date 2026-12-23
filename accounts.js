@@ -24,6 +24,8 @@
 //
 // 浏览器里只放一个 cookie：bg_s（登录令牌，HttpOnly，页面上的脚本读不到），另有去登录那几分钟用的 bg_o。
 // 所有 POST 只收本站页面发来的（看 Origin）。IP 只在内存里用来数次数，不存。
+// 登录的地方（2026-12-22，站长要的）：Cloudflare 按 IP 推出来的城市、州、国家，存在账号的 pl 里（最近 5 个不同的地方），
+// 只给后台看；IP 本身不存。见下面「登录的地方」。
 // 密钥全部从环境变量来，不写在任何文件里，也不打进日志。
 
 const fs = require('fs');
@@ -336,8 +338,43 @@ function createAccounts({
     return acct;
   }
 
+  // ---------- 登录的地方（2026-12-22）----------
+  // Cloudflare 在每个请求上加的头：cf-ipcountry（国家，两个字母，默认就有），cf-ipcity / cf-region（城市、州，要在 Cloudflare 里
+  // 打开 Rules → Managed Transforms →「Add visitor location headers」才有）。只是按 IP 推的大概位置，用 VPN 就不准。
+  // 账号上 pl = [{ ci 城市, r 州, c 国家, t 最后一次在这儿的时间 }]，新的在前，最多 5 个不同的地方；同一个地方 6 小时内不重写。
+  const PLACE_KEEP = 5, PLACE_EVERY = 6 * 3600 * 1000;
+  const headWord = (req, name, max) => {
+    let v = String(req.headers[name] || '').trim();
+    if (/%[0-9A-Fa-f]{2}/.test(v)) { try { v = decodeURIComponent(v); } catch { /* 保留原样 */ } }
+    // Node 把头当 latin1 读：带重音的城市名（São Paulo、Zürich）按 UTF-8 发来会变成乱码，这里还原
+    if (/[\u0080-\u00ff]/.test(v) && !/[^\u0000-\u00ff]/.test(v)) { const u = Buffer.from(v, 'latin1').toString('utf8'); if (!u.includes('\ufffd')) v = u; }
+    v = v.replace(/[\u0000-\u001f\u007f<>]/g, '').trim();
+    return v.length > max ? v.slice(0, max) : v;
+  };
+  const placeOf = (req) => {
+    let c = headWord(req, 'cf-ipcountry', 2).toUpperCase();
+    if (!/^[A-Z][A-Z0-9]$/.test(c) || c === 'XX') c = '';
+    const p = { ci: headWord(req, 'cf-ipcity', 60), r: headWord(req, 'cf-region', 60), c };
+    return p.ci || p.r || p.c ? p : null;
+  };
+  const tidyPlaces = (list) => (Array.isArray(list) ? list : []).filter((x) => x && typeof x === 'object')
+    .map((x) => ({ ci: String(x.ci || '').slice(0, 60), r: String(x.r || '').slice(0, 60), c: String(x.c || '').slice(0, 2), t: Number(x.t) || 0 }))
+    .slice(0, PLACE_KEEP);
+  async function notePlace(req, id) {
+    const p = placeOf(req);
+    if (!p) return;
+    const acct = await load(id);
+    if (!acct) return;
+    const list = tidyPlaces(acct.pl);
+    const same = (x) => x.ci === p.ci && x.r === p.r && x.c === p.c;
+    if (list.length && same(list[0]) && now() - list[0].t < PLACE_EVERY) return;
+    acct.pl = [{ ...p, t: now() }, ...list.filter((x) => !same(x))].slice(0, PLACE_KEEP);
+    await save(acct);
+  }
+
   // ---------- 会话 ----------
   async function openSession(req, acct) {
+    notePlace(req, acct.id).catch(() => {});
     const token = rand(32);
     await kv.set(`bg:s:${sha(token)}`, JSON.stringify({ id: acct.id, t: now() }), SESSION_DAYS * 86400);
     return cookie(req, COOKIE, token, SESSION_DAYS * 86400);
@@ -498,6 +535,7 @@ function createAccounts({
     if (!w) return json(res, 200, { user: null });
     const ban = banOf(w.acct);
     if (ban) { await kv.del(`bg:s:${sha(w.token)}`); return json(res, 200, { user: null, banned: ban }, clear(req)); }
+    notePlace(req, w.acct.id).catch(() => {});
     let again = null;
     if (w.renew) { await kv.set(`bg:s:${sha(w.token)}`, JSON.stringify({ id: w.acct.id, t: now() }), SESSION_DAYS * 86400); again = cookie(req, COOKIE, w.token, SESSION_DAYS * 86400); }
     const st = await loadStats(w.acct.id).catch(() => null);
@@ -1065,7 +1103,7 @@ function createAccounts({
     methods: [...Object.keys(acct.m || {}), ...(acct.ec ? ['email'] : [])], mail: acct.mail || '',
     coins: st.c, xp: st.xp, level: levelOf(st.xp), road: st.rd, games: st.s.g + st.b.g, wins: st.b.win, friends: book.fr.length,
     ban: banOf(acct), mute: live(acct.mute) ? { u: Number(acct.mute.u), w: String(acct.mute.w || '') } : null,
-    online,
+    online, places: tidyPlaces(acct.pl),
   });
   // 后台看到的一个玩家
   async function adminCard(id) {

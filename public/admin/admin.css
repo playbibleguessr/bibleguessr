@@ -115,3 +115,4 @@ input[type="number"] { width: 9em; font-family: var(--f-num); font-size: 22px; l
   input[type="number"] { flex: 1 1 100%; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .key:active:not(:disabled) { translate: none; } }
+.facts .place { display: block; }   /* one place a line: city, region, country (time) */

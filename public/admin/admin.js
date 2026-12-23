@@ -72,12 +72,19 @@
   });
 
   const nameOf = (p) => p.name || `（没起名字的${ANIMALS[p.an] ?? '玩家'}）`;
+  // where a player signed in from (Cloudflare's guess from the IP: city, region, country code)
+  let lands = null;
+  try { lands = new Intl.DisplayNames(['zh-CN'], { type: 'region' }); } catch { /* codes stay as they are */ }
+  const land = (c) => { if (!c) return ''; if (c === 'T1') return 'Tor'; try { return lands ? lands.of(c) : c; } catch { return c; } };
+  const placeText = (x) => [x.ci, x.r && x.r !== x.ci ? x.r : '', land(x.c)].filter(Boolean).join('，');
+  const places = (p) => Array.isArray(p.places) ? p.places : [];
+  const seenAt = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   // the list on the left: who is online now, or every player (newest first, 50 to a page, filtered by name)
   let view = 'on', page = 0, filterAt = 0;
   const row = (p) => h('li', {},
     h('button', { type: 'button', class: 'person', on: { click: () => { current = p; paintCard(p); if (innerWidth <= 760) $('#card').scrollIntoView({ block: 'start' }); } } },
       h('span', { class: 'p-name' }, nameOf(p)),
-      h('span', { class: 'p-meta' }, `${p.code || '—'} · ${p.level} 级 · ${fmt(p.coins)} 金币`),
+      h('span', { class: 'p-meta' }, `${p.code || '—'} · ${p.level} 级 · ${fmt(p.coins)} 金币${places(p)[0] ? ` · ${places(p)[0].ci || land(places(p)[0].c)}` : ''}`),
       p.online && view === 'all' ? h('i', { class: 'tag on' }, '在线') : null,
       p.ban ? h('i', { class: 'tag bad' }, '封禁') : null,
       p.mute ? h('i', { class: 'tag warn' }, '禁言') : null));
@@ -161,6 +168,9 @@
         h('div', {}, h('dt', {}, '好友'), h('dd', {}, fmt(p.friends))),
         h('div', {}, h('dt', {}, '注册'), h('dd', { class: 'txt' }, p.since ? new Date(Date.parse(p.since)).toLocaleDateString('zh-CN') : '—')),
         h('div', { class: 'wide' }, h('dt', {}, '登录方式'), h('dd', {}, [p.methods.map((m) => WAYS[m] || m).join('、') || '—', p.mail ? `（${p.mail}）` : ''].join(''))),
+        h('div', { class: 'wide' }, h('dt', {}, '最近登录的地方'), places(p).length
+          ? h('dd', { class: 'txt' }, ...places(p).map((x) => h('span', { class: 'place' }, `${placeText(x)}（${seenAt(x.t)}）`)))
+          : h('dd', { class: 'txt' }, '还没有记录')),
         h('div', { class: 'wide' }, h('dt', {}, '账号号'), h('dd', { class: 'mono' }, p.id))),
       note ? h('p', { class: `say${bad ? ' bad' : ' good'}`, role: 'status' }, note) : null,
       h('div', { class: 'acts' },
