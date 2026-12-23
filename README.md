@@ -460,4 +460,4 @@ Deep Cut 里一个答案第一次出现时，服务器问 Claude 它算不算、
 - 不卖：`accounts.js` 的 `PRIZE`，在 `ITEMS` 最前面，`price: null, prize: 'road'`；买它回 409 locked。打完冠军之路最后一关时放进 own（record），以前就打完了的人读数据时补上（tidyStats）。
 - 商店（`shop.js`）：格子上价钱的位置换成冠军徽章，下面的键是灰的「冠军之路奖励」；打完的人和别的衣服一样能穿上、脱下。`wardrobe.js` 加了 FITS / NAMES / HAT。
 - 常见问题（冠军之路、金币两条，两种语言）和隐私页（账号存的东西：买下的和赢到的套装）都改了，日期改成 12 月 23 日。
-
+- 同一天晚些时候用户觉得金甲丑，换成「巨星」Superstar（用户的 W87 `assets-in/outfits/w87-superstar.webp`：紫色亮片礼服、黑翻领、白衬衫、黑领结、白花、墨镜、黑拳套）。编号还是 fit21，已经拿到的人照样有；白衬衫切的时候用了 `cloth=1`。金甲的 32 张图放在 `archive/fit21-gold-legend-2026-12-23/`。图的版本号改成 3（`wardrobe.js` 的 `VER`）。常见问题里的名字跟着改了。

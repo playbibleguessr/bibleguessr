@@ -615,7 +615,7 @@ function createAccounts({
   // 和数据放在同一份里（bg:t:<账号号>）：c 有多少金币，own 买了哪些，on 身上穿着什么（{ fit: 'fit3' }，一次一套）。
   // 东西的编号和价钱只在这里定（页面上的名字和图在 public/bible/wardrobe.js，编号要对得上）。
   // 2026-12-16 起卖的是整套衣服（fit1 冠军、fit2 牧羊人、fit3 渔夫、fit4 牛仔、fit5 面包师、fit6 冬日、fit7 胜利者、
-  // fit8 百夫长；2026-12-23 加不卖的 fit21 传奇（见 PRIZE）；2026-12-22 加 fit9 木匠，一张图出两个姿势；同天又加 fit10 东方博士、fit11 天使、fit12 法老、fit13 消防员；之后 fit14 飞行员、fit15 海盗、fit16 大祭司、fit17 园丁；fit18 邮差、fit19 鼓手、fit20 侦探），每一套都是用户让模型把十六只动物重画出来的。下面的先后就是货架上的先后（便宜的在前）。
+  // fit8 百夫长；2026-12-23 加不卖的 fit21 巨星（见 PRIZE）；2026-12-22 加 fit9 木匠，一张图出两个姿势；同天又加 fit10 东方博士、fit11 天使、fit12 法老、fit13 消防员；之后 fit14 飞行员、fit15 海盗、fit16 大祭司、fit17 园丁；fit18 邮差、fit19 鼓手、fit20 侦探），每一套都是用户让模型把十六只动物重画出来的。下面的先后就是货架上的先后（便宜的在前）。
   const KINDS = ['fit'];
   // 2026-12-22 用户要贵一点：最便宜 500，一个价钱最多两套。平均一局大乱斗约 50 个金币（一小时约 700 个），
   // 所以最便宜的约 10 局，冠军约 80 局
@@ -629,8 +629,8 @@ function createAccounts({
     scarf1: 120, scarf2: 150, scarf3: 120, scarf4: 100,
     belt1: 800, belt2: 150, belt3: 100, belt4: 200,
   };
-  // 不卖的：打完冠军之路才给（2026-12-23 用户要的：最华丽的一套，排在货架第一个，不能买）。fit21 传奇：金甲、金头带、墨镜
-  // （用户的 W86）。price 是 null；页面看到 prize 就不给买的键。打完最后一关时给（record），以前就打完了的人读到数据时补上（tidyStats）
+  // 不卖的：打完冠军之路才给（2026-12-23 用户要的：最华丽的一套，排在货架第一个，不能买）。fit21 巨星：紫色亮片礼服、墨镜
+  // （用户的 W87；同一天先装过金甲的「传奇」W86，用户觉得丑，换掉了，编号没变，已经有的人照样有）。price 是 null；页面看到 prize 就不给买的键。打完最后一关时给（record），以前就打完了的人读到数据时补上（tidyStats）
   const PRIZE = 'fit21';
   const ITEMS = [{ id: PRIZE, kind: 'fit', price: null, prize: 'road' }, ...Object.keys(PRICES).map((id) => ({ id, kind: id.replace(/\d+$/, ''), price: PRICES[id] }))];
   const ITEM = new Map(ITEMS.map((it) => [it.id, it]));
@@ -750,7 +750,7 @@ function createAccounts({
         st.rd += 1;
         cleared = true;
         coins += ROAD.coins.base + ROAD.coins.step * e.road + (st.rd >= ROAD.stages ? ROAD.coins.crown : 0);
-        if (st.rd >= ROAD.stages && !st.own.includes(PRIZE)) st.own.push(PRIZE);      // 打完了：传奇套装
+        if (st.rd >= ROAD.stages && !st.own.includes(PRIZE)) st.own.push(PRIZE);      // 打完了：巨星套装
         st.xp += XP_WIN;
       }
       st.c += coins;
