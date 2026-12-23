@@ -453,3 +453,11 @@ Deep Cut 里一个答案第一次出现时，服务器问 Claude 它算不算、
 - 后台看玩家登录的地方（2026-12-22）：登录的玩家每次打开网站（同一个地方 6 小时内不重写），accounts.js 按 Cloudflare 加的头（cf-ipcity / cf-region / cf-ipcountry）记下城市、州、国家和时间，存在账号的 `pl` 里，最近 5 个不同的地方；IP 不存，游客不记。后台玩家详情里有「最近登录的地方」，名单每行末尾是最近的城市。城市和州要在 Cloudflare 打开 Rules → Managed Transforms →「Add visitor location headers」，没开只有国家。隐私页两种语言已写明。测试：scratchpad patch/test_place.js。
 - 登录的地方后来实测：网站在 Render 后面，Render 自己也套着 Cloudflare，我们这边加的城市 / 州头到不了服务器；站长说只有国家就行（2026-12-22）。读 x-bg-* 头的备用办法和 /auth/where 检查都删了（那种头玩家能伪造）。隐私页改成「目前只有国家」。
 - 新玩家的随机英文名（2026-12-22）：第一次登录时账号还没名字、这台浏览器上也只有空名字或小动物名的，accounts.js `englishName()` 给一个「形容词 + 自己小动物的英文名」，比如 SwiftOtter，重了换一个，试多了加数字，≤14 字。account.js 第一次登录时没有名字也报一次（auto）。玩家自己起过的名字照旧（重了加四位数字）。条款、FAQ 两种语言已写。测试：patch/test_ennames.js。
+
+## 2026-12-23：传奇套装（冠军之路奖励）
+
+- 新套装 fit21 传奇（Legend）：全身金甲、金头带、墨镜、金拳套（用户的 W86，原图 `assets-in/outfits/w86-legend.webp`，切法和 fit9 起一样：splitboth → outfit → quant）。青蛙那一只没有头带（生成图本身就没画），其余 31 个齐全。
+- 不卖：`accounts.js` 的 `PRIZE`，在 `ITEMS` 最前面，`price: null, prize: 'road'`；买它回 409 locked。打完冠军之路最后一关时放进 own（record），以前就打完了的人读数据时补上（tidyStats）。
+- 商店（`shop.js`）：格子上价钱的位置换成冠军徽章，下面的键是灰的「冠军之路奖励」；打完的人和别的衣服一样能穿上、脱下。`wardrobe.js` 加了 FITS / NAMES / HAT。
+- 常见问题（冠军之路、金币两条，两种语言）和隐私页（账号存的东西：买下的和赢到的套装）都改了，日期改成 12 月 23 日。
+

@@ -20,10 +20,10 @@ export const KINDS = ['fit'];
 export const PAD_X = 112;      // clear room left and right of the animal's own picture
 export const PAD_T = 110;      // and over its head
 
-export const FITS = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6', 'fit7', 'fit8', 'fit9', 'fit10', 'fit11', 'fit12', 'fit13', 'fit14', 'fit15', 'fit16', 'fit17', 'fit18', 'fit19', 'fit20'];
+export const FITS = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6', 'fit7', 'fit8', 'fit9', 'fit10', 'fit11', 'fit12', 'fit13', 'fit14', 'fit15', 'fit16', 'fit17', 'fit18', 'fit19', 'fit20', 'fit21'];
 export const NAMES = {
-  zh: { fit1: '冠军', fit2: '牧羊人', fit3: '渔夫', fit4: '牛仔', fit5: '面包师', fit6: '冬日', fit7: '胜利者', fit8: '百夫长', fit9: '木匠', fit10: '东方博士', fit11: '天使', fit12: '法老', fit13: '消防员', fit14: '飞行员', fit15: '海盗', fit16: '大祭司', fit17: '园丁', fit18: '邮差', fit19: '鼓手', fit20: '侦探' },
-  en: { fit1: 'Champion', fit2: 'Shepherd', fit3: 'Fisherman', fit4: 'Cowboy', fit5: 'Baker', fit6: 'Winter', fit7: 'Victor', fit8: 'Centurion', fit9: 'Carpenter', fit10: 'Magi', fit11: 'Angel', fit12: 'Pharaoh', fit13: 'Firefighter', fit14: 'Aviator', fit15: 'Pirate', fit16: 'High Priest', fit17: 'Gardener', fit18: 'Mail Carrier', fit19: 'Drummer', fit20: 'Detective' },
+  zh: { fit1: '冠军', fit2: '牧羊人', fit3: '渔夫', fit4: '牛仔', fit5: '面包师', fit6: '冬日', fit7: '胜利者', fit8: '百夫长', fit9: '木匠', fit10: '东方博士', fit11: '天使', fit12: '法老', fit13: '消防员', fit14: '飞行员', fit15: '海盗', fit16: '大祭司', fit17: '园丁', fit18: '邮差', fit19: '鼓手', fit20: '侦探', fit21: '传奇' },
+  en: { fit1: 'Champion', fit2: 'Shepherd', fit3: 'Fisherman', fit4: 'Cowboy', fit5: 'Baker', fit6: 'Winter', fit7: 'Victor', fit8: 'Centurion', fit9: 'Carpenter', fit10: 'Magi', fit11: 'Angel', fit12: 'Pharaoh', fit13: 'Firefighter', fit14: 'Aviator', fit15: 'Pirate', fit16: 'High Priest', fit17: 'Gardener', fit18: 'Mail Carrier', fit19: 'Drummer', fit20: 'Detective', fit21: 'Legend' },
 };
 export const kindOf = (id) => String(id).replace(/\d+$/, '');
 export const isItem = (id) => typeof id === 'string' && FITS.includes(id);
@@ -59,6 +59,7 @@ const HAT = {
   fit17: { cat: 12, corgi: 0, duck: 19, fox: 4, frog: 40, hamster: 23, hedgehog: 11, koala: 18, lamb: 22, lion: 10, otter: 30, panda: 24, penguin: 28, pig: 25, rabbit: 0, raccoon: 13 },
   fit18: { cat: 17, corgi: 1, duck: 30, fox: 14, frog: 39, hamster: 25, hedgehog: 7, koala: 22, lamb: 25, lion: 12, otter: 30, panda: 28, penguin: 32, pig: 30, rabbit: 0, raccoon: 25 },
   fit19: { cat: 41, corgi: 29, duck: 56, fox: 38, frog: 63, hamster: 54, hedgehog: 45, koala: 48, lamb: 58, lion: 38, otter: 62, panda: 62, penguin: 63, pig: 54, rabbit: 3, raccoon: 52 },
+  fit21: { cat: 1, corgi: 1, duck: 1, fox: 2, frog: 0, hamster: 0, hedgehog: 0, koala: 0, lamb: 0, lion: 2, otter: 1, panda: 0, penguin: 2, pig: 1, rabbit: 0, raccoon: 0 },
   fit20: { cat: 18, corgi: 6, duck: 31, fox: 9, frog: 44, hamster: 32, hedgehog: 20, koala: 27, lamb: 23, lion: 9, otter: 42, panda: 30, penguin: 38, pig: 33, rabbit: 0, raccoon: 22 },
 };
 // the same, for animal FIGHTERS[an] in outfit `key` (0: nothing over the head)

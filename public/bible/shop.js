@@ -22,13 +22,13 @@ const WORDS = {
     shop: '商店', back: '返回', animal: '动物', fit: '套装',
     buy: '买下', wear: '穿上', off: '脱下', signin: '登录后购买', short: '还差 {n}', coins: '金币',
     choose: '就选它', using: '正在用', signin2: '登录后选择', chosen: '换成了：{name}',
-    bought: '买下了：{name}', e_poor: '金币不够', e_busy: '太快了，等一下再试', e_net: '没连上，再试一次', owned: '已拥有', wearing: '穿着',
+    bought: '买下了：{name}', e_poor: '金币不够', e_busy: '太快了，等一下再试', e_net: '没连上，再试一次', owned: '已拥有', wearing: '穿着', prize: '冠军之路奖励',
   },
   en: {
     shop: 'Shop', back: 'Back', animal: 'Animals', fit: 'Outfits',
     buy: 'Buy', wear: 'Wear', off: 'Take off', signin: 'Sign in to buy', short: '{n} short', coins: 'coins',
     choose: 'Choose', using: 'In use', signin2: 'Sign in to choose', chosen: 'Now playing as: {name}',
-    bought: 'Bought: {name}', e_poor: 'Not enough coins', e_busy: 'Too fast. Try again in a moment', e_net: 'No connection. Try again', owned: 'Owned', wearing: 'Wearing',
+    bought: 'Bought: {name}', e_poor: 'Not enough coins', e_busy: 'Too fast. Try again in a moment', e_net: 'No connection. Try again', owned: 'Owned', wearing: 'Wearing', prize: "Champion's Road prize",
   },
 };
 const LEAVES = ['animal', ...KINDS];
@@ -70,9 +70,11 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
 
   function tileHTML(it) {
     const mine = own.has(it.id), worn = on[it.kind] === it.id;
-    const dear = coins !== null && !mine && coins < it.price;
-    const tag = worn ? `${shopIcon('hanger')}<span class="sr">${esc(w('wearing'))}</span>` : mine ? `${shopIcon('tick')}<span class="sr">${esc(w('owned'))}</span>` : `${shopIcon(dear ? 'lock' : 'coin')}<b class="num">${fmt(it.price)}</b>`;
-    return `<button class="shop-tile fit${mine ? ' mine' : ''}${worn ? ' worn' : ''}${dear ? ' dear' : ''}" type="button" role="option" data-id="${it.id}" aria-selected="${pick === it.id}" aria-label="${esc(nameOf(it.id))}"><span class="shop-pic" data-pic="${it.id}"></span><span class="shop-tag">${tag}</span></button>`;
+    // the Champion's Road prize (price null) is never sold: its tag is the champion's badge, not a price
+    const prize = it.price === null;
+    const dear = coins !== null && !mine && !prize && coins < it.price;
+    const tag = worn ? `${shopIcon('hanger')}<span class="sr">${esc(w('wearing'))}</span>` : mine ? `${shopIcon('tick')}<span class="sr">${esc(w('owned'))}</span>` : prize ? `<img class="shop-prize" src="/img/champ-badge.png?v=2" alt="" draggable="false"><span class="sr">${esc(w('prize'))}</span>` : `${shopIcon(dear ? 'lock' : 'coin')}<b class="num">${fmt(it.price)}</b>`;
+    return `<button class="shop-tile fit${prize ? ' prize' : ''}${mine ? ' mine' : ''}${worn ? ' worn' : ''}${dear ? ' dear' : ''}" type="button" role="option" data-id="${it.id}" aria-selected="${pick === it.id}" aria-label="${esc(nameOf(it.id))}"><span class="shop-pic" data-pic="${it.id}"></span><span class="shop-tag">${tag}</span></button>`;
   }
   function animalHTML(a, k) {
     const mine = coins !== null && fighter() === k;
@@ -93,7 +95,8 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
     if (!it) return none;
     const mine = own.has(it.id), worn = on[it.kind] === it.id;
     let key;
-    if (coins === null) key = `<button class="btn small gold shop-act" type="button" data-do="signin">${esc(w('signin'))}</button>`;
+    if (it.price === null && !mine) key = `<button class="btn small shop-act" type="button" disabled>${esc(w('prize'))}</button>`;
+    else if (coins === null) key = `<button class="btn small gold shop-act" type="button" data-do="signin">${esc(w('signin'))}</button>`;
     else if (worn) key = `<button class="btn small alt shop-act" type="button" data-do="off">${esc(w('off'))}</button>`;
     else if (mine) key = `<button class="btn small game shop-act" type="button" data-do="wear">${esc(w('wear'))}</button>`;
     else if (coins < it.price) key = `<button class="btn small shop-act" type="button" disabled>${esc(w('short', { n: fmt(it.price - coins) }))}</button>`;
