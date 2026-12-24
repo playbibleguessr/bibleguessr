@@ -103,7 +103,7 @@ body[data-view="play"] .bar .tb-shop { display: none; }
   border: 34px solid transparent; border-image: url("/img/shop-board.png?v=1") 44 fill / 34px stretch;
   color: var(--ink); image-rendering: pixelated;
 }
-.shop-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.shop-tabs { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 6px; }
 .shop[lang="en"] .shop-tabs button { font-size: var(--t-s); }
 .shop-tabs button {
   min-height: 40px; margin: 0; padding: 4px 2px 6px; border: 0; border-radius: 0; background: #EFE4BE; color: var(--ink);
@@ -146,6 +146,25 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 .shop-act .sico { width: 22px; height: 22px; }
 .shop-act b { font-weight: 400; font-size: 1.25em; line-height: 0.8; }
 
+/* the invite series' leaf (围炉系列, 2026-12-24): my code and the key that copies its link across the top, written
+   straight on the board (no box), then each tier under a ruled line: how many friends it asks for, how far I am */
+.shop-ref { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; padding: 2px 2px 4px; }
+.ref-code { display: flex; align-items: baseline; gap: 10px; flex: none; margin: 0; }
+.ref-code small { font-size: var(--t-s); color: #6E5F47; white-space: nowrap; }
+.ref-code b { font-weight: 400; font-size: 30px; line-height: 1; letter-spacing: 0.08em; color: var(--ink); user-select: all; -webkit-user-select: all; }
+.shop-ref .shop-act { flex: none; }
+.shop-tier { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 0 0; padding-bottom: 4px; border-bottom: 2px dashed rgba(42, 34, 25, 0.35); font-family: var(--disp); font-size: var(--t-m); line-height: 1.1; }
+.shop-tier b { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; font-size: 22px; line-height: 1; color: #8A7B62; }
+.shop-tier.open b { color: #2F6B45; }
+.shop-tier b .sico { width: 18px; height: 18px; }
+.shop-tier b span { font-family: var(--disp); font-size: var(--t-s); }
+.shop-tile.ref:not(.mine) .shop-tag small { color: #6E5F47; }
+@media (max-width: 760px), (max-height: 520px) {
+  .ref-code b { font-size: 24px; }
+  .ref-code { gap: 6px; }
+  .shop-tier { font-size: var(--t-s); margin-top: 2px; }
+  .shop-tier b { font-size: 18px; }
+}
 @media (max-width: 760px), (max-height: 520px) {
   .shop-in { grid-template: "top" auto "floor" minmax(120px, 27dvh) "wall" minmax(0, 1fr) / minmax(0, 1fr); gap: 6px; padding: 8px 8px 10px; }
   .shop-title { font-size: var(--t-m); }

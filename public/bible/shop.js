@@ -23,15 +23,20 @@ const WORDS = {
     buy: '买下', wear: '穿上', off: '脱下', signin: '登录后购买', short: '还差 {n}', coins: '金币',
     choose: '就选它', using: '正在用', signin2: '登录后选择', chosen: '换成了：{name}',
     bought: '买下了：{name}', e_poor: '金币不够', e_busy: '太快了，等一下再试', e_net: '没连上，再试一次', owned: '已拥有', wearing: '穿着', prize: '冠军之路奖励',
+    series: '围炉系列', refCode: '邀请码', refCopy: '复制邀请链接', refCopied: '已复制。朋友用这个链接登录，打完一局就算一个', refHand: '复制不了，请手动复制：{link}',
+    tier: '邀请 {n} 人', tierOpen: '已解锁', tierLeft: '{have}/{n}', needN: '{n} 人', more: '再邀请 {n} 人',
   },
   en: {
     shop: 'Shop', back: 'Back', animal: 'Animals', fit: 'Outfits',
     buy: 'Buy', wear: 'Wear', off: 'Take off', signin: 'Sign in to buy', short: '{n} short', coins: 'coins',
     choose: 'Choose', using: 'In use', signin2: 'Sign in to choose', chosen: 'Now playing as: {name}',
     bought: 'Bought: {name}', e_poor: 'Not enough coins', e_busy: 'Too fast. Try again in a moment', e_net: 'No connection. Try again', owned: 'Owned', wearing: 'Wearing', prize: "Champion's Road prize",
+    series: 'Hearthside', refCode: 'Invite code', refCopy: 'Copy invite link', refCopied: 'Copied. A friend who signs in with this link and finishes one game counts', refHand: 'Could not copy. Copy it by hand: {link}',
+    tier: 'Invite {n}', tierOpen: 'Unlocked', tierLeft: '{have}/{n}', needN: '{n}', more: 'Invite {n} more',
   },
 };
-const LEAVES = ['animal', ...KINDS];
+// the leaves of the board: the animals, the outfits on sale, and (once its pictures are in) the invite series
+const leavesOf = (series) => ['animal', ...KINDS, ...(series ? ['series'] : [])];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 // the strip of small pictures (img/shop-icons.png): ten squares in a row
 const ICON = { coin: 0, coins: 1, lock: 2, tick: 3, hanger: 4, lampOn: 5, lampOff: 6, star: 7, glass: 8, letter: 9 };
@@ -56,6 +61,10 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
   let kind = 'animal';
   let pick = '';             // what the plank is about: a piece's id, or 'an:<k>' for an animal
   let busy = false;
+  // the invite series (围炉系列, 2026-12-24): { code my invite code, n friends who count, tiers: [{ n, ids }] } or null.
+  // Its outfits are never sold: a tier's are mine once enough friends I invited have signed up and finished a game
+  // (site/accounts.js: SERIES). The leaf only shows once the server lists any of them (their pictures are in).
+  let series = null;
 
   const take = (d) => {
     const had = coins;
@@ -63,6 +72,9 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
     if ('coins' in d) coins = Number.isFinite(d.coins) ? d.coins : null;
     if (Array.isArray(d.own)) own = new Set(d.own);
     if (d.on && typeof d.on === 'object') on = { ...d.on };
+    if ('series' in d || Array.isArray(d.items)) series = d.series && typeof d.series === 'object' && /^[A-Z0-9]{8}$/.test(String(d.series.code || '')) && Array.isArray(d.series.tiers) ? { code: d.series.code, n: Math.max(0, Number(d.series.n) || 0), tiers: d.series.tiers.filter((x) => x && Number.isInteger(x.n) && Array.isArray(x.ids)) } : series;
+    if (!items.some((it) => it.series)) series = null;
+    if (kind === 'series' && !series) kind = 'fit';
     if (account && coins !== null) account.purse({ coins, wear: on });
     return had !== null && coins !== null && had !== coins;
   };
@@ -71,10 +83,11 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
   function tileHTML(it) {
     const mine = own.has(it.id), worn = on[it.kind] === it.id;
     // the Champion's Road prize (price null) is never sold: its tag is the champion's badge, not a price
-    const prize = it.price === null;
-    const dear = coins !== null && !mine && !prize && coins < it.price;
-    const tag = worn ? `${shopIcon('hanger')}<span class="sr">${esc(w('wearing'))}</span>` : mine ? `${shopIcon('tick')}<span class="sr">${esc(w('owned'))}</span>` : prize ? `<img class="shop-prize" src="/img/champ-badge.png?v=2" alt="" draggable="false"><span class="sr">${esc(w('prize'))}</span>` : `${shopIcon(dear ? 'lock' : 'coin')}<b class="num">${fmt(it.price)}</b>`;
-    return `<button class="shop-tile fit${prize ? ' prize' : ''}${mine ? ' mine' : ''}${worn ? ' worn' : ''}${dear ? ' dear' : ''}" type="button" role="option" data-id="${it.id}" aria-selected="${pick === it.id}" aria-label="${esc(nameOf(it.id))}"><span class="shop-pic" data-pic="${it.id}"></span><span class="shop-tag">${tag}</span></button>`;
+    const prize = it.price === null && !it.series;
+    const dear = coins !== null && !mine && it.price !== null && coins < it.price;
+    // an invite outfit not yet mine: a lock and how many friends its tier asks for
+    const tag = worn ? `${shopIcon('hanger')}<span class="sr">${esc(w('wearing'))}</span>` : mine ? `${shopIcon('tick')}<span class="sr">${esc(w('owned'))}</span>` : it.series ? `${shopIcon('lock')}<small>${esc(w('needN', { n: it.need }))}</small><span class="sr">${esc(w('tier', { n: it.need }))}</span>` : prize ? `<img class="shop-prize" src="/img/champ-badge.png?v=2" alt="" draggable="false"><span class="sr">${esc(w('prize'))}</span>` : `${shopIcon(dear ? 'lock' : 'coin')}<b class="num">${fmt(it.price)}</b>`;
+    return `<button class="shop-tile fit${prize ? ' prize' : ''}${it.series ? ' ref' : ''}${mine ? ' mine' : ''}${worn ? ' worn' : ''}${dear ? ' dear' : ''}" type="button" role="option" data-id="${it.id}" aria-selected="${pick === it.id}" aria-label="${esc(nameOf(it.id))}"><span class="shop-pic" data-pic="${it.id}"></span><span class="shop-tag">${tag}</span></button>`;
   }
   function animalHTML(a, k) {
     const mine = coins !== null && fighter() === k;
@@ -95,7 +108,8 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
     if (!it) return none;
     const mine = own.has(it.id), worn = on[it.kind] === it.id;
     let key;
-    if (it.price === null && !mine) key = `<button class="btn small shop-act" type="button" disabled>${esc(w('prize'))}</button>`;
+    if (it.series && !mine) key = `<button class="btn small shop-act" type="button" disabled>${esc(w('more', { n: Math.max(1, it.need - (series ? series.n : 0)) }))}</button>`;
+    else if (it.price === null && !mine) key = `<button class="btn small shop-act" type="button" disabled>${esc(w('prize'))}</button>`;
     else if (coins === null) key = `<button class="btn small gold shop-act" type="button" data-do="signin">${esc(w('signin'))}</button>`;
     else if (worn) key = `<button class="btn small alt shop-act" type="button" data-do="off">${esc(w('off'))}</button>`;
     else if (mine) key = `<button class="btn small game shop-act" type="button" data-do="wear">${esc(w('wear'))}</button>`;
@@ -103,13 +117,32 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
     else key = `<button class="btn small gold shop-act" type="button" data-do="buy">${esc(w('buy'))}${shopIcon('coin')}<b class="num">${fmt(it.price)}</b></button>`;
     return `<p class="shop-name">${esc(nameOf(it.id))}</p>${key}`;
   }
+  // the series leaf: my invite code and the key that copies its link along the top, then each tier under a line that
+  // says how many friends it asks for and how far I have got (2/3), or that it is open
+  function seriesHTML() {
+    const top = `<div class="shop-ref"><p class="ref-code"><small>${esc(w('refCode'))}</small><b class="num" translate="no">${esc(series.code)}</b></p><button class="btn small gold shop-act" type="button" data-do="copyref">${esc(w('refCopy'))}</button></div>`;
+    return top + series.tiers.map((tr) => {
+      const open = series.n >= tr.n;
+      const row = `<p class="shop-tier${open ? ' open' : ''}"><span>${esc(w('tier', { n: tr.n }))}</span><b class="num">${open ? `${shopIcon('tick')}<span>${esc(w('tierOpen'))}</span>` : esc(w('tierLeft', { have: Math.min(series.n, tr.n), n: tr.n }))}</b></p>`;
+      return row + tr.ids.map((id) => items.find((it) => it.id === id)).filter(Boolean).map(tileHTML).join('');
+    }).join('');
+  }
+  const refLink = () => `${location.origin}/?i=${series ? series.code : ''}`;
+  async function copyRef() {
+    if (!series) return;
+    const link = refLink();
+    // a phone's own share sheet where there is one (as the game's other share keys do); the clipboard anywhere else
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(link); sound('select'); toast(w('refCopied'), 3600); } catch { toast(w('refHand', { link }), 6000); }
+  }
   const meHTML = () => figure(tryAn, trying);
 
   function paintGrid() {
     const grid = $('.shop-grid', dlg);
     grid.dataset.leaf = kind;
     if (kind === 'animal') { grid.innerHTML = animals.map(animalHTML).join(''); return; }
-    grid.innerHTML = items.filter((it) => it.kind === kind).map(tileHTML).join('');
+    if (kind === 'series' && series) grid.innerHTML = seriesHTML();
+    else grid.innerHTML = items.filter((it) => it.kind === kind && !it.series).map(tileHTML).join('');
     // each outfit on the animal that stands on the stage
     for (const el of grid.querySelectorAll('[data-pic]')) iconOf(el.dataset.pic, tryAn).then((url) => { if (url && el.isConnected) el.style.backgroundImage = `url("${url}")`; });
   }
@@ -119,7 +152,9 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
     $('.shop-title', dlg).textContent = w('shop');
     $('.shop-back span', dlg).textContent = w('back');
     $('.shop-purse', dlg).innerHTML = coins === null ? '' : `${shopIcon('coins')}<b class="num">${fmt(coins)}</b><span class="sr">${esc(w('coins'))}</span>`;
-    $('.shop-tabs', dlg).innerHTML = LEAVES.map((k) => `<button type="button" role="tab" data-kind="${k}" aria-selected="${k === kind}">${esc(w(k))}</button>`).join('');
+    const leaves = leavesOf(!!series);
+    $('.shop-tabs', dlg).style.setProperty('--n', String(leaves.length));
+    $('.shop-tabs', dlg).innerHTML = leaves.map((k) => `<button type="button" role="tab" data-kind="${k}" aria-selected="${k === kind}">${esc(w(k))}</button>`).join('');
     paintGrid();
     $('.shop-plank', dlg).innerHTML = plankHTML();
     $('.shop-me', dlg).innerHTML = meHTML();
@@ -127,8 +162,9 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
   const paintMe = () => { if (dlg) $('.shop-me', dlg).innerHTML = meHTML(); };
 
   async function act(what) {
-    if (busy || !pick) return;
+    if (busy || (!pick && what !== 'copyref')) return;
     if (what === 'signin') { close(true); account.show(); return; }
+    if (what === 'copyref') { copyRef(); return; }
     if (what === 'choose') {
       const k = anOf(pick);
       if (k < 0 || coins === null) return;

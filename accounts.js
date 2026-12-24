@@ -632,7 +632,22 @@ function createAccounts({
   // 不卖的：打完冠军之路才给（2026-12-23 用户要的：最华丽的一套，排在货架第一个，不能买）。fit21 巨星：紫色亮片礼服、墨镜
   // （用户的 W87；同一天先装过金甲的「传奇」W86，用户觉得丑，换掉了，编号没变，已经有的人照样有）。price 是 null；页面看到 prize 就不给买的键。打完最后一关时给（record），以前就打完了的人读到数据时补上（tidyStats）
   const PRIZE = 'fit21';
-  const ITEMS = [{ id: PRIZE, kind: 'fit', price: null, prize: 'road' }, ...Object.keys(PRICES).map((id) => ({ id, kind: id.replace(/\d+$/, ''), price: PRICES[id] }))];
+  // ---------- 围炉系列（邀请系列，2026-12-24 用户要的）----------
+  // 这几套不卖，只能靠邀请新玩家拿：邀请到 3 个人给前两套，到 5 个再给两套，到 10 个再给最后两套（TIERS）。
+  // 邀请码就是好友码（myBook），邀请链接是 /?i=<好友码>。怎样算邀请到一个人：
+  //   一个新账号（开账号不到 INVITE_DAYS 天、还一局都没打完）登录后把邀请码交上来（/auth/invite，页面从链接里记下的），
+  //   记成 st.by（谁邀请的他）；他之后打完第一局（record 里，至少答了 INVITE_SAID 题）才算数（st.byok），邀请人的 st.inv 加 1。
+  //   自己邀请自己、一个账号被邀请两次、老账号都不算。这样开小号刷，每个小号也得真的打完一局。
+  // 衣服的图装好了才上货架（public/img/fit/ 里有这一套猫站着的图），所以图还没生成的时候系列不出现；
+  // 人数照样记着，图一装上，够数的人读到数据时自动拿到（tidyStats）。
+  // fit22 背带裤 / fit23 小红雨衣（3 人）、fit24 睡衣 / fit25 远足（5 人）、fit26 毛线衫 / fit27 采蘑菇（10 人）：用户的 W88–W93
+  const SERIES = 'hearth';
+  const INVITE_DAYS = 7, INVITE_SAID = 3, INVITE_MAX = 100000;
+  const TIERS = [{ n: 3, ids: ['fit22', 'fit23'] }, { n: 5, ids: ['fit24', 'fit25'] }, { n: 10, ids: ['fit26', 'fit27'] }];
+  const FIT_DIR = path.join(__dirname, 'public', 'img', 'fit');
+  const hung = (id) => { try { return fs.existsSync(path.join(FIT_DIR, `${id}-cat-s.png`)); } catch { return false; } };
+  const SERIES_ITEMS = TIERS.flatMap((t) => t.ids.filter(hung).map((id) => ({ id, kind: 'fit', price: null, series: SERIES, need: t.n })));
+  const ITEMS = [{ id: PRIZE, kind: 'fit', price: null, prize: 'road' }, ...SERIES_ITEMS, ...Object.keys(PRICES).map((id) => ({ id, kind: id.replace(/\d+$/, ''), price: PRICES[id] }))];
   const ITEM = new Map(ITEMS.map((it) => [it.id, it]));
   const COINS_START = 100, COINS_WIN = 30;
   // 每个账号现在穿着什么，记一份在内存里：开打的那一下要马上知道（brawl.js 那里不能等数据库）。
@@ -663,7 +678,8 @@ function createAccounts({
   const tidyStats = (raw) => {
     // rd：冠军之路打到第几关了（打赢了几位，0 到 ROAD_STAGES）
     // lf：今天在主菜单上捡了几片叶子（d 哪一天，UTC；n 几片）
-    const st = { v: 2, xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0, lf: { d: '', n: 0 }, pt: 0 };
+    // inv：邀请到了几个人（算数的）；by：谁邀请的我（账号号，没有是 ''）；byok：我打完第一局了没有（打完了邀请人那边才加 1）
+    const st = { v: 2, xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0, lf: { d: '', n: 0 }, pt: 0, inv: 0, by: '', byok: false };
     if (!raw || typeof raw !== 'object') return st;
     if (raw.c !== undefined) st.c = Math.floor(num(raw.c, 1e9));
     if (Array.isArray(raw.own)) {
@@ -675,6 +691,9 @@ function createAccounts({
     st.xp = Math.floor(num(raw.xp, 1e9));
     st.rd = Math.floor(num(raw.rd, ROAD.stages));
     if (st.rd >= ROAD.stages && !st.own.includes(PRIZE)) st.own.push(PRIZE);      // 冠军之路的奖励
+    st.inv = Math.floor(num(raw.inv, INVITE_MAX));
+    if (typeof raw.by === 'string' && /^[0-9a-f]{16}$/.test(raw.by)) { st.by = raw.by; st.byok = raw.byok === true; }
+    grantSeries(st);
     if (raw.lf && typeof raw.lf.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lf.d)) st.lf = { d: raw.lf.d, n: Math.floor(num(raw.lf.n, LEAF_DAY)) };
     for (const m of ['s', 'b']) for (const k of Object.keys(st[m])) st[m][k] = k === 'acc' ? num(raw[m] && raw[m][k], 1e9) : Math.floor(num(raw[m] && raw[m][k], 1e13));
     for (const m of ['s', 'b']) {
@@ -690,6 +709,10 @@ function createAccounts({
     st.pt = raw.pt === undefined ? st.s.t + st.b.t : Math.floor(num(raw.pt, 1e13));
     return st;
   };
+  // 邀请到的人够数了：那一档的衣服（图装好了的）给他
+  function grantSeries(st) {
+    for (const it of SERIES_ITEMS) if (st.inv >= it.need && !st.own.includes(it.id)) st.own.push(it.id);
+  }
   const loadStats = async (id) => {
     let st;
     try { st = tidyStats(JSON.parse(await kv.get(`bg:t:${id}`))); } catch { st = tidyStats(null); }
@@ -754,10 +777,50 @@ function createAccounts({
         st.xp += XP_WIN;
       }
       st.c += coins;
+      // 被邀请来的人打完了第一局：邀请人那边算上一个（排在邀请人自己的队里，不等它）
+      const credit = st.by && !st.byok && said >= INVITE_SAID ? st.by : '';
+      if (credit) st.byok = true;
       await saveStats(id, st);
+      if (credit) creditInvite(credit).catch((err) => log(`账号：邀请没记上：${String(err && err.message).slice(0, 120)}`));
       return { stats: statsView(st), gained: gained + (cleared ? XP_WIN : 0), up: levelOf(st.xp) > before, coins, purse: st.c, road: st.rd, cleared };
     });
   }
+  function creditInvite(id) {
+    return inTurn(id, async () => {
+      if (!(await load(id))) return;      // 邀请人的账号已经删了
+      const st = await loadStats(id);
+      st.inv = Math.min(INVITE_MAX, st.inv + 1);
+      grantSeries(st);
+      await saveStats(id, st);
+    });
+  }
+  // 新账号交上邀请码 { code }：回 { ok, name 邀请人的名字 }，或者 error：none（没有这个码）/ self（自己的）/ old（不是新账号）/ taken（已经有邀请人了）
+  const invitePerAcct = limiter(10, 3600000, now);
+  async function inviteDo(req, res, body) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!invitePerAcct(w.acct.id) || !writePerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    const code = tidyCode(body && body.code);
+    const from = code ? await kv.get(`bg:fc:${code}`) : null;
+    const host = from ? await load(from) : null;
+    if (!host) return json(res, 404, { error: 'none' });
+    const id = w.acct.id;
+    if (from === id) return json(res, 409, { error: 'self' });
+    const born = Date.parse(w.acct.at);
+    if (!(born > 0) || now() - born > INVITE_DAYS * 86400000) return json(res, 409, { error: 'old' });
+    const out = await inTurn(id, async () => {
+      const st = await loadStats(id);
+      if (st.by) return st.by === from ? { ok: true } : { error: 'taken' };
+      if (st.s.g + st.b.g > 0) return { error: 'old' };
+      st.by = from;
+      st.byok = false;
+      await saveStats(id, st);
+      return { ok: true };
+    });
+    return json(res, out.error ? 409 : 200, out.error ? out : { ok: true, name: host.name || '' });
+  }
+  // 商店里系列那一页要的：我的邀请码、邀请到了几个、每一档要几个人
+  const seriesView = async (id, st) => ({ id: SERIES, code: (await myBook(id)).code, n: st.inv, tiers: TIERS.map((t) => ({ n: t.n, ids: t.ids.filter(hung) })).filter((t) => t.ids.length) });
   const statPerAcct = limiter(40, 3600000, now);            // 单人一小时最多报 40 局
   const readPerIp = limiter(120, 600000, now);
   async function stats(req, res) {
@@ -772,7 +835,7 @@ function createAccounts({
     const w = await who(req);
     if (!w) return json(res, 200, { items: ITEMS, coins: null, own: [], on: {} });
     const st = await loadStats(w.acct.id);
-    return json(res, 200, { items: ITEMS, coins: st.c, own: st.own, on: st.on });
+    return json(res, 200, { items: ITEMS, coins: st.c, own: st.own, on: st.on, ...(SERIES_ITEMS.length ? { series: await seriesView(w.acct.id, st) } : {}) });
   }
   // { do: 'buy', id } 买下并穿上；{ do: 'wear', id } 穿上已经有的；{ do: 'off', kind } 脱掉（kind 现在只有 'fit'）
   const shopPerAcct = limiter(120, 600000, now);
@@ -791,7 +854,7 @@ function createAccounts({
         if (!it) return { error: 'item' };
         if (body.do === 'buy') {
           if (st.own.includes(it.id)) return { error: 'owned', coins: st.c, own: st.own, on: st.on };
-          if (it.price === null) return { error: 'locked', coins: st.c, own: st.own, on: st.on };      // 冠军之路的奖励，不卖
+          if (it.price === null) return { error: 'locked', coins: st.c, own: st.own, on: st.on };      // 冠军之路的奖励、邀请系列，不卖
           if (st.c < it.price) return { error: 'poor', coins: st.c, own: st.own, on: st.on };
           st.c -= it.price;
           st.own.push(it.id);
@@ -1303,7 +1366,7 @@ function createAccounts({
       }
       if (req.method !== 'POST') return json(res, 405, { error: 'method' });
       if (!sameOrigin(req)) return json(res, 403, { error: 'origin' });
-      const route = { '/auth/email/start': emailStart, '/auth/email/verify': emailVerify, '/auth/me': update, '/auth/logout': logout, '/auth/delete': remove, '/auth/stats': soloDone, '/auth/ticket': ticket, '/auth/friends': friendDo, '/auth/shop': shopDo, '/auth/leaf': leafDo, '/auth/tick': tickDo }[p];
+      const route = { '/auth/email/start': emailStart, '/auth/email/verify': emailVerify, '/auth/me': update, '/auth/logout': logout, '/auth/delete': remove, '/auth/stats': soloDone, '/auth/ticket': ticket, '/auth/friends': friendDo, '/auth/shop': shopDo, '/auth/leaf': leafDo, '/auth/tick': tickDo, '/auth/invite': inviteDo }[p];
       if (!route) return json(res, 404, { error: 'none' });
       let body = null;
       try { body = await readJson(req); } catch (e) { return json(res, e.status || 400, { error: e.message }); }

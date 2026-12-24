@@ -49,6 +49,21 @@ const store = {
   get(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } },
 };
+// ---------- invite links (the Hearthside series, 2026-12-24) ----------
+// /?i=<code> is a friend's invitation (their friend code). The code is kept in this browser for two weeks and handed
+// to the server once I am signed in (sendRef, from the sign-in's onChange); the server counts it only for a new
+// account, and only once that account has finished a game (site/accounts.js: inviteDo, SERIES). The address loses
+// the code at once, so it is not shared on by mistake.
+const REF_KEY = 'clack-bible-ref';
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('i')) {
+    const c = String(q.get('i') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (/^[A-HJKMNP-Z2-9]{8}$/.test(c)) store.set(REF_KEY, { c, t: Date.now() });
+    q.delete('i');
+    history.replaceState(history.state, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
+  }
+}
 
 // ---------- the Bible ----------
 const [raw, rawLevels] = await Promise.all([
@@ -190,7 +205,7 @@ const T = {
     askIn: 'Invite friends', ask: 'Invite', asked: 'Invited', offline: 'Offline', askNone: 'No friends yet. Add one with a friend code on your profile.',
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
-    guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
+    refIn: '{name} invited you. Finish one game and it counts for them', guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
     room: 'Room', roomOf: "{n}'s room", rnEdit: 'Rename the room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
@@ -244,7 +259,7 @@ const T = {
     askIn: '邀请好友', ask: '邀请', asked: '已邀请', offline: '不在线', askNone: '还没有好友。到个人主页的「好友」里用好友码添加。',
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
-    guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
+    refIn: '你是 {name} 邀请来的，打完一局就帮对方算上一个', guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
     room: '房间号', roomOf: '{n}的房间', rnEdit: '修改房间名', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
@@ -735,6 +750,7 @@ account = createAccount({
   onChange: () => {
     paintAccount(); paintShopKey(); tellConnection().then(paintWear);
     stayLive();
+    sendRef();
     if (!signedIn()) dropInvite();
     if (!signedIn() || !wasSignedIn) S.roadAt = null;      // the road's progress is an account's: another's is never shown
     learnRoad();
@@ -765,6 +781,23 @@ account = createAccount({
   mark: (name) => shopIcon(name),
   animal: (an) => t('an_' + FIGHTERS[((an % FIGHTERS.length) + FIGHTERS.length) % FIGHTERS.length].key),
 });
+// the invitation this browser came by (REF_KEY), handed in once I am signed in. Settled either way (taken, or not one
+// the server will count: an old account, my own code, one already invited), it is forgotten; a busy server or a
+// lost line leaves it for the next time.
+let refSending = false;
+async function sendRef() {
+  const r = store.get(REF_KEY, null);
+  if (!r || !signedIn() || refSending) return;
+  if (typeof r.c !== 'string' || !(Date.now() - Number(r.t) < 14 * 86400000)) { store.set(REF_KEY, null); return; }
+  refSending = true;
+  try {
+    const res = await fetch('/auth/invite', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ code: r.c }) });
+    if (res.status === 401 || res.status === 429 || res.status >= 500) return;
+    const d = await res.json().catch(() => ({}));
+    store.set(REF_KEY, null);
+    if (res.ok && typeof d.name === 'string' && d.name) toast(t('refIn', { name: d.name.slice(0, 14) }), 3600);
+  } catch { /* the next sign-in tries again */ } finally { refSending = false; }
+}
 // The live connection (rooms, brawls) is told who I am whenever that changes, so a finished brawl lands on my profile.
 // A connection made later carries the sign-in cookie by itself.
 let toldAs = null;
