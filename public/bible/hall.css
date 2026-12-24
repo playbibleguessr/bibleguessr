@@ -41,6 +41,19 @@
 .hr-r { display: grid; justify-items: start; gap: clamp(3px, 4cqh, 10px); min-width: 0; }
 .hr-r small { font-size: var(--t-xs); line-height: 1; color: #C0BCA3; }
 .hr-code { margin: 0; font-family: var(--disp); font-size: min(96px, 46cqh); line-height: 0.8; letter-spacing: 0.08em; color: #F0C04A; text-shadow: 0 0 calc(var(--px) * 3) rgba(240, 192, 74,  0.35); }
+/* the room's name (2026-12-24): one line over the number and the copy key, as wide as the two of them, sized from
+   the glass like everything on it. The host's is a key with a pencil; pressed, a line to type on in its place */
+.hall-room .hr-r.named { grid-template-columns: auto auto; grid-auto-flow: row; align-items: center; justify-items: start; column-gap: clamp(8px, 3cqw, 20px); row-gap: clamp(2px, 5cqh, 9px); }
+.hall-room .hr-r.named .hr-code { font-size: min(84px, 62cqh); }
+.hr-name { grid-column: 1 / -1; justify-self: stretch; display: flex; min-width: 0; margin: 0; font-size: clamp(12px, 22cqh, 24px); line-height: 1.15; color: #EDE5C8; }
+.hr-name > span, .hr-name-key > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hr-name-key { display: inline-flex; align-items: center; gap: 0.4em; max-width: 100%; min-width: 0; margin: 0; padding: 0 0 2px; font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px dashed transparent; cursor: text; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.hr-name-key .ico { flex: none; width: 0.8em; height: 0.8em; color: #F0C04A; }
+@media (hover: hover) and (pointer: fine) { .hr-name-key:hover { border-bottom-color: rgba(240, 192, 74, 0.7); } }
+.hr-name-key:focus-visible { outline: none; border-bottom-color: #F0C04A; }
+.hr-name-key:active { transform: translateY(1px); }
+.hall-room .hr-name input.hr-name-in, .hall-room .hr-name input.hr-name-in:focus, .hall-room .hr-name input.hr-name-in:focus-visible { width: 100%; height: auto; box-shadow: none; font-size: inherit; letter-spacing: normal; min-width: 0; margin: 0; padding: 0 0 1px; font: inherit; line-height: inherit; color: #FFF9E1; background: transparent; border: 0; border-bottom: 2px solid #F0C04A; border-radius: 0; outline: none; caret-color: #F0C04A; }
+.hall-room .hr-name input.hr-name-in::placeholder { color: #8E8C7A; opacity: 1; }
 
 /* the computer's fighters stand with everyone else, a little greyer */
 .hall-arena .ft.bot .fighter { filter: saturate(0.5) brightness(0.92); }
@@ -744,3 +757,6 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .qr-big-x { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; }
 @keyframes qr-big-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .qr-big { animation: none; } }
+/* a phone zooms the page into a line to type on whose letters are smaller than 16px: there the room's name is
+   typed at 16px, for as long as it is being typed */
+@media (pointer: coarse) { .hall-room .hr-name input.hr-name-in, .hall-room .hr-name input.hr-name-in:focus, .hall-room .hr-name input.hr-name-in:focus-visible { font-size: 16px; } }

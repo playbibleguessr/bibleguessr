@@ -542,7 +542,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   //   compass  寻迹：自己先选好一节（书卷、章、节），告诉自己正确的经文在它往后还是往前、差几节（准确的节数，见 dialOf）；
   //            正好就是这一节就说是。开了铁拳以后放不了（铁拳只交书卷，要查距离得先查再开铁拳）
   //   fist     铁拳：这一回合自己只猜书卷，书卷对了就是满分；书卷不对是 0 分。冷却 1 回合
-  // 给自己的三个一回合里可以连着放（2026-12-20 用户定的；以前天启和铁拳一回合只能用一个），每个一回合一次。
+  // 给自己的三个一回合里可以连着放（2026-12-20 用户定的；以前天启和铁拳一回合只能用一个）。天启、铁拳一回合一次；
+  // 寻迹蓝够就能放好几次，每次换一节量（2026-12-24 用户定的），页面上只留最后一次的结果。
   //   blank    缴械：其他人选书卷、章、节的按钮没了，只剩一根没有刻度、没有颜色的滑块。第一个字出来就能用
   //   babel    巴别：其他人大屏幕上的经文整节倒过来，这一回合的倒计时（所有人的）马上变成 cut 毫秒（15 秒）。
   //            剩下不到 until（15 秒）就放不了（2026-12-21 用户定的）
@@ -583,7 +584,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     if (SELF.includes(kind)) {
       if (!p.alive) return { ok: false, code: 'ghost' };          // 幽灵只能捣乱
       if (p.ans) return { ok: false, code: 'answered' };
-      if (p.fx[kind] !== undefined) return { ok: false, code: 'used' };
+      // 天启、铁拳一回合一次；寻迹蓝够就能一回合放好几次（2026-12-24 用户定的），只是同一节不能连着量两次（不扣蓝）
+      if (kind !== 'compass' && p.fx[kind] !== undefined) return { ok: false, code: 'used' };
       if (kind === 'book') {
         if (oneSet(g.opts)) return { ok: false, code: 'one' };   // 这一局本来就只有这一类：不扣蓝
         p.fx.book = B.books[g.ref.b].cat;                       // 八类里的第几类（0 摩西五经 … 7 普通书信和启示录）
@@ -598,6 +600,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         }
         if (i < 0 && p.bot) { const span = booksOf(g.opts); const b = pickOne(span.length ? span : [0]); i = B.books[b].start + Math.floor(random() * B.books[b].n); }
         if (i < 0) return { ok: false, code: 'pick' };            // 还没选好一节：不扣蓝
+        if (p.fx.compass && p.fx.compass.i === i) return { ok: false, code: 'same' };   // 刚量过这一节：不扣蓝
         // d：正确的经文比这一节往后几节（负数是往前，0 就是这一节）。页面拿到方向和差几节
         p.fx.compass = { i, d: g.truth - i };
         Object.assign(out, dialOf(p.fx.compass.d));

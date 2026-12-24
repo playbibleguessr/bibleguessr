@@ -138,7 +138,7 @@ const T = {
     s_book: 'Oracle', s_compass: 'Trace', s_fist: 'Ironfist', s_blank: 'Disarm', s_babel: 'Babel', s_dark: 'Eclipse', punchFist: 'Ironfist!',
     anyone: 'Random', e_cd: 'Cooling down: {n} more round', e_cds: 'Cooling down: {n} more rounds', cdLeft: 'Rounds left: {n}', e_mp: 'Needs {n} MP', e_early: 'Not ready yet', e_target: 'No rival left to hit',
     e_wait0: 'Wait for the verse to appear', e_waitHalf: 'Wait until half the verse is shown', e_waitPart: 'Wait until {n}% of the verse is shown', e_waitAll: 'Wait until the whole verse is shown', e_waitSecs: 'Wait {n}s after the verse appears', cost: '{n} MP',
-    e_closed: 'Too late', e_net: 'Lost connection for a moment. Try again', e_answered: "You've already punched", e_ghost: 'Ghosts can only use skills on rivals', e_used: 'Already used this round', e_pick: 'Pick a verse first', e_one: 'This game is already limited to this set', e_fist: 'Ironfist is on: no Trace now. Trace first, then Ironfist',
+    e_closed: 'Too late', e_net: 'Lost connection for a moment. Try again', e_answered: "You've already punched", e_ghost: 'Ghosts can only use skills on rivals', e_used: 'Already used this round', e_pick: 'Pick a verse first', e_one: 'This game is already limited to this set', e_fist: 'Ironfist is on: no Trace now. Trace first, then Ironfist', e_same: 'Already traced from this verse. Pick another',
     e_dark: 'Your big screen is dark. Unavailable this round', e_late: 'Not in the last {n}s of a round',
     dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exactly right!',
     set_0: 'Pentateuch', set_1: 'History', set_2: 'Poetry and wisdom', set_3: 'Major prophets', set_4: 'Minor prophets', set_5: 'Gospels and Acts', set_6: "Paul's letters", set_7: 'Letters and Revelation',
@@ -160,7 +160,7 @@ const T = {
     s_book: '天启', s_compass: '寻迹', s_fist: '铁拳', s_blank: '缴械', s_babel: '巴别', s_dark: '熄灯', punchFist: '铁拳！',
     anyone: '随机', e_cd: '冷却中，还要 {n} 回合', e_cds: '冷却中，还要 {n} 回合', cdLeft: '还要 {n} 回合', e_mp: '蓝不够，要 {n}', e_early: '还不能用', e_target: '现在没人会中招',
     e_wait0: '经文出来才能用', e_waitHalf: '经文出到一半才能用', e_waitPart: '经文出到 {n}% 才能用', e_waitAll: '经文出完才能用', e_waitSecs: '经文出现 {n} 秒后才能用', cost: '{n} 蓝',
-    e_closed: '来不及了', e_net: '网络卡了一下，再试一次', e_answered: '你已经出拳了', e_ghost: '幽灵只能对对手放技能', e_used: '这回合用过了', e_pick: '先选好一节经文', e_one: '本局已限定此分类', e_fist: '开了铁拳就不能再用寻迹：要先查再开铁拳',
+    e_closed: '来不及了', e_net: '网络卡了一下，再试一次', e_answered: '你已经出拳了', e_ghost: '幽灵只能对对手放技能', e_used: '这回合用过了', e_pick: '先选好一节经文', e_one: '本局已限定此分类', e_fist: '开了铁拳就不能再用寻迹：要先查再开铁拳', e_same: '这一节刚量过，换一节再量',
     e_dark: '大屏幕熄灯了，这回合用不了', e_late: '最后 {n} 秒不能用',
     dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节！',
     set_0: '摩西五经', set_1: '历史书', set_2: '诗歌智慧书', set_3: '大先知书', set_4: '小先知书', set_5: '福音书和使徒行传', set_6: '保罗书信', set_7: '普通书信和启示录',
@@ -174,7 +174,7 @@ const T = {
     m_ffa: '大乱斗', m_teams: '队伍对决', m_royale: '大逃杀', team0: '红队', team1: '蓝队', teamWin: '{x}获胜！', farOut: '猜得最远的出局', out: '出局！', road: '冠军之路',
   },
 };
-const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', pick: 'e_pick', one: 'e_one', fist: 'e_fist', target: 'e_target', dark: 'e_dark', cd: 'e_cd', late: 'e_late', unavailable: 'e_net' };
+const ERR = { mp: 'e_mp', early: 'e_early', closed: 'e_closed', answered: 'e_answered', ghost: 'e_ghost', used: 'e_used', pick: 'e_pick', one: 'e_one', fist: 'e_fist', same: 'e_same', target: 'e_target', dark: 'e_dark', cd: 'e_cd', late: 'e_late', unavailable: 'e_net' };
 // The six skills, in the order they stand on the deck (what each is called is in T: s_book and so on). Each has its
 // price in mana and its moment: how much of the verse must be up before it can be used (cost and from, in
 // site/brawl-config.js). The first three are for me; the other three fall on every rival still in the fight who has
@@ -812,7 +812,9 @@ export function createBrawl(env) {
     if (self && G.phase !== 'ask') return { ok: false, why: 'e_answered' };
     // (a dead screen or keys taken away stop none of my skills: since 2026-12-21 the user's rule; before it, a
     // blackout shut my own three for the round)
-    if (self && G.used[k]) return { ok: false, why: 'e_used' };
+    // (Oracle and Ironfist once a round; Trace as often as the mana lasts, each time from another verse: the user,
+    // 2026-12-24. Only its last reading is kept beside the punch)
+    if (self && k !== 'compass' && G.used[k]) return { ok: false, why: 'e_used' };
     // the Oracle in a game whose verses are all from one set: there is nothing to tell (pressed, it says so, free)
     if (k === 'book' && G.cfg.one) return { ok: false, why: 'e_one' };
     // Ironfist is on: the book alone is my answer, so Trace (which wants a whole verse) is shut for the round
@@ -826,6 +828,7 @@ export function createBrawl(env) {
     if (!self && !caught(k).length) return { ok: false, why: 'e_target' };
     // Trace measures from a verse: a book, a chapter and a verse must all be chosen (on a bare bar the thumb is one)
     if (k === 'compass' && !whole(G.sel)) return { ok: false, why: 'e_pick' };
+    if (k === 'compass' && G.dial && G.dial.b === G.sel.b && G.dial.c === G.sel.c && G.dial.v === G.sel.v) return { ok: false, why: 'e_same' };
     return { ok: true, why: '' };
   }
   function paintSkills() {

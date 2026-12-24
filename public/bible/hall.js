@@ -1042,6 +1042,7 @@ export function createHall(env) {
   // are the red team, who come first in it }) stands each team on its own side, each name on its team's colour;
   // a battle royale has no health bars at all.
   // (glass: what the big screen carries in place of the room's number: the door of a challenge by link, app.js)
+  // (#hr-name: the line over the number where the room's name stands, 2026-12-24; app.js paints it: paintRoomName)
   function lineup({ code, people: list, plain = false, hp = 0, mode: game = 'ffa', teams = null, glass = '' }) {
     const key = `${plain ? 'door' : 'room'}/${code}/${glass ? lang() : ''}`;
     const fresh = mode !== 'lineup' || shown !== key || !$('#hall-arena', host);
@@ -1055,7 +1056,7 @@ export function createHall(env) {
       host.innerHTML = frame(`hall-lineup${plain ? ' door' : ''}${env.store.get('clack-bible-sparred', false) ? ' known' : ''}`, glass || `
         <div class="hall-room${plain ? ' plain' : ''}">
           ${plain ? '' : '<div class="qr" id="qr"></div>'}
-          <div class="hr-r"><small>${esc(t('room'))}</small><p class="hr-code num" translate="no">${esc(code)}</p>${plain ? '' : `<button class="btn alt small" id="copy" type="button">${icon('copy', 18)}<span>${esc(t('copy'))}</span></button>`}</div>
+          <div class="hr-r${plain ? '' : ' named'}">${plain ? `<small>${esc(t('room'))}</small>` : '<p class="hr-name" id="hr-name"></p>'}<p class="hr-code num" translate="no">${esc(code)}</p>${plain ? '' : `<button class="btn alt small" id="copy" type="button">${icon('copy', 18)}<span>${esc(t('copy'))}</span></button>`}</div>
         </div>`, '');
       $('#hall-jumbo', host).dataset.state = 'room';
     }

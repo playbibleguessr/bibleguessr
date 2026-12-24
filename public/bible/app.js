@@ -177,7 +177,7 @@ const T = {
     road: "Champion's Road", quitBout: 'Quit', roadSub: '16 boxers', roadAt: '{a} of {b} beaten', party: 'Party', partySub: 'Dozens in one room', soon: 'Coming soon',
     dare: 'Challenge a friend', dareAgain: 'Copy link', dareMaking: 'Creating link…', dareCopied: 'Link copied. Send it to a friend', dareFail: "Couldn't create the link. Try again", dareText: 'I scored {score} on these {n} verses in Bible Guessr. Can you beat me?',
     dareFrom: "{name}'s challenge", dareSet: '{n} verses, {d}', dareGo: 'Take the challenge', dareGone: 'This challenge has expired', dareWin: 'You win by {x}', dareLose: '{x} behind', dareTie: "It's a tie", dareBoard: 'Everyone who took this challenge', dareYou: 'You', darePass: 'Pass it on',
-    punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_compass: 'Trace', sk_fist: 'Ironfist', skTip_book: "Tells you which set of books the answer is in, such as Paul's letters", skTip_compass: 'Pick a verse first. Tells you which way the answer is from it, and exactly how many verses away', skPick: 'Pick a verse first', skOne: 'This game is already limited to this set', skFist: 'Ironfist is on: no Trace now. Trace first, then Ironfist', skCd: 'Cooling down: not on this verse', dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exactly right!', skTip_fist: 'Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it', skCost: '{n} MP',
+    punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_compass: 'Trace', sk_fist: 'Ironfist', skTip_book: "Tells you which set of books the answer is in, such as Paul's letters", skTip_compass: 'Pick a verse first. Tells you which way the answer is from it, and exactly how many verses away', skPick: 'Pick a verse first', skOne: 'This game is already limited to this set', skFist: 'Ironfist is on: no Trace now. Trace first, then Ironfist', skCd: 'Cooling down: not on this verse', dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exactly right!', skSame: 'Already traced from this verse. Pick another', skTip_fist: 'Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it', skCost: '{n} MP',
     slide: 'Slide through the whole Bible', stepBack: 'One verse back', stepOn: 'One verse forward',
     locked: 'Locked in', waitingFor: 'Waiting for {n}…', waitingAll: 'Everyone is in', noGuess: 'No guess',
     v_exact: 'Bullseye!', v_chapter: 'Right chapter', v_book: 'Right book', v_close: 'Close', v_warm: 'Warm', v_far: 'Far off', v_lost: 'Way off', v_none: "Time's up",
@@ -191,7 +191,7 @@ const T = {
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
     guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
-    room: 'Room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
+    room: 'Room', roomOf: "{n}'s room", rnEdit: 'Rename the room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
     team0: 'Red', team1: 'Blue', joinTeam: 'Join {x}', wins: '{x} wins', tie: "It's a tie",
@@ -231,7 +231,7 @@ const T = {
     road: '冠军之路', quitBout: '退出', roadSub: '16 位拳手', roadAt: '已打赢 {a}/{b}', party: '聚会模式', partySub: '几十人同场', soon: '即将推出',
     dare: '挑战朋友', dareAgain: '复制链接', dareMaking: '正在生成链接…', dareCopied: '链接已复制，发给朋友吧', dareFail: '链接没生成出来，再试一次', dareText: '这 {n} 节经文我在 Bible Guessr 拿了 {score} 分，你能赢我吗？',
     dareFrom: '{name} 的战书', dareSet: '{n} 题，{d}', dareGo: '接受挑战', dareGone: '这封战书已经过期了', dareWin: '你赢了 {x} 分', dareLose: '差 {x} 分', dareTie: '打平了', dareBoard: '这封战书的战绩', dareYou: '我', darePass: '转发战书',
-    punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_compass: '寻迹', sk_fist: '铁拳', skTip_book: '告诉你正确答案属于哪一类，比如保罗书信', skTip_compass: '先选好一节经文：告诉你答案在它往后还是往前，差几节', skPick: '先选好一节经文', skOne: '本局已限定此分类', skFist: '开了铁拳就不能再用寻迹：要先查再开铁拳', skCd: '冷却中，这一节用不了', dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节！', skTip_fist: '只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹', skCost: '{n} 蓝',
+    punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_compass: '寻迹', sk_fist: '铁拳', skTip_book: '告诉你正确答案属于哪一类，比如保罗书信', skTip_compass: '先选好一节经文：告诉你答案在它往后还是往前，差几节', skPick: '先选好一节经文', skOne: '本局已限定此分类', skFist: '开了铁拳就不能再用寻迹：要先查再开铁拳', skCd: '冷却中，这一节用不了', dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节！', skSame: '这一节刚量过，换一节再量', skTip_fist: '只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹', skCost: '{n} 蓝',
     slide: '在整本圣经里滑动选经文', stepBack: '上一节', stepOn: '下一节',
     locked: '已确定', waitingFor: '等 {n} 人…', waitingAll: '都答完了', noGuess: '没作答',
     v_exact: '正中！', v_chapter: '同一章', v_book: '同一卷', v_close: '就在隔壁', v_warm: '不算远', v_far: '差远了', v_lost: '南辕北辙', v_none: '时间到',
@@ -245,7 +245,7 @@ const T = {
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
     guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
-    room: '房间号', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
+    room: '房间号', roomOf: '{n}的房间', rnEdit: '修改房间名', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
     team0: '红队', team1: '蓝队', joinTeam: '去{x}', wins: '{x}胜', tie: '平局',
@@ -350,6 +350,7 @@ const whoHTML = (row, tags = '') => `<span class="who">${avatar(row[0], slotOf(r
 // two icons this game needs that the shared set does not have, drawn the same way: 12 x 12, one colour
 const PIX = {
   users: ['............', '..###...###.', '.#####.#####', '.#####.#####', '..###...###.', '............', '.#####.#####', '#######.####', '#######.####', '#######.####', '............', '............'],
+  pen: ['............', '.........##.', '........####', '.......####.', '......####..', '.....####...', '....####....', '...####.....', '..####......', '.###........', '.##.........', '............'],
   left: ['............', '........##..', '......####..', '....######..', '..########..', '##########..', '##########..', '..########..', '....######..', '......####..', '........##..', '............'],
 };
 function pix(name, size = 0) {
@@ -1052,7 +1053,7 @@ function boutHTML(r, max) {
   return `
     <li class="bout-row" data-s="${r.s}">
       <i class="bout-lamp" aria-hidden="true"></i>
-      <p class="bout-who"><b>${esc(r.h.slice(0, 14))}</b><small class="num" translate="no">${r.c}</small><small class="bout-mode">${t('gm_' + (GAME_MODES.includes(r.m) ? r.m : 'ffa'))}</small></p>
+      <p class="bout-who"><b title="${esc((typeof r.t === 'string' && r.t ? r.t : r.h).slice(0, 14))}">${esc((typeof r.t === 'string' && r.t ? r.t : r.h).slice(0, 14))}</b><small class="num" translate="no">${r.c}</small><small class="bout-mode">${t('gm_' + (GAME_MODES.includes(r.m) ? r.m : 'ffa'))}</small></p>
       <div class="bout-ring" aria-hidden="true">${r.f.slice(0, max).map((an) => fighterHTML(an, 'mini')).join('')}${playing ? '' : '<i class="bout-seat"></i>'.repeat(Math.max(0, max - r.f.length))}</div>
       <b class="bout-n num">${playing ? esc(t('rb_round', { n: Math.max(1, Number(r.r) || 1) })) : `${Math.min(Number(r.n) || 0, max)}/${max}`}</b>
       ${key}
@@ -1599,7 +1600,7 @@ async function renderDare(code) {
 // of one set: there it only says so, free); Trace (寻迹, code name compass), once a verse is chosen, tells which way the
 // answer is from it and exactly how many verses away; Ironfist asks for the book alone and
 // gives full marks for the right one, and then rests for a verse; once it is on, Trace cannot be used. All three can be
-// used on one verse, one after another (the user, 2026-12-20). A game starts with 50, so the first verse can already
+// used on one verse, one after another (the user, 2026-12-20), and Trace again and again while the mana lasts (2026-12-24). A game starts with 50, so the first verse can already
 // try one. An Ironfist's right book gives back what a right book gives (30), not a bullseye's 55: it must not pay for
 // itself.
 // (Reroll, 2026-12-19, was taken out on 2026-12-20.)
@@ -1662,7 +1663,8 @@ function paintSoloTop() {
     const cool = on ? 0 : soloCooling(k);
     const poor = solo.mp < SOLO_SKILL[k].cost;
     const can = asking && !on && cool === 0;
-    const wait = (k === 'compass' && (!whole(p.sel) || !!p.fist)) || (k === 'book' && soloOneSet());
+    const again = !!p.dial && whole(p.sel) && p.dial.b === p.sel.b && p.dial.c === p.sel.c && p.dial.v === p.sel.v;      // the verse just traced
+    const wait = (k === 'compass' && (!whole(p.sel) || !!p.fist || again)) || (k === 'book' && soloOneSet());
     b.classList.toggle('fired-on', on);
     b.classList.toggle('cut', !asking);
     b.classList.toggle('cooling', asking && cool > 0);
@@ -1687,13 +1689,16 @@ function soloSkill(k) {
     if (word) toast(word, 1600);
   };
   if (p.used[k]) { nope(); return; }
+  // Trace can be used again and again on one verse while the mana lasts (the user, 2026-12-24), each time from
+  // another verse; only its last reading stands beside the punch
+  if (k === 'compass' && p.dial && whole(p.sel) && p.dial.b === p.sel.b && p.dial.c === p.sel.c && p.dial.v === p.sel.v) { nope(t('skSame')); return; }
   if (soloCooling(k) > 0) { nope(t('skCd')); return; }
   if (k === 'book' && soloOneSet()) { nope(t('skOne')); return; }      // free: nothing is taken
   if (k === 'compass' && p.fist) { nope(t('skFist')); return; }
   if (solo.mp < def.cost) { nope(); return; }
   if (k === 'compass' && !whole(p.sel)) { nope(t('skPick')); return; }
   solo.mp -= def.cost;
-  p.used[k] = true;
+  if (k !== 'compass') p.used[k] = true;
   if (def.cd) solo.cd[k] = p.r + def.cd;
   if (k === 'book') {
     // Oracle: the set is told. The book key says its name, and in its tray the other sets' books are grey; the
@@ -2559,7 +2564,9 @@ function enterRoom(room, code, asHost) {
   // the host's word on whether the room is on the board of rooms: the server lists a room unless its host says not to
   // (gm: how the host means to play it, for the board of rooms)
   myTm = null;
-  room.presence(asHost ? { id: me.id, n: me.name, an: fighter, pv: S.cfg.pv === 'priv' ? 1 : 0, gm: S.cfg.gm } : { id: me.id, n: me.name, an: fighter });
+  // (rn: the room's name, if the host gave it one: the board of rooms shows it; a host keeps the last name they gave)
+  if (asHost) host.rn = tidyRn(store.get('clack-bible-rn', ''));
+  room.presence(asHost ? { id: me.id, n: me.name, an: fighter, pv: S.cfg.pv === 'priv' ? 1 : 0, gm: S.cfg.gm, rn: host.rn } : { id: me.id, n: me.name, an: fighter });
   room.on('st', onState);
   room.on('bw', (data) => { if (S.room === room) brawl.on(data); });
   // what somebody else did in the ring while the room waits: the server says whose connection it came from, and
@@ -2981,12 +2988,74 @@ function lineupOf() {
 }
 // the hall for a room: the number on the big screen, the people in the ring (a team duel: each team on its side,
 // under the bar it will share)
+// ---------- the room's name (2026-12-24, the user) ----------
+// The host can give the room a name. It stands on the big screen over the room's number for everyone in the room,
+// and on the board of rooms in place of the host's name. With none given it is "<host>'s room". The host's own
+// screen has it as a key with a pencil: pressed, it turns into a line to type on, in the same place (Enter or a tap
+// elsewhere keeps it, Esc puts the old one back). Other people's words: always put in as text, at most 14 letters.
+const RN_MAX = 14;
+const tidyRn = (s) => Array.from(String(s ?? '').replace(/[\u0000-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, RN_MAX).join('').trim();
+function roomTitle() {
+  const st = S.st;
+  const own = tidyRn(S.isHost ? host.rn : st && st.rn);
+  if (own) return own;
+  const h = st && Array.isArray(st.pl) ? st.pl.find((x) => x[0] === st.h) : null;
+  const who = S.isHost ? me.name : h ? h[1] : '';
+  return who ? t('roomOf', { n: who }) : t('room');
+}
+function paintRoomName() {
+  const slot = document.getElementById('hr-name');
+  if (!slot || slot.querySelector('input')) return;
+  const title = roomTitle();
+  const key = `${S.isHost ? 1 : 0}|${lang}|${title}`;
+  if (slot.dataset.key === key) return;
+  slot.dataset.key = key;
+  slot.innerHTML = S.isHost
+    ? `<button class="hr-name-key" id="rn-key" type="button" aria-label="${esc(`${t('rnEdit')}: ${title}`)}" title="${esc(t('rnEdit'))}"><span>${esc(title)}</span>${pix('pen')}</button>`
+    : `<span>${esc(title)}</span>`;
+}
+function setRoomName(v) {
+  const rn = tidyRn(v);
+  if (!S.isHost || rn === host.rn) return;
+  host.rn = rn;
+  store.set('clack-bible-rn', rn);
+  if (S.room) S.room.presence({ rn });
+  hostSend();
+}
+function editRoomName() {
+  const slot = document.getElementById('hr-name');
+  if (!slot || !S.isHost || slot.querySelector('input')) return;
+  const was = tidyRn(host.rn);
+  slot.dataset.key = '';
+  slot.innerHTML = `<input class="hr-name-in" id="rn-in" type="text" maxlength="${RN_MAX}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(t('rnEdit'))}" placeholder="${esc(t('roomOf', { n: me.name || '' }))}" value="${esc(was)}">`;
+  const box = slot.querySelector('input');
+  let done = false;
+  const finish = (keep, back) => {
+    if (done) return;
+    done = true;
+    if (keep) setRoomName(box.value);
+    slot.innerHTML = '';
+    paintRoomName();
+    sound.play(keep ? 'select' : 'back');
+    if (back) { const k = document.getElementById('rn-key'); if (k) k.focus({ preventScroll: true }); }
+  };
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); finish(true, true); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false, true); }
+  });
+  box.addEventListener('blur', () => finish(true, false));
+  box.focus({ preventScroll: true });
+  box.select();
+}
+document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('#rn-key')) { buzz('tap'); editRoomName(); } });
+
 function paintLineup() {
   const people = lineupOf();
   const cfg = S.st ? tidyCfg(S.st.cfg) : null;
   const duel = !!cfg && cfg.gm === 'teams';
   const left = duel ? people.filter((p) => p.tm === 0).length : 0;
   if (hallway.lineup({ code: S.code, people, hp: S.st && S.st.mode === 'brawl' ? cfg.hp : 0, mode: cfg ? cfg.gm : 'ffa', teams: duel ? { left } : null })) wireRoomCard();
+  paintRoomName();
 }
 
 // A slider being dragged must not be rebuilt under the finger, so the lobby waits for it to be let go.
@@ -3195,7 +3264,7 @@ function renderLobby() {
 // Every room is a brawl's now (the rooms with a score, free-for-all and teams, are no longer offered; their code
 // is still here below, unused). A brawl is the exception to all of this: the server runs it (site/brawl.js). The host only starts it and calls it off, and
 // says so in the same broadcasts (ph 'brawl'); bots is how many fighters the computer plays in it.
-const host = { phase: 'lobby', mode: 'brawl', cfg: { ...DEFAULT_CFG }, ids: [], r: 0, ends: 0, seq: 0, players: new Map(), timer: 0, tt: [0, 0], ta: null, starting: false, bots: 0 };
+const host = { phase: 'lobby', mode: 'brawl', cfg: { ...DEFAULT_CFG }, ids: [], r: 0, ends: 0, seq: 0, players: new Map(), timer: 0, tt: [0, 0], ta: null, starting: false, bots: 0, rn: '' };
 function hostInit() {
   Object.assign(host, { phase: 'lobby', mode: 'brawl', cfg: tidyCfg(S.cfg), ids: [], r: 0, ends: 0, seq: 0, players: new Map(), tt: [0, 0], ta: null, starting: false });
   clearTimeout(host.timer);
@@ -3249,7 +3318,7 @@ function hostSend() {
       nq: host.r + 1 < host.ids.length ? host.ids[host.r + 1] : null,
       left: host.phase === 'ask' && host.ends ? Math.max(1, host.ends - Date.now()) : 0, h: me.id,
       pl: [...host.players].map(([id, p]) => [id, p.name, p.team ?? 0, p.total, showing ? p.g : -1, showing ? p.s : 0, p.in ? 1 : 0, p.on ? 1 : 0, p.an]),
-      tt: host.tt, ta: host.ta, bots: host.bots,
+      tt: host.tt, ta: host.ta, bots: host.bots, rn: host.rn,
     });
   }, 60);
 }

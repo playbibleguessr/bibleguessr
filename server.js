@@ -303,7 +303,9 @@ function brawlRooms() {
     const who = playing ? [...g.players.values()].map((p) => listAnimal(p.an)) : here;
     // m：玩法（开打了按这一局的；还在等人按房主在房间里选的）
     const gm = playing ? g.mode : ownerSays && ['teams', 'royale'].includes(ownerSays.gm) ? ownerSays.gm : 'ffa';
-    out.push({ c: name.slice(3), h: host, f: who.slice(0, SEATS), n: who.length, s: playing ? 'play' : here.length >= SEATS ? 'full' : 'open', r: playing ? g.r : 0, m: gm });
+    // t：房主给房间起的名字（2026-12-24 用户要的；没起就不发，页面写房主的名字）。也是玩家自己写的字，一样整理、最多 14 个字
+    const title = ownerSays ? listName(ownerSays.rn) : '';
+    out.push({ c: name.slice(3), h: host, ...(title ? { t: title } : {}), f: who.slice(0, SEATS), n: who.length, s: playing ? 'play' : here.length >= SEATS ? 'full' : 'open', r: playing ? g.r : 0, m: gm });
   }
   // 等人的在前（人多的更靠前），坐满的其次，已经开打的在后（回合数小的在前）；同样的按房间号，免得每次问顺序都变
   const rank = { open: 0, full: 1, play: 2 };
