@@ -69,7 +69,7 @@ const HAT = {
   fit27: { cat: 12, corgi: 1, duck: 32, fox: 8, frog: 48, hamster: 32, hedgehog: 34, koala: 25, lamb: 39, lion: 20, otter: 46, panda: 36, penguin: 42, pig: 39, rabbit: 0, raccoon: 24 },
   // fit28–fit30: one more for each invite tier (the user's W94–W96, installed 2026-12-24)
   fit28: { cat: 9, corgi: 2, duck: 26, fox: 12, frog: 37, hamster: 25, hedgehog: 19, koala: 26, lamb: 31, lion: 14, otter: 34, panda: 27, penguin: 30, pig: 40, rabbit: 1, raccoon: 24 },
-  fit29: { cat: 10, corgi: 2, duck: 19, fox: 0, frog: 48, hamster: 23, hedgehog: 8, koala: 2, lamb: 17, lion: 1, otter: 26, panda: 18, penguin: 28, pig: 1, rabbit: 0, raccoon: 11 },
+  fit29: { cat: 10, corgi: 2, duck: 19, fox: 0, frog: 48, hamster: 23, hedgehog: 8, koala: 8, lamb: 17, lion: 1, otter: 26, panda: 18, penguin: 28, pig: 19, rabbit: 0, raccoon: 11 },
   fit30: { cat: 0, corgi: 1, duck: 6, fox: 1, frog: 25, hamster: 9, hedgehog: 0, koala: 3, lamb: 8, lion: 0, otter: 14, panda: 6, penguin: 13, pig: 10, rabbit: 0, raccoon: 3 },
   fit20: { cat: 18, corgi: 6, duck: 31, fox: 9, frog: 44, hamster: 32, hedgehog: 20, koala: 27, lamb: 23, lion: 9, otter: 42, panda: 30, penguin: 38, pig: 33, rabbit: 0, raccoon: 22 },
 };
@@ -77,7 +77,7 @@ const HAT = {
 export const hatOf = (an, key) => (isItem(key) && FIGHTERS[an] && HAT[key] && HAT[key][FIGHTERS[an].key]) || 0;
 // a picture redrawn after it went live gets a new number here, so browsers fetch it again (fit21, 2026-12-23: the gold armour
 // was redrawn as the purple Superstar suit, W87)
-const VER = { fit21: 3 };
+const VER = { fit21: 3, fit29: 2 };      // fit29 v2: the koala and pig got their hats (the user's W97, 2026-12-24)
 const srcOf = (an, pose, key) => `/img/fit/${key}-${FIGHTERS[an].key}-${pose === 'p' ? 'p' : 's'}.png?v=${VER[key] || 1}`;
 const made = new Map();        // "an|pose|key" -> the picture's address, once it has been fetched
 const making = new Map();
