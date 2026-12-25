@@ -147,7 +147,7 @@ export function createRoad(env) {
         ? `<button class="btn rig-start road-go" type="button" data-act="next"><span>${esc(w('next'))}</span></button>`
         : st === 'shut'
           ? `<button class="btn rig-start road-go" type="button" disabled><span>${esc(w('shut', { name: nameOf(reached) }))}</span></button>`
-          : `<button class="btn rig-start road-go" type="button" data-act="fight"><img class="btn-bell" src="/img/bell.png?v=1" alt="" draggable="false"><span>${esc(w(res && !res.win ? 'retry' : st === 'won' ? 'again' : 'go'))}</span></button>`;
+          : `<button class="btn rig-start road-go" type="button" data-act="fight"><img class="btn-bell" src="/img/bell.png?v=4" alt="" draggable="false"><span>${esc(w(res && !res.win ? 'retry' : st === 'won' ? 'again' : 'go'))}</span></button>`;
     return `
       <div class="road-bill${res ? (res.win ? ' is-win' : ' is-lose') : ''}" data-state="${st}">
         ${head}

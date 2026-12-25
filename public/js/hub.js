@@ -32,7 +32,7 @@ const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 // ---------- what the screen shows ----------
 // Each game shows the pictures drawn for it (files in /img), in front of a few stars that twinkle.
 const HEROES = {
-  bible: '<img class="hero-book" src="/img/book-closed.png?v=1" alt="">',
+  bible: '<img class="hero-book" src="/img/book-closed.png?v=3" alt="">',
   stakes: '<img class="hero-blocks" src="/img/hero-stakes.png?v=1" alt="">',
   outlier: '<img class="hero-shark" src="/img/fish-5.png?v=1" alt=""><img class="hero-fish" src="/img/fish-1.png?v=1" alt="">',
   atlas: '<img class="hero-map" src="/img/hero-atlas.png?v=1" alt="">',

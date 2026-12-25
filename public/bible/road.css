@@ -9,7 +9,7 @@
   --ink: #2A2219; --cream: #F6E7C3; --gold: #F0C04A; --red: #E45841; --night: #171A2B;
   position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0;
   border: 0; overflow: hidden; color: var(--cream);
-  background: linear-gradient(rgba(23, 26, 43, 0.5), rgba(23, 26, 43, 0.74) 55%, rgba(23, 26, 43, 0.84)), #2B2A3F url("/img/road.png?v=1") center 22% / cover no-repeat;
+  background: linear-gradient(rgba(23, 26, 43, 0.5), rgba(23, 26, 43, 0.74) 55%, rgba(23, 26, 43, 0.84)), #2B2A3F url("/img/road.png?v=2") center 22% / cover no-repeat;
 }
 .road::backdrop { background: #17131C; }
 /* A bout on the road is fought in a dark arena of its own (2026-12-18, the user's W65: an empty title-fight hall at
@@ -117,7 +117,7 @@ body[data-bout="road"] .jumbo[data-state="off"] .jumbo-glass { background: #0C0E
 .road-mid { align-self: center; display: grid; justify-items: center; gap: 4px; }
 .road-belt { display: block; width: clamp(64px, 24cqw, 124px); height: auto; }
 .road-vs { align-self: center; font-family: var(--disp); font-style: normal; font-size: clamp(28px, 8cqh, 48px); line-height: 0.8; color: #B8452F; }
-.road-ko { position: absolute; right: 2%; top: -6%; width: 34%; aspect-ratio: 201 / 205; background: url("/img/fx-ko.png?v=1") center / contain no-repeat; image-rendering: pixelated; }
+.road-ko { position: absolute; right: 2%; top: -6%; width: 34%; aspect-ratio: 201 / 205; background: url("/img/fx-ko.png?v=2") center / contain no-repeat; image-rendering: pixelated; }
 .road-facts { display: grid; gap: 6px; }
 .road-ask { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; }
 .road-ask small, .road-won small, .road-meters small { font-size: var(--t-xs); line-height: 1.1; color: #7A6A50; }

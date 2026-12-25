@@ -71,7 +71,10 @@ function loadBible(dataFile, levelsFile, cats) {
   return { books, chapters, total, refAt, chapterOf, ntStart, level };
 }
 
-function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, champOf = () => false, road = null, roadOf = () => null, needUser = () => false }) {
+// dailyOf(uid)：这个账号今天的每日挑战打完了没有（accounts.js 内存里的那一份）
+// onDaily(uid 或 null, e)：一场每日挑战打完了，交出去记（登录了的记到账号和排行榜上；游客的留一张条子，登录以后可以认领）。
+//   回一个 Promise，里面是要告诉页面的（名次、连续几天、金币，或者条子）
+function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, champOf = () => false, road = null, roadOf = () => null, needUser = () => false, dailyOf = () => false, onDaily = null }) {
   const B = loadBible(dataFile, levelsFile, cfg.cats);
   const games = new Map();      // 房间名 -> 这个房间正在打的一局
   const rnd = (a, b) => a + random() * (b - a);
@@ -84,7 +87,12 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     tiers: cfg.tiers, skills: cfg.skills, cats: cfg.cats, anim: cfg.anim,
   };
   // one：这一局出题的范围只有一类（天启放不了，页面上那个键直接提示「本局已限定此分类」）
-  const pubOf = (g) => ({ ...pub, hp: g.hp, seconds: g.seconds, type: g.type, mode: g.mode || 'ffa', teamHp: g.teamHp || 0, road: Number.isInteger(g.road) ? g.road : null, one: oneSet(g.opts) ? 1 : 0 });
+  // daily：这一局是每日挑战（n 一共几节，top 每节满分，ranked 算不算数，at 从第几回合接着打：中途离开又回来的）
+  // cpu：这一局是单人模式打电脑，电脑是哪一档（easy / normal / hard）
+  const pubOf = (g) => ({ ...pub, hp: g.hp, seconds: g.seconds, type: g.type, mode: g.mode || 'ffa', teamHp: g.teamHp || 0, road: Number.isInteger(g.road) ? g.road : null, one: oneSet(g.opts) ? 1 : 0,
+    maxRounds: g.maxR || cfg.maxRounds,
+    ...(g.daily ? { daily: { n: g.daily.list.length, top: cfg.daily.top, ranked: g.daily.ranked ? 1 : 0, official: g.daily.official ? 1 : 0, day: g.daily.day } } : {}),
+    ...(g.solo ? { cpu: g.solo } : {}) });
   // 一回合多少毫秒；整节经文最多用多久出完（回合短的时候跟着缩短，不然字还没出完时间就到了）
   const msOf = (g) => g.ms || cfg.seconds * 1000;
   const typeCap = (ms) => Math.min(cfg.type.maxMs, Math.round(ms * (cfg.type.share || 1)));
@@ -196,6 +204,38 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     return from.from;
   }
 
+  // ---------- 每日挑战出哪五节（2026-12-25）----------
+  // 一天是 UTC 的一天。同一天所有人是同样的五节：拿日期当种子，一节一节抽，每一节一半机会是简单的、一半是普通的，
+  // 只抽够长的，不抽双胞胎，五节不出自同一卷。随机的那一种（游客当天再打）规矩一样，只是不用种子
+  const dayOf = (t = now()) => Math.floor(t / 864e5);
+  const dayKey = (day = dayOf()) => new Date(day * 864e5).toISOString().slice(0, 10);
+  const seeded = (seed) => {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  };
+  const DAILY = cfg.daily || null;
+  const dailyPool = DAILY ? poolFor({ d: 'normal', s: 'all' }) : null;
+  function dailyList(day, rand = seeded(Math.imul(day, 2654435761) ^ 0x5bd1e995)) {
+    const out = [];
+    const books = new Set();
+    for (let tries = 0; out.length < DAILY.rounds && tries < 400; tries++) {
+      const easy = dailyPool.lists[0][0], normal = dailyPool.lists[1][0];
+      const list = rand() < 0.5 && easy.length ? easy : normal.length ? normal : easy;
+      if (!list.length) break;
+      const i = list[Math.floor(rand() * list.length)];
+      const b = B.refAt(i).b;
+      if (out.includes(i) || books.has(b)) continue;
+      books.add(b);
+      out.push(i);
+    }
+    return out;
+  }
+  // 登录了的人打到一半的每日挑战（账号 -> 打到哪了）：中途离开再回来，从没见过的那一节接着打，见过没答的那一节算 0 分。
+  // 不然每一节揭晓以后刷新页面重来，就能把答案都背下来。只记在内存里：服务器重启就没了（那天可以从头再打）
+  const dailyRuns = new Map();
+  // 游客今天打过当天那五节了没有（页面存在浏览器里的那个编号 -> 哪一天）。打过了，再打就是随机的五节
+  const guestDay = new Map();
+
   // ---------- 判命中 ----------
   // ans: { b, c, v }，c 和 v 可以是 null（只猜了书卷，或者只猜到章）。fist: 这一拳是用了“铁拳”打的（章和节不算）
   // 伤害（2026-12-21 晚上用户定的）：满分 heavyMax（500），每一档少 1 点，越远一档越宽（bands：3 / 4 / 5 / 10 节），
@@ -290,6 +330,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const mode = g.mode || 'ffa';
     const mult = mode === 'royale' ? 1 : 1 + cfg.roundStep * (r - 1);
     const ms = msOf(g);
+    const maxR = g.maxR || cfg.maxRounds;      // 每日挑战只打五回合（g.maxR）
     const pl = [...g.players.values()];
     const startHp = new Map(pl.map((p) => [p.id, p.hp]));
     const fighters = pl.filter((p) => p.alive);
@@ -309,7 +350,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         // （铁拳没猜对书卷是 0 分：排在所有猜了的人后面，只比没出拳的近）
         far: p.ans ? (j.exact ? 0 : j.zero ? B.total : Math.abs(posOf(p.ans) - posOf(ref))) : Infinity,
         // used 从这节经文出现算起
-        counts: p.alive || !!p.ans, acc: accOf(p.ans, ref, j), pay: payOf(p.ans, ref, j), used: p.ans ? clamp(p.ans.at - g.startAt, 0, ms) : ms };
+        counts: p.alive || !!p.ans, acc: accOf(p.ans, ref, j), pay: payOf(p.ans, ref, j),
+        // 每日挑战这一节得几分（满分 DAILY.top，和以前单人模式的秤是同一条曲线：payOf）
+        pts: g.daily ? Math.round(DAILY.top * payOf(p.ans, ref, j)) : 0, used: p.ans ? clamp(p.ans.at - g.startAt, 0, ms) : ms };
     }
 
     // 出拳：最准的先打。大家是同时出的拳，所以这回合被打倒的人，自己那一拳照样算数
@@ -354,7 +397,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       // 两队一起空：这回合打得多的那一队赢，剩一滴血（一样多：回合开始时血多的）
       if (dead[0] && dead[1]) { winTeam = dealt[0] === dealt[1] ? (startT[0] >= startT[1] ? 0 : 1) : (dealt[0] > dealt[1] ? 0 : 1); T[winTeam].hp = 1; }
       else if (dead[0] || dead[1]) winTeam = dead[0] ? 1 : 0;
-      else if (cfg.maxRounds && r >= cfg.maxRounds) winTeam = T[0].hp === T[1].hp ? (dealt[0] >= dealt[1] ? 0 : 1) : (T[0].hp > T[1].hp ? 0 : 1);
+      else if (maxR && r >= maxR) winTeam = T[0].hp === T[1].hp ? (dealt[0] >= dealt[1] ? 0 : 1) : (T[0].hp > T[1].hp ? 0 : 1);
       for (const p of pl) p.hp = T[p.team].hp;      // 每个人身上的血就是自己那一队的血
       if (winTeam >= 0) {
         for (const p of pl) p.place = p.team === winTeam ? 1 : 2;
@@ -403,7 +446,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const standing = fighters.filter((p) => p.hp > 0);
       if (standing.length === 1) win = standing[0];
       else if (standing.length === 0 && fallen.length) { win = fallen.shift(); win.hp = 1; }      // 一起倒下的人里最好的那个站着，剩一滴血
-      else if (standing.length > 1 && cfg.maxRounds && r >= cfg.maxRounds) {
+      else if (standing.length > 1 && maxR && r >= maxR) {
         // 打满了还没分出胜负：到此为止，按血排名次（血一样多，这回合打得好的排前面）
         standing.sort((a, b) => b.hp - a.hp || better(a, b));
         standing.forEach((p, k) => { p.place = k + 1; });
@@ -419,6 +462,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     for (const p of pl) {
       p.mp = Math.min(cfg.mp, p.mp + p.round.mp + Math.round((p.round.taken / mult) * cfg.mpPerDamage));
       p.stats.rounds += 1;
+      p.stats.pts += p.round.pts;
       if (rankOf(p.round.tier) >= 1) p.stats.hits += 1;
       if (p.round.exact) p.stats.exact += 1;
       if (p.round.counts) {
@@ -432,6 +476,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       }
     }
 
+    // 每日挑战提前分出了胜负：赢的人剩下没打的每一节都按满分算（输的人那几节是 0 分）
+    if (g.daily && win) for (const p of pl) p.stats.bonus = p === win ? Math.max(0, g.daily.list.length - r) * DAILY.top : 0;
     const A = cfg.anim;
     const per = hits.length > 5 ? A.hitFast : A.hit;
     const playMs = A.reveal + A.tiers + hits.length * per
@@ -445,6 +491,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       pl: rowsOf(g),
       ...(g.teams ? { tm: tmOf(g) } : {}),
       ko: fallen.map((p) => p.id),
+      // 每日挑战：[谁, 这一节得几分, 一共几分]
+      ...(g.daily ? { pts: pl.map((p) => [p.id, p.round.pts, p.stats.pts]) } : {}),
       win: win ? win.id : null,
       ...(winTeam >= 0 ? { wt: winTeam } : {}),
       playMs,
@@ -455,6 +503,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         id: p.id, place: p.place, out: p.out, exact: p.stats.exact, book: p.stats.book, dmg: p.stats.dmg, best: p.stats.best,
         acc: accPct(p.stats), sec: p.stats.tn ? Math.round(p.stats.ms / p.stats.tn / 100) / 10 : null,
         ...(g.teams ? { tm: p.team } : {}),
+        ...(g.daily ? { sc: p.stats.pts + (p.stats.bonus || 0), bonus: p.stats.bonus || 0 } : {}),
       })) : null,
     };
   }
@@ -482,8 +531,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
   function nextRound(g) {
     g.r += 1;
-    g.truth = pickVerse(g);
+    g.truth = g.daily ? g.daily.list[Math.min(g.r, g.daily.list.length) - 1] : pickVerse(g);
     g.used.add(g.truth);
+    if (g.daily && g.daily.run) g.daily.run.seen = g.r;      // 这一节他看到了：离开再回来，从下一节接着打
     g.ref = B.refAt(g.truth);
     g.state = 'ask';
     const ms = msOf(g);
@@ -510,6 +560,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     for (const p of g.players.values()) if (p.bot && !p.ans) botAnswer(g, p, true);
     const result = settle(g);
     g.state = result.win ? 'over' : 'show';
+    if (g.daily && g.daily.run) saveRun(g);
     if (result.win) tellFinal(g);
     g.last = result;
     send(g, result);
@@ -724,15 +775,45 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // 一局打完：登录了的人，各自的成绩交给 onFinal 记到账号上（个人主页的数据）。电脑不记；中途被房主停掉的局也不记。
   // 人还连着的按现在的登录算（中途退出登录就不记），已经走了的按开打时的算。
   function tellFinal(g) {
-    if (!onFinal) return;
     const t = now() - g.bornAt;
     for (const p of g.players.values()) {
       if (p.bot) continue;
       const s = sockOf(p.sid);
       const uid = s ? uidOf(p.sid) : p.uid;
-      if (!uid) continue;
-      try { onFinal(uid, { n: p.stats.n, acc: p.stats.acc, pay: p.stats.pay, ms: p.stats.ms, tn: p.stats.tn, book: p.stats.book, exact: p.stats.exact, said: p.stats.said, t, win: p.place === 1, ...(Number.isInteger(g.road) ? { road: g.road } : {}) }); } catch (e) { log('大乱斗：成绩没交出去：', e && e.message ? e.message : e); }
+      const e = { n: p.stats.n, acc: p.stats.acc, pay: p.stats.pay, ms: p.stats.ms, tn: p.stats.tn, book: p.stats.book, exact: p.stats.exact, said: p.stats.said, t, win: p.place === 1, ...(Number.isInteger(g.road) ? { road: g.road } : {}), ...(g.solo ? { cpu: g.solo } : {}) };
+      // 每日挑战：成绩交给 onDaily（算数的记到开打时的那个账号和排行榜上；游客打的当天那五节留一张条子）。它回的话（名次、
+      // 连续几天、金币，或者条子）再发给页面（k: 'daily'）
+      if (g.daily) {
+        const d = g.daily;
+        if (d.run) d.run.over = true;
+        const entry = { day: d.day, sc: p.stats.pts + (p.stats.bonus || 0), acc: accPct(p.stats), sec: p.stats.tn ? Math.round(p.stats.ms / p.stats.tn / 100) / 10 : null, book: p.stats.book, exact: p.stats.exact, win: p.place === 1 };
+        const tell = (out) => { g.dailyOut = out && typeof out === 'object' ? out : {}; if (games.get(g.room) === g) send(g, { k: 'daily', ...g.dailyOut }); };
+        if (!onDaily) { tell(null); continue; }
+        Promise.resolve().then(() => onDaily(d.ranked ? d.uid : null, { ...e, t: t + (d.run ? d.run.tBase || 0 : 0), daily: entry, ranked: !!d.ranked, official: !!d.official }))
+          .then(tell, (err) => { log('每日挑战：成绩没交出去：', err && err.message ? err.message : err); tell(null); });
+        continue;
+      }
+      if (!uid || !onFinal) continue;
+      try { onFinal(uid, e); } catch (err) { log('大乱斗：成绩没交出去：', err && err.message ? err.message : err); }
     }
+  }
+  // 每日挑战打到一半：记下打到哪了（见 dailyRuns）
+  const blankStats = () => ({ exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, tn: 0, acc: 0, pay: 0, ms: 0, book: 0, pts: 0, bonus: 0 });
+  function saveRun(g) {
+    const run = g.daily.run;
+    const me = [...g.players.values()].find((p) => !p.bot), bot = [...g.players.values()].find((p) => p.bot);
+    if (!run || !me || !bot) return;
+    Object.assign(run, { done: g.r, hp: [me.hp, bot.hp], mp: [me.mp, bot.mp], stats: { ...me.stats }, cd: [{ ...me.cd }, { ...bot.cd }], an: bot.an, t0: (run.tBase || 0) + (now() - g.bornAt) });
+  }
+  // 五节都见过了才回来的（最后一节看了没答就走了）：不用再打，按已有的成绩结算
+  function closeRun(uid, run) {
+    run.over = true;
+    const st = { ...blankStats(), ...(run.stats || {}) };
+    st.n += Math.max(0, run.seen - run.done);
+    const entry = { day: dayKey(run.day), sc: st.pts, acc: accPct(st), sec: st.tn ? Math.round(st.ms / st.tn / 100) / 10 : null, book: st.book, exact: st.exact, win: !!run.hp && run.hp[0] > run.hp[1] };
+    if (!onDaily) return;
+    Promise.resolve().then(() => onDaily(uid, { n: st.n, acc: st.acc, pay: st.pay, ms: st.ms, tn: st.tn, book: st.book, exact: st.exact, said: st.said, t: run.t0 || 0, win: entry.win, daily: entry, ranked: true, official: true }))
+      .catch((err) => log('每日挑战：成绩没交出去：', err && err.message ? err.message : err));
   }
   // 上场的人按昵称旁的那个编号认（页面存在浏览器里的），断线重连换了连接也还是他
   function playerOf(g, socket) {
@@ -749,7 +830,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const asking = g.state === 'ask';
     return {
       k: 'snap', cfg: pubOf(g), state: g.state, r: g.r, mult: multOf(g.r), ms: msOf(g),
-      pl: [...g.players.values()].map((q) => ({ id: q.id, name: q.name, an: q.an, bot: q.bot ? 1 : 0, hp: q.hp, mp: q.mp, alive: q.alive ? 1 : 0, in: q.ans ? 1 : 0, place: q.place, ...(q.wear ? { w: q.wear } : {}), ...(q.ch ? { ch: 1 } : {}), ...(g.teams ? { tm: q.team } : {}), ...(q.max ? { mx: q.max } : {}) })),
+      pl: [...g.players.values()].map((q) => ({ id: q.id, name: q.name, an: q.an, bot: q.bot ? 1 : 0, hp: q.hp, mp: q.mp, alive: q.alive ? 1 : 0, in: q.ans ? 1 : 0, place: q.place, ...(g.daily ? { pt: q.stats.pts } : {}), ...(q.wear ? { w: q.wear } : {}), ...(q.ch ? { ch: 1 } : {}), ...(g.teams ? { tm: q.team } : {}), ...(q.max ? { mx: q.max } : {}) })),
       ...(g.teams ? { tm: tmOf(g) } : {}),
       en: g.truth >= 0 ? text.en[g.truth] : '', zh: g.truth >= 0 ? text.zh[g.truth] : '',
       left: asking ? Math.max(0, g.endsAt - t) : 0,
@@ -759,6 +840,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       // book：用了天启的，是八类里的第几类；compass：用了寻迹的，量的那一节（b、c、v）、方向和差几节（dialOf）
       me: p ? { id: p.id, ans: p.ans ? { b: p.ans.b, c: p.ans.c, v: p.ans.v } : null, aim: p.aim, blank: !!p.fx.blank, babel: !!p.fx.babel, dark: !!p.fx.dark, fist: !!p.fx.fist, cd: { ...p.cd }, book: p.fx.book ?? null, compass: asking && p.fx.compass ? { ...B.refAt(p.fx.compass.i), ...dialOf(p.fx.compass.d) } : null } : null,
       last: asking ? null : g.last,
+      ...(g.dailyOut ? { dout: g.dailyOut } : {}),
     };
   }
 
@@ -800,9 +882,56 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         seats.length = 0;
         seats.push(mine[0], { id: '~r', sid: null, name: 'CPU', an: stage.an, bot: true, max: stage.hp, odds: stage.odds, castP: stage.cast, pace: stage.pace });
       }
-      const mode = stage ? 'ffa' : MODES.includes(p.m) ? p.m : 'ffa';
+      // 每日挑战、单人模式打电脑（2026-12-25）：和冠军之路一样只有房主自己上场，对手是一个电脑。
+      //   p.daily        每日挑战（不登录也能打；p.again：游客说自己今天打过了，要随机的五节）
+      //   p.solo         单人模式：{ lv 电脑哪一档, d 经文难度, s 范围, hp, sec }（要登录）
+      //   p.ran          对手是哪只小动物（主菜单擂台上站着的那只，接着打；不合规矩就另挑一只）
+      const duel = stage ? null : p.daily ? 'daily' : p.solo && typeof p.solo === 'object' ? 'solo' : null;
+      if (duel === 'daily' && !DAILY) return { ok: false, code: 'invalid_argument' };
+      let daily = null, cpuLv = null;
+      if (duel) {
+        const mine = seats.filter((s) => s.sid === socket.id);
+        if (!mine.length) return { ok: false, code: 'too_few' };
+        const meSeat = mine[0];
+        const ran = Number.isInteger(p.ran) && p.ran >= 0 && p.ran < cfg.animals && p.ran !== meSeat.an ? p.ran : -1;
+        seats.length = 0;
+        if (duel === 'solo') {
+          // 单人模式只给登录了的人打（2026-12-25 用户定的：不登录只能打每日挑战）
+          if (needUser() && !meSeat.uid) return { ok: false, code: 'sign_in' };
+          cpuLv = cfg.cpu && Object.prototype.hasOwnProperty.call(cfg.cpu, p.solo.lv) ? p.solo.lv : 'normal';
+          const c = cfg.cpu[cpuLv];
+          seats.push(meSeat, { id: '~c', sid: null, name: 'CPU', an: ran, bot: true, odds: c.odds, castP: c.cast, pace: c.pace });
+        } else {
+          const day = dayOf();
+          let run = null, ranked = false, official = true;
+          if (meSeat.uid) {
+            if (dailyOf(meSeat.uid)) return { ok: false, code: 'done' };
+            run = dailyRuns.get(meSeat.uid) || null;
+            if (run && run.day !== day) run = null;
+            if (run && run.over) return { ok: false, code: 'done' };
+            if (run && run.seen >= DAILY.rounds) { closeRun(meSeat.uid, run); return { ok: false, code: 'done' }; }
+            if (!run) {
+              if (dailyRuns.size > 4000) for (const [k, v] of dailyRuns) if (v.day !== day) dailyRuns.delete(k);
+              run = { day, seen: 0, done: 0, hp: null, mp: null, stats: null, cd: null, an: -1, t0: 0, tBase: 0, over: false };
+              dailyRuns.set(meSeat.uid, run);
+            }
+            run.tBase = run.t0 || 0;
+            ranked = true;
+          } else {
+            official = guestDay.get(meSeat.id) !== day && p.again !== true;
+            if (guestDay.size > 20000) for (const [k, v] of guestDay) if (v !== day) guestDay.delete(k);
+            guestDay.set(meSeat.id, day);
+          }
+          const list = official ? dailyList(day) : dailyList(day, random);
+          if (list.length < DAILY.rounds) return { ok: false, code: 'no_text' };
+          daily = { day: dayKey(day), list, ranked, official, uid: meSeat.uid || null, run };
+          const b = DAILY.bot;
+          seats.push(meSeat, { id: '~d', sid: null, name: 'CPU', an: run && run.an >= 0 && run.an !== meSeat.an ? run.an : ran, bot: true, odds: b.odds, castP: b.cast, pace: b.pace });
+        }
+      }
+      const mode = stage || duel ? 'ffa' : MODES.includes(p.m) ? p.m : 'ffa';
       if (seats.length > cfg.maxPlayers) return { ok: false, code: 'too_many' };
-      const bots = stage ? 0 : Number.isInteger(p.bots) ? clamp(p.bots, 0, cfg.maxPlayers - seats.length) : 0;
+      const bots = stage || duel ? 0 : Number.isInteger(p.bots) ? clamp(p.bots, 0, cfg.maxPlayers - seats.length) : 0;
       for (let k = 0; k < bots; k++) seats.push({ id: `~b${k + 1}`, sid: null, name: `CPU ${k + 1}`, an: -1, bot: true });
       if (seats.length < cfg.minPlayers) return { ok: false, code: 'too_few' };
       // 队伍对决：每个人在房间里选的那一队（presence 的 tm：0 或 1）；没选的和电脑补到人少的那一队。两队都要有人
@@ -818,26 +947,42 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
       const old = games.get(p.room);
       if (old) stop(old, false);
-      const opts = stage ? { d: stage.d, s: 'all', books: stage.books } : { d: LEVELS.includes(p.d) ? p.d : 'easy', s: scopeOk(p.s) ? p.s : 'all' };
+      const set = duel === 'solo' ? p.solo : p;      // 单人模式的设置在 p.solo 里
+      const opts = stage ? { d: stage.d, s: 'all', books: stage.books } : daily ? { d: 'normal', s: 'all' } : { d: LEVELS.includes(set.d) ? set.d : 'easy', s: scopeOk(set.s) ? set.s : 'all' };
       // 血量和每回合秒数：房主用滑块选的，只认 brawl-config.js 里列出来的那几档（冠军之路是定好的）
       const hpList = (mode === 'teams' && cfg.teamHpChoices) || cfg.hpChoices || [];      // 队伍对决的档位更多（到 600）
-      const hp = stage ? road.hp : hpList.includes(p.hp) ? p.hp : (mode === 'teams' && cfg.teamHp) || cfg.hp;
-      const seconds = stage ? road.seconds : (cfg.secondsChoices || []).includes(p.sec) ? p.sec : cfg.seconds;
+      const hp = stage ? road.hp : daily ? DAILY.hp : hpList.includes(set.hp) ? set.hp : (mode === 'teams' && cfg.teamHp) || cfg.hp;
+      const seconds = stage ? road.seconds : daily ? DAILY.seconds : (cfg.secondsChoices || []).includes(set.sec) ? set.sec : cfg.seconds;
       // 队伍对决：房主滑块上的血量就是每队的血量（两队一样多，不再乘以人数；2026-12-17 用户定的）
       const teamN = mode === 'teams' ? [0, 1].map((k) => seats.filter((s) => s.tm === k).length) : null;
       const teamHp = teamN ? hp : 0;
       const g = {
         mode, teamHp, teams: teamN ? teamN.map((n) => ({ hp: teamHp, n })) : null, road: stage ? p.road : null,
+        daily, solo: cpuLv, maxR: daily ? DAILY.rounds : 0, dailyOut: null,
         bornAt: now(), hp, seconds, ms: seconds * 1000, type: { ...cfg.type, maxMs: typeCap(seconds * 1000) },
         room: p.room, opts, pool: poolFor(opts), state: 'intro', r: 0, truth: -1, ref: null, startAt: 0, endsAt: 0,
         players: new Map(), used: new Set(), hex: { blank: new Set(), babel: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
       };
       for (const s of seats) {
-        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, tn: 0, acc: 0, pay: 0, ms: 0, book: 0 } });
+        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: blankStats() });
+      }
+      // 每日挑战打到一半又回来的：血、蓝、成绩接着上次结算完的来；看过没答的那几节算没出拳（0 分）
+      const run = daily ? daily.run : null;
+      if (run && run.seen > 0) {
+        const me = g.players.get(seats[0].id), bot = g.players.get('~d');
+        if (run.stats) me.stats = { ...blankStats(), ...run.stats };
+        me.stats.n += Math.max(0, run.seen - run.done);
+        if (run.hp) { me.hp = run.hp[0]; bot.hp = run.hp[1]; }
+        if (run.mp) { me.mp = run.mp[0]; bot.mp = run.mp[1]; }
+        if (run.cd) { me.cd = { ...run.cd[0] }; bot.cd = { ...run.cd[1] }; }
+        run.done = run.seen;
+        run.stats = { ...me.stats };
+        g.r = run.seen;
       }
       games.set(p.room, g);
-      send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}), ...(s.ch ? { ch: 1 } : {}), ...(teamN ? { tm: s.tm } : {}), ...(s.max ? { mx: s.max } : {}) })), intro: cfg.anim.intro });
-      later(g, cfg.anim.intro, () => nextRound(g));
+      const introMs = daily ? DAILY.intro : cfg.anim.intro;
+      send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => { const q = g.players.get(s.id); return { id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}), ...(s.ch ? { ch: 1 } : {}), ...(teamN ? { tm: s.tm } : {}), ...(s.max ? { mx: s.max } : {}), ...(daily ? { hp: q.hp, mp: q.mp, pt: q.stats.pts } : {}) }; }), intro: introMs, ...(daily && g.r > 0 ? { at: g.r } : {}) });
+      later(g, introMs, () => nextRound(g));
       return { ok: true };
     });
 
@@ -874,7 +1019,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind), p.at && typeof p.at === 'object' ? { b: p.at.b, c: p.at.c, v: p.at.v } : null) : { ok: false, code: 'not_playing' })));
   }
 
-  return { attach, games, _test: { spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, dialOf, oneSet, botAnswer, botSkill, poolFor, pickVerse, twins: TWINS, answer, typeMsOf, typeMinOf, bible: B } };
+  return { attach, games, dayKey, _test: { dailyList, dailyRuns, guestDay, dayOf, spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, dialOf, oneSet, botAnswer, botSkill, poolFor, pickVerse, twins: TWINS, answer, typeMsOf, typeMinOf, bible: B } };
 }
 
 module.exports = { createBrawl };

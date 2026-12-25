@@ -137,6 +137,8 @@ export function createHall(env) {
   let seen = new Set();    // who has already walked in
   let ticking = 0;         // the sparring's animation frame
   let fitter = null;
+  let foeNow = -1;         // which animal is the challenger in the menu's ring just now (the daily duel and solo start against it)
+  let pinned = false;      // the ring and the big screen are held where the menu had them (pin)
   const timers = new Set();
   const live = (mine) => mine === run && host.isConnected && !!$('#hall-arena', host);
   const sleep = (ms, mine) => new Promise((done) => {
@@ -151,16 +153,17 @@ export function createHall(env) {
     ticking = 0;
     if (fitter) { fitter.disconnect(); fitter = null; }
   }
-  const frame = (cls, glass, ring, more = '') => `
+  const frame = (cls, glass, ring, tail = '', more = '') => `
     <div class="arena hall-arena ${cls}" id="hall-arena">
       ${more}
       <div class="jumbo-spot"><i class="jumbo-rig"></i><div class="jumbo" id="hall-jumbo" data-state="off">
         <div class="jumbo-glass"><div class="jumbo-pic" id="hall-glass">${glass}</div></div>
       </div></div>
       <div class="ring-box">
-        <img class="ring-art" src="/img/ring.png?v=3" alt="" draggable="false">
+        <img class="ring-art" src="/img/ring.png?v=4" alt="" draggable="false">
         <div class="ring" id="hall-ring">${ring}</div>
       </div>
+      ${tail}
     </div>`;
   function screen(state) {
     const el = $('#hall-jumbo', host);
@@ -224,40 +227,109 @@ export function createHall(env) {
     arena.insertAdjacentHTML('beforeend', `<nav class="hall-signs">${signs.map(signHTML).join('')}</nav>`);
     $('.hall-signs', arena).dataset.for = want;
   }
-  // prep: solo is being set under the hall, so the big screen is the example verse's (sample, card)
-  function attract({ signs = null, prep = false } = {}) {
-    const key = `show/${lang()}/${env.fighter()}/${wearKey(myWear())}/${prep ? 'bag' : 'ring'}`;      // solo's settings have their own ring: the bag
+  // prep: solo is being set under the hall, so the big screen is the example verse's (sample, card). The ring is
+  // the menu's own, with the challenger in it (since 2026-12-25 solo is a fight with the computer, not the heavy
+  // bag), so going from the menu to the desk and back builds nothing anew and nothing in the hall moves.
+  // daily: what the daily duel's key says, { name, sub, chip, done } (the menu only; app.js gives it its click).
+  function attract({ signs = null, prep = false, daily = null } = {}) {
+    const key = `show/${lang()}/${env.fighter()}/${wearKey(myWear())}`;
     rest = prep ? 'sample' : 'name';
     if (mode === 'show' && shown === key && $('#hall-arena', host)) {
+      if (!prep) unpin();
       putSigns(signs);
       $('#hall-arena', host).classList.toggle('prep', prep);
+      $('#hall-arena', host).classList.remove('going');
+      dailyKey(daily);
       if ($('#hall-jumbo', host).dataset.state !== 'ko') screen(rest);
       return;
     }
     stop();
+    pinned = false;
     mode = 'show';
     shown = key;
     const known = !!env.store.get('clack-bible-sparred', false);
     host.innerHTML = frame(`hall-title${known ? ' known' : ''}`, `
-        <div class="hall-name"><img class="hn-emblem" src="/img/emblem.png?v=3" alt="" width="381" height="373" draggable="false"><div class="hn-words"><h1 class="hn-mark" translate="no">Bible Guessr</h1><p class="hn-tag">${esc(env.tag())}</p></div></div>
+        <div class="hall-name"><img class="hn-emblem" src="/img/emblem.png?v=4" alt="" width="381" height="373" draggable="false"><div class="hn-words"><h1 class="hn-mark" translate="no">Bible Guessr</h1><p class="hn-tag">${esc(env.tag())}</p></div></div>
         <div class="hall-ko" aria-hidden="true"><b>K.O.</b></div>
         <div class="hall-sample"><p class="smp-verse" id="smp-verse"><i class="smp-tag" id="smp-tag"></i><span id="smp-text"></span></p><div class="smp-foot"><ol class="smp-pips" id="smp-pips" aria-hidden="true"></ol><b class="smp-time" id="smp-time"></b></div></div>`, `
-        ${prep ? `<i class="bag-shadow" aria-hidden="true"></i>
-        <div class="gym-bag" id="hall-bag" data-grade="0" aria-hidden="true"><div class="bag-swing fresh" id="hall-bag-swing"><i class="bag-chain"></i><span class="bag-art" id="hall-bag-art"><img data-g="0" src="/img/bag-0.png?v=3" alt="" draggable="false"></span></div></div>
-        ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`, myWear())}` : `
         ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`, myWear())}
         <b class="hall-mark" id="hall-mark" aria-hidden="true">VS</b>
         ${ft('hall-b', rival(), 'r', SPAR.home[1], 1)}
-        <button class="hall-ribbon" id="hall-ribbon" type="button" hidden></button>
-        <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false"><img class="rung" src="/img/bell-ring.png?v=3" alt="" width="418" height="350" draggable="false"></button>`}`);
+        <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=4" alt="" width="357" height="350" draggable="false"><img class="rung" src="/img/bell-ring.png?v=4" alt="" width="418" height="350" draggable="false"></button>`,
+    '<button class="hall-daily" id="hall-daily" type="button" hidden><i class="hd-lamps" aria-hidden="true"></i><span class="hd-face"><b class="hd-name"></b><small class="hd-sub"></small></span><i class="hd-chip" hidden></i></button>');
     $('#hall-arena', host).style.setProperty('--crowd', '1.3');
     $('#hall-jumbo', host).dataset.state = rest;
     $('#hall-arena', host).classList.toggle('prep', prep);
     putSigns(signs);
-    if (prep) { bagPlay(run); return; }
-    today(run);
+    dailyKey(daily);
     spar(run);
   }
+  // The daily duel's key, between the ring and the signs: the first thing to press on the menu (the user's wish,
+  // 2026-12-25). name: what it is called · sub: the small line under it · chip: a plate on its corner (how many
+  // days in a row), or '' · done: today's is played (the key leads to the day's board, and stops calling out).
+  function dailyKey(d) {
+    const el = $('#hall-daily', host);
+    if (!el) return;
+    if (!d) { el.hidden = true; return; }
+    el.hidden = false;
+    el.classList.toggle('done', !!d.done);
+    const name = $('.hd-name', el), sub = $('.hd-sub', el), chip = $('.hd-chip', el);
+    if (name.textContent !== d.name) { name.textContent = d.name; name.style.setProperty('--n', String([...String(d.name)].length)); }
+    if (sub.textContent !== d.sub) sub.textContent = d.sub;
+    chip.hidden = !d.chip;
+    if (chip.textContent !== (d.chip || '')) chip.textContent = d.chip || '';
+  }
+  // Where the ring and the big screen stand on the page just now, and how large an animal is drawn in the ring.
+  // The menu's signs give way to solo's desk, which is taller than the small print it replaces, so the hall over
+  // it is a little lower, and everything laid out by the hall's height would shift. pin() holds the ring, the
+  // screen and the animals exactly where rects() found them (nothing in the hall moves when the desk comes up);
+  // a window that changes size lets go of them, and so does the menu coming back.
+  function rects() {
+    const arena = $('#hall-arena', host);
+    const ring = arena && $('.ring-box', arena), spot = arena && $('.jumbo-spot', arena);
+    const f = arena && $('#hall-a .fighter', arena);
+    if (!ring || !spot || !f) return null;
+    const r = ring.getBoundingClientRect(), p = spot.getBoundingClientRect();
+    return { ring: { w: r.width, bottom: r.bottom }, spot: { w: p.width, h: p.height }, f: parseFloat(getComputedStyle(f).getPropertyValue('--f')) || 0, fw: f.getBoundingClientRect().width };
+  }
+  function unpin() {
+    if (!pinned) return;
+    pinned = false;
+    const arena = $('#hall-arena', host);
+    if (!arena) return;
+    const ring = $('.ring-box', arena), spot = $('.jumbo-spot', arena);
+    for (const k of ['--rw', '--f', 'bottom']) ring.style.removeProperty(k);
+    for (const k of ['width', 'height']) spot.style.removeProperty(k);
+  }
+  // true when they are held; false when the desk leaves no room for the ring where it was (a phone)
+  function pin(keep) {
+    const arena = $('#hall-arena', host);
+    if (!keep || !arena) return false;
+    const ring = $('.ring-box', arena), spot = $('.jumbo-spot', arena);
+    const a = arena.getBoundingClientRect();
+    const bottom = a.bottom - keep.ring.bottom;
+    if (bottom < 0) return false;
+    ring.style.setProperty('--rw', `${keep.ring.w}px`);
+    ring.style.bottom = `${bottom}px`;
+    spot.style.width = `${keep.spot.w}px`;
+    spot.style.height = `${keep.spot.h}px`;
+    // the animals: as large as they were (their size is worked out from the hall's height)
+    const f = $('#hall-a .fighter', arena);
+    // (--f is a sum the browser works out where it is used, so it is measured on a ruler a hundred of them long)
+    let one = 0;
+    if (f) {
+      const ruler = document.createElement('i');
+      ruler.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;height:0;width:calc(var(--f) * 100)';
+      f.parentNode.appendChild(ruler);
+      one = ruler.getBoundingClientRect().width / 100;
+      ruler.remove();
+    }
+    const wide = f ? f.getBoundingClientRect().width : 0;
+    if (one > 0 && wide > 0 && keep.fw > 0) ring.style.setProperty('--f', `${(one * keep.fw / wide).toFixed(3)}px`);
+    pinned = true;
+    return true;
+  }
+  window.addEventListener('resize', () => unpin());
 
   // Today's verse on the band of lamps along the ring's apron. It says the verse and asks where it is from; a tap
   // answers, and the answer stays up for the rest of the day. A verse too long for the band runs along it.
@@ -321,6 +393,7 @@ export function createHall(env) {
     const mark = $('#hall-mark', host), bell = $('#hall-bell', host);
     const A = { el: $('#hall-a', host), x: SPAR.home[0], y: FLOOR.f, hp: SPAR.hp, most: SPAR.hp, shove: 0, busy: 0 };
     const B = { el: $('#hall-b', host), x: SPAR.home[1], y: FLOOR.f, hp: SPAR.hp, most: SPAR.hp, shove: 0, an: rival() };
+    foeNow = B.an;
     const score = [0, 0];
     let streak = 0;            // challengers beaten one after another
     let on = false;            // a bout is being fought
@@ -442,6 +515,7 @@ export function createHall(env) {
       fill();
       if (won) {
         do { B.an = (B.an + 1) % FIGHTERS.length; } while (B.an === env.fighter());
+        foeNow = B.an;
         $('.ft-body', B.el).innerHTML = fighterHTML(B.an, '', true);
       }
       F.x = SPAR.home[won ? 1 : 0];
@@ -1140,7 +1214,11 @@ export function createHall(env) {
   }
 
   return {
-    attract, lineup, health, sample, card, hear,
+    attract, lineup, health, sample, card, hear, dailyKey, rects, pin,
+    // which animal stands against mine in the menu's ring
+    rival: () => (mode === 'show' && foeNow >= 0 && foeNow !== env.fighter() ? foeNow : rival()),
+    // a fight is about to start from this very hall (zoom.js carries the ring over): the signs and keys step back
+    going(on = true) { const el = $('#hall-arena', host); if (el) el.classList.toggle('going', !!on); },
     // a game is starting, or its results are up: the stage is somebody else's now
     close() { stop(); mode = ''; shown = ''; people = ''; bout = null; },
   };

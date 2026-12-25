@@ -54,5 +54,6 @@ module.exports = {
   stages: STAGES.length,
   stageOf,
   // 第一次打赢一关给的金币：base + step × 第几关（从 0 数）；打赢冠军战再加 crown
-  coins: { base: 20, step: 5, crown: 100 },
+  // （2026-12-25 用户要各个模式都多给一些：以前是 20 + 5 × 关，冠军战再加 100）
+  coins: { base: 50, step: 10, crown: 300 },
 };

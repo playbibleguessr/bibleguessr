@@ -7,7 +7,7 @@
 
 .sico {
   display: inline-block; flex: none; width: 1.3em; height: 1.3em; vertical-align: -0.3em;
-  background: url("/img/shop-icons.png?v=1") 0 0 / 1000% 100% no-repeat;
+  background: url("/img/shop-icons.png?v=2") 0 0 / 1000% 100% no-repeat;
   background-position-x: calc(var(--k, 0) * 100% / 9);
   image-rendering: pixelated;
 }

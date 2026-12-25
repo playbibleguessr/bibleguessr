@@ -55,7 +55,7 @@ const WORDS = {
     banEver: '这个账号已被封禁。', banTill: '这个账号被封禁到 {d}。', banWhy: '原因：{w}。', banAsk: '有疑问请写信给我们。',
     ok: '登录成功', denied: '登录取消了', fail: '登录没成功，再试一次',
     how: '登录方式', w_google: 'Google', w_discord: 'Discord', w_email: '邮箱',
-    rename: '改名', name_ph: '你的名字', taken: '该名称已被使用', reserved: '小动物的名字留给没登录的玩家，换一个名字吧', why_brawl: '多人模式要先登录才能玩。', why_shop: '商店要先登录才能进。', why_road: '冠军之路要先登录才能玩。',
+    rename: '改名', name_ph: '你的名字', taken: '该名称已被使用', reserved: '小动物的名字留给没登录的玩家，换一个名字吧', why_brawl: '多人模式要先登录才能玩。', why_shop: '商店要先登录才能进。', why_road: '冠军之路要先登录才能玩。', why_solo: '单人模式要先登录才能玩。', why_daily: '登录后成绩上榜，还能领金币。', why_solo: 'Sign in to play Solo.', why_daily: 'Sign in to join the leaderboard and earn coins.',
     out: '退出登录', outed: '已退出登录', del: '删除我的账号', del2: '再点一次就永久删除，无法恢复', deleted: '账号已删除',
   },
 };
@@ -87,7 +87,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   let stats = null;         // my numbers, as GET /auth/stats last gave them (null: not known yet)
   let tab = 'me';           // which leaf of my sheet is up: 'me' (my card) | 'friends'
   let why = '';             // what the sign-in sheet was opened for ('brawl': the menu's sign; 'shop': the shop's key), said at its head
-  const WHYS = ['brawl', 'shop', 'road'];
+  const WHYS = ['brawl', 'shop', 'road', 'solo', 'daily'];
   let spent = '';           // the same, for the one telling (onChange) that follows a sign-in made from that sheet
   const WHY_KEY = 'bg-signin-why';      // kept for the trip to Google or Discord and back (this tab only)
   let naming = false;       // my name on my card is a field just now
@@ -259,6 +259,8 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   // a friend is added from the field above)
   const rowIn = (who) => `<span class="fr-an">${standHTML(who.an, who.wear || null, 'mini')}</span><span class="fr-name" translate="no">${esc(nameOf(who))}</span><span class="fr-lv">${esc(w('lvn', { n: String(who.level) }))}</span>`;
   function friendsHTML() {
+    // (a card off the daily duel's board is anybody's, not a friend's: it has no way back to the list and no unfriending)
+    if (card && card.peek) return cardHTML(nameOf(card.who), card.who.an, card.stats, (card.stats && card.stats.wear) || null);
     if (card) {
       return `<div class="acct-foot"><button class="acct-link fr-back" type="button" id="fr-back">${icon('back', 14)}<span>${esc(w('tab_fr'))}</span></button><button class="acct-link acct-del" type="button" id="fr-remove">${esc(w(armed ? 'unfriend2' : 'unfriend'))}</button></div>
         ${cardHTML(nameOf(card.who), card.who.an, card.stats, (card.stats && card.stats.wear) || null)}`;
@@ -472,6 +474,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     });
   }
   function wireFriends() {
+    if (card && card.peek) return;
     if (card) {
       $('#fr-back', dlg).addEventListener('click', () => { card = null; say = ''; clearTimeout(armed); armed = 0; sound('back'); paint(); loadBook(); });
       $('#fr-remove', dlg).addEventListener('click', async (e) => {
@@ -605,6 +608,15 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     show,
     close,
     isOpen: () => !!dlg,
+    // somebody's card off the daily duel's board (the server's /auth/daily/card: { who, stats }), on my own sheet
+    peek(d) {
+      if (!user || !d || !d.who) return;
+      if (dlg) close();
+      show();
+      if (!dlg) return;
+      tab = 'friends'; card = { who: d.who, stats: d.stats || null, peek: true };
+      paint();
+    },
     user: () => user,
     asks: () => asks,
     reason: () => spent || (dlg ? why : ''),

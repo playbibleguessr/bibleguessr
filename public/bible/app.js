@@ -16,7 +16,7 @@ import { createRod, SETS } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
 import { openRoom, identify, isLive, goLive, palsOnline, invite, onInvite, onAccount } from '/bible/net.js';
 import { lifeBehind } from '/js/life.js';
-import { sceneFrame, watchScene } from '/bible/scene.js';
+import { sceneFrame, watchScene, followScene } from '/bible/scene.js';
 import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML, skillPix, dialLine } from '/bible/brawl.js';
 import { createGym } from '/bible/gym.js';
 import { createHall } from '/bible/hall.js';
@@ -27,6 +27,8 @@ import { createAccount } from '/bible/account.js';
 import { createShop, shopIcon } from '/bible/shop.js';
 import { createShare } from '/bible/share.js';
 import { createRoad } from '/bible/road.js';
+import { createDaily } from '/bible/daily.js';
+import { zoomSnap, zoomPlay, zoomStop } from '/bible/zoom.js';
 import { leavesOnMenu } from '/bible/leaves.js';
 import { dressed, ready, PAD_X } from '/bible/wardrobe.js';
 import { wearKey } from '/bible/wardrobe.js';
@@ -177,7 +179,7 @@ const T = {
   en: {
     home: 'All games', quit: 'Quit', back: 'Back', leaveAgain: 'Press again to quit', homeAsk: 'Back to the main menu?',
     title: 'Where is it written?',
-    tag: 'The closer the guess, the harder the punch', soloSub: 'Hit the bag',
+    tag: 'The closer the guess, the harder the punch', soloSub: 'vs. the computer', cpuLv: 'Computer', lv_easy: 'Easy', lv_normal: 'Normal', lv_hard: 'Hard', e_duel: "Couldn't start the fight. Try again",
     why_hit: 'Right book', why_heavy: 'Right chapter', why_best: 'Right verse', p_hit: 'Hit', p_heavy: 'Heavy hit', p_best: 'Spot on!',
     solo: 'Solo', multi: 'Multiplayer', best: 'Best {n}', seats: '2 to 24 players',
     scaleH: 'Verses off → points', exact: 'Exact',
@@ -233,7 +235,7 @@ const T = {
   zh: {
     home: '全部游戏', quit: '退出', back: '返回', leaveAgain: '再点一次退出', homeAsk: '回主菜单？',
     title: '看经文，猜出处',
-    tag: '猜得越准，拳头越狠', soloSub: '打沙袋',
+    tag: '猜得越准，拳头越狠', soloSub: '对战电脑', cpuLv: '电脑强度', lv_easy: '简单', lv_normal: '普通', lv_hard: '困难', e_duel: '没能开打，再试一次',
     why_hit: '卷对了', why_heavy: '章对了', why_best: '节也对', p_hit: '普攻', p_heavy: '重击', p_best: '全中！',
     solo: '单人', multi: '联机', best: '最高分 {n}', seats: '2–24 人',
     scaleH: '差几节，得几分', exact: '猜中',
@@ -440,12 +442,12 @@ function catchLeaf(x, y) {
 // stage has left over (bible.css sizes it), and steps aside when there is none.
 const scene = (() => {
   const box = $('#scene-box');
-  box.innerHTML = '<button class="book-btn" id="book-btn" type="button"><img class="book" id="book" src="/img/book-closed.png?v=2" alt="" draggable="false"></button>';
+  box.innerHTML = '<button class="book-btn" id="book-btn" type="button"><img class="book" id="book" src="/img/book-closed.png?v=3" alt="" loading="lazy" draggable="false"></button>';
   const img = $('#book');
   $('#book-btn').addEventListener('click', () => onBook());
   let model = 'shut';
   box.dataset.model = model;
-  new Image().src = '/img/book-open.png?v=2';      // have it ready before the first verse
+  setTimeout(() => { new Image().src = '/img/book-open.png?v=3'; }, 6000);      // have it ready before the first verse (not in the way of the menu's own pictures)
   return {
     set(next) {
       if (next === model) return;
@@ -534,6 +536,7 @@ const hpDefault = (gm) => (gm === 'teams' ? TEAM_HP : DEFAULT_CFG.hp);
 const SEC_MIN = 10, SEC_MAX = 60, SEC_STEP = 5;
 const DEFAULT_CFG = { n: 5, s: 'all', t: 0, d: 'easy', hp: 3000, sec: 20 };
 const GAME_MODES = ['ffa', 'teams', 'royale'];
+const CPU_LEVELS = ['easy', 'normal', 'hard'];      // solo: how strong the computer is (site/brawl-config.js cpu)
 const N_MIN = 3, N_MAX = 20, T_MIN = 10, T_MAX = 120, T_STEP = 5;
 // My saved room settings. Health saved before 2026-12-21's last change (when the default became 3000) is dropped
 // once, so a host who never moved the slider starts from the new default rather than an old one.
@@ -555,7 +558,7 @@ function tidyCfg(c) {
   // pv: whether a room of mine is on the board of rooms ('pub') or can only be come to by its link ('priv')
   // gm: how a room is played ('ffa' the brawl, 'teams' a team duel, 'royale' a battle royale: site/brawl.js)
   const gm = GAME_MODES.includes(src.gm) ? src.gm : 'ffa';
-  return { gm, n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: Number(src.hp) >= HP_MIN ? stepped(src.hp, HP_MIN, hpMax(gm), HP_STEP, hpDefault(gm)) : hpDefault(gm), sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec), pv: src.pv === 'priv' ? 'priv' : 'pub' };
+  return { gm, n, s, t: t0, d: LEVELS.includes(src.d) ? src.d : DEFAULT_CFG.d, hp: Number(src.hp) >= HP_MIN ? stepped(src.hp, HP_MIN, hpMax(gm), HP_STEP, hpDefault(gm)) : hpDefault(gm), sec: stepped(src.sec, SEC_MIN, SEC_MAX, SEC_STEP, DEFAULT_CFG.sec), pv: src.pv === 'priv' ? 'priv' : 'pub', lv: CPU_LEVELS.includes(src.lv) ? src.lv : 'normal' };
 }
 const S = {
   view: '',              // menu | setup | entry | lobby | play | final | brawl
@@ -576,6 +579,10 @@ let picker = null;       // the three keys and their chooser, while a verse is a
 // fought and 'final' for its results.
 function setView(v, css = v) {
   const fresh = v !== S.view;
+  zoomStop();      // a camera move still on its way belongs to the screen before
+  // the square's picture follows the ring from the menu into solo's desk and into a fight that starts in that very
+  // hall (scene.js: followScene); on any other screen it is hung by the rule
+  if (!(v === 'setup' || (v === 'brawl' && css === 'play' && !!S.duel))) followScene(false);
   if (v !== 'lobby') { closeGuide(); closeAsk(); const why = document.getElementById('start-why'); if (why) why.remove(); }
   if (v !== 'menu') papers.close();
   if (css !== 'final') share.close();      // the sheet that passes a result on belongs to the last screen
@@ -593,17 +600,22 @@ function setView(v, css = v) {
   document.body.dataset.hall = '';
   // a bout on the Champion's Road is fought in the lane the road is shown in, at night (road.css; the user's wish, 2026-12-17)
   if (S.road && v === 'brawl') document.body.dataset.bout = 'road'; else delete document.body.dataset.bout;
+  if (v !== 'daily') daily.close();
+  // a fight of two that began in the menu's hall (the daily duel, solo): the two stand as large as they did there (brawl.css)
+  if (v === 'brawl' && css === 'play' && S.duel) document.body.dataset.duel = S.duel.kind; else delete document.body.dataset.duel;
   if (css === 'play' || css === 'final') hallway.close();
   hud.classList.toggle('night', hall);
   const atBag = v === 'play' && S.mode === 'solo';
   if (!atBag) gym.close();
-  // solo's scale stands beside everything else on the screen while a game is on (brawl.css)
-  if (atBag) document.body.dataset.gym = ''; else delete document.body.dataset.gym;
+  // the scale stands beside everything else on the screen while a game with a score is on (brawl.css): a challenge
+  // link's verses at the bag, and the daily duel (brawl.js fills it there)
+  const scored = atBag || (v === 'brawl' && css === 'play' && !!S.duel && S.duel.kind === 'daily');
+  if (scored) document.body.dataset.gym = ''; else delete document.body.dataset.gym;
   hud.hidden = css !== 'play';
   $('#book-btn').setAttribute('aria-label', t('bookBtn'));
   if (css !== 'play') { rimOff(); rod = null; dropPicker(); delete stageIn.dataset.phase; scene.set('shut'); }
   paintHome();
-  chat.show(!!S.room && !S.road);      // the chat is there whenever there is a room, on every screen of it (not in a bout on the road: nobody else is there)
+  chat.show(!!S.room && !S.road && !S.duel);      // the chat is there whenever there is a room, on every screen of it (not in a bout on the road: nobody else is there)
   if (v !== 'menu') road.close();
   if (css !== 'lobby') closeSpan();      // the tray of sets belongs to a desk: solo's is drawn anew each time, a room's stays while its desk is repainted
   if (fresh) { dropHomeAsk(); window.scrollTo(0, 0); }
@@ -624,6 +636,7 @@ function render() {
   else if (S.view === 'final') renderFinal(true);
   else if (S.view === 'play') renderPlay();
   else if (S.view === 'brawl') brawl.render();
+  else if (S.view === 'daily') daily.refresh();
   if (road.isOpen()) road.refresh();
 }
 
@@ -656,9 +669,16 @@ const brawl = createBrawl({
   lang: () => lang, room: () => S.room, isHost: () => S.isHost,
   show: (css) => setView('brawl', css),
   // the server called the brawl off: back to the room
-  stopped: () => { if (!S.room) return; if (S.road) { leaveGame(); return; } if (S.st && S.st.ph === 'lobby') renderLobby(); else renderHolding(); },
+  stopped: () => { if (!S.room) return; if (S.road || S.duel) { leaveGame(); return; } if (S.st && S.st.ph === 'lobby') renderLobby(); else renderHolding(); },
   leave: () => leaveGame(),
-  again: () => hostToLobby(),
+  again: () => (S.duel ? duelAgain() : hostToLobby()),
+  // the daily duel and solo (2026-12-25): the scale beside the hall, what the two rivals are called, whether the
+  // fight is starting from the hall on screen (zoom.js carries its animals over), and the daily's own last screen
+  gauge: $('#gauge'),
+  animal: (an) => t('an_' + FIGHTERS[((an % FIGHTERS.length) + FIGHTERS.length) % FIGHTERS.length].key),
+  carried: () => !!(S.duel && S.duel.carrying),
+  dailyFinal: (d) => daily.final(d),
+  dailyOut: (d) => daily.out(d),
   share: (d) => share.show(d),
   // a bout on the Champion's Road: what its boxer is called, how many stages there are, and what happens when it ends
   rivalName: (k) => road.nameOf(k),
@@ -782,6 +802,14 @@ account = createAccount({
     else if (account && account.user() && account.reason() === 'shop' && shop && !['play', 'brawl', 'final'].includes(S.view)) { account.close(); shop.show(); }
     // signed in from the sheet the road's sign brought up: on to the road
     else if (account && account.user() && account.reason() === 'road' && S.view === 'menu') { account.close(); road.open(); }
+    // signed in from the sheet solo's sign brought up: on to solo's desk
+    else if (account && account.user() && account.reason() === 'solo' && S.view === 'menu') { account.close(); attempt += 1; S.mode = 'solo'; renderSetup(); }
+    // signed in from the daily duel's last screen: the sheet is put away, and the game just played is handed in
+    else if (account && account.user() && account.reason() === 'daily') account.close();
+    // the daily duel is an account's: whose it is has changed (a guest's game of today is handed in on signing in)
+    if (signedIn()) daily.claim().then((took) => { if (!took) daily.learn(true).then(() => daily.refresh()); }); else daily.learn(true).then(() => daily.refresh());
+    // signed out at solo's desk: solo is for the signed-in
+    if (needSignIn() && S.view === 'setup') renderMenu();
     // signed out with the road open: it shuts (the road is for the signed-in)
     if (needSignIn()) road.close();
     // signed out with the shop open: it shuts
@@ -970,7 +998,12 @@ async function roadFight(k) {
     S.road = { k, before };
     room.on('bw', (data) => { if (S.room === room) brawl.on(data); });
     room.onConnection((up) => { if (S.room !== room) return; netFlag.hidden = up; netFlag.textContent = t('reconnecting'); if (up && S.view === 'brawl') brawl.sync(); });
-    const res = await room.send('bw:start', { road: k });
+    let res = null;      // (asked again while the server has not yet heard who is in the room: see duelStart)
+    for (let n = 0; n < 10; n++) {
+      res = await room.send('bw:start', { road: k });
+      if (S.room !== room || !res || res.ok || res.code !== 'too_few') break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
     if (S.room !== room) return '';
     if (!res || !res.ok) { roadQuit(); return res && res.code === 'locked' ? 'locked' : 'fail'; }
     road.close();
@@ -1108,15 +1141,19 @@ function scaleHTML() {
 // yet) are four signs standing in front of the ring, which
 // hall.js draws; under the hall there is only a line of small print, and what went wrong if something did. A room is
 // joined by its link or its code to scan (renderDoor), so there is no box for a room's number here (2026-12-12).
+// (solo's sign shows my animal and a rival since 2026-12-25, when solo became a fight with the computer; the
+// multiplayer sign shows three)
+const menuSigns = () => [
+  { id: 'solo', name: t('solo'), sub: t('soloSub'), with: 'rival', art: 'l' },
+  { id: 'create', name: t('brawl'), sub: t('brawlSub'), with: 'crowd', art: 'r' },
+  { id: 'road-sign', name: t('road'), sub: roadSubText(), with: 'belt', art: 'road' },
+  { id: 'party-sign', name: t('party'), sub: t('partySub'), with: 'crowd', art: 'soon', soon: t('soon') },
+];
 function renderMenu() {
+  const from = S.view;
+  const snap = from === 'setup' ? zoomSnap(stageIn) : null;
   const fresh = setView('menu');
-  const best = store.get('clack-bible-best', null);
-  hallway.attract({ signs: [
-    { id: 'solo', name: t('solo'), sub: best && best.total > 0 ? t('best', { n: fmt(best.total) }) : t('soloSub'), with: 'bag', art: 'l' },
-    { id: 'create', name: t('brawl'), sub: t('brawlSub'), with: 'rival', art: 'r' },
-    { id: 'road-sign', name: t('road'), sub: roadSubText(), with: 'belt', art: 'road' },
-    { id: 'party-sign', name: t('party'), sub: t('partySub'), with: 'crowd', art: 'soon', soon: t('soon') },
-  ] });
+  hallway.attract({ signs: menuSigns(), daily: daily.keyState() });
   app.innerHTML = `
     <div class="col menu">
       ${S.notice ? `<p class="notice-box" role="status">${icon('cross', 18)}<span>${esc(S.notice)}</span></p>` : ''}
@@ -1133,7 +1170,13 @@ function renderMenu() {
   S.error = '';
   const solo = $('#solo'), create = $('#create');
   // the signs outlive this screen being painted again (the hall is only built anew when it must be): one handler each
-  if (solo) solo.onclick = () => { attempt += 1; S.mode = 'solo'; renderSetup(); };
+  // (since 2026-12-25 solo is for the signed-in: a guest plays the daily duel, and gets the sign-in sheet here)
+  if (solo) solo.onclick = () => { if (needSignIn()) { sound.play('select'); account.show('solo'); return; } attempt += 1; S.mode = 'solo'; renderSetup(); };
+  // the daily duel's key: straight into the fight, in this very ring; once today's is played, the day's board
+  const dailyKey = $('#hall-daily');
+  if (dailyKey) dailyKey.onclick = () => dailyGo();
+  daily.learn();
+  warmFight();      // what a fight needs is fetched while the menu stands idle
   if (create) create.disabled = false;
   // The brawl's sign leads to the board of rooms (renderRooms, 2026-12-14): a room is made or joined there.
   if (create) create.onclick = () => {
@@ -1145,7 +1188,140 @@ function renderMenu() {
   // (since 2026-12-17 the road is for the signed-in, like the rooms: a guest gets the sign-in sheet, which says why)
   if (roadSign) roadSign.onclick = () => { sound.play('select'); if (needSignIn()) { account.show('road'); return; } road.open(); };
   learnRoad();
-  if (fresh) stepIn(app, stageIn);
+  // back from solo's desk the hall is the one already standing (nothing in it steps in again; where the desk had
+  // moved the ring, a phone, it is carried back)
+  if (from === 'setup') { zoomPlay(snap, stageIn); if (fresh) stepIn(app); } else if (fresh) stepIn(app, stageIn);
+}
+
+// What a fight needs and the menu does not (the line to the server, the crowd, the props, the desk's plates, the
+// skills' pictures) is fetched once the menu has been standing a moment, so that nothing arrives late while the ring
+// is coming nearer. The pictures are the ones the style sheets name, at the addresses they name them by.
+let warmed = false;
+function warmFight() {
+  if (warmed) return;
+  warmed = true;
+  const go = () => {
+    loadIo();
+    const urls = new Set(['book', 'compass', 'fist', 'babel', 'lock', 'plug'].map((n) => `/img/sk-${n}.png?v=1`));      // brawl.js: pix()
+    const want = /url\("?(\/img\/(?:fan-|prop-|plate-|counter|scale|fx-|ground)[^")]*)"?\)/g;
+    const walk = (list) => {
+      for (const r of list) {
+        if (r.cssRules && r.cssRules.length) { walk(r.cssRules); continue; }
+        const text = r.cssText || '';
+        if (!text.includes('/img/')) continue;
+        for (const m of text.matchAll(want)) urls.add(m[1]);
+      }
+    };
+    for (const sheet of document.styleSheets) { try { walk(sheet.cssRules); } catch { /* another site's sheet (the fonts) */ } }
+    for (const u of urls) { const im = new Image(); im.decoding = 'async'; im.src = u; }
+  };
+  // (after the page's own pictures are all in, and a moment more)
+  const soon = () => setTimeout(() => { if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 3000 }); else go(); }, 900);
+  if (document.readyState === 'complete') soon(); else window.addEventListener('load', soon, { once: true });
+}
+
+// ---------- a fight for one: the daily duel and solo (2026-12-25) ----------
+// Both are a brawl of two that the server runs (site/brawl.js) in a room for one, as a bout on the Champion's Road
+// is: nobody else can enter it and no board lists it. S.duel says which is on: { kind: 'daily' | 'solo', ask: what
+// was asked of the server, ran: the rival's animal, carrying: the hall on screen is being carried into the fight }.
+// A fight asked for from the menu or from solo's desk starts in the hall that is standing there: the same ring
+// comes nearer and the bars come up, with no other screen in between (zoom.js).
+const daily = createDaily({
+  stage: stageIn, app, lang: () => lang, fmt, store, fighterHTML,
+  coin: shopIcon('coin'),
+  me: () => ({ an: fighter, wear: myWear(), name: me.name }),
+  animal: (an) => t('an_' + FIGHTERS[((an % FIGHTERS.length) + FIGHTERS.length) % FIGHTERS.length].key),
+  signedIn: () => signedIn(), canSignIn: () => needSignIn(),
+  signIn: () => { sound.play('select'); account.show('daily'); },
+  card: (d) => account.peek(d),
+  share: (d) => share.show(d),
+  toast: (text) => toast(text, 3200),
+  purse: () => { if (account && signedIn()) setTimeout(() => account.pull(true), 600); },
+  show: () => setView('daily', 'final'),
+  back: () => { duelQuit(); S.mode = 'solo'; renderMenu(); },
+  replay: () => { const ran = S.duel ? S.duel.ran : undefined; duelQuit(); duelStart('daily', { daily: 1, again: true }, ran).then((r) => { if (r) { S.error = t('e_duel'); S.mode = 'solo'; renderMenu(); } }); },
+  solo: () => { duelQuit(); S.mode = 'solo'; renderMenu(); renderSetup(); },
+  // what the server said about today (my score, my place) is in: the key on the menu says it
+  changed: () => { if (S.view === 'menu') hallway.dailyKey(daily.keyState()); },
+});
+let duelBusy = false;
+async function duelStart(kind, ask, ran) {
+  if (duelBusy) return '';
+  duelBusy = true;
+  const mine = ++attempt;
+  const fromHall = S.view === 'menu' || S.view === 'setup';
+  const rival = Number.isInteger(ran) ? ran : hallway.rival();
+  if (fromHall) hallway.going(true);
+  const fail = (code) => { duelBusy = false; if (S.view === 'menu' || S.view === 'setup') hallway.going(false); return code || 'fail'; };
+  if (!(await loadIo())) return fail('fail');
+  daily.fresh();
+  for (let tries = 0; tries < 8; tries++) {
+    const code = String(1000 + Math.floor(Math.random() * 9000));
+    let room;
+    try { room = await openRoom(`bg-${code}`, null, { solo: true }); } catch { return fail('fail'); }
+    if (mine !== attempt) { room.leave(); duelBusy = false; return ''; }
+    if (!room.first.ownerKey) { room.leave(); continue; }      // somebody has this number
+    room.presence({ id: me.id, n: me.name || t('an_' + FIGHTERS[fighter].key), an: fighter });
+    S.room = room; S.code = ''; S.isHost = true; S.st = null; S.mode = 'brawl';
+    S.duel = { kind, ask, ran: rival, carrying: false };
+    room.on('bw', (data) => {
+      if (S.room !== room) return;
+      // the fight begins while the hall it was asked from is still standing: that hall is carried into it
+      if (data && data.k === 'begin' && S.duel && (S.view === 'menu' || S.view === 'setup')) {
+        const snap = zoomSnap(stageIn);
+        followScene(true);
+        S.duel.carrying = true;
+        brawl.on(data);
+        S.duel.carrying = false;
+        zoomPlay(snap, stageIn, { rise: [$('.bw-deck', app)], fade: [hud, kind === 'daily' ? $('#gauge') : null] });
+        return;
+      }
+      brawl.on(data);
+    });
+    room.onConnection((up) => { if (S.room !== room) return; netFlag.hidden = up; netFlag.textContent = t('reconnecting'); if (up && S.view === 'brawl') brawl.sync(); });
+    // (my name and animal reach the server a moment after the room is entered, since it looks the name up: a start
+    // that comes before them is told there is nobody to fight, and is asked again)
+    let res = null;
+    for (let k = 0; k < 10; k++) {
+      res = await room.send('bw:start', { ...ask, ran: rival });
+      if (S.room !== room || !res || res.ok || res.code !== 'too_few') break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    if (S.room !== room) { duelBusy = false; return ''; }
+    if (!res || !res.ok) { duelQuit(); return fail(res && res.code); }
+    duelBusy = false;
+    return '';
+  }
+  return fail('fail');
+}
+// out of the fight's room, without a word to anybody (there is nobody else in it)
+function duelQuit() {
+  const room = S.room;
+  if (!S.duel) return;
+  S.duel = null; S.room = null; S.st = null; S.isHost = false; S.code = '';
+  netFlag.hidden = true;
+  zoomStop();
+  brawl.close();
+  if (room) { room.send('bw:stop'); setTimeout(() => room.leave(), 200); }
+}
+// "play again" on a solo fight's last screen: the same fight once more, against the same animal
+async function duelAgain() {
+  const was = S.duel;
+  if (!was || duelBusy) return;
+  duelQuit();
+  const r = await duelStart(was.kind, was.ask, was.ran);
+  if (r) { S.error = t('e_duel'); S.mode = 'solo'; renderMenu(); }
+}
+// the daily duel's key was pressed
+async function dailyGo() {
+  if (duelBusy) return;
+  sound.play('select');
+  // today's is played (an account plays it once a day): the key leads to the day's board
+  if (signedIn() && daily.done()) { daily.board(); return; }
+  const r = await duelStart('daily', { daily: 1 });
+  if (!r) return;
+  if (r === 'done') { await daily.learn(true); if (S.view === 'menu') daily.board(); return; }
+  if (S.view === 'menu') { sound.play('wrong'); toast(t('e_duel'), 2600); }
 }
 
 // ---------- the board of rooms (2026-12-14) ----------
@@ -1416,10 +1592,13 @@ function optionsHTML(cfg, editable = true, fight = null) {
       + slider('sec', t('secOpt'), SEC_MIN, SEC_MAX, SEC_STEP, cfg.sec, t('secs', { n: cfg.sec }))
       + (fight.max > 0 ? slider('bots', t('bots'), 0, fight.max, 1, Math.min(fight.n, fight.max), String(Math.min(fight.n, fight.max))) : '');
   }
-  return row('d', t('level'), LEVELS.map((d) => [d, t('d_' + d)]))
-    + slider('n', t('verses'), N_MIN, N_MAX, 1, cfg.n, String(cfg.n))
-    + slider('t', t('time'), T_MIN, T_OFF, T_STEP, tv, timeText(tv))
-    + scopeRow;
+  // solo (since 2026-12-25 a fight with the computer): how strong the computer is, how well known the verses are,
+  // which books, my health and its, and the seconds in a round
+  return row('lv', t('cpuLv'), CPU_LEVELS.map((d) => [d, t('lv_' + d)]))
+    + row('d', t('level'), LEVELS.map((d) => [d, t('d_' + d)]))
+    + scopeRow
+    + slider('hp', t('hpOpt'), HP_MIN, HP_MAX, HP_STEP, Math.min(cfg.hp, HP_MAX), String(Math.min(cfg.hp, HP_MAX)))
+    + slider('sec', t('secOpt'), SEC_MIN, SEC_MAX, SEC_STEP, cfg.sec, t('secs', { n: cfg.sec }));
 }
 // onChange runs when a choice is settled: a button pressed, or a slider let go.
 // onLive(key, value) runs at every step on the way (a slider as it moves), for the hall to show it at once.
@@ -1465,10 +1644,21 @@ async function showSample() {
   if (mine !== sampleRun || S.view !== 'setup' || !ok || !texts.has(id)) return;
   hallway.sample(texts.get(id)[lang] || texts.get(id).en, t('sampleTag'));
 }
-const paintCard = () => hallway.card({ n: S.cfg.n, max: N_MAX, time: S.cfg.t ? t('secs', { n: S.cfg.t }) : t('t_0') });
+// (the big screen's foot: how long a round is; the lamps that counted a game's verses went with the bag)
+const paintCard = () => hallway.card({ n: 0, max: 0, time: t('secs', { n: S.cfg.sec }) });
 function renderSetup() {
+  // solo is for the signed-in (2026-12-25): anyone else is at the menu, with the sheet that says so
+  if (needSignIn()) { if (S.view !== 'menu') renderMenu(); account.show('solo'); return; }
+  const fromMenu = S.view === 'menu';
+  // where the ring stands on the menu: it stays there when the desk comes up under the hall (hall.js: pin)
+  // (measured where the hall stands, not where its stepping in has got to: that is ended first)
+  if (fromMenu) for (const an of stageIn.getAnimations()) { try { an.finish(); } catch { /* one that never ends */ } }
+  const keep = fromMenu ? hallway.rects() : null;
+  const snap = fromMenu ? zoomSnap(stageIn) : null;
+  if (fromMenu) followScene(true);
   const fresh = setView('setup');
-  hallway.attract({ signs: null, prep: true });
+  if (S.cfg.gm === 'teams' || S.cfg.gm === 'royale') S.cfg = { ...S.cfg, hp: Math.min(S.cfg.hp, HP_MAX) };
+  hallway.attract({ signs: menuSigns(), prep: true });
   app.innerHTML = `
     <div class="rig console" data-rig="solo">
       <button class="rig-back" id="back" type="button">${icon('back', 18)}<span>${t('back')}</span></button>
@@ -1478,43 +1668,36 @@ function renderSetup() {
         <p class="status" id="setup-note" role="status"></p>
       </div>
     </div>`;
-  $('#back').addEventListener('click', renderMenu);
-  wireOptions(null, (key) => { if (key === 'd' || key === 's') showSample(); else paintCard(); });
-  $('#start').addEventListener('click', startSolo);
+  $('#back').addEventListener('click', () => { sound.play('back'); renderMenu(); });
+  wireOptions(null, (key) => { if (key === 'd' || key === 's') showSample(); else if (key === 'sec') paintCard(); });
+  $('#start').addEventListener('click', soloGo);
   paintCard();
   showSample();
-  if (fresh) stepIn(app, stageIn);
+  // the hall is the menu's own: held exactly where it stood, or (where the desk leaves it no room there, a phone)
+  // carried to where it stands now
+  const held = hallway.pin(keep);
+  if (snap && !held) zoomPlay(snap, stageIn, { rise: [$('.rig', app)] });
+  else if (fresh) stepIn(app);
 }
 
 // ---------- solo ----------
+// Since 2026-12-25 solo is one fight with the computer (the user's design): no bag and no score, all six skills
+// for both, and the computer as strong as the desk says. The server runs it (site/brawl.js, bw:start { solo }).
+// What is left of the old solo below (the bag, the scale, the score) plays a friend's challenge link, renderDare.
 let solo = null;
-async function startSolo() {
+async function soloGo() {
   const btn = $('#start');
   const note = $('#setup-note');
   if (!btn || btn.disabled) return;
-  const ids = chooseVerses(S.cfg);
   btn.disabled = true;
-  note.className = 'status caret';
-  note.textContent = t('fetching');
-  const ok = await loadVerses(ids);
-  if (S.view !== 'setup') return;                  // went back to the menu while the verses were on their way
-  if (!ok) {
-    btn.disabled = false;
-    note.className = 'status error shake';
-    note.innerHTML = `${icon('cross', 18)}<span>${t('e_verses')}</span>`;
-    sound.play('wrong');
-    return;
-  }
-  solo = { ids, r: 0, t0: Date.now(), mp: SOLO_MP.start, cd: {}, cfg: { ...S.cfg } };
-  // which animal does the punching this time: my own if I am signed in; for a guest, any but the last one
-  soloFighter = signedIn() ? fighter : (soloFighter + 1 + Math.floor(Math.random() * (FIGHTERS.length - 1))) % FIGHTERS.length;
-  S.mode = 'solo';
-  S.newBest = false;
-  S.rounds = [];
-  S.total = 0;
-  freeDeck();
   sound.play('start');
-  beginRound({ r: 0, n: solo.ids.length, q: solo.ids[0], ends: deadline(S.cfg.t) });
+  const r = await duelStart('solo', { solo: { lv: S.cfg.lv, d: S.cfg.d, s: S.cfg.s, hp: Math.min(S.cfg.hp, HP_MAX), sec: S.cfg.sec } });
+  if (!r || S.view !== 'setup') return;
+  btn.disabled = false;
+  if (r === 'sign_in') { account.show('solo'); return; }
+  note.className = 'status error shake';
+  note.innerHTML = `${icon('cross', 18)}<span>${t('e_duel')}</span>`;
+  sound.play('wrong');
 }
 function soloLock(guess) {
   const truth = S.play.q;
@@ -2493,6 +2676,8 @@ function finalBoardHTML() {
 // way out of a room is the way back to the other rooms), unless they asked for the menu by name (toMenu).
 function leaveGame(toMenu = false) {
   attempt += 1;
+  // the daily duel or a solo fight: back to the menu
+  if (S.duel) { clearInterval(ticker); disarmLeave(); duelQuit(); S.play = null; S.mode = 'solo'; renderMenu(); return; }
   // a bout on the Champion's Road: back to the menu and the road
   if (S.road) { clearInterval(ticker); disarmLeave(); roadQuit(); S.play = null; S.mode = 'solo'; renderMenu(); if (!toMenu) road.open(); return; }
   const wasInRoom = !!S.room;
@@ -3265,7 +3450,7 @@ function renderLobby() {
       <div class="rig-cells">${optionsHTML(cfg, S.isHost, { n: bots, max: maxBots })}</div>
       <div class="rig-go">
         ${S.isHost
-    ? `<button class="btn rig-start${why ? ' is-off' : ''}" id="start" type="button" ${host.starting ? 'disabled' : why ? `aria-disabled="true" data-why="${why}"` : ''}><img class="btn-bell" src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false">${t('startGame')}</button>`
+    ? `<button class="btn rig-start${why ? ' is-off' : ''}" id="start" type="button" ${host.starting ? 'disabled' : why ? `aria-disabled="true" data-why="${why}"` : ''}><img class="btn-bell" src="/img/bell.png?v=4" alt="" width="357" height="350" draggable="false">${t('startGame')}</button>`
     : `<p class="waiting"><span class="blink">${t('waitStart')}</span></p>`}
         ${bare ? '' : noteHTML}
       </div>
@@ -3280,7 +3465,7 @@ function renderLobby() {
       <section class="panel"><div class="opts">
         ${optionsHTML(cfg, true, fight ? { n: bots, max: maxBots } : null)}
       </div></section>
-      <button class="btn wide" id="start" type="button" ${teamsOk && !host.starting ? '' : 'disabled'}>${fight ? '<img class="btn-bell" src="/img/bell.png?v=3" alt="" width="357" height="350" draggable="false">' : icon('play', 24)}${t('startGame')}</button>
+      <button class="btn wide" id="start" type="button" ${teamsOk && !host.starting ? '' : 'disabled'}>${fight ? '<img class="btn-bell" src="/img/bell.png?v=4" alt="" width="357" height="350" draggable="false">' : icon('play', 24)}${t('startGame')}</button>
       <p class="status${S.error ? ' error' : ''}" id="lobby-note" role="status">${S.error ? `${icon('cross', 18)}<span>${esc(S.error)}</span>` : teamsOk ? '' : t(fight ? 'needTwo' : 'needTeams')}</p>`
     : `
       <section class="panel sunk rules"><span class="chip">${t('m_' + st.mode)}</span><span class="chip">${t('d_' + cfg.d)}</span>${fight ? `${bots ? `<span class="chip">${t('cpus', { n: bots })}</span>` : ''}<span class="chip">${t('hpChip', { n: cfg.hp })}</span><span class="chip">${icon('clock', 18)}${t('secs', { n: cfg.sec })}</span>` : `<span class="chip">${t('nVerses', { n: cfg.n })}</span><span class="chip">${icon('clock', 18)}${cfg.t ? t('secs', { n: cfg.t }) : t('t_0')}</span>`}<span class="chip">${t('sc_' + cfg.s)}</span></section>

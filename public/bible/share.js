@@ -31,6 +31,7 @@ const WORDS = {
     igGo: 'Open Instagram and pick this picture for a post or a story.',
     wxHold: 'In WeChat, press and hold the picture above, then send it to a friend.',
     notYet: 'The picture is still being made. Try again in a moment.',
+    daily: 'Daily Duel', t_daily: "I scored {score} out of {max} in today's Bible Guessr Daily Duel. Same five verses for everyone. Can you beat that?",
     solo: 'Solo', brawl: 'Brawl', teams: 'Team Duel', royale: 'Battle Royale', teamWon: 'Team won', teamLost: 'Team lost', verses: 'Verses', outOf: 'Out of', rank: 'Title', fighters: 'fighters',
     place: '#{a}', acc: 'Accuracy', sec: 'Avg. time', book: 'Correct books', exact: 'Correct verses', s: 's',
     tag: 'Read a verse. Guess where it is from.',
@@ -49,6 +50,7 @@ const WORDS = {
     igGo: '打开 Instagram，发帖或发限时动态时选这张图。',
     wxHold: '在微信里：长按上面的图片，就能发送给朋友。',
     notYet: '图片还在做，稍等一下再点。',
+    daily: '每日挑战', t_daily: '今天的 Bible Guessr 每日挑战我拿了 {score} 分（满分 {max}）。每天所有人同样的五节经文，你能比我高吗？',
     solo: '单人', brawl: '大乱斗', teams: '队伍对决', royale: '大逃杀', teamWon: '我队获胜', teamLost: '我队惜败', verses: '题数', outOf: '满分', rank: '称号', fighters: '人',
     place: '第 {a} 名', acc: '准确率', sec: '平均用时', book: '猜对书卷', exact: '猜对经文', s: '秒',
     tag: '看一句经文，猜它的出处',
@@ -89,7 +91,7 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
   let turn = 0;
   let note = '';         // the line under the places, once WeChat's or Instagram's key has been pressed
 
-  const textOf = (d) => (d.mode === 'brawl'
+  const textOf = (d) => (d.mode === 'daily' ? w('t_daily', { score: fmt(d.score), max: fmt(d.max) }) : d.mode === 'brawl'
     ? w(d.kind === 'teams' ? (d.won ? 't_teamWon' : 't_teamLost') : d.kind === 'royale' ? 't_royale' : 't_brawl', { a: d.place, b: d.of, acc: d.acc })
     : w('t_solo', { score: fmt(d.score), max: fmt(d.max), n: d.n }));
 
@@ -128,14 +130,14 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
   async function make(d) {
     const me = await picture(d.an, d.wear);
     const [bg, ring, jumbo, emblem, body] = await Promise.all([
-      load('/img/square.png?v=3'), load('/img/ring.png?v=3'), load('/img/jumbo.png?v=3'), load('/img/emblem.png?v=3'), load(me.url),
+      load('/img/square.png?v=4'), load('/img/ring.png?v=4'), load('/img/jumbo.png?v=4'), load('/img/emblem.png?v=4'), load(me.url),
     ]);
     // the two pixel faces, with the very letters that will be set (the Chinese face comes in pieces)
-    const cells = d.mode === 'brawl'
+    const cells = d.mode === 'brawl' || d.mode === 'daily'
       ? [[w('acc'), `${d.acc}%`], [w('sec'), Number.isFinite(d.sec) ? `${d.sec.toFixed(1)} ${w('s')}` : '–'], [w('book'), String(d.book)], [w('exact'), String(d.exact)]]
       : [[w('verses'), String(d.n)], [w('outOf'), fmt(d.max)], [w('rank'), d.rank]];
-    const head = d.mode === 'brawl' ? `${w(d.kind === 'teams' ? 'teams' : d.kind === 'royale' ? 'royale' : 'brawl')}  ${d.of} ${w('fighters')}` : w('solo');
-    const big = d.mode === 'brawl' ? (d.kind === 'teams' ? w(d.won ? 'teamWon' : 'teamLost') : w('place', { a: d.place })) : fmt(d.score);
+    const head = d.mode === 'daily' ? `${w('daily')}  ${d.day || ''}` : d.mode === 'brawl' ? `${w(d.kind === 'teams' ? 'teams' : d.kind === 'royale' ? 'royale' : 'brawl')}  ${d.of} ${w('fighters')}` : w('solo');
+    const big = d.mode === 'daily' ? fmt(d.score) : d.mode === 'brawl' ? (d.kind === 'teams' ? w(d.won ? 'teamWon' : 'teamLost') : w('place', { a: d.place })) : fmt(d.score);
     const all = [head, big, w('tag'), ...cells.flat()].join('');
     if (document.fonts && document.fonts.load) {
       await Promise.race([

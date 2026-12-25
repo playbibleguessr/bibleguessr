@@ -64,7 +64,7 @@ export function createGym(env) {
           </div></div>
         </div></div>
         <div class="ring-box" id="field">
-          <img class="ring-art" src="/img/ring.png?v=3" alt="" draggable="false">
+          <img class="ring-art" src="/img/ring.png?v=4" alt="" draggable="false">
           <div class="ring" id="ring">
             <i class="bag-shadow" aria-hidden="true"></i>
             <i class="bag-pile" id="bag-pile" aria-hidden="true"></i>

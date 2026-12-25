@@ -144,19 +144,19 @@ body::after {
 .hall-sign .hs-case {
   border: solid transparent; border-width: calc(var(--sk) * 0.075);
   background: none;
-  border-image: url("/img/sign-l.png?v=1") 140 125 120 125 fill / calc(var(--sk) * 0.343) calc(var(--sk) * 0.306) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.125) calc(var(--sk) * 0.093) calc(var(--sk) * 0.186) calc(var(--sk) * 0.103) stretch;
+  border-image: url("/img/sign-l.png?v=2") 140 125 120 125 fill / calc(var(--sk) * 0.343) calc(var(--sk) * 0.306) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.125) calc(var(--sk) * 0.093) calc(var(--sk) * 0.186) calc(var(--sk) * 0.103) stretch;
 }
 .hall-sign[data-art="r"] .hs-case {
-  border-image: url("/img/sign-r.png?v=1") 75 95 124 95 fill / calc(var(--sk) * 0.178) calc(var(--sk) * 0.225) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.05) 0 calc(var(--sk) * 0.185) 0 stretch;
+  border-image: url("/img/sign-r.png?v=2") 75 95 124 95 fill / calc(var(--sk) * 0.178) calc(var(--sk) * 0.225) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.05) 0 calc(var(--sk) * 0.185) 0 stretch;
 }
 /* the two signs with a picture of their own: every depth is a part of the sign's whole width (--sw), because the
    picture is drawn exactly as wide as the sign. Top, sides, bottom; then how far the pennants, the lights and the
    legs stand out. */
 .hall-sign[data-art="road"] .hs-case {
-  border-image: url("/img/sign-road.png?v=2") 102 72 99 72 fill / calc(var(--sw) * 0.1984) calc(var(--sw) * 0.14) calc(var(--sw) * 0.1925) / calc(var(--sw) * 0.1138) calc(var(--sw) * 0.0525) calc(var(--sw) * 0.0928) stretch;
+  border-image: url("/img/sign-road.png?v=3") 102 72 99 72 fill / calc(var(--sw) * 0.1984) calc(var(--sw) * 0.14) calc(var(--sw) * 0.1925) / calc(var(--sw) * 0.1138) calc(var(--sw) * 0.0525) calc(var(--sw) * 0.0928) stretch;
 }
 .hall-sign[data-art="soon"] .hs-case {
-  border-image: url("/img/sign-soon.png?v=2") 90 60 108 60 fill / calc(var(--sw) * 0.1456) calc(var(--sw) * 0.0971) calc(var(--sw) * 0.1748) / calc(var(--sw) * 0.0068) calc(var(--sw) * 0.001) calc(var(--sw) * 0.0927) calc(var(--sw) * 0.0058) stretch;
+  border-image: url("/img/sign-soon.png?v=3") 90 60 108 60 fill / calc(var(--sw) * 0.1456) calc(var(--sw) * 0.0971) calc(var(--sw) * 0.1748) / calc(var(--sw) * 0.0068) calc(var(--sw) * 0.001) calc(var(--sw) * 0.0927) calc(var(--sw) * 0.0058) stretch;
 }
 .hall-sign .hs-glass, .hall-sign:disabled .hs-glass { background: none; box-shadow: none; }
 .hall-sign .hs-glass::after { background: none; }
@@ -293,7 +293,7 @@ body::after {
    it was. To put another picture in: 85 98 95 95 are how deep its four sides are in its own pixels. */
 .jumbo {
   border-width: var(--jb) calc(var(--jb) * 1.215) calc(var(--jb) * 0.98);
-  border-image: url("/img/jumbo.png?v=3") 85 98 95 95 / calc(var(--jb) * 1.5) calc(var(--jb) * 1.73) calc(var(--jb) * 1.676) calc(var(--jb) * 1.676) / calc(var(--jb) * 0.5) calc(var(--jb) * 0.515) calc(var(--jb) * 0.696) calc(var(--jb) * 0.461) round;
+  border-image: url("/img/jumbo.png?v=4") 85 98 95 95 / calc(var(--jb) * 1.5) calc(var(--jb) * 1.73) calc(var(--jb) * 1.676) calc(var(--jb) * 1.676) / calc(var(--jb) * 0.5) calc(var(--jb) * 0.515) calc(var(--jb) * 0.696) calc(var(--jb) * 0.461) round;
   background: #15222F padding-box;
 }
 .jumbo-glass { background: #15222F; box-shadow: none; }
@@ -306,7 +306,7 @@ body::after {
 .console {
   border: 0 solid transparent;
   background: #6A4E3B url("/img/counter-wood.png?v=1") 0 0 / auto 176px repeat;
-  border-image: url("/img/counter.png?v=1") 62 / 18px / 6px stretch;
+  border-image: url("/img/counter.png?v=2") 62 / 18px / 6px stretch;
   box-shadow: 0 0 0 8px #1A1411, 6px 12px 0 8px rgba(40, 44, 78, 0.38);
 }
 
@@ -350,7 +350,7 @@ body::after {
 .sc-in { --u: calc(100cqw / 310); }
 .sc-in::before {
   border-width: calc(var(--u) * 320) 0 calc(var(--u) * 240);
-  border-image: url("/img/scale.png?v=3") 320 0 240 0 fill / calc(var(--u) * 320) 0 calc(var(--u) * 240) 0 stretch;
+  border-image: url("/img/scale.png?v=4") 320 0 240 0 fill / calc(var(--u) * 320) 0 calc(var(--u) * 240) 0 stretch;
 }
 .sc-read { left: calc(var(--u) * 53); top: calc(var(--u) * 94); width: calc(var(--u) * 204); height: calc(var(--u) * 83); font-size: calc(var(--u) * 70); }
 .sc-tube { left: calc(var(--u) * 128); top: calc(var(--u) * 290); bottom: calc(var(--u) * 212); width: calc(var(--u) * 54); }
@@ -373,18 +373,18 @@ body::after {
 .bag-shadow { background: rgba(52, 56, 98, 0.3); }
 /* where the glove meets it: a drawn star, and a bigger burst for a hard one */
 .gym-pow { background: url("/img/fx-spark.png?v=1") center / contain no-repeat; clip-path: none; }
-.gym-pow.g3, .gym-pow.g4 { background: url("/img/fx-ko.png?v=1") center / contain no-repeat; }
+.gym-pow.g3, .gym-pow.g4 { background: url("/img/fx-ko.png?v=2") center / contain no-repeat; }
 
 /* ---------- 15. marks of a fight ----------
    A star where a punch lands in a brawl (brawl.js: pow), stars over one who is knocked out and dust where it
    falls, and the burst behind the big screen's K.O. */
 .pow { position: absolute; z-index: 2; width: calc(var(--f, 4px) * 13); height: calc(var(--f, 4px) * 13); margin: calc(var(--f, 4px) * -6.5) 0 0 calc(var(--f, 4px) * -6.5); background: url("/img/fx-spark.png?v=1") center / contain no-repeat; pointer-events: none; animation: gym-pow 300ms linear forwards; }
-.pow.big { width: calc(var(--f, 4px) * 20); height: calc(var(--f, 4px) * 20); margin: calc(var(--f, 4px) * -10) 0 0 calc(var(--f, 4px) * -10); background-image: url("/img/fx-ko.png?v=1"); }
+.pow.big { width: calc(var(--f, 4px) * 20); height: calc(var(--f, 4px) * 20); margin: calc(var(--f, 4px) * -10) 0 0 calc(var(--f, 4px) * -10); background-image: url("/img/fx-ko.png?v=2"); }
 @keyframes ko-stars { 0%, 12% { opacity: 0; translate: 0 calc(var(--f) * 4); } 20% { opacity: 1; translate: 0 0; } 45% { translate: calc(var(--f) * 1.5) calc(var(--f) * -1); } 70% { opacity: 1; translate: calc(var(--f) * -1.5) calc(var(--f) * -2); } 100% { opacity: 0; translate: 0 calc(var(--f) * -3); } }
 .ft.ko::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--f) * 14); z-index: 3; width: calc(var(--f) * 15); height: calc(var(--f) * 8.5); margin-left: calc(var(--f) * -7.5); background: url("/img/fx-stars.png?v=1") center / contain no-repeat; pointer-events: none; animation: ko-stars 1000ms linear both; }
 @keyframes ko-dust { 0%, 55% { opacity: 0; scale: 0.5; } 62% { opacity: 1; scale: 0.8; } 85% { opacity: 0.9; scale: 1.15; } 100% { opacity: 0; scale: 1.3; } }
 .ft.ko::before { content: ""; position: absolute; left: 50%; bottom: calc(var(--f) * -1); z-index: -1; width: calc(var(--f) * 14); height: calc(var(--f) * 11.5); margin-left: calc(var(--f) * -7); background: url("/img/fx-dust.png?v=1") center bottom / contain no-repeat; transform-origin: 50% 100%; pointer-events: none; animation: ko-dust 1000ms linear both; }
-.hall-ko { background: url("/img/fx-ko.png?v=1") center / auto 96% no-repeat; }
+.hall-ko { background: url("/img/fx-ko.png?v=2") center / auto 96% no-repeat; }
 .hall-ko b { font-size: clamp(20px, min(70cqh, 40cqw), 120px); color: #2B2A45; text-shadow: 0 var(--ln) 0 rgba(255, 246, 214, 0.6); }
 /* the dead screen smokes */
 .power-cut::after { content: ""; position: absolute; right: 8%; top: 6%; width: clamp(18px, 9cqh, 44px); aspect-ratio: 67 / 105; background: url("/img/fx-smoke.png?v=1") center / contain no-repeat; opacity: 0.8; animation: smoke-up 1.8s linear infinite; }
@@ -448,14 +448,14 @@ body::after {
 .night .final-card {
   border: 0 solid transparent;
   background: #15222F;
-  border-image: url("/img/jumbo.png?v=3") 85 98 95 95 / 30px 34px 33px 33px / 12px 14px 14px 14px round;
+  border-image: url("/img/jumbo.png?v=4") 85 98 95 95 / 30px 34px 33px 33px / 12px 14px 14px 14px round;
   box-shadow: none;
   filter: drop-shadow(6px 10px 0 rgba(40, 44, 78, 0.42));
 }
 .night .col.final {
   border: 0 solid transparent;
   background: #6A4E3B url("/img/counter-wood.png?v=1") 0 0 / auto 176px repeat;
-  border-image: url("/img/counter.png?v=1") 62 / 18px / 6px stretch;
+  border-image: url("/img/counter.png?v=2") 62 / 18px / 6px stretch;
   box-shadow: 0 0 0 8px #1A1411, 6px 12px 0 8px rgba(40, 44, 78, 0.38);
 }
 .night .col.final h3, .night .col.final .back, .night .col.final .waiting { color: #F3E3BC; }

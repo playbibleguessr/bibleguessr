@@ -21,7 +21,7 @@ export const ART = {
   creatures: ['/img/fish-1.png?v=1', '/img/fish-2.png?v=1', '/img/fish-3.png?v=1', '/img/fish-4.png?v=1', '/img/fish-5.png?v=1'],
   arena: { wide: '/img/arena-wide.webp?v=1', tall: '/img/arena-tall.webp?v=1' },
   bubble: null,
-  ko: '/img/fx-ko.png?v=1',
+  ko: '/img/fx-ko.png?v=2',
   talk: { body: '/img/fx-talk.png?v=1', tail: '/img/fx-talk-tail.png?v=1' },
   splash: '/img/fx-splash.png?v=1',
   spark: '/img/fx-spark.png?v=1',

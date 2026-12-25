@@ -545,7 +545,7 @@ function arena(e, def) {
 }
 
 const SCENES = {
-  arena: { src: '/img/square.png?v=3', pos: [0.5, 1], art: 3.2, make: arena },
+  arena: { src: '/img/square.png?v=4', pos: [0.5, 1], art: 3.2, make: arena },
   sea: { pos: [0.5, 1], art: 6, make: sea },
   study: { src: '/img/room.webp?v=1', pos: [0.5, 0.62], art: 6, make: study },
   dusk: { src: '/img/stakes-scene.webp?v=1', pos: [0.5, 1], art: 6, make: dusk },

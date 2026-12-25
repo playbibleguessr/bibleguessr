@@ -106,7 +106,7 @@ body[data-view="play"] .bar .tb-reach { display: none; }
   min-height: min(560px, calc(100dvh - var(--bar-h) - 96px));
   margin: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px);
   /* a study at night: the picture fills the stage, cropped at the edges, the window kept in the middle */
-  background: #2A3C4F url("/img/street.png?v=3") center 70% / cover;
+  background: #2A3C4F url("/img/street.png?v=4") center 70% / cover;
   overflow: hidden;
   box-shadow:
     0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line),
@@ -514,9 +514,9 @@ html[lang="en"] .rod-bubble b { font-family: var(--disp); font-size: 34px; text-
 body { background: #2A3C4F; }
 body::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: linear-gradient(rgba(28, 45, 65,  0.1), rgba(28, 45, 65,  0.1)), #2A3C4F url("/img/street.png?v=3") center 62% / cover no-repeat;
+  background: linear-gradient(rgba(28, 45, 65,  0.1), rgba(28, 45, 65,  0.1)), #2A3C4F url("/img/street.png?v=4") center 62% / cover no-repeat;
 }
-:root[data-theme="dark"] body::before { background: linear-gradient(rgba(21, 37, 54,  0.45), rgba(21, 37, 54,  0.45)), #2A3C4F url("/img/street.png?v=3") center 62% / cover no-repeat; }
+:root[data-theme="dark"] body::before { background: linear-gradient(rgba(21, 37, 54,  0.45), rgba(21, 37, 54,  0.45)), #2A3C4F url("/img/street.png?v=4") center 62% / cover no-repeat; }
 .shell { max-width: 1680px; }
 .stage { margin: 0; background: none; box-shadow: none; }
 @media (min-width: 900px) {
