@@ -1235,7 +1235,7 @@ function createAccounts({
     id, code: book.code, name: acct.name || '', an: Number.isInteger(acct.an) ? acct.an : null, since: acct.at,
     methods: [...Object.keys(acct.m || {}), ...(acct.ec ? ['email'] : [])], mail: acct.mail || '',
     coins: st.c, xp: st.xp, level: levelOf(st.xp), road: st.rd, games: st.s.g + st.b.g, wins: st.b.win, friends: book.fr.length,
-    inv: st.inv, by: st.by ? { id: st.by, ok: st.byok } : null,
+    inv: st.inv,
     ban: banOf(acct), mute: live(acct.mute) ? { u: Number(acct.mute.u), w: String(acct.mute.w || '') } : null,
     online, places: tidyPlaces(acct.pl),
   });
@@ -1246,7 +1246,6 @@ function createAccounts({
     const [st, book] = await Promise.all([loadStats(id), loadBook(id)]);
     const card = cardFrom(id, acct, st, book, onlineIds().includes(id));
     // 谁邀请的他：后台单独看一个人时带上邀请人的名字（账号已经删了的写 gone）
-    if (card.by) { const host = await load(card.by.id); card.by = host ? { ...card.by, name: host.name || '' } : { ...card.by, gone: true }; }
     return card;
   }
   async function adminNote(entry) {

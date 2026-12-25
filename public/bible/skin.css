@@ -818,7 +818,7 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 .fr-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .fr-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 4px 10px; }
 .fr-row:nth-child(odd) { background: rgba(107, 90, 67, 0.12); }
-.fr-row img { display: block; width: auto; height: 44px; image-rendering: pixelated; flex: none; }
+.fr-row > img { display: block; width: auto; height: 44px; image-rendering: pixelated; flex: none; }
 .fr-name { flex: 1 1 auto; min-width: 0; font-size: var(--t-s); line-height: 1.2; overflow-wrap: anywhere; }
 .fr-lv { flex: none; font-size: 14px; color: var(--paper-quiet); white-space: nowrap; }
 .fr-row .btn, .fr-row .acct-link { flex: none; }

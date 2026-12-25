@@ -167,7 +167,6 @@
         h('div', {}, h('dt', {}, '冠军之路'), h('dd', {}, `${p.road} / 16`)),
         h('div', {}, h('dt', {}, '好友'), h('dd', {}, fmt(p.friends))),
         h('div', {}, h('dt', {}, '邀请到的人'), h('dd', {}, fmt(p.inv || 0))),
-        h('div', {}, h('dt', {}, '谁邀请的'), h('dd', { class: 'txt' }, !p.by ? '—' : `${p.by.gone ? '（账号已删）' : (p.by.name || '（还没起名字）')}${p.by.ok ? '' : '，还没打完第一局'}`)),
         h('div', {}, h('dt', {}, '注册'), h('dd', { class: 'txt' }, p.since ? new Date(Date.parse(p.since)).toLocaleDateString('zh-CN') : '—')),
         h('div', { class: 'wide' }, h('dt', {}, '登录方式'), h('dd', {}, [p.methods.map((m) => WAYS[m] || m).join('、') || '—', p.mail ? `（${p.mail}）` : ''].join(''))),
         h('div', { class: 'wide' }, h('dt', {}, '最近登录的地方'), places(p).length

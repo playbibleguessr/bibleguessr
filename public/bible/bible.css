@@ -615,12 +615,12 @@ body[data-view="play"] .hud {
 .coin-nudge::after { content: ""; position: absolute; left: calc(var(--tail, 50%) - 8px); top: -8px; width: 16px; height: 8px;
   background: #F7EBCB; clip-path: polygon(10px 0px, 10px 2px, 12px 2px, 12px 4px, 14px 4px, 14px 6px, 16px 6px, 16px 8px, 0px 8px, 0px 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0px); }
 .coin-nudge button { margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.coin-nudge-go { padding: 7px 4px 8px 12px; font-size: var(--t-s); line-height: 1.25; text-align: left; white-space: nowrap; }
+.coin-nudge-go { max-width: 250px; padding: 7px 4px 8px 12px; font-size: var(--t-s); line-height: 1.25; text-align: left; text-wrap: balance; }
 .coin-nudge-go:hover, .coin-nudge-go:focus-visible { color: #A3471F; }
 .coin-nudge-no { display: grid; place-items: center; flex: none; width: 30px; padding: 0; color: #7A6450; }
 .coin-nudge-no:hover, .coin-nudge-no:focus-visible { color: #A3471F; }
 .coin-nudge button:focus-visible { outline: 2px solid #A3471F; outline-offset: -4px; }
 .coin-nudge-go:active, .coin-nudge-no:active { transform: translateY(1px); }
 @keyframes coin-nudge-bob { 0% { transform: translateY(0); } 25% { transform: translateY(-2px); } 50% { transform: translateY(-4px); } 75% { transform: translateY(-2px); } }
-@media (max-width: 640px) { .coin-nudge-go { padding: 6px 2px 7px 10px; font-size: 13px; white-space: normal; } .coin-nudge-no { width: 26px; } }
+@media (max-width: 640px) { .coin-nudge-go { max-width: 220px; padding: 6px 2px 7px 10px; font-size: 13px; } .coin-nudge-no { width: 26px; } }
 @media (prefers-reduced-motion: reduce) { .coin-nudge { animation: none; } }
