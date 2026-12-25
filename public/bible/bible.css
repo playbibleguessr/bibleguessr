@@ -31,6 +31,19 @@ body > .shell { position: relative; z-index: 1; }
 .bar-invite .btn { flex: none; min-height: 0; }
 .bar-invite .tb-btn { flex: none; }
 @media (prefers-reduced-motion: reduce) { .bar-invite { animation: none; } }
+/* someone who came by an invite link (app.js: refCall): who invited them on the first line, what signing up does for
+   that friend under it */
+.bar-invite.ref-call { inset: 100% 0 auto 0; min-height: 100%; padding-block: 6px; z-index: 30; box-shadow: inset 0 calc(var(--ln) * -1) 0 0 #1B3A40, 0 4px 0 0 rgba(0, 0, 0, 0.25); }
+.bar-invite.ref-call p { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: calc(var(--px) * 2); row-gap: 2px; }
+.bar-invite.ref-call p small { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--t-s); line-height: 1.15; color: #CFE6E2; }
+/* it hangs just under the bar rather than over it, so the language, sound and sign-in keys stay in reach; it is shown
+   on the menus only, so what it covers there is never a verse. On a phone the words wrap */
+@media (max-width: 640px) {
+  .bar-invite.ref-call { gap: calc(var(--px) * 2); padding: 6px calc(var(--px) * 2); }
+  .bar-invite.ref-call p { display: block; font-size: var(--t-s); line-height: 1.25; white-space: normal; }
+  .bar-invite.ref-call p b { margin-right: 0.4em; }
+  .bar-invite.ref-call p small { display: block; margin-top: 2px; overflow: visible; font-size: 12px; }
+}
 .bar-left { justify-self: start; display: flex; align-items: center; gap: calc(var(--px) * 3); min-width: 0; }
 .bar-home[hidden] { display: none; }
 /* the two keys that reach us, beside the language and the sound (app.js: paintReach; the user's wish, 2026-12-15):

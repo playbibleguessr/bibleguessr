@@ -817,7 +817,37 @@ function createAccounts({
       await saveStats(id, st);
       return { ok: true };
     });
-    return json(res, out.error ? 409 : 200, out.error ? out : { ok: true, name: host.name || '' });
+    if (out.error) return json(res, 409, out);
+    // 被邀请的人和邀请他的人自动成为好友（2026-12-24 用户要的）；谁的好友满了就不加，邀请照样算
+    const friends = await befriend(id, from).catch((err) => { log(`账号：邀请后加好友没成：${String(err && err.message).slice(0, 120)}`); return false; });
+    return json(res, 200, { ok: true, name: host.name || '', friends });
+  }
+  // 两个人直接成为好友（不用发请求）：已经是好友就什么也不做；任何一边满了就不加，回 false
+  async function befriend(a, b) {
+    if (a === b) return false;
+    await myBook(a); await myBook(b);      // 好友名单里只显示有好友码的人，所以两边先都给一个
+    return both(a, b, async () => {
+      const x = await loadBook(a), y = await loadBook(b);
+      if (x.fr.includes(b) && y.fr.includes(a)) return true;
+      if ((!x.fr.includes(b) && x.fr.length >= FRIENDS_MAX) || (!y.fr.includes(a) && y.fr.length >= FRIENDS_MAX)) return false;
+      x.in = without(x.in, b); x.out = without(x.out, b); y.in = without(y.in, a); y.out = without(y.out, a);
+      if (!x.fr.includes(b)) x.fr.push(b);
+      if (!y.fr.includes(a)) y.fr.push(a);
+      await saveBook(a, x);
+      await saveBook(b, y);
+      return true;
+    });
+  }
+  // 拿着邀请链接还没登录的人：页面问这个码是谁的，好在顶上写「某某邀请你来」。只给名字、小动物和穿着
+  // （和发好友请求时对方看得到的差不多）；没有这个码回 404
+  const refLookPerIp = limiter(30, 600000, now);
+  async function inviteWho(req, res, url) {
+    if (!refLookPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    const code = tidyCode(url.searchParams.get('code'));
+    const from = code ? await kv.get(`bg:fc:${code}`) : null;
+    const [p] = from ? await people([from]) : [];
+    if (!p) return json(res, 404, { error: 'none' });
+    return json(res, 200, { name: p.name, an: p.an, wear: p.wear });
   }
   // 商店里系列那一页要的：我的邀请码、邀请到了几个、每一档要几个人
   const seriesView = async (id, st) => ({ id: SERIES, code: (await myBook(id)).code, n: st.inv, tiers: TIERS.map((t) => ({ n: t.n, ids: t.ids.filter(hung) })).filter((t) => t.ids.length) });
@@ -1202,6 +1232,7 @@ function createAccounts({
     id, code: book.code, name: acct.name || '', an: Number.isInteger(acct.an) ? acct.an : null, since: acct.at,
     methods: [...Object.keys(acct.m || {}), ...(acct.ec ? ['email'] : [])], mail: acct.mail || '',
     coins: st.c, xp: st.xp, level: levelOf(st.xp), road: st.rd, games: st.s.g + st.b.g, wins: st.b.win, friends: book.fr.length,
+    inv: st.inv, by: st.by ? { id: st.by, ok: st.byok } : null,
     ban: banOf(acct), mute: live(acct.mute) ? { u: Number(acct.mute.u), w: String(acct.mute.w || '') } : null,
     online, places: tidyPlaces(acct.pl),
   });
@@ -1210,7 +1241,10 @@ function createAccounts({
     const acct = await load(id);
     if (!acct) return null;
     const [st, book] = await Promise.all([loadStats(id), loadBook(id)]);
-    return cardFrom(id, acct, st, book, onlineIds().includes(id));
+    const card = cardFrom(id, acct, st, book, onlineIds().includes(id));
+    // 谁邀请的他：后台单独看一个人时带上邀请人的名字（账号已经删了的写 gone）
+    if (card.by) { const host = await load(card.by.id); card.by = host ? { ...card.by, name: host.name || '' } : { ...card.by, gone: true }; }
+    return card;
   }
   async function adminNote(entry) {
     let list = [];
@@ -1243,6 +1277,20 @@ function createAccounts({
         st[key] = Math.min(1e9, Math.max(0, was + n));
         await saveStats(id, st);
         return st[key] - was;
+      });
+      note = { do: act, n: got };
+    } else if (act === 'inv') {
+      // 邀请人数：加或者减；减到某一档以下，那一档的衣服收回（穿着的脱下）
+      const n = intIn(body.n, -INVITE_MAX, INVITE_MAX);
+      if (!n) return { status: 400, out: { error: 'n' } };
+      const got = await inTurn(id, async () => {
+        const st = await loadStats(id);
+        const was = st.inv;
+        st.inv = Math.min(INVITE_MAX, Math.max(0, was + n));
+        for (const it of SERIES_ITEMS) if (st.inv < it.need && st.own.includes(it.id)) { st.own = st.own.filter((x) => x !== it.id); if (st.on[it.kind] === it.id) delete st.on[it.kind]; }
+        grantSeries(st);
+        await saveStats(id, st);
+        return st.inv - was;
       });
       note = { do: act, n: got };
     } else if (act === 'ban' || act === 'mute') {
@@ -1348,6 +1396,7 @@ function createAccounts({
         if (p === '/auth/friends') return await friends(req, res);
         if (p === '/auth/shop') return await shop(req, res);
         if (p === '/auth/friend') return await friendCard(req, res, url);
+        if (p === '/auth/invite') return await inviteWho(req, res, url);
         if (p === '/auth/name') {
           if (!friendPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
           const n = String(url.searchParams.get('n') || '').slice(0, 60);

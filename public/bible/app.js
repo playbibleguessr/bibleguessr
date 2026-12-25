@@ -55,6 +55,8 @@ const store = {
 // account, and only once that account has finished a game (site/accounts.js: inviteDo, SERIES). The address loses
 // the code at once, so it is not shared on by mistake.
 const REF_KEY = 'clack-bible-ref';
+const REF_VIEWS = ['menu', 'setup', 'rooms'];      // where the link's strip may show (refCall)
+let refEl = null, refWho = null, refAsking = false;
 {
   const q = new URLSearchParams(location.search);
   if (q.has('i')) {
@@ -205,7 +207,8 @@ const T = {
     askIn: 'Invite friends', ask: 'Invite', asked: 'Invited', offline: 'Offline', askNone: 'No friends yet. Add one with a friend code on your profile.',
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
-    refIn: '{name} invited you. Finish one game and it counts for them', guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
+    refIn: '{name} invited you. Finish one game and it counts for them', refPal: 'You and {name} are now friends. Finish one game to unlock an outfit for them',
+    refYou: 'invited you to Bible Guessr', refWhy: 'Sign up and finish one game to unlock an outfit for them', refGo: 'Sign up', refNo: 'Not now', friendWord: 'your friend', guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
     room: 'Room', roomOf: "{n}'s room", rnEdit: 'Rename the room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
@@ -259,7 +262,8 @@ const T = {
     askIn: '邀请好友', ask: '邀请', asked: '已邀请', offline: '不在线', askNone: '还没有好友。到个人主页的「好友」里用好友码添加。',
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
-    refIn: '你是 {name} 邀请来的，打完一局就帮对方算上一个', guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
+    refIn: '你是 {name} 邀请来的，打完一局就帮对方算上一个', refPal: '你和 {name} 已经是好友了。打完一局，就能帮 TA 解锁新衣服',
+    refYou: '邀请你来玩 Bible Guessr', refWhy: '注册并打完一局，就能帮 TA 解锁新衣服', refGo: '注册', refNo: '先不了', friendWord: '邀请你的朋友', guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
     room: '房间号', roomOf: '{n}的房间', rnEdit: '修改房间名', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
@@ -513,7 +517,7 @@ function askHome() {
 barName.addEventListener('click', askHome);
 barName.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); askHome(); } });
 document.addEventListener('pointerdown', (e) => { if (homeAsk && e.target instanceof Node && !homeAsk.contains(e.target) && !barName.contains(e.target)) dropHomeAsk(); }, true);
-const paintBar = barTools({ onLang: (next) => { lang = next; closeSpan(); dropHomeAsk(); paintHome(); paintReach(); paintAccount(); paintShopKey(); freeDeck(); render(); chat.words(); papers.refresh(); share.refresh(); if (account) account.refresh(); if (shop) shop.refresh(); } });
+const paintBar = barTools({ onLang: (next) => { lang = next; closeSpan(); dropHomeAsk(); paintHome(); paintReach(); paintAccount(); paintShopKey(); freeDeck(); render(); chat.words(); papers.refresh(); share.refresh(); if (account) account.refresh(); if (shop) shop.refresh(); if (refEl) { dropRefCall(); refCall(); } } });
 window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(); scene.draw(); if (rod) rod.refresh(); brawl.refresh(); });
 
 // ---------- state ----------
@@ -575,6 +579,7 @@ function setView(v, css = v) {
   if (css !== 'final') share.close();      // the sheet that passes a result on belongs to the last screen
   if (account && (v === 'play' || v === 'brawl' || v === 'final')) account.close();      // a round starting puts the account sheet away
   if (shop && (v === 'play' || v === 'brawl' || v === 'final')) shop.close();
+  if (REF_VIEWS.includes(v)) setTimeout(refCall, 0); else dropRefCall();      // the invite link's strip is for the menus only
   // a brawl's results: the server has written it up, so my purse is read again (and what it gained is said)
   if (account && v === 'brawl' && css === 'final' && fresh !== null && document.body.dataset.view !== 'final') setTimeout(() => account.pull(true), 1500);
   S.view = v;
@@ -751,6 +756,7 @@ account = createAccount({
     paintAccount(); paintShopKey(); tellConnection().then(paintWear);
     stayLive();
     sendRef();
+    refCall();
     if (!signedIn()) dropInvite();
     if (!signedIn() || !wasSignedIn) S.roadAt = null;      // the road's progress is an account's: another's is never shown
     learnRoad();
@@ -795,8 +801,41 @@ async function sendRef() {
     if (res.status === 401 || res.status === 429 || res.status >= 500) return;
     const d = await res.json().catch(() => ({}));
     store.set(REF_KEY, null);
-    if (res.ok && typeof d.name === 'string' && d.name) toast(t('refIn', { name: d.name.slice(0, 14) }), 3600);
+    dropRefCall();
+    if (res.ok) toast(t(d.friends ? 'refPal' : 'refIn', { name: (typeof d.name === 'string' && d.name.slice(0, 14)) || t('friendWord') }), 4200);
   } catch { /* the next sign-in tries again */ } finally { refSending = false; }
+}
+// Someone who came by an invite link and is not signed in: a strip over the bar says who invited them and what
+// signing up does for that friend, with a key to the sign-in sheet and one that puts it away for good (2026-12-24,
+// the user's wish). Like a friend's call into a room it lies over the bar and nothing else, never over a verse; it is
+// shown on the menus only and leaves when a game starts, when they sign in, or when they put it away.
+function dropRefCall() { if (refEl) { refEl.remove(); refEl = null; } }
+async function refCall() {
+  const r = store.get(REF_KEY, null);
+  if (signedIn()) { dropRefCall(); return; }
+  if (!r || typeof r.c !== 'string' || r.no || refEl || inviteEl || !account || !account.offered() || !REF_VIEWS.includes(S.view)) return;
+  if (!(Date.now() - Number(r.t) < 14 * 86400000)) { store.set(REF_KEY, null); return; }
+  if (!refWho || refWho.c !== r.c) {
+    if (refAsking) return;
+    refAsking = true;
+    try {
+      const res = await fetch(`/auth/invite?code=${encodeURIComponent(r.c)}`, { cache: 'no-store' });
+      if (res.status === 404) { store.set(REF_KEY, null); return; }      // no such code (the account is gone): nothing to say
+      if (!res.ok) return;
+      const d = await res.json();
+      refWho = { c: r.c, name: typeof d.name === 'string' ? d.name : '', an: Number.isInteger(d.an) ? d.an : 0, w: d.wear && typeof d.wear === 'object' ? d.wear : null };
+    } catch { return; } finally { refAsking = false; }
+    if (refEl || signedIn() || !REF_VIEWS.includes(S.view) || !$('#bar')) return;
+  }
+  const name = palName(refWho);
+  refEl = document.createElement('div');
+  refEl.className = 'bar-invite ref-call';
+  refEl.setAttribute('role', 'dialog');
+  refEl.setAttribute('aria-label', `${name} ${t('refYou')}`);
+  refEl.innerHTML = `<i class="tb-face">${fighterHTML(refWho.an, '', false, refWho.w)}</i><p><b translate="no">${esc(name)}</b><span>${esc(t('refYou'))}</span><small>${esc(t('refWhy'))}</small></p><button class="btn small gold" id="ref-go" type="button">${esc(t('refGo'))}</button><button class="tb-btn" id="ref-no" type="button" aria-label="${esc(t('refNo'))}" title="${esc(t('refNo'))}">${icon('cross', 18)}</button>`;
+  $('#bar').append(refEl);
+  $('#ref-no', refEl).addEventListener('click', () => { sound.play('back'); store.set(REF_KEY, { ...store.get(REF_KEY, r), no: true }); dropRefCall(); });
+  $('#ref-go', refEl).addEventListener('click', () => { sound.play('select'); account.show(); });
 }
 // The live connection (rooms, brawls) is told who I am whenever that changes, so a finished brawl lands on my profile.
 // A connection made later carries the sign-in cookie by itself.

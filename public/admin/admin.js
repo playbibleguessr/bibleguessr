@@ -4,7 +4,7 @@
   const $ = (s) => document.querySelector(s);
   const ANIMALS = ['柯基', '猫', '兔子', '仓鼠', '企鹅', '熊猫', '青蛙', '鸭子', '狮子', '小羊', '狐狸', '浣熊', '考拉', '小猪', '水獭', '刺猬'];
   const WAYS = { google: 'Google', discord: 'Discord', email: '邮箱' };
-  const ACTS = { coins: '金币', xp: '经验', ban: '封禁', unban: '解封', mute: '禁言', unmute: '解除禁言', name: '清空名字' };
+  const ACTS = { coins: '金币', xp: '经验', inv: '邀请人数', ban: '封禁', unban: '解封', mute: '禁言', unmute: '解除禁言', name: '清空名字' };
   const fmt = (n) => Number(n || 0).toLocaleString('zh-CN');
   const when = (ms) => new Date(ms).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
   const until = (u) => (Number(u) === 0 ? '永久' : `到 ${when(u)}`);
@@ -139,7 +139,7 @@
       const send = (sign) => {
         const n = Math.trunc(Number(input.value));
         if (!Number.isFinite(n) || n <= 0) { paintCard(current, '请填一个大于 0 的整数', true); return; }
-        act({ do: key, n: sign * n }, sign < 0 ? `从 ${nameOf(p)} 扣掉 ${fmt(n)} ${label}？` : '');
+        act({ do: key, n: sign * n }, sign < 0 ? (key === 'inv' ? `把 ${nameOf(p)} 的邀请人数减 ${fmt(n)}？不够数的那几档衣服会收回。` : `从 ${nameOf(p)} 扣掉 ${fmt(n)} ${label}？`) : '');
       };
       return h('div', { class: 'act' },
         h('h3', {}, label),
@@ -166,6 +166,8 @@
         h('div', {}, h('dt', {}, '打过的局'), h('dd', {}, fmt(p.games))),
         h('div', {}, h('dt', {}, '冠军之路'), h('dd', {}, `${p.road} / 16`)),
         h('div', {}, h('dt', {}, '好友'), h('dd', {}, fmt(p.friends))),
+        h('div', {}, h('dt', {}, '邀请到的人'), h('dd', {}, fmt(p.inv || 0))),
+        h('div', {}, h('dt', {}, '谁邀请的'), h('dd', { class: 'txt' }, !p.by ? '—' : `${p.by.gone ? '（账号已删）' : (p.by.name || '（还没起名字）')}${p.by.ok ? '' : '，还没打完第一局'}`)),
         h('div', {}, h('dt', {}, '注册'), h('dd', { class: 'txt' }, p.since ? new Date(Date.parse(p.since)).toLocaleDateString('zh-CN') : '—')),
         h('div', { class: 'wide' }, h('dt', {}, '登录方式'), h('dd', {}, [p.methods.map((m) => WAYS[m] || m).join('、') || '—', p.mail ? `（${p.mail}）` : ''].join(''))),
         h('div', { class: 'wide' }, h('dt', {}, '最近登录的地方'), places(p).length
@@ -176,6 +178,7 @@
       h('div', { class: 'acts' },
         amount('coins', '金币', [100, 500, 1000]),
         amount('xp', '经验', [500, 2000, 10000]),
+        amount('inv', '邀请人数（围炉系列：3 / 5 / 10 人解锁）', [1, 3, 5]),
         h('div', { class: 'act wide' },
           h('h3', {}, '禁言和封禁'),
           why,
@@ -196,7 +199,7 @@
     const d = await api('log');
     if (!d.log) return;
     $('#log').replaceChildren(...(d.log.length ? d.log.map((e) => {
-      const what = e.do === 'coins' || e.do === 'xp' ? `${ACTS[e.do]} ${e.n > 0 ? '+' : ''}${fmt(e.n)}` : e.do === 'ban' || e.do === 'mute' ? `${ACTS[e.do]} ${until(e.u)}` : ACTS[e.do] || e.do;
+      const what = e.do === 'coins' || e.do === 'xp' || e.do === 'inv' ? `${ACTS[e.do]} ${e.n > 0 ? '+' : ''}${fmt(e.n)}` : e.do === 'ban' || e.do === 'mute' ? `${ACTS[e.do]} ${until(e.u)}` : ACTS[e.do] || e.do;
       return h('li', {},
         h('time', {}, when(e.t)),
         h('button', { type: 'button', class: 'link', on: { click: () => open(e.id) } }, e.name || e.code || e.id),
