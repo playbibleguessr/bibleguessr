@@ -640,10 +640,11 @@ function createAccounts({
   //   自己邀请自己、一个账号被邀请两次、老账号都不算。这样开小号刷，每个小号也得真的打完一局。
   // 衣服的图装好了才上货架（public/img/fit/ 里有这一套猫站着的图），所以图还没生成的时候系列不出现；
   // 人数照样记着，图一装上，够数的人读到数据时自动拿到（tidyStats）。
-  // fit22 背带裤 / fit23 小红雨衣（3 人）、fit24 睡衣 / fit25 远足（5 人）、fit26 毛线衫 / fit27 采蘑菇（10 人）：用户的 W88–W93
+  // fit22 背带裤 / fit23 小红雨衣 / fit28 小画家（3 人）、fit24 睡衣 / fit25 远足 / fit29 露营（5 人）、fit26 毛线衫 / fit27 采蘑菇 / fit30 报佳音（10 人）：
+  // 用户的 W88–W93，后三套是 W94–W96（同一天加的，每档一套）。已经够数的人下次读数据时自动拿到新的那套（grantSeries）
   const SERIES = 'hearth';
   const INVITE_DAYS = 7, INVITE_SAID = 3, INVITE_MAX = 100000;
-  const TIERS = [{ n: 3, ids: ['fit22', 'fit23'] }, { n: 5, ids: ['fit24', 'fit25'] }, { n: 10, ids: ['fit26', 'fit27'] }];
+  const TIERS = [{ n: 3, ids: ['fit22', 'fit23', 'fit28'] }, { n: 5, ids: ['fit24', 'fit25', 'fit29'] }, { n: 10, ids: ['fit26', 'fit27', 'fit30'] }];
   const FIT_DIR = path.join(__dirname, 'public', 'img', 'fit');
   const hung = (id) => { try { return fs.existsSync(path.join(FIT_DIR, `${id}-cat-s.png`)); } catch { return false; } };
   const SERIES_ITEMS = TIERS.flatMap((t) => t.ids.filter(hung).map((id) => ({ id, kind: 'fit', price: null, series: SERIES, need: t.n })));

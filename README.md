@@ -485,3 +485,4 @@ Deep Cut 里一个答案第一次出现时，服务器问 Claude 它算不算、
   - 后台：玩家卡片多了「邀请到的人」（「谁邀请的」那一行用户让删掉了），可以加减邀请人数（`do: 'inv'`）；减到某档以下，那档的衣服收回，穿着的脱下。记录里写成「邀请人数 ±n」。
 - 同一天又加：主菜单金币下面的邀请小气泡（app.js `paintNudge`，`.coin-nudge`）。登录了、至少打完过一局、围炉系列还没拿全的人才看到（服务器在 `/auth/me` 里给 `nudge`，accounts.js `nudgeOf`）。气泡一格一格上下浮动；点字打开商店的围炉系列（`shop.show('series')`）；✕ 是永久关掉，按账号记在这台浏览器的 `clack-bible-nudge-off` 里。只在主菜单出现，房间邀请条盖住顶栏时让开。
 - 修：好友列表里没穿衣服的小动物显示得比穿衣服的小，是 skin.css 早年好友行的 `.fr-row img { height: 44px }` 压的；改成只管 `.fr-row > img`。英文邀请气泡太长出框：气泡文字最多 250px（手机 220px）宽，自动折两行。
+- 同一天装好用户的 W94–W96（`assets-in/outfits/w94-painter.webp` / `w95-camper.webp` / `w96-caroler.webp`）为 fit28 小画家 / fit29 露营 / fit30 报佳音，分别加进邀请 3 / 5 / 10 人那一档（TIERS），每档三套；已经够数的人下次读数据时自动拿到。注意 fit29 原图里考拉和猪没戴帽子。

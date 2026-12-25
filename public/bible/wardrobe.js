@@ -20,10 +20,10 @@ export const KINDS = ['fit'];
 export const PAD_X = 112;      // clear room left and right of the animal's own picture
 export const PAD_T = 110;      // and over its head
 
-export const FITS = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6', 'fit7', 'fit8', 'fit9', 'fit10', 'fit11', 'fit12', 'fit13', 'fit14', 'fit15', 'fit16', 'fit17', 'fit18', 'fit19', 'fit20', 'fit21', 'fit22', 'fit23', 'fit24', 'fit25', 'fit26', 'fit27'];
+export const FITS = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6', 'fit7', 'fit8', 'fit9', 'fit10', 'fit11', 'fit12', 'fit13', 'fit14', 'fit15', 'fit16', 'fit17', 'fit18', 'fit19', 'fit20', 'fit21', 'fit22', 'fit23', 'fit24', 'fit25', 'fit26', 'fit27', 'fit28', 'fit29', 'fit30'];
 export const NAMES = {
-  zh: { fit1: '冠军', fit2: '牧羊人', fit3: '渔夫', fit4: '牛仔', fit5: '面包师', fit6: '冬日', fit7: '胜利者', fit8: '百夫长', fit9: '木匠', fit10: '东方博士', fit11: '天使', fit12: '法老', fit13: '消防员', fit14: '飞行员', fit15: '海盗', fit16: '大祭司', fit17: '园丁', fit18: '邮差', fit19: '鼓手', fit20: '侦探', fit21: '巨星', fit22: '背带裤', fit23: '小红雨衣', fit24: '睡衣', fit25: '远足', fit26: '毛线衫', fit27: '采蘑菇' },
-  en: { fit1: 'Champion', fit2: 'Shepherd', fit3: 'Fisherman', fit4: 'Cowboy', fit5: 'Baker', fit6: 'Winter', fit7: 'Victor', fit8: 'Centurion', fit9: 'Carpenter', fit10: 'Magi', fit11: 'Angel', fit12: 'Pharaoh', fit13: 'Firefighter', fit14: 'Aviator', fit15: 'Pirate', fit16: 'High Priest', fit17: 'Gardener', fit18: 'Mail Carrier', fit19: 'Drummer', fit20: 'Detective', fit21: 'Superstar', fit22: 'Overalls', fit23: 'Red Raincoat', fit24: 'Pajamas', fit25: 'Hiker', fit26: 'Cozy Knit', fit27: 'Mushroom Picker' },
+  zh: { fit1: '冠军', fit2: '牧羊人', fit3: '渔夫', fit4: '牛仔', fit5: '面包师', fit6: '冬日', fit7: '胜利者', fit8: '百夫长', fit9: '木匠', fit10: '东方博士', fit11: '天使', fit12: '法老', fit13: '消防员', fit14: '飞行员', fit15: '海盗', fit16: '大祭司', fit17: '园丁', fit18: '邮差', fit19: '鼓手', fit20: '侦探', fit21: '巨星', fit22: '背带裤', fit23: '小红雨衣', fit24: '睡衣', fit25: '远足', fit26: '毛线衫', fit27: '采蘑菇', fit28: '小画家', fit29: '露营', fit30: '报佳音' },
+  en: { fit1: 'Champion', fit2: 'Shepherd', fit3: 'Fisherman', fit4: 'Cowboy', fit5: 'Baker', fit6: 'Winter', fit7: 'Victor', fit8: 'Centurion', fit9: 'Carpenter', fit10: 'Magi', fit11: 'Angel', fit12: 'Pharaoh', fit13: 'Firefighter', fit14: 'Aviator', fit15: 'Pirate', fit16: 'High Priest', fit17: 'Gardener', fit18: 'Mail Carrier', fit19: 'Drummer', fit20: 'Detective', fit21: 'Superstar', fit22: 'Overalls', fit23: 'Red Raincoat', fit24: 'Pajamas', fit25: 'Hiker', fit26: 'Cozy Knit', fit27: 'Mushroom Picker', fit28: 'Little Painter', fit29: 'Camper', fit30: 'Caroler' },
 };
 export const kindOf = (id) => String(id).replace(/\d+$/, '');
 export const isItem = (id) => typeof id === 'string' && FITS.includes(id);
@@ -67,6 +67,10 @@ const HAT = {
   fit25: { cat: 1, corgi: 1, duck: 19, fox: 10, frog: 48, hamster: 14, hedgehog: 23, koala: 20, lamb: 32, lion: 20, otter: 37, panda: 16, penguin: 22, pig: 41, rabbit: 1, raccoon: 10 },
   fit26: { cat: 21, corgi: 14, duck: 42, fox: 23, frog: 48, hamster: 42, hedgehog: 27, koala: 36, lamb: 43, lion: 26, otter: 49, panda: 37, penguin: 44, pig: 53, rabbit: 0, raccoon: 35 },
   fit27: { cat: 12, corgi: 1, duck: 32, fox: 8, frog: 48, hamster: 32, hedgehog: 34, koala: 25, lamb: 39, lion: 20, otter: 46, panda: 36, penguin: 42, pig: 39, rabbit: 0, raccoon: 24 },
+  // fit28–fit30: one more for each invite tier (the user's W94–W96, installed 2026-12-24)
+  fit28: { cat: 9, corgi: 2, duck: 26, fox: 12, frog: 37, hamster: 25, hedgehog: 19, koala: 26, lamb: 31, lion: 14, otter: 34, panda: 27, penguin: 30, pig: 40, rabbit: 1, raccoon: 24 },
+  fit29: { cat: 10, corgi: 2, duck: 19, fox: 0, frog: 48, hamster: 23, hedgehog: 8, koala: 2, lamb: 17, lion: 1, otter: 26, panda: 18, penguin: 28, pig: 1, rabbit: 0, raccoon: 11 },
+  fit30: { cat: 0, corgi: 1, duck: 6, fox: 1, frog: 25, hamster: 9, hedgehog: 0, koala: 3, lamb: 8, lion: 0, otter: 14, panda: 6, penguin: 13, pig: 10, rabbit: 0, raccoon: 3 },
   fit20: { cat: 18, corgi: 6, duck: 31, fox: 9, frog: 44, hamster: 32, hedgehog: 20, koala: 27, lamb: 23, lion: 9, otter: 42, panda: 30, penguin: 38, pig: 33, rabbit: 0, raccoon: 22 },
 };
 // the same, for animal FIGHTERS[an] in outfit `key` (0: nothing over the head)
