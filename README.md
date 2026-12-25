@@ -477,3 +477,4 @@ Deep Cut 里一个答案第一次出现时，服务器问 Claude 它算不算、
 - 图装好了才上架：`public/img/fit/fitNN-cat-s.png` 在不在（服务器启动时看）。图没装之前系列整页不出现，但邀请照样记着。
 - 装图时要做：切图进 img/fit/、量 HAT（wardrobe.js 里 fit22–27 现在都是 0）、FAQ 两种语言加一条「邀请朋友」（现在没加，因为玩家还看不到这一页）。
 - 隐私页（邀请记了什么、谁看得到）和条款（刷邀请算作弊）已经写了。
+- 同一天装好了用户的 W88–W93（`assets-in/outfits/w88-overalls.webp` … `w93-mushroom.webp`，照 fit21 的流程：splitboth → outfit `cloth=1` → quant），fit22–fit27 每套 32 张，HAT 量过了。系列这一页现在线上就能看到。常见问题两种语言加了「邀请朋友有什么奖励？」。
