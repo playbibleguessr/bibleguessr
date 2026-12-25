@@ -155,7 +155,7 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 .ref-code b { font-weight: 400; font-size: 30px; line-height: 1; letter-spacing: 0.08em; color: var(--ink); user-select: all; -webkit-user-select: all; }
 .ref-ids { display: grid; gap: 4px; min-width: 0; }
 .ref-count { margin: 0; font-size: var(--t-s); line-height: 1.2; color: #6E5F47; white-space: nowrap; }
-.ref-count b { margin-left: 4px; font-weight: 400; font-size: 26px; line-height: 0.8; color: var(--ink); }
+.ref-count b { text-shadow: none; margin-left: 4px; font-weight: 400; font-size: 26px; line-height: 0.8; color: var(--ink); }
 .shop-ref .shop-act { flex: none; }
 .shop-tier { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 0 0; padding-bottom: 4px; border-bottom: 2px dashed rgba(42, 34, 25, 0.35); font-family: var(--disp); font-size: var(--t-m); line-height: 1.1; }
 .shop-tier b { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; font-size: 22px; line-height: 1; color: #8A7B62; }
@@ -247,7 +247,7 @@ body[data-view="play"] .bar .tb-shop { display: none; }
   border: 13px solid transparent; border-image: url("/img/me-plate.png?v=1") 30 fill / 13px stretch;
 }
 .den-plates li > span { min-width: 0; font-size: 16px; line-height: 1.15; color: #4A3613; }
-.den-plates b { flex: none; font-weight: 400; font-size: 30px; line-height: 0.9; color: var(--ink-m); white-space: nowrap; }
+.den-plates b { flex: none; font-weight: 400; font-size: 30px; line-height: 0.9; color: var(--ink-m); white-space: nowrap; text-shadow: none; }      /* no fake-bold shadow: it doubled the digits (2026-12-24, the user) */
 .den-plates b small { font-size: 0.55em; }
 .den .tape-none { color: #8C7436; }
 .den .acct-how { color: var(--quiet); }

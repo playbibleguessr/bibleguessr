@@ -480,7 +480,7 @@ export function createBrawl(env) {
     paintSkills();
     if (leftMs <= 0 && G.phase === 'ask') {
       // time is up: what I have chosen goes as it is, with or without a rival tapped
-      if (mine() && G.sel.b !== null) punch();
+      if (mine() && G.sel.b !== null) punch(true);
       else { G.phase = 'wait'; G.locked = null; els.rim.classList.remove('on'); paintDeck(); markAll(); }
     }
   }
@@ -1576,7 +1576,7 @@ export function createBrawl(env) {
     go.disabled = G.sel.b === null;
   }
   // With or without a rival chosen: with none, the server picks one of those still standing at random.
-  async function punch() {
+  async function punch(late = false) {
     const p = mine();
     if (!G || G.phase !== 'ask' || !p || G.sel.b === null) return;
     const room = env.room();
@@ -1592,7 +1592,7 @@ export function createBrawl(env) {
     if (el && !reduced) { el.classList.remove('jab'); void el.offsetWidth; el.classList.add('jab'); setTimeout(() => el.classList.remove('jab'), 400); }
     paintDeck();
     markAll();
-    const res = await room.send('bw:answer', { b: G.locked.b, c: G.locked.c, v: G.locked.v, aim });
+    const res = await room.send('bw:answer', { b: G.locked.b, c: G.locked.c, v: G.locked.v, aim, ...(late === true ? { late: true } : {}) });
     if (!G || G.r !== r || G.phase !== 'wait') return;
     if (!res.ok && res.code === 'unavailable' && Date.now() < G.ends) {
       // it never got there: hand the choice back
@@ -1866,5 +1866,6 @@ export function createBrawl(env) {
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && G && G.phase !== 'over') sync(); });
 
-  return { on, sync, render, key, close, refresh() { if (rod) rod.refresh(); }, get active() { return !!G; }, get over() { return !!G && G.phase === 'over'; } };
+  // watching(id): a fight is on and this person is not one of its fighters (their chat gets the [Spectator] tag, 2026-12-24)
+  return { on, sync, render, key, close, refresh() { if (rod) rod.refresh(); }, watching(id) { return !!G && G.phase !== 'over' && !G.pl.has(id); }, get active() { return !!G; }, get over() { return !!G && G.phase === 'over'; } };
 }

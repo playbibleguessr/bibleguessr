@@ -761,9 +761,11 @@ function createAccounts({
       const acc = Math.min(num(e.acc, 200), n);
       const pay = e.pay === undefined ? acc : Math.min(num(e.pay, 200), n);
       const said = Math.min(Math.floor(num(e.said, 200)), n);
+      // tn：算进平均用时的回合（自己按了出拳的；时间到了自动出的拳不算，2026-12-24）。没给就当全算
+      const tn = Math.min(Math.floor(num(e.tn, said)), said);
       const exact = Math.min(Math.floor(num(e.exact, 200)), n);
       const book = Math.max(exact, Math.min(Math.floor(num(e.book, 200)), n));
-      m.g += 1; m.n += n; m.acc = Math.round((m.acc + acc) * 1000) / 1000; m.ms += Math.floor(num(e.ms, said * ROUND_MS_MAX)); m.a += said;
+      m.g += 1; m.n += n; m.acc = Math.round((m.acc + acc) * 1000) / 1000; m.ms += Math.floor(num(e.ms, tn * ROUND_MS_MAX)); m.a += tn;
       m.book += book; m.exact += exact; m.t += Math.floor(num(e.t, Math.max(1, n) * ROUND_T_MAX + 600000));
       const won = mode === 'brawl' && e.win === true;
       if (won) m.win += 1;
@@ -956,7 +958,7 @@ function createAccounts({
     if (!w) return json(res, 401, { error: 'signin' });
     const rounds = body.rounds;
     if (!Array.isArray(rounds) || rounds.length < 1 || rounds.length > SOLO_ROUNDS_MAX) return json(res, 400, { error: 'rounds' });
-    const e = { n: rounds.length, acc: 0, pay: 0, ms: 0, book: 0, exact: 0, said: 0, t: 0 };
+    const e = { n: rounds.length, acc: 0, pay: 0, ms: 0, book: 0, exact: 0, said: 0, tn: 0, t: 0 };
     for (const r of rounds) {
       if (!r || typeof r !== 'object') return json(res, 400, { error: 'rounds' });
       const ms = Number(r.ms);
@@ -964,7 +966,8 @@ function createAccounts({
       if (r.d === null || r.d === undefined) continue;
       if (!Number.isInteger(r.d) || r.d < 0 || r.d >= VERSES) return json(res, 400, { error: 'rounds' });
       e.said += 1;
-      e.ms += Math.min(Math.floor(ms), ROUND_MS_MAX);
+      // late：时间到了自动交上来的，不算用时（2026-12-24）
+      if (r.late !== true) { e.tn += 1; e.ms += Math.min(Math.floor(ms), ROUND_MS_MAX); }
       // z：这一节用了铁拳、书卷没猜对，是 0 分（2026-12-19）：准确率和奖励都按 0 算
       const zero = r.z === true && r.bk !== true && r.d > 0;
       e.acc += zero ? 0 : accFor(r.d);

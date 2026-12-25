@@ -426,7 +426,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         p.stats.acc += p.round.acc;
         p.stats.pay += p.round.pay;
         // 用时只算出了拳的回合：从经文出来到按下出拳（2026-12-19 用户定的）。没出拳的回合没有用时，只在准确率里算 0
-        if (p.ans) { p.stats.said += 1; p.stats.ms += p.round.used; }
+        // 时间到了自动出的拳不算用时（tn 是算了用时的回合数，2026-12-24）
+        if (p.ans) { p.stats.said += 1; if (!p.ans.late) { p.stats.tn += 1; p.stats.ms += p.round.used; } }
         if (rankOf(p.round.tier) >= rankOf('hit')) p.stats.book += 1;      // 书卷对了（普攻或重击）
       }
     }
@@ -452,7 +453,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         // （书卷对了就算，章和节也对的当然也算，用铁拳猜对的也算）、exact 正好猜中那一节的回合数（铁拳猜对书卷按游戏规则是满分，也算）。
         // dmg 和 best（总伤害、最强一击）页面现在不显示了，数还留着
         id: p.id, place: p.place, out: p.out, exact: p.stats.exact, book: p.stats.book, dmg: p.stats.dmg, best: p.stats.best,
-        acc: accPct(p.stats), sec: p.stats.said ? Math.round(p.stats.ms / p.stats.said / 100) / 10 : null,
+        acc: accPct(p.stats), sec: p.stats.tn ? Math.round(p.stats.ms / p.stats.tn / 100) / 10 : null,
         ...(g.teams ? { tm: p.team } : {}),
       })) : null,
     };
@@ -526,10 +527,11 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   }
 
   // 记下一个答案。用了“铁拳”的人只记书卷：章和节交上来也不算
-  const noted = (p, a, at) => (p.fx.fist ? { b: a.b, c: null, v: null, fist: true, at } : { b: a.b, c: a.c, v: a.v, at });
-  function answer(g, p, a) {
+  // late：时间到了才自动出的拳（自己没按出拳键）。照样算答了，但不算进平均用时（2026-12-24 用户：平均用时是自己按下出拳的回合的平均）
+  const noted = (p, a, at, late) => ({ ...(p.fx.fist ? { b: a.b, c: null, v: null, fist: true } : { b: a.b, c: a.c, v: a.v }), at, ...(late ? { late: true } : {}) });
+  function answer(g, p, a, late) {
     if (g.state !== 'ask' || p.ans) return false;
-    p.ans = noted(p, a, now());
+    p.ans = noted(p, a, now(), late);
     send(g, { k: 'in', id: p.id });
     checkAllIn(g);
     return true;
@@ -712,7 +714,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     } else if (tier === 'graze' || tier === 'miss') {
       a = { b: pickOne(wrongBooks), c: null, v: null };
     }
-    if (late) p.ans = noted(p, a, Math.min(now(), g.endsAt)); else answer(g, p, a);
+    if (late) p.ans = noted(p, a, Math.min(now(), g.endsAt), true); else answer(g, p, a);
   }
 
   // ---------- 谁是谁 ----------
@@ -729,7 +731,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       const s = sockOf(p.sid);
       const uid = s ? uidOf(p.sid) : p.uid;
       if (!uid) continue;
-      try { onFinal(uid, { n: p.stats.n, acc: p.stats.acc, pay: p.stats.pay, ms: p.stats.ms, book: p.stats.book, exact: p.stats.exact, said: p.stats.said, t, win: p.place === 1, ...(Number.isInteger(g.road) ? { road: g.road } : {}) }); } catch (e) { log('大乱斗：成绩没交出去：', e && e.message ? e.message : e); }
+      try { onFinal(uid, { n: p.stats.n, acc: p.stats.acc, pay: p.stats.pay, ms: p.stats.ms, tn: p.stats.tn, book: p.stats.book, exact: p.stats.exact, said: p.stats.said, t, win: p.place === 1, ...(Number.isInteger(g.road) ? { road: g.road } : {}) }); } catch (e) { log('大乱斗：成绩没交出去：', e && e.message ? e.message : e); }
     }
   }
   // 上场的人按昵称旁的那个编号认（页面存在浏览器里的），断线重连换了连接也还是他
@@ -831,7 +833,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         players: new Map(), used: new Set(), hex: { blank: new Set(), babel: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
       };
       for (const s of seats) {
-        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, acc: 0, pay: 0, ms: 0, book: 0 } });
+        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: { exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, tn: 0, acc: 0, pay: 0, ms: 0, book: 0 } });
       }
       games.set(p.room, g);
       send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => ({ id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}), ...(s.ch ? { ch: 1 } : {}), ...(teamN ? { tm: s.tm } : {}), ...(s.max ? { mx: s.max } : {}) })), intro: cfg.anim.intro });
@@ -859,7 +861,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (c === null && bk.ch.length === 1) c = 1;
       const v = c !== null && Number.isInteger(p.v) && p.v >= 1 && p.v <= bk.ch[c - 1] ? p.v : null;
       if (typeof p.aim === 'string') me.aim = p.aim.slice(0, 16);
-      return answer(g, me, { b, c, v }) ? { ok: true } : { ok: false, code: 'closed' };
+      return answer(g, me, { b, c, v }, p.late === true) ? { ok: true } : { ok: false, code: 'closed' };
     }));
 
     on('bw:aim', withGame((g, me, p) => {

@@ -25,7 +25,8 @@ const SAY_MS = [2600, 70, 6500];      // a bubble stays this long, plus this for
 
 // the wheel, clockwise from the top. Each is a single character (nothing joined with a zero-width joiner, which
 // the server's tidying would break apart). No rainbow (the user, 2026-12-16).
-export const EMOJI = ['\u{1F44D}', '\u{1F602}', '\u{1F62E}', '\u{1F62D}', '\u{1F621}', '\u{1F525}', '\u{1F94A}', '\u{1F64F}'];
+// 👍 😂 🥸 🗿 🤡 🔥 🥊 🙏 (2026-12-24, the user: a few funnier ones, nothing rude; 😮 😭 😡 went)
+export const EMOJI = ['\u{1F44D}', '\u{1F602}', '\u{1F978}', '\u{1F5FF}', '\u{1F921}', '\u{1F525}', '\u{1F94A}', '\u{1F64F}'];
 const tidy = (raw) => Array.from(String(raw ?? '').replace(/\s+/g, ' ').trim()).slice(0, MAX).join('');
 
 // stage: the hall's own box (the dock is hung in it) · ring: where the fighters are drawn · t: the words ·
@@ -282,6 +283,12 @@ export function createChat({ stage, ring, t, send }) {
     const s = document.createElement('span');
     s.textContent = text;
     if (EMOJI.includes(text)) s.className = 'emo';
+    if (who.tag) {      // a spectator speaking during a fight: [观战] before the name
+      const i = document.createElement('i');
+      i.className = 'chat-tag';
+      i.textContent = `[${who.tag}]`;
+      p.append(i);
+    }
     p.append(b, s);
     log.appendChild(p);
     while (log.children.length > KEEP) log.firstElementChild.remove();

@@ -222,7 +222,7 @@ const T = {
     bookBtn: 'Flip to another verse',
     hpOpt: 'Health', hpTeam: 'Team health', secOpt: 'Round time', hpChip: '{n} HP', enter: 'Enter room', toMenu: 'Main menu',
     vis: 'Show this room on the room board', v_pub: 'Public', v_priv: 'Private',
-    rb_new: 'Create room', rb_join: 'Join', rb_watch: 'Watch', rb_full: 'Full', rb_round: 'Round {n}', rb_none: 'No rooms open yet', rb_open: 'Waiting for fighters', rb_play: 'Fighting now',
+    rb_new: 'Create room', rb_join: 'Join', rb_watch: 'Watch', chatWatch: 'Spectator', rb_full: 'Full', rb_round: 'Round {n}', rb_none: 'No rooms open yet', rb_open: 'Waiting for fighters', rb_play: 'Fighting now',
     brawl: 'Multiplayer', brawlSub: '2 to 8 players', m_brawl: 'Multiplayer',
     gm: 'Mode', gm_ffa: 'Brawl', gm_teams: 'Team Duel', gm_royale: 'Battle Royale', swap: 'Switch teams', oneTeam: 'Both teams need a fighter: switch teams or add CPU fighters',
     fighter: 'Your fighter', bots: 'CPU fighters', cpu: 'CPU {n}', cpus: 'CPU ×{n}',
@@ -277,7 +277,7 @@ const T = {
     bookBtn: '翻到另一节',
     hpOpt: '血量', hpTeam: '队伍血量', secOpt: '每回合时间', hpChip: '{n} 血', enter: '进入房间', toMenu: '回主菜单',
     vis: '在房间列表里显示这个房间', v_pub: '公开', v_priv: '不公开',
-    rb_new: '创建房间', rb_join: '加入', rb_watch: '观战', rb_full: '已满', rb_round: '第 {n} 回合', rb_none: '还没有人开房间', rb_open: '等人中', rb_play: '对战中',
+    rb_new: '创建房间', rb_join: '加入', rb_watch: '观战', chatWatch: '观战', rb_full: '已满', rb_round: '第 {n} 回合', rb_none: '还没有人开房间', rb_open: '等人中', rb_play: '对战中',
     brawl: '多人模式', brawlSub: '2–8 人对战', m_brawl: '多人模式',
     gm: '玩法', gm_ffa: '大乱斗', gm_teams: '队伍对决', gm_royale: '大逃杀', swap: '换队', oneTeam: '两队都要有人：换队，或者加电脑对手',
     fighter: '你的拳手', bots: '电脑对手', cpu: '电脑 {n}', cpus: '电脑 ×{n}',
@@ -1556,6 +1556,7 @@ function finishGame() {
     for (const r of S.rounds) {
       rec.n += 1;
       const row = { d: Number.isInteger(r.guess) && Number.isInteger(r.d) ? r.d : null, ms: Math.round(r.ms || 0), bk: false };
+      if (r.late) row.late = true;      // the clock ran out: answered, but no time for the average
       if (r.zero) row.z = true;      // an Ironfist on the wrong book: nothing (the profile's accuracy counts it as 0 too)
       // an Ironfist on the right book is full marks in the game, so the profile counts it as the very verse: 100%, a
       // correct verse and a correct book (2026-12-23, the user: the same as multiplayer and the road, brawl.js accOf)
@@ -1902,6 +1903,7 @@ async function showVerse(q) {
   if (texts.has(q)) return;
   const ok = await loadVerses([q]);
   if (S.play !== p || S.view !== 'play') return;
+  if (p.phase === 'ask') p.at = Math.max(p.at, Date.now() - (p.ends ? LEAD_MS : 0));      // the time starts when the words are up, not before they came
   p.failed = !ok;
   paintStage();
 }
@@ -2268,6 +2270,7 @@ function lockIn(timedOut) {
   p.guess = guess;
   p.locked = { ...p.sel };
   p.lockAt = Date.now();      // when the punch was thrown (or the clock ran out): the profile's answer time ends here
+  p.late = !!timedOut;      // the clock ran out and took what was chosen: not counted in the average time (2026-12-24)
   if (S.mode === 'solo') { clearInterval(ticker); soloLock(guess); return; }
   sound.play('land');
   buzz('tap');
@@ -2321,7 +2324,7 @@ function reveal(result) {
   // ms: how long this verse took me, from the moment it was up to the punch (2026-12-19, the user's rule: not to the
   // answer coming in; the profile's average time, solo only; the server counts it only for verses I answered)
   const shut = p.lockAt || Date.now();
-  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked, zero: !!p.fist && !!result.mine && bible.refAt(result.mine.g).b !== bible.refAt(result.truth).b, fist: !!p.fist && !!result.mine && bible.refAt(result.mine.g).b === bible.refAt(result.truth).b, ms: Math.max(0, shut - (p.at || shut) - (p.ends ? LEAD_MS : 0)) });
+  S.rounds.push({ r: p.r, truth: result.truth, guess: result.mine ? result.mine.g : null, d: result.mine ? result.mine.d : null, s: gained, sel: p.locked, zero: !!p.fist && !!result.mine && bible.refAt(result.mine.g).b !== bible.refAt(result.truth).b, fist: !!p.fist && !!result.mine && bible.refAt(result.mine.g).b === bible.refAt(result.truth).b, ms: Math.max(0, shut - (p.at || shut) - (p.ends ? LEAD_MS : 0)), late: !!p.late });
   S.total = S.mode === 'solo' ? before + gained : myTotalFromState();
   renderPlay();
   stepIn($('#result'), $('.deck'));
@@ -2701,7 +2704,10 @@ function enterRoom(room, code, asHost) {
     const pr = (from && from.presence) || {};
     // somebody with no name is not a player of this page's making (everyone here gives a name on the way in): not shown
     if (!mine && !(typeof pr.n === 'string' && pr.n.trim())) return;
-    chat.hear({ id: mine ? me.id : typeof pr.id === 'string' ? pr.id : '', name: mine ? me.name : typeof pr.n === 'string' ? pr.n.slice(0, 14) : '', me: mine }, data.t);
+    const id = mine ? me.id : typeof pr.id === 'string' ? pr.id : '';
+    // a fight is on and the speaker is not in it: their line says so (2026-12-24, the user)
+    const tag = S.view === 'brawl' && brawl.watching(id) ? t('chatWatch') : '';
+    chat.hear({ id, name: mine ? me.name : typeof pr.n === 'string' ? pr.n.slice(0, 14) : '', me: mine, tag }, data.t);
   });
   // the host is taking the whole room to another game: go too
   room.on('goto', (data, mine) => { if (!mine) followRoom(data, { before: quietLeave }); });
