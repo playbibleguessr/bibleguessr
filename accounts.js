@@ -680,7 +680,7 @@ function createAccounts({
     // rd：冠军之路打到第几关了（打赢了几位，0 到 ROAD_STAGES）
     // lf：今天在主菜单上捡了几片叶子（d 哪一天，UTC；n 几片）
     // inv：邀请到了几个人（算数的）；by：谁邀请的我（账号号，没有是 ''）；byok：我打完第一局了没有（打完了邀请人那边才加 1）
-    const st = { v: 2, xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0, lf: { d: '', n: 0 }, pt: 0, inv: 0, by: '', byok: false };
+    const st = { v: 2, tv: 3, xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0, lf: { d: '', n: 0 }, pt: 0, inv: 0, by: '', byok: false };
     if (!raw || typeof raw !== 'object') return st;
     if (raw.c !== undefined) st.c = Math.floor(num(raw.c, 1e9));
     if (Array.isArray(raw.own)) {
@@ -701,6 +701,8 @@ function createAccounts({
       const x = st[m];
       // 以前记的用时把没出拳的题也按整个回合算进去了，换不回来：从新规则起重新记（a 没有的就是旧的一版）
       if (!(raw[m] && raw[m].a !== undefined)) { x.a = 0; x.ms = 0; }
+      // tv 不是 3：记的用时里还有时间到了自动出的拳（按整回合算的），2026-12-24 用户要求所有人的平均用时清零重新记
+      if (raw.tv !== 3) { x.a = 0; x.ms = 0; }
       x.a = Math.min(x.a, x.n);
       x.acc = Math.min(x.acc, x.n);
       // 旧的一版（v 不是 2）准确度是 0.5 ^ (差几节 ÷ 700)：按平均数换回差了几节，再按直线算，大约换成新的一版
