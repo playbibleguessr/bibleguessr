@@ -148,6 +148,7 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 
 /* the invite series' leaf (围炉系列, 2026-12-24): my code and the key that copies its link across the top, written
    straight on the board (no box), then each tier under a ruled line: how many friends it asks for, how far I am */
+.shop-how { grid-column: 1 / -1; margin: 0; padding: 0 2px; font-size: var(--t-s); line-height: 1.4; color: #5E513C; text-wrap: pretty; }
 .shop-ref { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; padding: 2px 2px 4px; }
 .ref-code { display: flex; align-items: baseline; gap: 10px; flex: none; margin: 0; }
 .ref-code small { font-size: var(--t-s); color: #6E5F47; white-space: nowrap; }
