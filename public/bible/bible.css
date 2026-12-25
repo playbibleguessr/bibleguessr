@@ -601,3 +601,26 @@ body[data-view="play"] .hud {
 @media (hover: hover) and (pointer: fine) { .book-btn:hover .book { filter: brightness(1.1); } }
 .book-btn.hop { animation: book-hop 280ms linear; }
 @keyframes book-hop { 40% { transform: translateY(calc(var(--px) * -4)) rotate(-4deg); } }
+
+/* ---------- the invite bubble under my coins (app.js: paintNudge) ----------
+   A small paper speech bubble hanging from the coin key on the main menu, its tail pointing up at the coins. It bobs
+   two pixels at a time (pixel steps, no easing). The words open the shop on the series; the cross shuts it for good. */
+.coin-nudge { position: absolute; top: calc(100% + 11px); z-index: 31; display: flex; align-items: stretch;
+  max-width: min(300px, calc(100vw - 16px));
+  background: #F7EBCB; color: #3B2A1E;
+  box-shadow: 0 -2px 0 0 #3B2A1E, 0 2px 0 0 #3B2A1E, -2px 0 0 0 #3B2A1E, 2px 0 0 0 #3B2A1E, 4px 6px 0 0 rgba(20, 12, 6, 0.35);
+  animation: coin-nudge-bob 1.6s steps(1, end) infinite; }
+.coin-nudge::before { content: ""; position: absolute; left: calc(var(--tail, 50%) - 10px); top: -10px; width: 20px; height: 10px;
+  background: #3B2A1E; clip-path: polygon(12px 0px, 12px 2px, 14px 2px, 14px 4px, 16px 4px, 16px 6px, 18px 6px, 18px 8px, 20px 8px, 20px 10px, 0px 10px, 0px 8px, 2px 8px, 2px 6px, 4px 6px, 4px 4px, 6px 4px, 6px 2px, 8px 2px, 8px 0px); }
+.coin-nudge::after { content: ""; position: absolute; left: calc(var(--tail, 50%) - 8px); top: -8px; width: 16px; height: 8px;
+  background: #F7EBCB; clip-path: polygon(10px 0px, 10px 2px, 12px 2px, 12px 4px, 14px 4px, 14px 6px, 16px 6px, 16px 8px, 0px 8px, 0px 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0px); }
+.coin-nudge button { margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.coin-nudge-go { padding: 7px 4px 8px 12px; font-size: var(--t-s); line-height: 1.25; text-align: left; white-space: nowrap; }
+.coin-nudge-go:hover, .coin-nudge-go:focus-visible { color: #A3471F; }
+.coin-nudge-no { display: grid; place-items: center; flex: none; width: 30px; padding: 0; color: #7A6450; }
+.coin-nudge-no:hover, .coin-nudge-no:focus-visible { color: #A3471F; }
+.coin-nudge button:focus-visible { outline: 2px solid #A3471F; outline-offset: -4px; }
+.coin-nudge-go:active, .coin-nudge-no:active { transform: translateY(1px); }
+@keyframes coin-nudge-bob { 0% { transform: translateY(0); } 25% { transform: translateY(-2px); } 50% { transform: translateY(-4px); } 75% { transform: translateY(-2px); } }
+@media (max-width: 640px) { .coin-nudge-go { padding: 6px 2px 7px 10px; font-size: 13px; white-space: normal; } .coin-nudge-no { width: 26px; } }
+@media (prefers-reduced-motion: reduce) { .coin-nudge { animation: none; } }

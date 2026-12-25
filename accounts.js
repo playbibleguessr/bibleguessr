@@ -570,7 +570,7 @@ function createAccounts({
     let again = null;
     if (w.renew) { await kv.set(`bg:s:${sha(w.token)}`, JSON.stringify({ id: w.acct.id, t: now() }), SESSION_DAYS * 86400); again = cookie(req, COOKIE, w.token, SESSION_DAYS * 86400); }
     const st = await loadStats(w.acct.id).catch(() => null);
-    return json(res, 200, { user: view(w.acct), asks: await asksOf(w.acct.id).catch(() => 0), coins: st ? st.c : 0, wear: st ? st.on : {}, champ: !!st && st.rd >= ROAD.stages }, again);
+    return json(res, 200, { user: view(w.acct), asks: await asksOf(w.acct.id).catch(() => 0), coins: st ? st.c : 0, wear: st ? st.on : {}, champ: !!st && st.rd >= ROAD.stages, nudge: !!st && nudgeOf(st) }, again);
   }
   async function update(req, res, body) {
     const w = await who(req);
@@ -709,6 +709,9 @@ function createAccounts({
     st.pt = raw.pt === undefined ? st.s.t + st.b.t : Math.floor(num(raw.pt, 1e13));
     return st;
   };
+  // 主菜单金币下面那个「邀请新玩家」的小气泡该不该出（2026-12-24 用户要的）：系列上架了、自己至少打完过一局、
+  // 系列的衣服还没拿全
+  const nudgeOf = (st) => SERIES_ITEMS.length > 0 && st.s.g + st.b.g > 0 && SERIES_ITEMS.some((it) => !st.own.includes(it.id));
   // 邀请到的人够数了：那一档的衣服（图装好了的）给他
   function grantSeries(st) {
     for (const it of SERIES_ITEMS) if (st.inv >= it.need && !st.own.includes(it.id)) st.own.push(it.id);

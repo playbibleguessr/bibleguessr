@@ -55,7 +55,9 @@ const store = {
 // account, and only once that account has finished a game (site/accounts.js: inviteDo, SERIES). The address loses
 // the code at once, so it is not shared on by mistake.
 const REF_KEY = 'clack-bible-ref';
-const REF_VIEWS = ['menu', 'setup', 'rooms'];      // where the link's strip may show (refCall)
+const REF_VIEWS = ['menu', 'setup', 'rooms'];
+const NUDGE_KEY = 'clack-bible-nudge-off';      // the accounts that shut the menu's invite bubble on this browser
+let nudgeEl = null;      // where the link's strip may show (refCall)
 let refEl = null, refWho = null, refAsking = false;
 {
   const q = new URLSearchParams(location.search);
@@ -208,7 +210,7 @@ const T = {
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
     refIn: '{name} invited you. Finish one game and it counts for them', refPal: 'You and {name} are now friends. Finish one game to unlock an outfit for them',
-    refYou: 'invited you to Bible Guessr', refWhy: 'Sign up and finish one game to unlock an outfit for them', refGo: 'Sign up', refNo: 'Not now', friendWord: 'your friend', guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
+    refYou: 'invited you to Bible Guessr', refWhy: 'Sign up and finish one game to unlock an outfit for them', refGo: 'Sign up', refNo: 'Not now', nudgeSay: 'Invite new players, unlock limited outfits', nudgeNo: "Don't show again", friendWord: 'your friend', guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
     room: 'Room', roomOf: "{n}'s room", rnEdit: 'Rename the room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
@@ -263,7 +265,7 @@ const T = {
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
     refIn: '你是 {name} 邀请来的，打完一局就帮对方算上一个', refPal: '你和 {name} 已经是好友了。打完一局，就能帮 TA 解锁新衣服',
-    refYou: '邀请你来玩 Bible Guessr', refWhy: '注册并打完一局，就能帮 TA 解锁新衣服', refGo: '注册', refNo: '先不了', friendWord: '邀请你的朋友', guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
+    refYou: '邀请你来玩 Bible Guessr', refWhy: '注册并打完一局，就能帮 TA 解锁新衣服', refGo: '注册', refNo: '先不了', nudgeSay: '邀请新玩家，解锁限定衣服', nudgeNo: '不再显示', friendWord: '邀请你的朋友', guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
     room: '房间号', roomOf: '{n}的房间', rnEdit: '修改房间名', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',
@@ -517,7 +519,7 @@ function askHome() {
 barName.addEventListener('click', askHome);
 barName.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); askHome(); } });
 document.addEventListener('pointerdown', (e) => { if (homeAsk && e.target instanceof Node && !homeAsk.contains(e.target) && !barName.contains(e.target)) dropHomeAsk(); }, true);
-const paintBar = barTools({ onLang: (next) => { lang = next; closeSpan(); dropHomeAsk(); paintHome(); paintReach(); paintAccount(); paintShopKey(); freeDeck(); render(); chat.words(); papers.refresh(); share.refresh(); if (account) account.refresh(); if (shop) shop.refresh(); if (refEl) { dropRefCall(); refCall(); } } });
+const paintBar = barTools({ onLang: (next) => { lang = next; closeSpan(); dropHomeAsk(); paintHome(); paintReach(); paintAccount(); paintShopKey(); freeDeck(); render(); chat.words(); papers.refresh(); share.refresh(); if (account) account.refresh(); if (shop) shop.refresh(); if (refEl) { dropRefCall(); refCall(); } if (nudgeEl) { dropNudge(); paintNudge(); } } });
 window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(); scene.draw(); if (rod) rod.refresh(); brawl.refresh(); });
 
 // ---------- state ----------
@@ -580,6 +582,7 @@ function setView(v, css = v) {
   if (account && (v === 'play' || v === 'brawl' || v === 'final')) account.close();      // a round starting puts the account sheet away
   if (shop && (v === 'play' || v === 'brawl' || v === 'final')) shop.close();
   if (REF_VIEWS.includes(v)) setTimeout(refCall, 0); else dropRefCall();      // the invite link's strip is for the menus only
+  setTimeout(paintNudge, 0);      // the invite bubble under my coins: the main menu only
   // a brawl's results: the server has written it up, so my purse is read again (and what it gained is said)
   if (account && v === 'brawl' && css === 'final' && fresh !== null && document.body.dataset.view !== 'final') setTimeout(() => account.pull(true), 1500);
   S.view = v;
@@ -727,6 +730,7 @@ function paintShopKey() {
   b.innerHTML = `${shopIcon('coin')}${c === null ? `<span>${esc(shop.words('shop'))}</span>` : `<b class="num">${fmt(c)}</b>`}`;
   b.setAttribute('aria-label', c === null ? shop.words('shop') : `${shop.words('shop')}: ${fmt(c)} ${shop.words('coins')}`);
   b.title = shop.words('shop');
+  placeNudge();      // the coin count's width moves the key: the bubble under it follows
 }
 // What I wear changed (bought, put on, taken off, signed in or out): my animal is drawn again wherever it stands,
 // and a room I am in is told, so the server puts the new outfit in my presence.
@@ -757,6 +761,7 @@ account = createAccount({
     stayLive();
     sendRef();
     refCall();
+    paintNudge();
     if (!signedIn()) dropInvite();
     if (!signedIn() || !wasSignedIn) S.roadAt = null;      // the road's progress is an account's: another's is never shown
     learnRoad();
@@ -837,6 +842,45 @@ async function refCall() {
   $('#ref-no', refEl).addEventListener('click', () => { sound.play('back'); store.set(REF_KEY, { ...store.get(REF_KEY, r), no: true }); dropRefCall(); });
   $('#ref-go', refEl).addEventListener('click', () => { sound.play('select'); account.show(); });
 }
+// The bubble under my coins on the main menu (the user's ask, 2026-12-24): someone signed in who has finished a game
+// and still lacks some of the Hearthside Series is asked to invite players. It bobs; pressing it opens the shop on the
+// series; its ✕ shuts it for good, for this account on this browser (NUDGE_KEY). The server says when it is due
+// (accounts.js: nudgeOf), so it goes by itself once the whole series is won.
+function dropNudge() { if (nudgeEl) { nudgeEl.remove(); nudgeEl = null; } }
+function placeNudge() {
+  const key = $('#tb-shop'), bar = $('#bar');
+  if (!nudgeEl || !key || !bar) return;
+  const k = key.getBoundingClientRect(), b = bar.getBoundingClientRect();
+  const w = nudgeEl.offsetWidth, mid = k.left + k.width / 2 - b.left;
+  const left = Math.max(8, Math.min(b.width - w - 8, mid - w / 2));      // under the coins, kept inside the screen
+  nudgeEl.style.left = `${Math.round(left)}px`;
+  nudgeEl.style.setProperty('--tail', `${Math.round(Math.max(14, Math.min(w - 14, mid - left)))}px`);
+}
+function paintNudge() {
+  const key = $('#tb-shop');
+  const off = store.get(NUDGE_KEY, []);
+  const want = !!account && account.nudge() && S.view === 'menu' && !inviteEl && !!key && !key.hidden && !(Array.isArray(off) && off.includes(account.id()));
+  if (!want) { dropNudge(); return; }
+  if (!nudgeEl) {
+    nudgeEl = document.createElement('div');
+    nudgeEl.className = 'coin-nudge';
+    nudgeEl.innerHTML = `<button class="coin-nudge-go" type="button"></button><button class="coin-nudge-no" type="button">${icon('cross', 14)}</button>`;
+    $('#bar').append(nudgeEl);
+    $('.coin-nudge-go', nudgeEl).addEventListener('click', () => { sound.play('select'); if (!shop || !account.user()) return; account.close(); shop.show('series'); });
+    $('.coin-nudge-no', nudgeEl).addEventListener('click', () => {
+      sound.play('back');
+      const was = store.get(NUDGE_KEY, []);
+      const ids = (Array.isArray(was) ? was : []).filter((x) => typeof x === 'string').slice(-19);
+      store.set(NUDGE_KEY, [...ids, account.id()]);
+      dropNudge();
+    });
+  }
+  $('.coin-nudge-go', nudgeEl).textContent = t('nudgeSay');
+  const no = $('.coin-nudge-no', nudgeEl);
+  no.setAttribute('aria-label', t('nudgeNo')); no.title = t('nudgeNo');
+  placeNudge();
+}
+window.addEventListener('resize', placeNudge);
 // The live connection (rooms, brawls) is told who I am whenever that changes, so a finished brawl lands on my profile.
 // A connection made later carries the sign-in cookie by itself.
 let toldAs = null;
@@ -2944,7 +2988,7 @@ async function openAsk() {
 // A friend asks me into their room: a strip over the bar says who, with a key that takes me there and one that
 // does not. It is over the bar and nothing else (never the verse), wherever I am, and leaves by itself.
 let inviteEl = null, inviteTimer = 0;
-function dropInvite() { clearTimeout(inviteTimer); if (inviteEl) { inviteEl.remove(); inviteEl = null; } }
+function dropInvite() { clearTimeout(inviteTimer); if (inviteEl) { inviteEl.remove(); inviteEl = null; paintNudge(); } }
 function showInvite(m) {
   const code = m && typeof m.code === 'string' ? m.code : '';
   if (!/^\d{4}$/.test(code) || !m.from || typeof m.from !== 'object' || !signedIn()) return;
@@ -2958,6 +3002,7 @@ function showInvite(m) {
   inviteEl.setAttribute('aria-label', `${name} ${t('inviteYou')}`);
   inviteEl.innerHTML = `<i class="tb-face">${fighterHTML(from.an, '', false, from.w)}</i><p><b translate="no">${esc(name)}</b><span>${esc(t('inviteYou'))}</span></p><button class="btn small gold" id="inv-go" type="button">${esc(t('inviteGo'))}</button><button class="tb-btn" id="inv-no" type="button" aria-label="${esc(t('inviteNo'))}" title="${esc(t('inviteNo'))}">${icon('cross', 18)}</button>`;
   $('#bar').append(inviteEl);
+  dropNudge();      // the room invite covers the bar, coins and all: the bubble under them goes until it is gone
   $('#inv-no', inviteEl).addEventListener('click', () => { sound.play('back'); dropInvite(); });
   $('#inv-go', inviteEl).addEventListener('click', () => acceptInvite(code));
   sound.play('select');

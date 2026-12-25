@@ -211,7 +211,7 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
     d.classList.add('leaving');
     setTimeout(done, 140);
   }
-  async function show() {
+  async function show(start = '') {
     if (!account.user()) return;      // the signed-in only: the app sends a guest to the sign-in sheet instead
     if (dlg) return;
     dlg = document.createElement('dialog');
@@ -233,6 +233,7 @@ export function createShop({ host, lang, icon, sound = () => {}, toast = () => {
         <div class="shop-plank"></div>
       </div>
     </div>`;
+    if (start) kind = start;          // opened on one leaf (the menu's invite bubble opens the series)
     host().append(dlg);
     trying = { ...on };
     tryAn = fighter();
