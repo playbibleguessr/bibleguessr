@@ -17,7 +17,7 @@
    phone held upright gets the tall picture. What moves in it (lanterns, leaves, birds) is drawn over it by
    js/life.js. The results are read in the back street behind the hall: one more picture, laid to cover. */
 body[data-hall]::before, :root[data-theme="dark"] body[data-hall]::before {
-  background: url("/img/square.png?v=8") center bottom / cover no-repeat, #8A965E url("/img/ground.png?v=3") center top / 152px auto repeat;
+  background: url("/img/square.png?v=8") center bottom / cover no-repeat, #8A9065 url("/img/ground.png?v=4") center top / 152px auto repeat;
 }
 /* hung by scene.js. Under the picture, where it does not reach the window's foot, the green's grass carries
    on at the picture's own scale (img/ground.png), and the picture's last rows go over to it in three steps, so its
@@ -25,14 +25,14 @@ body[data-hall]::before, :root[data-theme="dark"] body[data-hall]::before {
    band is, nothing where the picture reaches the window's foot). --sq-k: the picture's height over its width. */
 body[data-hall][data-sq]::before, :root[data-theme="dark"] body[data-hall][data-sq]::before {
   --sq-k: 0.558;
-  background-image: linear-gradient(to bottom, rgba(138, 150, 94, 0) 0 25%, rgba(138, 150, 94, 0.34) 25% 50%, rgba(138, 150, 94, 0.67) 50% 75%, #8A965E 75%), url("/img/square.png?v=8"), url("/img/ground.png?v=3");
+  background-image: linear-gradient(to bottom, rgba(138, 144, 101, 0) 0 25%, rgba(138, 144, 101, 0.34) 25% 50%, rgba(138, 144, 101, 0.67) 50% 75%, #8A9065 75%), url("/img/square.png?v=8"), url("/img/ground.png?v=4");
   background-repeat: no-repeat, no-repeat, repeat;
   background-position: 0 calc(var(--sq-y, 0px) + var(--sq-w, 100vw) * var(--sq-k) - var(--sq-fade, 0px) * 0.75), var(--sq-x, 50%) var(--sq-y, 100%), center var(--sq-y, 0);
   background-size: 100% var(--sq-fade, 0px), var(--sq-w, 100vw) auto, calc(var(--sq-w, 100vw) * 0.11875) auto;
 }
 body[data-hall][data-sq="tall"]::before, :root[data-theme="dark"] body[data-hall][data-sq="tall"]::before {
   --sq-k: 1.7921;
-  background-image: linear-gradient(to bottom, rgba(138, 150, 94, 0) 0 25%, rgba(138, 150, 94, 0.34) 25% 50%, rgba(138, 150, 94, 0.67) 50% 75%, #8A965E 75%), url("/img/square-tall.png?v=5"), url("/img/ground.png?v=3");
+  background-image: linear-gradient(to bottom, rgba(138, 144, 101, 0) 0 25%, rgba(138, 144, 101, 0.34) 25% 50%, rgba(138, 144, 101, 0.67) 50% 75%, #8A9065 75%), url("/img/square-tall.png?v=6"), url("/img/ground.png?v=4");
   background-size: 100% var(--sq-fade, 0px), var(--sq-w, 100vw) auto, calc(var(--sq-w, 100vw) * 0.2043) auto;
 }
 /* While the camera moves from one layout of the hall to another (zoom.js) the picture is carried with a transform.
