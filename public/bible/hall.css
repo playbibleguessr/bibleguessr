@@ -220,10 +220,33 @@ body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; h
   --dh: min(calc(var(--dz) - 4px), 37cqw); --dw: calc(var(--dh) * 2.429);
   position: absolute; left: 50%; bottom: calc(var(--zone) + var(--crest) + var(--dz) - 3px - var(--dh)); z-index: 75;
   display: grid; box-sizing: border-box; width: var(--dw); height: var(--dh); margin: 0; padding: calc(var(--dh) * 0.135) calc(var(--dw) * 0.135) calc(var(--dh) * 0.225);
-  border: 0; font: inherit; text-align: center; color: #2A2219; background: url("/img/daily-banner.png?v=3") center / 100% 100% no-repeat; image-rendering: pixelated; cursor: pointer; translate: -50% 0;
+  border: 0; font: inherit; text-align: center; color: #2A2219; background: none; image-rendering: pixelated; cursor: pointer; translate: -50% 0;
+  --pic: url("/img/daily-banner.png?v=3"); --sx: 0.083; --st: calc(var(--dw) * (1 - var(--sx) * 2) / 14);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .hall-daily[hidden] { display: none; }
+/* The cloth stirs in the wind (2026-12-25 night, the user's wish: a little alive, and unlike the other keys). The
+   picture is drawn in parts: the two stakes with their ropes, grass and tassels stand still (::before, ::after:
+   the outer twelfth of the picture at each side); the cloth between them is fourteen upright strips of the same
+   picture (.hd-wind s, hall.js), each a pixel wider than its place so no seam shows, and each rides up and down by
+   whole pixels, a little after the one on its left: a ripple that runs along the cloth from the left, as the
+   leaves are blown. The strips next to the stakes do not move (the cloth is tied there), the next ones a pixel,
+   the rest two. The words ride with the middle of the cloth. Whole pixels and held steps, as everything here
+   moves; only transforms, so it is the compositor's work. Not for a reader who asked for less motion. */
+.hall-daily::before, .hall-daily::after { content: ""; position: absolute; top: 0; bottom: 0; width: calc(var(--dw) * var(--sx)); background: var(--pic) 0 0 / var(--dw) var(--dh) no-repeat; pointer-events: none; }
+.hall-daily::before { left: 0; }
+.hall-daily::after { right: 0; background-position: 100% 0; }
+.hd-wind { position: absolute; left: calc(var(--dw) * var(--sx)); top: 0; width: 0; height: 100%; pointer-events: none; }
+.hd-wind s { position: absolute; top: 0; left: calc(var(--i) * var(--st)); width: calc(var(--st) + 1px); height: 100%; background: var(--pic) calc(var(--dw) * var(--sx) * -1 - var(--i) * var(--st)) 0 / var(--dw) var(--dh) no-repeat; }
+.hd-wind s:last-child { width: var(--st); }
+@media (prefers-reduced-motion: no-preference) {
+  .hd-wind s { animation: hd-w2 2.8s steps(1, end) infinite; animation-delay: calc(var(--i) * 0.28s - 5.6s); }
+  .hd-wind s:nth-child(2), .hd-wind s:nth-last-child(2) { animation-name: hd-w1; }
+  .hd-wind s:first-child, .hd-wind s:last-child { animation: none; }
+  .hall-daily .hd-face { animation: hd-w2 2.8s steps(1, end) infinite; animation-delay: calc(6.5 * 0.28s - 5.6s); }
+}
+@keyframes hd-w2 { 0%, 50% { transform: none; } 12.5%, 37.5% { transform: translateY(-1px); } 25% { transform: translateY(-2px); } 62.5%, 87.5% { transform: translateY(1px); } 75% { transform: translateY(2px); } }
+@keyframes hd-w1 { 0%, 12.5%, 37.5%, 50%, 62.5%, 87.5% { transform: none; } 25% { transform: translateY(-1px); } 75% { transform: translateY(1px); } }
 .hd-face { position: relative; display: grid; align-content: center; justify-items: center; gap: calc(var(--dh) * 0.03); min-width: 0; }
 .hd-name { position: relative; display: block; font-size: min(calc(var(--dh) * 0.25), calc(var(--dw) * 0.52 / var(--n, 4))); line-height: 1; font-weight: 400; white-space: nowrap; color: #3A1D14; text-shadow: none; }
 html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--dh) * 0.3), calc(var(--dw) * 1.12 / var(--n, 10))); line-height: 0.74; letter-spacing: 0.05em; text-transform: uppercase; }

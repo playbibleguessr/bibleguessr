@@ -260,7 +260,7 @@ export function createHall(env) {
         ${ft('hall-b', rival(), 'r', SPAR.home[1], 1)}
         <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=4" alt="" width="357" height="350" draggable="false"><img class="rung" src="/img/bell-ring.png?v=4" alt="" width="418" height="350" draggable="false"></button>
         <button class="hall-ribbon" id="hall-ribbon" type="button" hidden></button>`,
-    '<button class="hall-daily" id="hall-daily" type="button" hidden><span class="hd-face"><b class="hd-name"></b><small class="hd-sub"></small></span><i class="hd-chip" hidden></i></button>');
+    '<button class="hall-daily" id="hall-daily" type="button" hidden><i class="hd-wind" aria-hidden="true"><s style="--i:0"></s><s style="--i:1"></s><s style="--i:2"></s><s style="--i:3"></s><s style="--i:4"></s><s style="--i:5"></s><s style="--i:6"></s><s style="--i:7"></s><s style="--i:8"></s><s style="--i:9"></s><s style="--i:10"></s><s style="--i:11"></s><s style="--i:12"></s><s style="--i:13"></s></i><span class="hd-face"><b class="hd-name"></b><small class="hd-sub"></small></span><i class="hd-chip" hidden></i></button>');
     $('#hall-arena', host).style.setProperty('--crowd', '1.3');
     $('#hall-jumbo', host).dataset.state = rest;
     $('#hall-arena', host).classList.toggle('prep', prep);

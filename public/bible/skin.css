@@ -646,14 +646,15 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
   box-shadow: inset 0 -3px 0 0 #1B3A40;
 }
 .share-to a:active { translate: 0 2px; box-shadow: inset 0 -1px 0 0 #1B3A40; }
-/* WeChat and Instagram are keys, not links (share.js): the same plate, and the first two in the row */
+/* WeChat and Instagram are keys, not links (share.js): the same plate, and the first two in the row. They were red
+   until 2026-12-25, when the user took the red for something being wrong: now the same teal as the rest. */
 .paper .share-to button {
-  display: inline-grid; place-items: center; min-height: 34px; margin: 0; padding: 2px 12px 4px; border: 0; background: #B8432D; color: #FFF6DC; font: inherit; font-size: 15px; line-height: 1; cursor: pointer;
-  box-shadow: inset 0 -3px 0 0 #7C2A1C; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  display: inline-grid; place-items: center; min-height: 34px; margin: 0; padding: 2px 12px 4px; border: 0; background: #2D5961; color: #FBF3DC; font: inherit; font-size: 15px; line-height: 1; cursor: pointer;
+  box-shadow: inset 0 -3px 0 0 #1B3A40; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.share-to button:active { translate: 0 2px; box-shadow: inset 0 -1px 0 0 #7C2A1C; }
-.share-to button:focus-visible { outline: 3px solid #2D5961; outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .share-to button:hover { background: #C9553D; } }
+.share-to button:active { translate: 0 2px; box-shadow: inset 0 -1px 0 0 #1B3A40; }
+.share-to button:focus-visible { outline: 3px solid #B8432D; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .share-to button:hover { background: #397079; } }
 .share-note { margin: 0; padding: 8px 10px; font-size: 15px; line-height: 1.45; color: var(--paper-ink); background: rgba(45, 89, 97, 0.14); box-shadow: inset 3px 0 0 0 #2D5961; }
 .share-note[hidden] { display: none; }
 .share-to a:focus-visible { outline: 3px solid #B8432D; outline-offset: 2px; }

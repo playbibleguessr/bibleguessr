@@ -440,7 +440,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
           const d = Math.max(1, Math.min(Math.round(full * Math.pow(0.5, t.round.took)), cfg.capPerRound - t.round.taken));
           t.round.took += 1;
           t.round.taken += d;
-          t.hp = Math.max(0, t.hp - d);
+          // 每日挑战：五节一定打满，最后一回合之前谁也不会倒下，血最少剩 1（2026-12-25 用户定的）
+          t.hp = Math.max(g.daily && g.maxR && r < g.maxR ? 1 : 0, t.hp - d);
           a.stats.dmg += d;
           a.stats.best = Math.max(a.stats.best, d);
           hits.push({ f: a.id, t: t.id, d, tier: a.round.tier, hp: t.hp, up: Math.round(up * 100) / 100 });
@@ -728,6 +729,17 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     // （出题范围只有一类的局，天启放不了，也不挑）
     const can = (p.alive ? [...SELF, ...FOE] : FOE).filter((k) => !g || (cdLeft(g, p, k) === 0 && !(k === 'book' && oneSet(g.opts))));
     if (!can.length) return null;
+    // 每日挑战的电脑（eager）：不先认准一个再攒，蓝够放哪个就放哪个，挑放得起的里面最贵的（一样贵的随便挑一个）。
+    // 只打五回合，照老办法常常一次都放不出来（2026-12-25 用户：电脑也要放技能）
+    if (p.eager) {
+      const afford = can.filter((k) => cfg.skills[k].cost <= p.mp);
+      if (!afford.length) return null;
+      const top = Math.max(...afford.map((k) => cfg.skills[k].cost));
+      // 只放得起最便宜的那一档（天启）时，一半的时候先不放，攒着放贵一点的：不然五回合里几乎回回都是天启，对手看不出它放了什么
+      const dear = Math.min(...can.map((k) => cfg.skills[k].cost)) < top;
+      if (random() >= (Number.isFinite(p.castP) ? p.castP : cfg.bot.cast) * (dear ? 1 : 0.5)) return null;
+      return pickOne(afford.filter((k) => cfg.skills[k].cost === top));
+    }
     if (!can.includes(p.want)) p.want = pickOne(can);
     if (p.mp < cfg.skills[p.want].cost || random() >= (Number.isFinite(p.castP) ? p.castP : cfg.bot.cast)) return null;
     const kind = p.want;
@@ -941,7 +953,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
           if (list.length < DAILY.rounds) return { ok: false, code: 'no_text' };
           daily = { day: dayKey(day), list, ranked, official, first, uid: meSeat.uid || null, run };
           const b = DAILY.bot;
-          seats.push(meSeat, { id: '~d', sid: null, name: 'CPU', an: run && run.an >= 0 && run.an !== meSeat.an ? run.an : ran, bot: true, odds: b.odds, castP: b.cast, pace: b.pace });
+          seats.push(meSeat, { id: '~d', sid: null, name: 'CPU', an: run && run.an >= 0 && run.an !== meSeat.an ? run.an : ran, bot: true, odds: b.odds, castP: b.cast, eager: !!b.eager, pace: b.pace });
         }
       }
       const mode = stage || duel ? 'ffa' : MODES.includes(p.m) ? p.m : 'ffa';
@@ -979,7 +991,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         players: new Map(), used: new Set(), hex: { blank: new Set(), babel: new Set(), dark: new Set() }, typeMs: 0, typeMin: 0, timers: new Set(), botTimers: [], roundTimer: null, closing: false, last: null,
       };
       for (const s of seats) {
-        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: blankStats() });
+        g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: daily && Number.isFinite(DAILY.mpStart) ? DAILY.mpStart : cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: blankStats() });
       }
       // 每日挑战打到一半又回来的：血、蓝、冷却、成绩接着上一节结算完的来，从下一节打起
       const run = daily ? daily.run : null;
