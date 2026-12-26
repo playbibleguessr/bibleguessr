@@ -233,7 +233,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   function cardHTML(name, an, st, on = null, mine = false, after = '') {
     const nameHTML = !mine ? `<span>${esc(name)}</span>${champBadge(!!(st && st.champ))}${after}`
       : naming ? `<input class="den-name-in" id="acct-name-in" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(w('name_ph'))}" placeholder="${esc(w('name_ph'))}" value="${esc(name)}">`
-        : `<span>${esc(name)}</span>${champBadge(!!(st && st.champ))}<button class="acct-link den-rename" type="button" id="acct-rename">${esc(w('rename'))}</button>`;
+        : `<span>${esc(name)}</span>${champBadge(!!(st && st.champ))}<button class="acct-link den-rename" type="button" id="acct-rename">${esc(w('rename'))}</button><button class="acct-link den-rename" type="button" id="acct-out">${esc(w('out'))}</button>`;
     const noteHTML = mine && nameNote ? `<small class="den-name-note" role="alert">${esc(w(nameNote))}</small>` : '';
     const part = st && st.need ? Math.max(0, Math.min(1, st.into / st.need)) : 0;
     const xp = st && st.need ? `${fmt(st.into)} / ${fmt(st.need)}` : '';
@@ -305,7 +305,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
         <div class="acct-tabs" role="tablist">${tabs}</div>
         ${card && card.peek ? peekHTML() : tab === 'friends' ? `<div class="fr">${friendsHTML()}</div>` : `${cardHTML(local.label(), local.an(), stats, wear, true)}
         <p class="acct-how">${esc(w('how'))}${lang() === 'zh' ? '：' : ': '}${esc(how)}</p>
-        <div class="acct-foot"><button class="acct-link" type="button" id="acct-out">${esc(w('out'))}</button><button class="acct-link acct-del" type="button" id="acct-del">${esc(w(armed ? 'del2' : 'del'))}</button></div>`}
+        <div class="acct-foot acct-foot-end"><button class="acct-link acct-del" type="button" id="acct-del">${esc(w(armed ? 'del2' : 'del'))}</button></div>`}
       </div>`;
   }
   // my numbers, fresh from the server; the open sheet is written again when they are in
@@ -474,7 +474,10 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       });
       field.addEventListener('blur', () => keep(true));
     }
-    $('#acct-out', dlg).addEventListener('click', async (e) => {
+    // (sign out sits beside the name since 2026-12-27: at the sheet's foot it was below the fold on a low window, and
+    // the user could not find it. It is not there while the name is being typed.)
+    const out = $('#acct-out', dlg);
+    if (out) out.addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       await post('/auth/logout', {});
       close();

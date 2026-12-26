@@ -772,6 +772,7 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 .tape-none { color: #9C8A6A; }
 .acct-how { margin: 0; font-size: 14px; color: var(--paper-quiet); overflow-wrap: anywhere; }
 .acct-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; }
+.acct-foot-end { justify-content: flex-end; }
 .acct-del { color: #B8432D; }
 /* the sheet's two leaves (数据 / 好友): two words, the one that is up underlined thick; a count of waiting requests */
 .acct-tabs { display: flex; gap: 22px; }
