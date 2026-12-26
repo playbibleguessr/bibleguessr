@@ -110,7 +110,7 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
   async function make(d) {
     const me = await picture(d.an, d.wear);
     const [bg, ring, jumbo, emblem, body] = await Promise.all([
-      load('/img/square.png?v=7'), load('/img/ring.png?v=4'), load('/img/board-flat.png?v=1'), load('/img/emblem.png?v=4'), load(me.url),
+      load('/img/square.png?v=8'), load('/img/ring.png?v=4'), load('/img/board-flat.png?v=1'), load('/img/emblem.png?v=4'), load(me.url),
     ]);
     // the two pixel faces, with the very letters that will be set (the Chinese face comes in pieces)
     const cells = d.mode === 'brawl' || d.mode === 'daily'

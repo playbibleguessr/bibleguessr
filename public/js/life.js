@@ -472,16 +472,16 @@ const SQUARE = {
   // (2026-12-25, the village green: four paper lanterns under the first eave, the lamp post by the bench, a lantern
   // on the right-hand house; a string of bulbs top right and a short one between the first two houses.
   // ground: where the grass begins, for the leaves)
-  // (2026-12-26, on trial at the user's wish: the wide picture is a village by a lake under snowy mountains, W109.
-  // Four paper lanterns under the eave on the left, the street lamp by the wall, three bulbs under the right-hand
-  // eave: read off the picture as it is installed, 1920 x 1071. The village green's own spots, for going back to it
+  // (2026-12-26, the user's choice: the wide picture is a village by a lake under snowy mountains, W109 (its second
+  // drawing). Four paper lanterns under the eave on the left and three bulbs under the right-hand eave: read off
+  // the picture as it is installed, 1920 x 1071. The village green's own spots, for going back to it
   // (archive/square-village-2026-12-26/):
   //   lanterns: [[0.0146, 0.111], [0.0427, 0.111], [0.0688, 0.112], [0.0948, 0.112], [0.1807, 0.322], [0.813, 0.146]],
   //   bulbs: [[0.806, 0.013], [0.8135, 0.0205], [0.822, 0.027], [0.8307, 0.0327], [0.8396, 0.0373], [0.848, 0.04], [0.1547, 0.157], [0.1615, 0.1606], [0.1677, 0.1625], [0.1745, 0.1606], [0.1807, 0.157]],
   // The tall picture, a phone held upright, is still the village green.)
   wide: {
-    lanterns: [[0.2229, 0.3128], [0.2422, 0.3053], [0.2589, 0.2988], [0.275, 0.2941], [0.3151, 0.2689]],
-    bulbs: [[0.7656, 0.282], [0.7745, 0.2838], [0.7823, 0.2838]],
+    lanterns: [[0.225, 0.3105], [0.2443, 0.3044], [0.2617, 0.2988], [0.2776, 0.2932]],
+    bulbs: [[0.7747, 0.281], [0.7823, 0.2829], [0.7891, 0.2824]],
     sky: 0.05, ground: 0.46,
   },
   tall: {
@@ -555,7 +555,7 @@ function arena(e, def) {
 }
 
 const SCENES = {
-  arena: { src: '/img/square.png?v=7', pos: [0.5, 1], art: 3.2, make: arena },
+  arena: { src: '/img/square.png?v=8', pos: [0.5, 1], art: 3.2, make: arena },
   sea: { pos: [0.5, 1], art: 6, make: sea },
   study: { src: '/img/room.webp?v=1', pos: [0.5, 0.62], art: 6, make: study },
   dusk: { src: '/img/stakes-scene.webp?v=1', pos: [0.5, 1], art: 6, make: dusk },
