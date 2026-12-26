@@ -633,9 +633,13 @@ export function createBrawl(env) {
     const deep = spot.classList.contains('deep');
     if (deep) spot.classList.remove('deep');
     // (the frame's picture hangs a little under the board's own box: 0.42 of --jb, and its border there is 0.98)
-    const foot = board.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(board).borderBottomWidth) || 0) * 0.43 + 4;
+    // (where the layout has things, not where they are drawn: at the start of a fight the camera move, zoom.js, is
+    // still carrying the board and the ring from their places on the menu, and measured as drawn the board was too
+    // high: the animals were made full size, and shrank at the next repaint, e.g. a change of language)
+    const down = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+    const foot = down(board) + board.offsetHeight + (parseFloat(getComputedStyle(board).borderBottomWidth) || 0) * 0.43 + 4;
     if (deep) spot.classList.add('deep');
-    const top = ring.getBoundingClientRect().top;
+    const top = down(ring);
     let fs = 1;
     fts.forEach((ft) => {
       const body = $('.ft-body', ft);

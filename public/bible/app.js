@@ -28,7 +28,7 @@ import { createShop, shopIcon } from '/bible/shop.js';
 import { createShare } from '/bible/share.js';
 import { createRoad } from '/bible/road.js';
 import { createDaily } from '/bible/daily.js';
-import { zoomSnap, zoomPlay, zoomStop } from '/bible/zoom.js';
+import { zoomSnap, zoomPlay, zoomStop, GLIDE } from '/bible/zoom.js';
 import { leavesOnMenu } from '/bible/leaves.js';
 import { dressed, ready, PAD_X } from '/bible/wardrobe.js';
 import { wearKey } from '/bible/wardrobe.js';
@@ -1275,7 +1275,7 @@ async function duelStart(kind, ask, ran) {
         S.duel.carrying = true;
         brawl.on(data);
         S.duel.carrying = false;
-        zoomPlay(snap, stageIn, { rise: [$('.bw-deck', app)], fade: [hud, kind === 'daily' ? $('#gauge') : null] });
+        zoomPlay(snap, stageIn, { ...GLIDE, rise: [$('.bw-deck', app)], fade: [hud, kind === 'daily' ? $('#gauge') : null] });
         return;
       }
       brawl.on(data);

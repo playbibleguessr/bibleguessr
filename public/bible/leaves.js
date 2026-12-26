@@ -3,14 +3,14 @@
 //
 // A light wind blows from the left: the leaves come in at the top and the left edge, drift down and to the right,
 // sway, tip and turn over as they go, and are blown in again once they have left the window. Most of them are far
-// off, behind the hall's screen, ring and signs (smaller, slower, a little darker); a few are close, in front of
-// everything, larger and quicker. Only on the menu; nothing for a reader who asked for less motion, and nothing while
+// off (smaller, slower, a little darker); a few are close, larger and quicker. All of them are drawn in front of
+// the hall's screen, ring, boards and banner (since 2026-12-25, the user's wish; the far ones used to go behind). Only on the menu; nothing for a reader who asked for less motion, and nothing while
 // the page is hidden.
 //
 // A leaf can be caught (2026-12-18, the user's wish: one coin a leaf). The leaves take no clicks themselves: a press
 // on the menu is looked at first, and if it fell on a leaf, the leaf bursts away and `onCatch(x, y)` is told, and the
 // press goes no further. A close leaf is caught wherever it is (it is drawn over everything but the bar); a far one only
-// where nothing stands in front of it (no key, sign, picture or screen). `can()` says whether a leaf may be caught now.
+// where it is not over a key, sign, picture or screen: a small leaf drifting across a key must not take its press. `can()` says whether a leaf may be caught now.
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 599px)');

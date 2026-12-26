@@ -17,6 +17,10 @@ import { sceneFrame, placeScene, holdScene } from './scene.js';
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
 export const ZOOM_MS = 560;
+// The move into a fight (the daily duel from the menu, solo from its desk): the user found it too quick and asked
+// for half a second. It was 560 ms on paper, but on the curve above nearly all of the way is gone in the first
+// 150 ms; so this one is paced evenly, a camera that sets off gently and arrives gently, and is seen all the way.
+export const GLIDE = { ms: 500, ease: 'cubic-bezier(0.45, 0, 0.25, 1)' };
 
 let running = [];      // the move on its way: its animations
 let tidy = null;       // what puts everything back as it was styled, once the move is over or is called off
@@ -56,7 +60,7 @@ export function zoomStop() {
 // The screen has been changed: carry everything from where the snap has it to where it is now.
 // rise: what comes up from under (the deck) · fade: what comes up where it stands (the strip, the scale)
 // Resolves when the move is over (at once where there is nothing to move, or less motion is asked for).
-export function zoomPlay(snap, root, { ms = ZOOM_MS, rise = [], fade = [] } = {}) {
+export function zoomPlay(snap, root, { ms = ZOOM_MS, ease = EASE, rise = [], fade = [] } = {}) {
   zoomStop();
   holdScene(false);
   placeScene();      // the picture is hung for the new layout now, from the ring as it is laid out
@@ -70,7 +74,7 @@ export function zoomPlay(snap, root, { ms = ZOOM_MS, rise = [], fade = [] } = {}
   const F1 = sceneFrame(), F0 = snap.frame;
   const W = window.innerWidth, H = window.innerHeight;
   const undo = [];
-  const opts = { duration: ms, easing: EASE, fill: 'backwards' };
+  const opts = { duration: ms, easing: ease, fill: 'backwards' };
   const go = (el, frames, o = opts, pseudo = '') => {
     try { running.push(el.animate(frames, pseudo ? { ...o, pseudoElement: pseudo } : o)); } catch { /* an engine without it: that thing is simply where it belongs */ }
   };

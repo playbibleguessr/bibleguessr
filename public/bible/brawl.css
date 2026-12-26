@@ -266,8 +266,8 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 /* what it hangs by: two chains (img/hang-chain.png, a length that repeats) that come down from out of sight and go
    behind the board's top rail, a quarter of the way in from each end. The rig is the room over the board; each
    chain's foot is under the rail (the board is drawn after the rig, so it covers it). Outside a fight the chains
-   go on up past the hall's top edge, as far as the stage shows them; in a fight the board has none: it is fixed
-   under the beam the strip is written on (.hud; skin.css, 10b and 10c). */
+   go on up past the hall's top edge, as far as the stage shows them; in a fight the board has none: it sits right
+   under the strip (.hud; skin.css, 10c). */
 .jumbo-rig { position: relative; display: block; height: calc(var(--jb) * 1.5 + clamp(5px, 1.7cqh, 14px)); }
 .jumbo-rig::before, .jumbo-rig::after { content: ""; position: absolute; top: -80px; bottom: calc(var(--jb) * -0.7); width: calc(var(--jb) * 0.7); background: url("/img/hang-chain.png?v=1") center bottom / 100% auto repeat-y; image-rendering: pixelated; }
 .jumbo-rig::before { left: calc(var(--jb) * 5.6); }

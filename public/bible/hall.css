@@ -753,6 +753,11 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 @media (min-width: 900px) {
   .cell-duo { display: grid; flex: 0 0 180px; gap: calc(var(--px) * 3); min-width: 0; }
   .cell-duo .cell-range { max-width: none; min-width: 0; }
+  /* beside that column, twice their height, the three choices stood at the top of the wood with bare planks under
+     them: they stand in the middle of it (the user's wish, 2026-12-25). The verse range is taller than the other
+     two by its coloured rod; those two are given as much under them, so the three rows of keys stay in one line. */
+  .rig[data-rig="solo"] .rig-cells { align-items: center; }
+  .rig[data-rig="solo"] .cell-pick:not(.cell-span) { padding-bottom: calc(var(--px) * 4); }
 }
 @media (max-width: 899px) { .rig .cell-range { max-width: calc((100% - var(--px) * 5) / 2); } }
 .guide .ch-head { min-height: 38px; }
@@ -886,10 +891,9 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 }
 
 /* ---------- leaves drifting over the menu (leaves.js; the user's picture W68) ---------- */
-/* the far ones behind the hall's screen, ring and signs, the near ones in front of all of it, under the top bar;
-   neither catches a click */
-.sky-leaves { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; contain: strict; }
-.sky-leaves.near { z-index: 2; }
+/* all of them in front of the hall's screen, ring, boards and banner, under the top bar (the user's wish,
+   2026-12-25; until then the far ones went behind the hall); neither layer catches a click */
+.sky-leaves { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; contain: strict; }
 .sky-leaves[hidden] { display: none; }
 .sky-leaves i { position: absolute; left: 0; top: 0; display: block; background: url("/img/leaves.png?v=2") 0 0 no-repeat; will-change: transform; }
 .sky-leaves.far i { filter: brightness(0.82) saturate(0.9); }

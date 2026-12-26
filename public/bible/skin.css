@@ -252,49 +252,31 @@ body:not([data-bout="road"]) .jumbo { background: linear-gradient(#2C2F42, #2C2F
 .jumbo-glass::after { display: none; }      /* (slate has no scan lines) */
 .jumbo[data-state="off"] .jumbo-glass { background: #25283A; }
 
-/* ---------- 10b. the strip of a fight: written on a timber beam that hangs over the board ----------
-   Since 2026-12-25 (the user's W104) the round, the clock and, in a fight of two sides, the two health bars are on
-   a beam of dark walnut planks with an iron band at each end, hung by two chains from the top; the slate board
-   is fixed under it. So the strip is a thing of its own, and nothing of it lies on the board. The beam is three
-   pictures: its two ends (drawn as tall as the strip, so the bands keep their shape) and the plain planks between
-   them, stretched; one plank for a strip of one line (img/beam1-l/-m/-r.png, 85 dots tall), two planks for a
-   strip of two (beam2-*, 167 tall). Its two chains come down from under the top bar and go behind it: the beam's
-   pictures are on ::after and the chains on ::before, under them, both under what is written on the strip. (An
-   iron ring stood on the beam for each chain until the user found them fake.) A Champion's Road bout keeps its
-   plain strip. */
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud {
-  position: relative; z-index: 2; box-sizing: border-box;
-  margin-top: clamp(8px, 1.2dvh, 12px); padding: 5px 30px 6px;
-  border: solid transparent; border-width: 0 3px;
-  background: none;
-  image-rendering: pixelated;
+/* ---------- 10b. the strip of a fight: plain, with nothing behind it ----------
+   For a day (2026-12-25, W104) the round, the clock and the health bars were written on a beam of dark walnut
+   planks hung by two chains; the user found the planks out of keeping and had them taken away. The strip is as
+   brawl.css has it: its words and bars straight over the square. (The beam's pictures, img/beam1-*.png and
+   beam2-*.png, are in archive/fight-beam-2026-12-25/.) */
+/* Its words stand straight over the square, which is bright and busy: a thicker dark edge, as the names over the
+   fighters have (the round and the level are drawn bold by a shadow of their own colour: kept, with the edge
+   round both). */
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud { --ol: #1B2532; }
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud-row > p,
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud-row > p small,
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud-row .clock .num,
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud-row .tally .num {
+  text-shadow: 2px 0 0 var(--ol), -2px 0 0 var(--ol), 0 2px 0 var(--ol), 0 -2px 0 var(--ol), 2px 2px 0 var(--ol), -2px 2px 0 var(--ol), 2px -2px 0 var(--ol), -2px -2px 0 var(--ol);
 }
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::after {
-  content: ""; position: absolute; inset: 0 -3px; z-index: -1; box-sizing: border-box; border: solid transparent; border-width: 0 3px; pointer-events: none;
-  background:
-    url("/img/beam1-l.png?v=1") left center / auto 100% no-repeat border-box,
-    url("/img/beam1-r.png?v=1") right center / auto 100% no-repeat border-box,
-    url("/img/beam1-m.png?v=1") center / 100% 100% no-repeat padding-box;
-}
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud[data-teams] { padding: 6px 30px 8px; }
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud[data-teams]::after {
-  background-image: url("/img/beam2-l.png?v=1"), url("/img/beam2-r.png?v=1"), url("/img/beam2-m.png?v=1");
-}
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 14px); z-index: -2; height: 80px; pointer-events: none;
-  background: url("/img/hang-chain.png?v=1") left 54px bottom / 14px auto repeat-y, url("/img/hang-chain.png?v=1") right 54px bottom / 14px auto repeat-y;
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud-row > p > b:not(.num) {
+  text-shadow: 1.5px 0 0 currentColor, 3.5px 0 0 var(--ol), -2px 0 0 var(--ol), 0 2px 0 var(--ol), 0 -2px 0 var(--ol), 3.5px 2px 0 var(--ol), -2px 2px 0 var(--ol), 3.5px -2px 0 var(--ol), -2px -2px 0 var(--ol);
 }
 
-/* ---------- 10c. in a fight the board is fixed right under the beam (2026-12-25, the user's wish) ----------
-   It had its two rings and a hand's breadth of chain between the beam and its top rail, and the user found them
-   badly made: so in a fight the board has no chain, its top rail sits against the beam's foot, and the room the rings took is the slate's: the board is
-   about a seventh taller than it was, and its foot is higher over the fighters' heads. (The spot starts above the
-   arena by the gap the page leaves under the beam, --hg: 2 --px, and 1 on a phone, as bible.css and brawl.css set
-   the shell's gap in a fight; and 3px more, so the rail lies on the beam's lower edge. Its height has to stay a
-   weaker rule than .jumbo-spot.deep, brawl.css.) The menu's, the desk's and a room's board keep their chains up
-   to the top of the window. */
-body[data-view="play"]:not([data-bout="road"]) .jumbo-spot { --hg: calc(var(--px) * 2); top: calc(-3px - var(--hg)); height: calc(34cqh + 3px + var(--hg)); }
-@media (max-width: 599px) { body[data-view="play"]:not([data-bout="road"]) .jumbo-spot { --hg: var(--px); } }
+/* ---------- 10c. in a fight the board sits right under the strip, with no chains ----------
+   Outside a fight the board hangs by two chains from the top of the window. In a fight the strip is over it, and
+   chains could only show as stubs between the bars, which the user had found fake: so there it has none. Its top
+   rail is at the top of the arena, a gap's breadth under the health bars, and all the room is the slate's, well
+   over the fighters' heads. (Its height has to stay a weaker rule than .jumbo-spot.deep, brawl.css.) */
+body[data-view="play"]:not([data-bout="road"]) .jumbo-spot { top: 0; height: 34cqh; }
 body[data-view="play"]:not([data-bout="road"]) .jumbo-rig { height: calc(var(--jb) * 0.55); }
 body[data-view="play"]:not([data-bout="road"]) .jumbo-rig::before, body[data-view="play"]:not([data-bout="road"]) .jumbo-rig::after { display: none; }
 

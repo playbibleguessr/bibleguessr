@@ -6,8 +6,9 @@
 //   keyState()   what the key on the menu says: its name, today's score and place once played, days in a row
 //   final(d)     the fight is over: my score, and under it the day's ten best (each with accuracy, average time,
 //                right books and right verses; a name or an animal pressed opens that player's card).
-//                A guest sees what signing in would give instead of the board: a place on it, 100 coins a day,
-//                solo as often as they like; and may play again (the same five, from the first: a guest's game
+//                A guest sees one key instead of the board, "sign in to see the leaderboard" (the three chips of
+//                what signing in gives and the count of the day's players were taken off at the user's wish,
+//                2026-12-25 late); and may play again (the same five, from the first: a guest's game
 //                is always the day's five, 2026-12-25 evening).
 //                An account that leaves in the middle goes on, the next time, from the verse after the last one
 //                it answered (the server keeps where it was: site/brawl.js).
@@ -25,20 +26,18 @@ const T = {
     won: 'Won', lost: 'Lost', rank: '#{a} of {n}', coins: '+{n}', practice: 'Practice',
     board: "Today's top 10", resets: 'New verses in {t}', none: 'Nobody is on the board yet',
     f_acc: 'Accuracy', f_sec: 'Avg. time', f_book: 'Correct books', f_exact: 'Correct verses', f_s: 's', sc: 'Score',
-    signIn: 'Sign in to see the leaderboard', perk1: 'Get ranked', perk2: '{n} coins a day', perk3: 'Unlimited Solo',
+    signIn: 'Sign in to see the leaderboard',
     replay: 'Play again', share: 'Share your result', back: 'Back', solo: 'Play Solo',
     claimed: "Today's score is on the board", cardFail: "Couldn't load that player", you: 'You', outOf: '/ {n}',
-    played: '{n} played today', played1: '1 played today',
   },
   zh: {
     title: '每日挑战', keySub: '今日 5 节经文', keyDone: '{sc} 分 · 排行榜第 {r} 名', keyOn: '继续 · 第 {n} / 5 节', streak: '连续 {n} 天',
     won: '获胜', lost: '落败', rank: '第 {a} 名 / {n} 人', coins: '+{n}', practice: '练习',
     board: '今日排行榜', resets: '{t} 后刷新', none: '今天还没有人上榜',
     f_acc: '准确率', f_sec: '平均用时', f_book: '猜对书卷', f_exact: '猜对经文', f_s: '秒', sc: '得分',
-    signIn: '登录查看排行榜', perk1: '成绩上榜', perk2: '每天 {n} 金币', perk3: '单人模式不限次数',
+    signIn: '登录查看排行榜',
     replay: '再玩一次', share: '分享战绩', back: '返回', solo: '去单人模式',
     claimed: '今日成绩已上榜', cardFail: '这位玩家的资料没读出来', you: '我', outOf: '/ {n}',
-    played: '今日 {n} 人已挑战', played1: '今日 1 人已挑战',
   },
 };
 const TK = 'bg-daily-tk';
@@ -156,8 +155,6 @@ export function createDaily(env) {
     const pitch = !signed && env.canSignIn() ? `
         <section class="dd-pitch">
           <button class="btn wide" id="dd-in" type="button">${t('signIn')}</button>
-          <p class="dd-perks"><span class="chip gold">${t('perk1')}</span><span class="chip gold">${env.coin}${t('perk2', { n: info ? info.coins : 100 })}</span><span class="chip gold">${t('perk3')}</span></p>
-          ${info && info.n > 0 ? `<p class="dd-played num">${t(info.n === 1 ? 'played1' : 'played', { n: fmt(info.n) })}</p>` : ''}
         </section>` : '';
     env.app.innerHTML = `
       <div class="col final dd-final">
