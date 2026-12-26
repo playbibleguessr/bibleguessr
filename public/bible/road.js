@@ -1,4 +1,4 @@
-// Bible Guessr · the Champion's Road (2026-12-17).
+// Bibleguessr · the Champion's Road (2026-12-17).
 //
 // Solo's long game: sixteen boxers, one after another, each harder than the last and each asking only its own part
 // of the Bible (the hamster the four Gospels, the duck the Law, ... the lion all of it). A bout is one against one

@@ -12,7 +12,7 @@ const LINES = {
   atlas: ['A place from the Bible. Find it on the map.', '圣经里的一个地方，在地图上把它找出来。'],
   soon: ['A new game is on the way.', '新游戏还在做。'],
 };
-const NAMES = { bible: 'Bible Guessr', stakes: 'Stakes', outlier: 'Deep Cut', atlas: 'Atlas', soon: '??????' };
+const NAMES = { bible: 'Bibleguessr', stakes: 'Stakes', outlier: 'Deep Cut', atlas: 'Atlas', soon: '??????' };
 const ORDER = ['bible', 'stakes', 'outlier', 'atlas', 'soon'];
 
 const root = document.documentElement;

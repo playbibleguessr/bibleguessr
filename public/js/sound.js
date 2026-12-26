@@ -108,7 +108,7 @@ const FX = {
   // choosing something
   select: () => { bar(N.E4, 0.12, 0.11); bar(N.A4, 0.2, 0.11, 0.04); },
   back: () => { bar(N.E4, 0.12, 0.1); bar(N.C4, 0.2, 0.1, 0.04); },
-  // a slider looks closer at what is under its thumb, or steps back from it (Bible Guessr's rod)
+  // a slider looks closer at what is under its thumb, or steps back from it (Bibleguessr's rod)
   zoomIn: () => { tone('triangle', N.E4, N.E5, 0.17, 0.1); tone('sine', N.A5, 0, 0.1, 0.07, 0.13); },
   zoomOut: () => { tone('triangle', N.E5, N.E4, 0.17, 0.1); tone('sine', N.A3, 0, 0.12, 0.08, 0.13); },
   // a game starts, a page opens
@@ -146,11 +146,11 @@ const FX = {
   // short, the last rings out)
   bell: () => bell(1040, 1.9, 0.34),
   bell3: () => { bell(1040, 0.5, 0.3); bell(1040, 0.5, 0.3, 0.2); bell(1040, 2.1, 0.34, 0.4); },
-  // Bible Guessr's brawl, the round's summary: the nearest guess lands on the post and it rings, a small high bell
+  // Bibleguessr's brawl, the round's summary: the nearest guess lands on the post and it rings, a small high bell
   // (nothing like the ringside one); twice, the second higher, when the nearest was mine
   near: () => bell(1760, 0.5, 0.16),
   nearMe: () => { bell(1760, 0.32, 0.18); bell(2349, 0.9, 0.2, 0.11); },
-  // Bible Guessr's brawl, a skill being used. First the mana is drawn in, the same for all four...
+  // Bibleguessr's brawl, a skill being used. First the mana is drawn in, the same for all four...
   charge: () => { tone('sine', 300, 760, 0.2, 0.1); tone('triangle', 600, 1500, 0.18, 0.05, 0.03); },
   // ...then each has a voice of its own. The book is named: three bright notes and a high one ringing over them
   skillBook: () => { run([N.E5, N.A5, N.C6], 0.3, 0.1, 0.07); tone('sine', N.C6 * 1.5, 0, 0.5, 0.05, 0.2); },

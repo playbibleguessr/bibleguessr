@@ -1,4 +1,4 @@
-// Bible Guessr · solo, in the hall. The same hall, ring and big screen as the brawl (brawl.css draws them), but the
+// Bibleguessr · solo, in the hall. The same hall, ring and big screen as the brawl (brawl.css draws them), but the
 // player's animal is alone in the ring with a heavy bag. A verse comes up on the screen; where the player says it is
 // from is the punch: the closer the guess, the harder it lands.
 //

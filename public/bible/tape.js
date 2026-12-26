@@ -1,4 +1,4 @@
-// Bible Guessr · the brawl's round summary ("the lane"): once a round is settled, where everyone guessed.
+// Bibleguessr · the brawl's round summary ("the lane"): once a round is settled, where everyone guessed.
 // brawl.js hands it the round (the verse, and who said what) and it draws itself into the deck's well; the look is
 // in brawl.css ("the lane").
 //

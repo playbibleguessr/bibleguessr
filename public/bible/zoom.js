@@ -1,4 +1,4 @@
-// Bible Guessr · the camera move between two layouts of the hall (2026-12-25).
+// Bibleguessr · the camera move between two layouts of the hall (2026-12-25).
 //
 // The daily duel starts where the menu stands: the same ring comes a little nearer, the bars come up, and the fight
 // is on, with no other screen in between (the user's wish). Solo starts the same way from its desk. The two

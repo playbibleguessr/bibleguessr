@@ -1,4 +1,4 @@
-// Rooms for Atlas. Uses the same room server as Outlier and Bible Guessr (see "实时房间" in server.js):
+// Rooms for Atlas. Uses the same room server as Outlier and Bibleguessr (see "实时房间" in server.js):
 // the first person into a room is its host, only the host can broadcast, and everyone shares a small
 // "presence" object (name, team, where their pin is). Nothing connects until a player opens multiplayer.
 let socket = null;
