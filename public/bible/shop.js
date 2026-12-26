@@ -20,18 +20,18 @@ import { KINDS, NAMES, kindOf, isItem, iconOf } from '/bible/wardrobe.js';
 const WORDS = {
   zh: {
     shop: '商店', back: '返回', animal: '动物', fit: '套装',
-    buy: '买下', wear: '穿上', off: '脱下', signin: '登录后购买', short: '还差 {n}', coins: '金币',
-    choose: '就选它', using: '正在用', signin2: '登录后选择', chosen: '换成了：{name}',
-    bought: '买下了：{name}', e_poor: '金币不够', e_busy: '太快了，等一下再试', e_net: '没连上，再试一次', owned: '已拥有', wearing: '穿着', prize: '冠军之路奖励',
-    series: '围炉系列', refHow: '邀请新玩家来解锁这些衣服：朋友用你的链接注册、打完一局，就算邀请到一位。', refCode: '邀请码', refCount: '已邀请人数：', refCopy: '复制邀请链接', refCopied: '已复制。朋友用这个链接登录，打完一局就算一个', refHand: '复制不了，请手动复制：{link}',
+    buy: '购买', wear: '穿上', off: '脱下', signin: '登录后购买', short: '还差 {n}', coins: '金币',
+    choose: '选择', using: '使用中', signin2: '登录后选择', chosen: '已更换为：{name}',
+    bought: '已购买：{name}', e_poor: '金币不足', e_busy: '操作过快，请稍后再试', e_net: '连接失败，请重试', owned: '已拥有', wearing: '穿戴中', prize: '冠军之路奖励',
+    series: '围炉系列', refHow: '邀请新玩家即可解锁这些套装：朋友通过你的链接注册并完成一局对战，即计为邀请 1 人。', refCode: '邀请码', refCount: '已邀请人数：', refCopy: '复制邀请链接', refCopied: '已复制。朋友通过此链接登录并完成一局对战，即计为邀请 1 人', refHand: '无法自动复制，请手动复制：{link}',
     tier: '邀请 {n} 人', tierOpen: '已解锁', tierLeft: '{have}/{n}', needN: '{n} 人', more: '再邀请 {n} 人',
   },
   en: {
     shop: 'Shop', back: 'Back', animal: 'Animals', fit: 'Outfits',
-    buy: 'Buy', wear: 'Wear', off: 'Take off', signin: 'Sign in to buy', short: '{n} short', coins: 'coins',
-    choose: 'Choose', using: 'In use', signin2: 'Sign in to choose', chosen: 'Now playing as: {name}',
-    bought: 'Bought: {name}', e_poor: 'Not enough coins', e_busy: 'Too fast. Try again in a moment', e_net: 'No connection. Try again', owned: 'Owned', wearing: 'Wearing', prize: "Champion's Road prize",
-    series: 'Hearthside Series', refHow: 'Invite new players to unlock these outfits. A friend counts once they sign up through your link and finish a game.', refCode: 'Invite code', refCount: 'Players invited: ', refCopy: 'Copy invite link', refCopied: 'Copied. A friend who signs in with this link and finishes one game counts', refHand: 'Could not copy. Copy it by hand: {link}',
+    buy: 'Buy', wear: 'Wear', off: 'Take off', signin: 'Sign in to buy', short: 'Need {n} more', coins: 'coins',
+    choose: 'Choose', using: 'In use', signin2: 'Sign in to choose', chosen: 'Now playing as {name}',
+    bought: 'Bought: {name}', e_poor: 'Not enough coins', e_busy: 'Too fast. Try again in a moment.', e_net: 'No connection. Try again.', owned: 'Owned', wearing: 'Wearing', prize: "Champion's Road prize",
+    series: 'Hearthside Series', refHow: 'Invite new players to unlock these outfits. A friend counts once they sign up through your link and finish a match.', refCode: 'Invite code', refCount: 'Players invited: ', refCopy: 'Copy invite link', refCopied: 'Copied. A friend counts once they sign in through this link and finish one match.', refHand: "Couldn't copy automatically. Copy it manually: {link}",
     tier: 'Invite {n}', tierOpen: 'Unlocked', tierLeft: '{have}/{n}', needN: '{n}', more: 'Invite {n} more',
   },
 };

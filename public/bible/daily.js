@@ -22,22 +22,22 @@ import { sound, icon, medal, champBadge } from '/js/arcade.js';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const T = {
   en: {
-    title: 'Daily Duel', keySub: "Today's 5 verses", keyDone: '{sc} · Leaderboard #{r}', keyOn: 'Continue · verse {n} of 5', streak: '{n}-day streak',
+    title: 'Daily Duel', keySub: "Today's 5 verses", keyDone: '{sc} · Leaderboard #{r}', keyOn: 'Resume · verse {n} of 5', streak: '{n}-day streak',
     won: 'Won', lost: 'Lost', rank: '#{a} of {n}', coins: '+{n}', practice: 'Practice',
-    board: "Today's top 10", resets: 'New verses in {t}', none: 'Nobody is on the board yet',
+    board: "Today's top 10", resets: 'New verses in {t}', none: 'No scores yet today',
     f_acc: 'Accuracy', f_sec: 'Avg. time', f_book: 'Correct books', f_exact: 'Correct verses', f_s: 's', sc: 'Score',
     signIn: 'Sign in to see the leaderboard',
-    replay: 'Play again', share: 'Share your result', back: 'Back', solo: 'Play Solo',
-    claimed: "Today's score is on the board", cardFail: "Couldn't load that player", you: 'You', outOf: '/ {n}',
+    replay: 'Play again', share: 'Share result', back: 'Back', solo: 'Play Solo',
+    claimed: "Today's score is on the leaderboard", cardFail: "Couldn't load this profile", you: 'You', outOf: '/ {n}',
   },
   zh: {
     title: '每日挑战', keySub: '今日 5 节经文', keyDone: '{sc} 分 · 排行榜第 {r} 名', keyOn: '继续 · 第 {n} / 5 节', streak: '连续 {n} 天',
-    won: '获胜', lost: '落败', rank: '第 {a} 名 / {n} 人', coins: '+{n}', practice: '练习',
-    board: '今日排行榜', resets: '{t} 后刷新', none: '今天还没有人上榜',
+    won: '胜利', lost: '失败', rank: '第 {a} 名 / 共 {n} 人', coins: '+{n}', practice: '练习',
+    board: '今日排行榜', resets: '{t} 后刷新', none: '今日暂无上榜成绩',
     f_acc: '准确率', f_sec: '平均用时', f_book: '猜对书卷', f_exact: '猜对经文', f_s: '秒', sc: '得分',
     signIn: '登录查看排行榜',
-    replay: '再玩一次', share: '分享战绩', back: '返回', solo: '去单人模式',
-    claimed: '今日成绩已上榜', cardFail: '这位玩家的资料没读出来', you: '我', outOf: '/ {n}',
+    replay: '再玩一次', share: '分享战绩', back: '返回', solo: '前往单人模式',
+    claimed: '今日成绩已上榜', cardFail: '玩家资料加载失败', you: '我', outOf: '/ {n}',
   },
 };
 const TK = 'bg-daily-tk';

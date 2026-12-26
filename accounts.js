@@ -501,8 +501,8 @@ function createAccounts({
       from: mailFrom, to: [email],
       subject: zh ? `BibleGuessr 登录验证码 ${code}` : `Your BibleGuessr sign-in code: ${code}`,
       text: zh
-        ? `你的登录验证码是 ${code}\n\n十分钟内有效。如果不是你本人在登录 BibleGuessr，不用理会这封邮件，不会有任何事发生。\n\nbibleguessr.io`
-        : `Your sign-in code is ${code}\n\nIt is valid for ten minutes. If you did not ask to sign in to BibleGuessr, you can ignore this email and nothing will happen.\n\nbibleguessr.io`,
+        ? `你的登录验证码是 ${code}\n\n10 分钟内有效。如果不是你本人在登录 BibleGuessr，请忽略这封邮件。\n\nbibleguessr.io`
+        : `Your sign-in code is ${code}\n\nIt expires in 10 minutes. If you didn't request this code, you can safely ignore this email.\n\nbibleguessr.io`,
     };
     if (sendMail) return sendMail(msg, code);
     if (!(resendKey && mailFrom)) { log(`账号（测试模式）：${email} 的登录验证码是 ${code}`); return undefined; }

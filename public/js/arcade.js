@@ -102,7 +102,7 @@ export function medal(place) {
 // The Champion's Road badge beside a name (2026-12-19): lit for whoever has beaten all of the road, grey in my own
 // profile until then, and its note says why (shown on hover or focus, skin.css .champ). Beside other players' names
 // only the lit one is shown, and whether it is lit always comes from the server. Picture: img/champ-badge.png.
-const CHAMP_TIP = { zh: ['冠军之路冠军', '打通冠军之路解锁这枚徽章'], en: ["Champion's Road champion", "Finish the Champion's Road to unlock this badge"] };
+const CHAMP_TIP = { zh: ['冠军之路冠军', '通关冠军之路后解锁此徽章'], en: ["Champion's Road champion", "Complete Champion's Road to unlock this badge"] };
 export function champBadge(on, cls = '') {
   const tip = (CHAMP_TIP[getLang()] || CHAMP_TIP.en)[on ? 0 : 1].replace(/"/g, '&quot;');
   return `<span class="champ${on ? ' on' : ''}${cls ? ' ' + cls : ''}" tabindex="0" role="img" aria-label="${tip}" data-tip="${tip}"><img src="/img/champ-badge.png?v=2" alt="" draggable="false"></span>`;
@@ -222,7 +222,7 @@ export function barTools({ onLang = () => {}, snd = '#tb-sound' } = {}) {
   const paint = () => {
     document.documentElement.lang = zh() ? 'zh-Hans' : 'en';
     document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === getLang())));
-    if (sndBtn) { sndBtn.innerHTML = icon(sound.enabled ? 'sound' : 'mute', 24); sndBtn.setAttribute('aria-label', zh() ? (sound.enabled ? '关掉声音' : '打开声音') : (sound.enabled ? 'Turn sound off' : 'Turn sound on')); }
+    if (sndBtn) { sndBtn.innerHTML = icon(sound.enabled ? 'sound' : 'mute', 24); sndBtn.setAttribute('aria-label', zh() ? (sound.enabled ? '关闭声音' : '开启声音') : (sound.enabled ? 'Turn sound off' : 'Turn sound on')); }
   };
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.lang === getLang()) return;

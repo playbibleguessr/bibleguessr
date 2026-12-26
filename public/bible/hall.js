@@ -31,7 +31,7 @@ const T = {
     room: 'Room', copy: 'Copy link', host: 'Host', me: 'You', team0: 'Red team', team1: 'Blue team',
   },
   zh: {
-    today: '今日经文', where: '出处？', bell: '敲铃开打', hint: mouse ? '点击出拳' : '点一下出拳', miss: '打空',
+    today: '今日经文', where: '出处？', bell: '敲铃开打', hint: mouse ? '点击出拳' : '轻点出拳', miss: '未命中',
     room: '房间号', copy: '复制链接', host: '房主', me: '我', team0: '红队', team1: '蓝队',
   },
 };
