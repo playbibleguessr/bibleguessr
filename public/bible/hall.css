@@ -783,6 +783,26 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
   .rig[data-rig="solo"] .cell-pick:not(.cell-span) { padding-bottom: calc(var(--px) * 4); }
 }
 @media (max-width: 899px) { .rig .cell-range { max-width: calc((100% - var(--px) * 5) / 2); } }
+/* The room's desk on a wide screen (the user's wish, 2026-12-26): three columns, a choice with its slider under it
+   (玩法 over 每回合时间, 经文难度 over 电脑对手, 范围 over 血量). The columns share the wood between the desk's
+   edge and the bell, the keys and the slider of each as wide as its column, so no stretch of planks is left bare
+   and the six stand as one block. The bell stands at their middle. */
+@media (min-width: 1180px) {
+  .rig[data-rig="room"] .rig-cells { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); align-items: start; gap: calc(var(--px) * 3) calc(var(--px) * 9); }
+  .rig[data-rig="room"] .cell-range { max-width: none; min-width: 0; }
+  .rig[data-rig="room"] .choice button { flex: 1 1 auto; }
+  .rig[data-rig="room"] .rig-go { align-self: center; }
+}
+/* A narrower desk (a tablet on its side, a small laptop) has no room for the three columns beside the bell: the
+   bell goes up beside the three keys, and the columns take the desk's whole width. (Only where the top row is just
+   those keys: with a name and the animals to choose in it, the desk stays as it was.) */
+@media (min-width: 960px) and (max-width: 1179px) {
+  .rig.console[data-rig="room"]:has(.rig-me.bare) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "me go" "cells cells"; }
+  .rig[data-rig="room"]:has(.rig-me.bare) .rig-cells { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); align-items: start; gap: calc(var(--px) * 3) calc(var(--px) * 5); }
+  .rig[data-rig="room"]:has(.rig-me.bare) .cell-range { max-width: none; min-width: 0; }
+  .rig[data-rig="room"]:has(.rig-me.bare) .choice button { flex: 1 1 auto; }
+  .rig[data-rig="room"]:has(.rig-me.bare) .rig-go { align-self: center; min-width: 200px; }
+}
 .guide .ch-head { min-height: 38px; }
 .guide .ch-close { width: 38px; height: 38px; }
 .gd-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--px) * 3) calc(var(--px) * 6); }

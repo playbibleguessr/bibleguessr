@@ -407,7 +407,10 @@ body[data-view="play"]:not([data-bout="road"]) .jumbo-rig::before, body[data-vie
 .ring-box::after {
   right: max(calc(var(--room) * -1), calc(var(--rh) * -0.59)); animation-delay: -500ms;
   background-image: url("/img/fan-pig.png?v=1"), url("/img/fan-fox.png?v=1"), url("/img/fan-duck.png?v=1");
-  background-position: 4% 100%, 52% 86%, 98% 100%; background-size: auto 71%, auto 79%, auto 67%;
+  /* the three on the right look at the ring (the user's wish, 2026-12-26): the whole strip is turned over, and
+     each stands where it stood, so the places are written mirrored (the pig nearest the ring, at 96% of a box
+     that is seen from behind) */
+  scale: -1 1; background-position: 96% 100%, 48% 86%, 2% 100%; background-size: auto 71%, auto 79%, auto 67%;
 }
 @keyframes fan-bob { 0% { translate: 0 0; } 100% { translate: 0 calc(var(--rh) * -0.008); } }
 @keyframes fans-l { 0%, 100% { background-image: url("/img/fan-rabbit-up.png?v=1"), url("/img/fan-dog-up.png?v=1"), url("/img/fan-cat-up.png?v=1"); background-size: auto 92%, auto 85%, auto 80%; translate: 0 calc(var(--rh) * -0.02); } }

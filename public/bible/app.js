@@ -1592,9 +1592,13 @@ function optionsHTML(cfg, editable = true, fight = null) {
     return row('gm', t('gm'), GAME_MODES.map((m) => [m, t('gm_' + m)]))
       + row('d', t('level'), LEVELS.map((d) => [d, t('d_' + d)]))
       + scopeRow
-      + slider('hp', t(cfg.gm === 'teams' ? 'hpTeam' : 'hpOpt'), HP_MIN, hpMax(cfg.gm), HP_STEP, cfg.hp, String(cfg.hp), cfg.gm === 'royale')
+      // (the three sliders in the order of the three choices over them, one under each on a wide desk, hall.css:
+      // seconds under the mode, computer rivals under the level, health under the verse range. The user's wish,
+      // 2026-12-26. A full room has no place for a computer rival: its slider stays, at rest, so the desk keeps
+      // its three columns.)
       + slider('sec', t('secOpt'), SEC_MIN, SEC_MAX, SEC_STEP, cfg.sec, t('secs', { n: cfg.sec }))
-      + (fight.max > 0 ? slider('bots', t('bots'), 0, fight.max, 1, Math.min(fight.n, fight.max), String(Math.min(fight.n, fight.max))) : '');
+      + (fight.max > 0 ? slider('bots', t('bots'), 0, fight.max, 1, Math.min(fight.n, fight.max), String(Math.min(fight.n, fight.max))) : slider('bots', t('bots'), 0, 1, 1, 0, '0', true))
+      + slider('hp', t(cfg.gm === 'teams' ? 'hpTeam' : 'hpOpt'), HP_MIN, hpMax(cfg.gm), HP_STEP, cfg.hp, String(cfg.hp), cfg.gm === 'royale');
   }
   // solo (since 2026-12-25 a fight with the computer): how strong the computer is, how well known the verses are,
   // which books, my health and its, and the seconds in a round
@@ -2873,8 +2877,10 @@ function enterRoom(room, code, asHost) {
   // the host's word on whether the room is on the board of rooms: the server lists a room unless its host says not to
   // (gm: how the host means to play it, for the board of rooms)
   myTm = null;
-  // (rn: the room's name, if the host gave it one: the board of rooms shows it; a host keeps the last name they gave)
-  if (asHost) host.rn = tidyRn(store.get('clack-bible-rn', ''));
+  // (rn: the room's name, if the host gave it one: the board of rooms shows it. A name is this room's only: every
+  // new room starts as "<host>'s room" again, whatever the last one was called (the user's rule, 2026-12-26). It is
+  // kept with the room's number, so the host coming back into the same room finds the name they gave it.)
+  if (asHost) host.rn = rnKept(code);
   room.presence(asHost ? { id: me.id, n: me.name, an: fighter, pv: S.cfg.pv === 'priv' ? 1 : 0, gm: S.cfg.gm, rn: host.rn } : { id: me.id, n: me.name, an: fighter });
   room.on('st', onState);
   room.on('bw', (data) => { if (S.room === room) brawl.on(data); });
@@ -3308,6 +3314,13 @@ function lineupOf() {
 // elsewhere keeps it, Esc puts the old one back). Other people's words: always put in as text, at most 14 letters.
 const RN_MAX = 14;
 const tidyRn = (s) => Array.from(String(s ?? '').replace(/[\u0000-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, RN_MAX).join('').trim();
+// the name I gave the room with this number, if I gave it one (kept as "<number>|<name>"; a name kept before
+// 2026-12-26 has no number and belongs to no room)
+function rnKept(code) {
+  const kept = String(store.get('clack-bible-rn', '') ?? '');
+  const cut = kept.indexOf('|');
+  return cut > 0 && kept.slice(0, cut) === String(code) ? tidyRn(kept.slice(cut + 1)) : '';
+}
 function roomTitle() {
   const st = S.st;
   const own = tidyRn(S.isHost ? host.rn : st && st.rn);
@@ -3331,7 +3344,7 @@ function setRoomName(v) {
   const rn = tidyRn(v);
   if (!S.isHost || rn === host.rn) return;
   host.rn = rn;
-  store.set('clack-bible-rn', rn);
+  store.set('clack-bible-rn', rn && S.code ? `${S.code}|${rn}` : '');
   if (S.room) S.room.presence({ rn });
   hostSend();
 }

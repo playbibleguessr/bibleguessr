@@ -21,7 +21,7 @@ const WORDS = {
     games: 'Games', wins: 'Wins', t_h: '{h} h {m} min', t_m: '{m} min', s: 's', up: 'Level {n}!', earned: '+{n} coins',
     tab_me: 'Stats', tab_fr: 'Friends', mycode: 'My friend code', copy: 'Copy', copied: 'Copied', code_ph: 'Friend code or name', add: 'Add',
     asks: 'Requests', accept: 'Accept', decline: 'Decline', sent: 'Waiting for a reply', cancel: 'Cancel', none_fr: 'No friends yet', lvn: 'Level {n}',
-    unfriend: 'Remove friend', unfriend2: 'Press again to remove', f_sent: 'Request sent', f_friends: "You're friends now", f_self: "That's you",
+    unfriend: 'Remove friend', unfriend2: 'Press again to remove', add_fr: 'Add friend', acc_fr: 'Accept request', is_fr: 'Friends', f_sent: 'Request sent', f_friends: "You're friends now", f_self: "That's you",
     f_none: 'No one has that friend code or name', f_code: 'Type a friend code or a name', f_full: 'Your friends list is full', f_theirs: 'Their friends list is full', f_gone: 'That request is gone',
     agree_a: "I'm 13 or older and agree to the ", agree_b: ' and the ', agree_c: '', terms: 'Terms', privacy: 'Privacy Policy',
     google: 'Sign in with Google', discord: 'Sign in with Discord',
@@ -43,7 +43,7 @@ const WORDS = {
     games: '局数', wins: '胜场', t_h: '{h} 小时 {m} 分', t_m: '{m} 分钟', s: '秒', up: '升到 {n} 级了', earned: '+{n} 金币',
     tab_me: '数据', tab_fr: '好友', mycode: '我的好友码', copy: '复制', copied: '已复制', code_ph: '好友码或名字', add: '添加',
     asks: '好友请求', accept: '接受', decline: '拒绝', sent: '等待对方答复', cancel: '撤回', none_fr: '还没有好友', lvn: '等级 {n}',
-    unfriend: '删除好友', unfriend2: '再点一次就删除', f_sent: '请求已发出', f_friends: '你们是好友了', f_self: '这是你自己',
+    unfriend: '删除好友', unfriend2: '再点一次就删除', add_fr: '加好友', acc_fr: '接受好友请求', is_fr: '已是好友', f_sent: '请求已发出', f_friends: '你们是好友了', f_self: '这是你自己',
     f_none: '没有找到这个好友码或名字', f_code: '输入好友码或名字', f_full: '你的好友已满', f_theirs: '对方的好友已满', f_gone: '这个请求已经不在了',
     agree_a: '我已满 13 岁，并同意', agree_b: '和', agree_c: '', terms: '服务条款', privacy: '隐私政策',
     google: '用 Google 登录', discord: '用 Discord 登录',
@@ -230,8 +230,8 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     const f = face(k);
     return `<img src="${esc(f.src)}" alt="" width="${f.w}" height="${f.h}" draggable="false">`;
   };
-  function cardHTML(name, an, st, on = null, mine = false) {
-    const nameHTML = !mine ? `<span>${esc(name)}</span>${champBadge(!!(st && st.champ))}`
+  function cardHTML(name, an, st, on = null, mine = false, after = '') {
+    const nameHTML = !mine ? `<span>${esc(name)}</span>${champBadge(!!(st && st.champ))}${after}`
       : naming ? `<input class="den-name-in" id="acct-name-in" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(w('name_ph'))}" placeholder="${esc(w('name_ph'))}" value="${esc(name)}">`
         : `<span>${esc(name)}</span>${champBadge(!!(st && st.champ))}<button class="acct-link den-rename" type="button" id="acct-rename">${esc(w('rename'))}</button>`;
     const noteHTML = mine && nameNote ? `<small class="den-name-note" role="alert">${esc(w(nameNote))}</small>` : '';
@@ -259,8 +259,6 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   // a friend is added from the field above)
   const rowIn = (who) => `<span class="fr-an">${standHTML(who.an, who.wear || null, 'mini')}</span><span class="fr-name" translate="no">${esc(nameOf(who))}</span><span class="fr-lv">${esc(w('lvn', { n: String(who.level) }))}</span>`;
   function friendsHTML() {
-    // (a card off the daily duel's board is anybody's, not a friend's: it has no way back to the list and no unfriending)
-    if (card && card.peek) return cardHTML(nameOf(card.who), card.who.an, card.stats, (card.stats && card.stats.wear) || null);
     if (card) {
       return `<div class="acct-foot"><button class="acct-link fr-back" type="button" id="fr-back">${icon('back', 14)}<span>${esc(w('tab_fr'))}</span></button><button class="acct-link acct-del" type="button" id="fr-remove">${esc(w(armed ? 'unfriend2' : 'unfriend'))}</button></div>
         ${cardHTML(nameOf(card.who), card.who.an, card.stats, (card.stats && card.stats.wear) || null)}`;
@@ -275,12 +273,37 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
         ${b ? (b.friends.length ? list(b.friends, (who) => `<button class="fr-open" type="button" data-card="${esc(who.c)}">${rowIn(who)}</button>`) : `<p class="fr-none">${esc(w('none_fr'))}</p>`) : `<p class="fr-none">&nbsp;</p>`}
         ${b && b.sent.length ? `<h3 class="fr-h">${esc(w('sent'))}</h3>${list(b.sent, (who) => `${rowIn(who)}${mark('glass')}<button class="acct-link" type="button" data-do="cancel" data-c="${esc(who.c)}">${esc(w('cancel'))}</button>`)}` : ''}`;
   }
+  // Somebody's card off the daily duel's board: anybody's, not a friend's. It stands on the 数据 leaf, where my own
+  // card stands (the user's wish, 2026-12-26), and by the name is the way to ask them to be a friend: a key, or,
+  // once asked or already friends, the words for that. (My own row on the board has neither.)
+  function peekHTML() {
+    const rel = card.rel;
+    const after = rel === 'friends' ? `<small class="pk-state">${esc(w('is_fr'))}</small>`
+      : rel === 'sent' ? `<small class="pk-state">${esc(w('f_sent'))}</small>`
+        : rel !== 'self' && card.who.c ? `<button class="btn small pk-add" type="button" id="pk-add">${esc(w(rel === 'asked' ? 'acc_fr' : 'add_fr'))}</button>` : '';
+    return cardHTML(nameOf(card.who), card.who.an, card.stats, (card.stats && card.stats.wear) || null, false, after);
+  }
+  function wirePeek() {
+    const b = $('#pk-add', dlg);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled || !user || !card || !card.peek) return;
+      const seen = card, id = user.id;
+      b.disabled = true;
+      const d = await post('/auth/friends', { do: 'add', code: seen.who.c });
+      if (!user || user.id !== id) return;
+      takeBook(d);
+      // (they are friends already, or my request is already with them: the server says so with an ok)
+      if (d.ok) { seen.rel = d.state === 'friends' ? 'friends' : 'sent'; sound('select'); } else { sound('wrong'); toast(w(F_SAY[d.error] || 'e_fail'), 3200); }
+      if (dlg && card === seen) paint(seen.rel === 'sent' || seen.rel === 'friends' ? '' : '#pk-add');
+    });
+  }
   function meHTML() {
     const how = user.methods.map((m) => (m === 'email' && user.mail ? `${w('w_email')} ${user.mail}` : w('w_' + m))).join(lang() === 'zh' ? '、' : ', ');
     const tabs = [['me', 'tab_me'], ['friends', 'tab_fr']].map(([k, word]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}">${esc(w(word))}${k === 'friends' && asks ? `<b class="acct-n num">${asks}</b>` : ''}</button>`).join('');
     return `<div class="acct acct-me">
         <div class="acct-tabs" role="tablist">${tabs}</div>
-        ${tab === 'friends' ? `<div class="fr">${friendsHTML()}</div>` : `${cardHTML(local.label(), local.an(), stats, wear, true)}
+        ${card && card.peek ? peekHTML() : tab === 'friends' ? `<div class="fr">${friendsHTML()}</div>` : `${cardHTML(local.label(), local.an(), stats, wear, true)}
         <p class="acct-how">${esc(w('how'))}${lang() === 'zh' ? '：' : ': '}${esc(how)}</p>
         <div class="acct-foot"><button class="acct-link" type="button" id="acct-out">${esc(w('out'))}</button><button class="acct-link acct-del" type="button" id="acct-del">${esc(w(armed ? 'del2' : 'del'))}</button></div>`}
       </div>`;
@@ -413,6 +436,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       paint(`.acct-tabs [data-tab="${tab}"]`);
       if (tab === 'friends') loadBook(); else loadStats();
     });
+    if (card && card.peek) { wirePeek(); return; }
     if (tab === 'friends') { wireFriends(); return; }
     // my name: a press on 改名 makes it a field; Enter, or leaving the field, keeps what was typed (nothing typed: as it was)
     const ren = $('#acct-rename', dlg);
@@ -474,7 +498,6 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     });
   }
   function wireFriends() {
-    if (card && card.peek) return;
     if (card) {
       $('#fr-back', dlg).addEventListener('click', () => { card = null; say = ''; clearTimeout(armed); armed = 0; sound('back'); paint(); loadBook(); });
       $('#fr-remove', dlg).addEventListener('click', async (e) => {
@@ -608,13 +631,14 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     show,
     close,
     isOpen: () => !!dlg,
-    // somebody's card off the daily duel's board (the server's /auth/daily/card: { who, stats }), on my own sheet
+    // somebody's card off the daily duel's board (the server's /auth/daily/card: { who, stats, rel }), on my own
+    // sheet, on its 数据 leaf
     peek(d) {
       if (!user || !d || !d.who) return;
       if (dlg) close();
       show();
       if (!dlg) return;
-      tab = 'friends'; card = { who: d.who, stats: d.stats || null, peek: true };
+      tab = 'me'; card = { who: d.who, stats: d.stats || null, peek: true, rel: typeof d.rel === 'string' ? d.rel : 'self' };
       paint();
     },
     user: () => user,

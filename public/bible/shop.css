@@ -212,6 +212,9 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 .den .acct-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .den .acct-name > span { min-width: 0; overflow-wrap: anywhere; }
 .den .den-rename { font-family: var(--body, inherit); font-size: 15px; line-height: 1; }
+/* on somebody else's card, by the name: the key that asks them to be a friend, or the words once that is done */
+.den .acct-name .pk-add { flex: none; font-family: var(--body, inherit); }
+.den .acct-name .pk-state { flex: none; font-family: var(--body, inherit); font-size: 15px; line-height: 1; color: var(--paper-quiet); }
 /* why a name typed was not taken (该名称已被使用): on its own line under the name, in the card's red */
 .den .den-name-note { flex: 1 0 100%; font-family: var(--body, inherit); font-size: 15px; line-height: 1.2; color: #B8432D; }
 .den .den-name-in, .den .den-name-in:focus {

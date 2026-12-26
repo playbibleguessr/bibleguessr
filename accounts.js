@@ -961,7 +961,15 @@ function createAccounts({
     const a = parse(await kv.get(`bg:a:${row.u}`));
     if (!a || banOf(a)) return json(res, 404, { error: 'none' });
     const st = await loadStats(row.u);
-    return json(res, 200, { who: { name: a.name || '', an: Number.isInteger(a.an) ? a.an : null, level: levelOf(st.xp), wear: { ...st.on } }, stats: statsView(st) });
+    // 名片上的「加好友」（2026-12-26）：对方的好友码（没开过好友页的现在给一个），和我们现在的关系
+    // rel：'self' 这是我自己 · 'friends' 已经是好友 · 'sent' 我发过请求了 · 'asked' 对方在等我答复 · '' 都不是
+    let c = '', rel = 'self';
+    if (row.u !== w.acct.id) {
+      c = (await myBook(row.u)).code;
+      const mine = await loadBook(w.acct.id);
+      rel = mine.fr.includes(row.u) ? 'friends' : mine.out.includes(row.u) ? 'sent' : mine.in.includes(row.u) ? 'asked' : '';
+    }
+    return json(res, 200, { who: { name: a.name || '', an: Number.isInteger(a.an) ? a.an : null, level: levelOf(st.xp), wear: { ...st.on }, ...(c ? { c } : {}) }, stats: statsView(st), rel });
   }
   // 游客的条子：条子 -> { day, entry, e }。最多留 CLAIMS_MAX 张，过了当天就没用了
   const claims = new Map();
