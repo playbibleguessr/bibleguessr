@@ -17,7 +17,7 @@ import { createPicker } from '/bible/pick.js';
 import { openRoom, identify, isLive, goLive, palsOnline, invite, onInvite, onAccount } from '/bible/net.js';
 import { lifeBehind } from '/js/life.js';
 import { sceneFrame, watchScene, followScene } from '/bible/scene.js';
-import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML, skillBriefHTML, skillPix, dialLine } from '/bible/brawl.js';
+import { createBrawl, FIGHTERS, fighterHTML, skillGuideHTML, skillPix, dialLine } from '/bible/brawl.js';
 import { createGym } from '/bible/gym.js';
 import { createHall } from '/bible/hall.js';
 import { createChat } from '/bible/chat.js';
@@ -184,7 +184,7 @@ const T = {
     solo: 'Solo', multi: 'Multiplayer', best: 'Best {n}', seats: '2 to 24 players',
     scaleH: 'Verses off → points', exact: 'Exact',
     source: '{t} · {n} verses',
-    more: 'More', l_faq: 'FAQ', l_about: 'About', brief_go: 'Start', brief_sub: 'Tap a skill in the fight to use it', l_mail: 'Write to us', l_give: 'Support us', l_privacy: 'Privacy', l_terms: 'Terms',
+    more: 'More', l_faq: 'FAQ', l_about: 'About', brief_h: 'Your three skills', brief_mp: 'Skills cost MP, the blue bar under your health. The closer your guess, the more MP you get back each round.', brief_hover: 'Press a skill during the fight to use it. Rest the mouse on one to read about it again.', brief_hold: 'Tap a skill during the fight to use it. Press and hold one to read about it again.', brief_ok: 'Got it', l_mail: 'Write to us', l_give: 'Support us', l_privacy: 'Privacy', l_terms: 'Terms',
     level: 'Verse difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard',
     verses: 'Verses', nVerses: '{n} verses', time: 'Timer', t_0: 'No limit', secs: '{n}s', sampleTag: 'Sample',
     scope: 'Books', s_all: 'All', s_ot: 'OT', s_nt: 'NT', s_more: 'More', setsTitle: 'Book sets', setsAny: 'pick any', setsN: '{n} sets',
@@ -240,7 +240,7 @@ const T = {
     solo: '单人', multi: '联机', best: '最高分 {n}', seats: '2–24 人',
     scaleH: '差几节，得几分', exact: '猜中',
     source: '{t} · 全本 {n} 节',
-    more: '更多', l_faq: '常见问题', l_about: '关于', brief_go: '开始', brief_sub: '对战中点技能图标使用', l_mail: '写信给我们', l_give: '支持我们', l_privacy: '隐私', l_terms: '条款',
+    more: '更多', l_faq: '常见问题', l_about: '关于', brief_h: '你的三个技能', brief_mp: '技能要花蓝，就是血条下面那条蓝色的。每回合猜得越准，回的蓝越多。', brief_hover: '对战中点技能就能用。把鼠标放在技能上，可以再看说明。', brief_hold: '对战中点技能就能用。按住技能不放，可以再看说明。', brief_ok: '确认', l_mail: '写信给我们', l_give: '支持我们', l_privacy: '隐私', l_terms: '条款',
     level: '经文难度', d_easy: '简单', d_normal: '普通', d_hard: '困难',
     verses: '题数', nVerses: '{n} 题', time: '每题时间', t_0: '不限时', secs: '{n} 秒', sampleTag: '例题',
     scope: '范围', s_all: '全本', s_ot: '旧约', s_nt: '新约', s_more: '分类', setsTitle: '经文类别', setsAny: '可多选', setsN: '{n} 类',
@@ -1155,7 +1155,6 @@ function renderMenu() {
   const from = S.view;
   const snap = from === 'setup' ? zoomSnap(stageIn) : null;
   const fresh = setView('menu');
-  briefing = false;
   hallway.attract({ signs: menuSigns(), daily: daily.keyState() });
   app.innerHTML = `
     <div class="col menu">
@@ -1230,13 +1229,43 @@ function warmFight() {
 // was asked of the server, ran: the rival's animal, carrying: the hall on screen is being carried into the fight }.
 // A fight asked for from the menu or from solo's desk starts in the hall that is standing there: the same ring
 // comes nearer and the bars come up, with no other screen in between (zoom.js).
-// A player's first daily duel (2026-12-26, the user's choice): the key's first press does not start the fight. The
-// hall's big screen says what the three skills are, the key says Start, and the second press starts. Nothing is
-// timed meanwhile, since no fight has begun. Once per browser (BRIEF_KEY); never for a duel left in the middle.
-// Any other way out of the menu, or the menu drawn anew, drops it.
+// A player's first daily duel (2026-12-26, the user's choice): the fight's screen comes up as always, and over it a
+// board introduces the three skills. The first verse waits for the board to be closed (its key, its cross, Escape
+// or a press beside it): the server holds it (bw:start { hold }, then bw:go; site/brawl.js), and starts by itself
+// if no word comes for a long while. Once per browser (BRIEF_KEY); never for a duel left in the middle.
 const BRIEF_KEY = 'clack-bible-daily-brief';
-let briefing = false;
-const dailyKeyNow = () => (briefing ? { ...daily.keyState(), name: t('brief_go'), sub: t('brief_sub'), chip: '' } : daily.keyState());
+let briefEl = null, briefRoom = null;
+function closeBrief(go = true) {
+  const el = briefEl, room = briefRoom;
+  if (!el) return;
+  briefEl = null; briefRoom = null;
+  document.removeEventListener('keydown', briefKey, true);
+  store.set(BRIEF_KEY, true);
+  if (go && room && S.room === room) { sound.play('select'); room.send('bw:go', {}); }
+  if (!go) { el.remove(); return; }
+  el.classList.add('out');
+  setTimeout(() => el.remove(), 160);
+}
+function briefKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeBrief(); } }
+function openBrief(room, cfg) {
+  if (briefEl) closeBrief(false);
+  if (S.room !== room || !S.duel || !cfg || !cfg.skills) { room.send('bw:go', {}); return; }
+  const touch = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  const el = document.createElement('div');
+  el.className = 'brief-veil';
+  el.innerHTML = `<div class="brief console" role="dialog" aria-modal="true" aria-labelledby="brief-h">
+      <div class="ch-head"><p class="ch-title" id="brief-h"><span>${esc(t('brief_h'))}</span></p><button class="ch-close" id="brief-x" type="button" aria-label="${esc(t('close'))}">${icon('cross', 18)}</button></div>
+      ${skillGuideHTML(lang, { skills: cfg.skills }, 'self')}
+      <p class="gd-rule">${esc(t('brief_mp'))}</p>
+      <p class="brief-how">${esc(t(touch ? 'brief_hold' : 'brief_hover'))}</p>
+      <button class="btn gold brief-ok" id="brief-ok" type="button">${esc(t('brief_ok'))}</button>
+    </div>`;
+  document.body.append(el);
+  briefEl = el; briefRoom = room;
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('#brief-x, #brief-ok')) closeBrief(); });
+  document.addEventListener('keydown', briefKey, true);
+  $('#brief-ok', el).focus({ preventScroll: true });
+}
 const daily = createDaily({
   stage: stageIn, app, lang: () => lang, fmt, store, fighterHTML,
   coin: shopIcon('coin'),
@@ -1253,7 +1282,7 @@ const daily = createDaily({
   replay: () => { const ran = S.duel ? S.duel.ran : undefined; duelQuit(); duelStart('daily', { daily: 1 }, ran).then((r) => { if (r) { S.error = t('e_duel'); S.mode = 'solo'; renderMenu(); } }); },
   solo: () => { duelQuit(); S.mode = 'solo'; renderMenu(); renderSetup(); },
   // what the server said about today (my score, my place) is in: the key on the menu says it
-  changed: () => { if (S.view === 'menu') hallway.dailyKey(dailyKeyNow()); },
+  changed: () => { if (S.view === 'menu') hallway.dailyKey(daily.keyState()); },
 });
 let duelBusy = false;
 async function duelStart(kind, ask, ran) {
@@ -1285,8 +1314,12 @@ async function duelStart(kind, ask, ran) {
         brawl.on(data);
         S.duel.carrying = false;
         zoomPlay(snap, stageIn, { ...GLIDE, rise: [$('.bw-deck', app)], fade: [hud, kind === 'daily' ? $('#gauge') : null] });
+        // (the board comes up once the hall has drawn near)
+        if (ask.hold) setTimeout(() => openBrief(room, data.cfg), 560);
         return;
       }
+      // (the fight went on without waiting for the board, or was called off: the board goes)
+      if (briefEl && briefRoom === room) closeBrief(false);
       brawl.on(data);
     });
     room.onConnection((up) => { if (S.room !== room) return; netFlag.hidden = up; netFlag.textContent = t('reconnecting'); if (up && S.view === 'brawl') brawl.sync(); });
@@ -1312,6 +1345,7 @@ function duelQuit() {
   // (a daily duel left in the middle: the key on the menu learns how far it got, and says "continue")
   if (S.duel.kind === 'daily') setTimeout(() => daily.learn(true), 500);
   S.duel = null; S.room = null; S.st = null; S.isHost = false; S.code = '';
+  closeBrief(false);
   netFlag.hidden = true;
   zoomStop();
   brawl.close();
@@ -1331,14 +1365,9 @@ async function dailyGo() {
   sound.play('select');
   // today's is played (an account plays it once a day): the key leads to the day's board
   if (signedIn() && daily.done()) { daily.board(); return; }
-  if (!briefing && !store.get(BRIEF_KEY, false) && !daily.keyState().run) {
-    briefing = true;
-    hallway.brief(skillBriefHTML(lang));
-    hallway.dailyKey(dailyKeyNow());
-    return;
-  }
-  if (briefing) { briefing = false; store.set(BRIEF_KEY, true); }
-  const r = await duelStart('daily', { daily: 1 });
+  // (a first daily duel in this browser: the first verse waits for the skills' introduction to be closed)
+  const hold = !store.get(BRIEF_KEY, false) && !daily.keyState().run;
+  const r = await duelStart('daily', hold ? { daily: 1, hold: true } : { daily: 1 });
   if (!r) return;
   if (r === 'done') { await daily.learn(true); if (S.view === 'menu') daily.board(); return; }
   if (S.view === 'menu') { sound.play('wrong'); toast(t('e_duel'), 2600); }

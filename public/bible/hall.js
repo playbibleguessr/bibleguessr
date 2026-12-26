@@ -254,7 +254,6 @@ export function createHall(env) {
     host.innerHTML = frame(`hall-title${known ? ' known' : ''}`, `
         <div class="hall-name"><img class="hn-emblem" src="/img/emblem.png?v=4" alt="" width="381" height="373" draggable="false"><div class="hn-words"><h1 class="hn-mark" translate="no">BibleGuessr</h1><p class="hn-tag">${esc(env.tag())}</p></div></div>
         <div class="hall-ko" aria-hidden="true"><b>K.O.</b></div>
-        <ul class="hall-skills" id="hall-skills"></ul>
         <div class="hall-sample"><p class="smp-verse" id="smp-verse"><i class="smp-tag" id="smp-tag"></i><span id="smp-text"></span></p><div class="smp-foot"><ol class="smp-pips" id="smp-pips" aria-hidden="true"></ol><b class="smp-time" id="smp-time"></b></div></div>`, `
         ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`, myWear())}
         <b class="hall-mark" id="hall-mark" aria-hidden="true">VS</b>
@@ -269,15 +268,6 @@ export function createHall(env) {
     dailyKey(daily);
     today(run);
     spar(run);
-  }
-  // The big screen introduces the daily duel's three skills (app.js: dailyGo, the first time the key is pressed):
-  // rows is their list, '' puts the name back. While it is up it is what the screen rests on (a knockout in the
-  // menu's sparring comes back to it).
-  function brief(rows) {
-    const el = $('#hall-skills', host);
-    if (!el || mode !== 'show') return;
-    if (rows) { el.innerHTML = rows; rest = 'skills'; } else if (rest === 'skills') rest = 'name'; else return;
-    if ($('#hall-jumbo', host).dataset.state !== 'ko') screen(rest);
   }
   // The daily duel's key, between the ring and the signs: the first thing to press on the menu (the user's wish,
   // 2026-12-25). name: what it is called · sub: the small line under it · chip: a plate on its corner (how many
@@ -1231,7 +1221,7 @@ export function createHall(env) {
   }
 
   return {
-    attract, lineup, health, sample, card, hear, dailyKey, brief, rects, pin,
+    attract, lineup, health, sample, card, hear, dailyKey, rects, pin,
     // which animal stands against mine in the menu's ring
     rival: () => (mode === 'show' && foeNow >= 0 && foeNow !== env.fighter() ? foeNow : rival()),
     // a fight is about to start from this very hall (zoom.js carries the ring over): the signs and keys step back

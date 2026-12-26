@@ -204,18 +204,9 @@ const backwards = (text, byWord) => (byWord
 // has them (bw:rules), so the price, the rest between two uses and the moment are the ones the game is played with.
 const GUIDE = { en: {"book": "Tells you which set of books the answer is in, such as Paul's letters", "compass": "Pick a verse first. Tells you which way the answer is from it, and exactly how many verses away", "fist": "Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it", "blank": "Rivals lose their Book, Chapter and Verse keys. Only a bare slider is left", "babel": "Rivals see the verse reversed, and the round's clock drops to 15 seconds for everyone", "dark": "Rivals' big screens go dark"}, zh: {"book": "告诉你正确答案属于哪一类，比如保罗书信", "compass": "先选好一节经文：告诉你答案在它往后还是往前，差几节", "fist": "只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹", "blank": "对手的三个按键没了，只剩一根滑块", "babel": "对手看到的经文会倒过来，这回合的倒计时马上变成 15 秒（所有人）", "dark": "对手的大屏幕熄灭"} };
 const GUIDE_T = { en: {"gCost": "{n} MP", "gCd": "Cooldown: {n} round", "gCds": "Cooldown: {n} rounds", "gWait": "Usable {n}s after the verse appears", "gSelf": "For yourself", "gFoe": "On all rivals", "gUntil": "Not in the last {n}s of a round"}, zh: {"gCost": "{n} 蓝", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后才能用", "gSelf": "给自己", "gFoe": "打所有对手", "gUntil": "回合最后 {n} 秒不能用"} };
-// The daily duel's first-time introduction (2026-12-26, the user's choice): the three skills a player has there, one
-// short line each, shown on the hall's big screen before the first verse (app.js: dailyGo). Shorter than GUIDE's
-// lines, since they must fit a phone's screen; what a skill costs is on its key and in its note.
-const BRIEF = {
-  en: { book: 'Which part of the Bible it is in', compass: 'How far off your pick is', fist: 'Book only: all or nothing' },
-  zh: { book: '答案在哪一类书卷', compass: '你选的离答案差几节', fist: '只猜书卷：对了满分，错了零分' },
-};
-export function skillBriefHTML(lang) {
-  const L = lang === 'zh' ? 'zh' : 'en';
-  return SKILLS.filter((k) => SELF.has(k)).map((k) => `<li><span class="hsk-ico" aria-hidden="true">${pix(k, 28)}</span><b>${T[L]['s_' + k]}</b><span class="hsk-what">${BRIEF[L][k]}</span></li>`).join('');
-}
-export function skillGuideHTML(lang, rules) {
+// only: 'self' lists just the three skills for oneself, with no heading (the daily duel's first-time introduction,
+// app.js: openBrief)
+export function skillGuideHTML(lang, rules, only = '') {
   const L = lang === 'zh' ? 'zh' : 'en';
   const w = (key, vars = {}) => GUIDE_T[L][key].replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
   const row = (k) => {
@@ -228,6 +219,7 @@ export function skillGuideHTML(lang, rules) {
       <p>${GUIDE[L][k]}${secs ? `<small>${w('gWait', { n: secs })}</small>` : ''}${r.until > 0 ? `<small>${w('gUntil', { n: Math.round(r.until / 1000) })}</small>` : ''}</p>
     </li>`;
   };
+  if (only === 'self') return `<div class="gd-body"><section class="gd-group"><ul class="gd-list">${SKILLS.filter((k) => SELF.has(k)).map(row).join('')}</ul></section></div>`;
   return `<div class="gd-body">
     <section class="gd-group"><p class="gd-fam">${w('gSelf')}</p><ul class="gd-list">${SKILLS.filter((k) => SELF.has(k)).map(row).join('')}</ul></section>
     <section class="gd-group foe"><p class="gd-fam foe">${w('gFoe')}</p><ul class="gd-list">${FOE.map(row).join('')}</ul></section>

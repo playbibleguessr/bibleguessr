@@ -1007,9 +1007,21 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       games.set(p.room, g);
       const introMs = daily ? DAILY.intro : cfg.anim.intro;
       send(g, { k: 'begin', cfg: pubOf(g), pl: seats.map((s) => { const q = g.players.get(s.id); return { id: s.id, name: s.name, an: s.an, bot: s.bot ? 1 : 0, ...(s.wear ? { w: s.wear } : {}), ...(s.ch ? { ch: 1 } : {}), ...(teamN ? { tm: s.tm } : {}), ...(s.max ? { mx: s.max } : {}), ...(daily ? { hp: q.hp, mp: q.mp, pt: q.stats.pts } : {}) }; }), intro: introMs, ...(daily && g.r > 0 ? { at: g.r } : {}) });
-      later(g, introMs, () => nextRound(g));
+      // 每日挑战从第一节打起、页面说要先看技能介绍（p.hold）：第一节等 bw:go 来了才出，最多等 DAILY.hold
+      if (daily && p.hold === true && !(run && run.done > 0) && DAILY.hold > 0) g.hold = later(g, DAILY.hold, () => { g.hold = null; nextRound(g); });
+      else later(g, introMs, () => nextRound(g));
       return { ok: true };
     });
+
+    // 技能介绍看完了：出第一节
+    on('bw:go', withGame((g, me) => {
+      if (!me || !g.hold) return { ok: false, code: 'closed' };
+      clearTimeout(g.hold);
+      g.timers.delete(g.hold);
+      g.hold = null;
+      later(g, DAILY.go || 0, () => nextRound(g));
+      return { ok: true };
+    }));
 
     on('bw:stop', (p, room) => {
       if (room.owner !== socket.id) return { ok: false, code: 'not_permitted' };
