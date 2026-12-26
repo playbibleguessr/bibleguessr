@@ -264,7 +264,7 @@ try {
     // （单人模式打电脑的一场记在单人那一栏：e.cpu 是电脑的哪一档）
     onFinal: (uid, e) => { accounts.record(uid, Number.isInteger(e.road) ? 'road' : e.cpu ? 'solo' : 'brawl', e); },
     // 每日挑战：今天打完了没有；打完一场来记（登录了的上排行榜，游客的留一张条子等他登录）
-    dailyOf: (uid) => accounts.dailyNow(uid), onDaily: (uid, e) => accounts.dailyDone(uid, e), wearOf: (uid) => accounts.wearNow(uid), champOf: (uid) => accounts.champNow(uid),
+    dailyOf: (uid) => accounts.dailyNow(uid), onDaily: (uid, e) => accounts.dailyDone(uid, e), runOf: (uid) => accounts.runNow(uid), runKeep: (uid, run) => accounts.runKeep(uid, run), wearOf: (uid) => accounts.wearNow(uid), champOf: (uid) => accounts.champNow(uid),
     road: require('./road-config.js'), roadOf: (uid) => accounts.roadNow(uid),
     // 开了任何一种登录方式，冠军之路就只给登录了的人打
     needUser: () => { const m = accounts.methods(); return !!(m.google || m.discord || m.email); } });

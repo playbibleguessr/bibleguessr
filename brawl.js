@@ -74,7 +74,7 @@ function loadBible(dataFile, levelsFile, cats) {
 // dailyOf(uid)：这个账号今天的每日挑战打完了没有（accounts.js 内存里的那一份）
 // onDaily(uid 或 null, e)：一场每日挑战打完了，交出去记（登录了的记到账号和排行榜上；游客的留一张条子，登录以后可以认领）。
 //   回一个 Promise，里面是要告诉页面的（名次、连续几天、金币，或者条子）
-function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, champOf = () => false, road = null, roadOf = () => null, needUser = () => false, dailyOf = () => false, onDaily = null }) {
+function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console.log, random = Math.random, now = Date.now, onFinal = null, wearOf = () => null, champOf = () => false, road = null, roadOf = () => null, needUser = () => false, dailyOf = () => false, onDaily = null, runOf = null, runKeep = null }) {
   const B = loadBible(dataFile, levelsFile, cfg.cats);
   const games = new Map();      // 房间名 -> 这个房间正在打的一局
   const rnd = (a, b) => a + random() * (b - a);
@@ -205,9 +205,10 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   }
 
   // ---------- 每日挑战出哪五节（2026-12-25）----------
-  // 一天是 UTC 的一天。同一天所有人是同样的五节：拿日期当种子，一节一节抽，每一节一半机会是简单的、一半是普通的，
-  // 只抽够长的，不抽双胞胎，五节不出自同一卷。随机的那一种（游客当天再打）规矩一样，只是不用种子
-  const dayOf = (t = now()) => Math.floor(t / 864e5);
+  // 一天是太平洋时间的一天（brawl-config.js 的 dailyDate）。同一天所有人是同样的五节：拿日期当种子，一节一节抽，
+  // 每一节一半机会是简单的、一半是普通的，只抽够长的，不抽双胞胎，五节不出自同一卷。
+  // dayOf 回的是那个日期的号数（从 1970-01-01 数第几天），dayKey 把号数换回 '2026-12-25'
+  const dayOf = (t = now()) => Math.floor(Date.parse(`${cfg.dailyDate(t)}T00:00:00Z`) / 864e5);
   const dayKey = (day = dayOf()) => new Date(day * 864e5).toISOString().slice(0, 10);
   const seeded = (seed) => {
     let a = seed >>> 0;
@@ -230,11 +231,14 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     }
     return out;
   }
-  // 登录了的人打到一半的每日挑战（账号 -> 打到哪了）：中途离开再回来，从没见过的那一节接着打，见过没答的那一节算 0 分。
-  // 不然每一节揭晓以后刷新页面重来，就能把答案都背下来。只记在内存里：服务器重启就没了（那天可以从头再打）。
+  // 登录了的人打到一半的每日挑战（账号 -> 打到哪了；2026-12-25 晚用户改的规矩）：中途离开再回来，从上一节结算完的
+  // 地方接着打：血、蓝、成绩都是那时候的。看到了还没出拳就走的那一节不算，回来还是它；出了拳或者时间走完、
+  // 已经揭晓了答案的那一节算打过了（不然看完答案再重来就全中了）。
+  // 内存里一份，另交给 runKeep 存到账号上（服务器重启也还在；runOf 是开打时先看账号上存的那一份）。
   // 注意：登录着的账号在主菜单点一下每日挑战，当天那一次正式的就开始了；检查线上别用真账号点
   const dailyRuns = new Map();
-  // 游客今天打过当天那五节了没有（页面存在浏览器里的那个编号 -> 哪一天）。打过了，再打就是随机的五节
+  // 游客今天开过一局了没有（页面存在浏览器里的那个编号 -> 哪一天）。游客每次打的都是当天那五节、从第一节开始；
+  // 只有当天的第一局打完能留一张条子（登录以后认领上榜），之后再打的不留：不然背下答案再登录就能上榜
   const guestDay = new Map();
 
   // ---------- 判命中 ----------
@@ -534,7 +538,6 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     g.r += 1;
     g.truth = g.daily ? g.daily.list[Math.min(g.r, g.daily.list.length) - 1] : pickVerse(g);
     g.used.add(g.truth);
-    if (g.daily && g.daily.run) g.daily.run.seen = g.r;      // 这一节他看到了：离开再回来，从下一节接着打
     g.ref = B.refAt(g.truth);
     g.state = 'ask';
     const ms = msOf(g);
@@ -558,6 +561,11 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     for (const t of g.botTimers) { clearTimeout(t); g.timers.delete(t); }
     g.botTimers = [];
     // 还没出拳的电脑，现在出（大家都答完了提前结算的话，它也算答得早）
+    // 每日挑战（算数的那一局）：人已经走了、这一节又没出拳，就不结算了：这一局停在上一节，回来还是这一节
+    if (g.daily && g.daily.run) {
+      const me = [...g.players.values()].find((p) => !p.bot);
+      if (me && !me.ans && !here(g, me)) { stop(g, false); return; }
+    }
     for (const p of g.players.values()) if (p.bot && !p.ans) botAnswer(g, p, true);
     const result = settle(g);
     g.state = result.win ? 'over' : 'show';
@@ -790,7 +798,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         const entry = { day: d.day, sc: p.stats.pts + (p.stats.bonus || 0), acc: accPct(p.stats), sec: p.stats.tn ? Math.round(p.stats.ms / p.stats.tn / 100) / 10 : null, book: p.stats.book, exact: p.stats.exact, win: p.place === 1 };
         const tell = (out) => { g.dailyOut = out && typeof out === 'object' ? out : {}; if (games.get(g.room) === g) send(g, { k: 'daily', ...g.dailyOut }); };
         if (!onDaily) { tell(null); continue; }
-        Promise.resolve().then(() => onDaily(d.ranked ? d.uid : null, { ...e, t: t + (d.run ? d.run.tBase || 0 : 0), daily: entry, ranked: !!d.ranked, official: !!d.official }))
+        Promise.resolve().then(() => onDaily(d.ranked ? d.uid : null, { ...e, t: t + (d.run ? d.run.tBase || 0 : 0), daily: entry, ranked: !!d.ranked, official: d.ranked ? true : !!d.first }))
           .then(tell, (err) => { log('每日挑战：成绩没交出去：', err && err.message ? err.message : err); tell(null); });
         continue;
       }
@@ -805,16 +813,21 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const me = [...g.players.values()].find((p) => !p.bot), bot = [...g.players.values()].find((p) => p.bot);
     if (!run || !me || !bot) return;
     Object.assign(run, { done: g.r, hp: [me.hp, bot.hp], mp: [me.mp, bot.mp], stats: { ...me.stats }, cd: [{ ...me.cd }, { ...bot.cd }], an: bot.an, t0: (run.tBase || 0) + (now() - g.bornAt) });
+    if (g.daily.uid && runKeep && g.state !== 'over') { try { runKeep(g.daily.uid, { ...run, day: dayKey(run.day) }); } catch (err) { log('每日挑战：进度没存上：', err && err.message ? err.message : err); } }
   }
-  // 五节都见过了才回来的（最后一节看了没答就走了）：不用再打，按已有的成绩结算
-  function closeRun(uid, run) {
-    run.over = true;
-    const st = { ...blankStats(), ...(run.stats || {}) };
-    st.n += Math.max(0, run.seen - run.done);
-    const entry = { day: dayKey(run.day), sc: st.pts, acc: accPct(st), sec: st.tn ? Math.round(st.ms / st.tn / 100) / 10 : null, book: st.book, exact: st.exact, win: !!run.hp && run.hp[0] > run.hp[1] };
-    if (!onDaily) return;
-    Promise.resolve().then(() => onDaily(uid, { n: st.n, acc: st.acc, pay: st.pay, ms: st.ms, tn: st.tn, book: st.book, exact: st.exact, said: st.said, t: run.t0 || 0, win: entry.win, daily: entry, ranked: true, official: true }))
-      .catch((err) => log('每日挑战：成绩没交出去：', err && err.message ? err.message : err));
+  // 账号上存的那一份进度（runOf 给的，日期是 '2026-12-25' 那样的字）读成内存里的样子；不像话的不要
+  function runFrom(raw, day) {
+    if (!raw || typeof raw !== 'object' || raw.day !== dayKey(day)) return null;
+    const done = Number.isInteger(raw.done) ? raw.done : 0;
+    if (done < 1 || done >= DAILY.rounds) return null;
+    const pair = (v, max) => (Array.isArray(v) && v.length === 2 && v.every((n) => Number.isFinite(n) && n >= 0 && n <= max) ? [v[0], v[1]] : null);
+    const hp = pair(raw.hp, DAILY.hp), mp = pair(raw.mp, cfg.mp);
+    if (!hp || !mp || hp[0] <= 0 || hp[1] <= 0) return null;
+    const stats = blankStats();
+    for (const k of Object.keys(stats)) if (raw.stats && Number.isFinite(raw.stats[k]) && raw.stats[k] >= 0) stats[k] = raw.stats[k];
+    const cdOf = (o) => { const out = {}; if (o && typeof o === 'object') for (const k of Object.keys(cfg.skills)) if (Number.isInteger(o[k]) && o[k] > 0 && o[k] < 99) out[k] = o[k]; return out; };
+    const cd = Array.isArray(raw.cd) ? [cdOf(raw.cd[0]), cdOf(raw.cd[1])] : [{}, {}];
+    return { day, done, hp, mp, stats, cd, an: Number.isInteger(raw.an) && raw.an >= 0 && raw.an < cfg.animals ? raw.an : -1, t0: Number.isFinite(raw.t0) && raw.t0 > 0 ? Math.min(raw.t0, 864e5) : 0, tBase: 0, over: false };
   }
   // 上场的人按昵称旁的那个编号认（页面存在浏览器里的），断线重连换了连接也还是他
   function playerOf(g, socket) {
@@ -884,7 +897,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         seats.push(mine[0], { id: '~r', sid: null, name: 'CPU', an: stage.an, bot: true, max: stage.hp, odds: stage.odds, castP: stage.cast, pace: stage.pace });
       }
       // 每日挑战、单人模式打电脑（2026-12-25）：和冠军之路一样只有房主自己上场，对手是一个电脑。
-      //   p.daily        每日挑战（不登录也能打；p.again：游客说自己今天打过了，要随机的五节）
+      //   p.daily        每日挑战（不登录也能打）
       //   p.solo         单人模式：{ lv 电脑哪一档, d 经文难度, s 范围, hp, sec }（要登录）
       //   p.ran          对手是哪只小动物（主菜单擂台上站着的那只，接着打；不合规矩就另挑一只）
       const duel = stage ? null : p.daily ? 'daily' : p.solo && typeof p.solo === 'object' ? 'solo' : null;
@@ -904,28 +917,29 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
           seats.push(meSeat, { id: '~c', sid: null, name: 'CPU', an: ran, bot: true, odds: c.odds, castP: c.cast, pace: c.pace });
         } else {
           const day = dayOf();
-          let run = null, ranked = false, official = true;
+          let run = null, ranked = false, first = false;
+          const official = true;      // 打的都是当天的五节（以前游客再打是随机的）
           if (meSeat.uid) {
             if (dailyOf(meSeat.uid)) return { ok: false, code: 'done' };
             run = dailyRuns.get(meSeat.uid) || null;
             if (run && run.day !== day) run = null;
             if (run && run.over) return { ok: false, code: 'done' };
-            if (run && run.seen >= DAILY.rounds) { closeRun(meSeat.uid, run); return { ok: false, code: 'done' }; }
+            if (!run) run = runFrom(runOf ? runOf(meSeat.uid) : null, day);      // 服务器重启过：账号上存的那一份
             if (!run) {
               if (dailyRuns.size > 4000) for (const [k, v] of dailyRuns) if (v.day !== day) dailyRuns.delete(k);
-              run = { day, seen: 0, done: 0, hp: null, mp: null, stats: null, cd: null, an: -1, t0: 0, tBase: 0, over: false };
-              dailyRuns.set(meSeat.uid, run);
+              run = { day, done: 0, hp: null, mp: null, stats: null, cd: null, an: -1, t0: 0, tBase: 0, over: false };
             }
+            dailyRuns.set(meSeat.uid, run);
             run.tBase = run.t0 || 0;
             ranked = true;
           } else {
-            official = guestDay.get(meSeat.id) !== day && p.again !== true;
+            first = guestDay.get(meSeat.id) !== day;
             if (guestDay.size > 20000) for (const [k, v] of guestDay) if (v !== day) guestDay.delete(k);
             guestDay.set(meSeat.id, day);
           }
-          const list = official ? dailyList(day) : dailyList(day, random);
+          const list = dailyList(day);
           if (list.length < DAILY.rounds) return { ok: false, code: 'no_text' };
-          daily = { day: dayKey(day), list, ranked, official, uid: meSeat.uid || null, run };
+          daily = { day: dayKey(day), list, ranked, official, first, uid: meSeat.uid || null, run };
           const b = DAILY.bot;
           seats.push(meSeat, { id: '~d', sid: null, name: 'CPU', an: run && run.an >= 0 && run.an !== meSeat.an ? run.an : ran, bot: true, odds: b.odds, castP: b.cast, pace: b.pace });
         }
@@ -967,18 +981,15 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       for (const s of seats) {
         g.players.set(s.id, { ...s, team: teamN ? s.tm : -1, hp: teamN ? teamHp : s.max || g.hp, mp: cfg.mpStart, alive: true, out: 0, place: 0, ans: null, aim: null, round: null, fx: {}, cd: {}, stats: blankStats() });
       }
-      // 每日挑战打到一半又回来的：血、蓝、成绩接着上次结算完的来；看过没答的那几节算没出拳（0 分）
+      // 每日挑战打到一半又回来的：血、蓝、冷却、成绩接着上一节结算完的来，从下一节打起
       const run = daily ? daily.run : null;
-      if (run && run.seen > 0) {
+      if (run && run.done > 0) {
         const me = g.players.get(seats[0].id), bot = g.players.get('~d');
         if (run.stats) me.stats = { ...blankStats(), ...run.stats };
-        me.stats.n += Math.max(0, run.seen - run.done);
         if (run.hp) { me.hp = run.hp[0]; bot.hp = run.hp[1]; }
         if (run.mp) { me.mp = run.mp[0]; bot.mp = run.mp[1]; }
         if (run.cd) { me.cd = { ...run.cd[0] }; bot.cd = { ...run.cd[1] }; }
-        run.done = run.seen;
-        run.stats = { ...me.stats };
-        g.r = run.seen;
+        g.r = run.done;
       }
       games.set(p.room, g);
       const introMs = daily ? DAILY.intro : cfg.anim.intro;
@@ -1020,7 +1031,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind), p.at && typeof p.at === 'object' ? { b: p.at.b, c: p.at.c, v: p.at.v } : null) : { ok: false, code: 'not_playing' })));
   }
 
-  return { attach, games, dayKey, _test: { dailyList, dailyRuns, guestDay, dayOf, spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, dialOf, oneSet, botAnswer, botSkill, poolFor, pickVerse, twins: TWINS, answer, typeMsOf, typeMinOf, bible: B } };
+  return { attach, games, dayKey, _test: { dailyList, dailyRuns, guestDay, dayOf, nextRound, finish, spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, dialOf, oneSet, botAnswer, botSkill, poolFor, pickVerse, twins: TWINS, answer, typeMsOf, typeMinOf, bible: B } };
 }
 
 module.exports = { createBrawl };

@@ -1144,9 +1144,11 @@ function scaleHTML() {
 // (solo's sign shows my animal and a rival since 2026-12-25, when solo became a fight with the computer; the
 // multiplayer sign shows three)
 const menuSigns = () => [
+  // (the order is the hall's: the first two stand on the ring's left, one over the other, and the last two on its
+  // right; in one row, and in a phone's two columns, they read the same way. 2026-12-25, the user's layout)
   { id: 'solo', name: t('solo'), sub: t('soloSub'), with: 'rival', art: 'l' },
-  { id: 'create', name: t('brawl'), sub: t('brawlSub'), with: 'crowd', art: 'r' },
   { id: 'road-sign', name: t('road'), sub: roadSubText(), with: 'belt', art: 'road' },
+  { id: 'create', name: t('brawl'), sub: t('brawlSub'), with: 'crowd', art: 'r' },
   { id: 'party-sign', name: t('party'), sub: t('partySub'), with: 'crowd', art: 'soon', soon: t('soon') },
 ];
 function renderMenu() {
@@ -1239,7 +1241,7 @@ const daily = createDaily({
   purse: () => { if (account && signedIn()) setTimeout(() => account.pull(true), 600); },
   show: () => setView('daily', 'final'),
   back: () => { duelQuit(); S.mode = 'solo'; renderMenu(); },
-  replay: () => { const ran = S.duel ? S.duel.ran : undefined; duelQuit(); duelStart('daily', { daily: 1, again: true }, ran).then((r) => { if (r) { S.error = t('e_duel'); S.mode = 'solo'; renderMenu(); } }); },
+  replay: () => { const ran = S.duel ? S.duel.ran : undefined; duelQuit(); duelStart('daily', { daily: 1 }, ran).then((r) => { if (r) { S.error = t('e_duel'); S.mode = 'solo'; renderMenu(); } }); },
   solo: () => { duelQuit(); S.mode = 'solo'; renderMenu(); renderSetup(); },
   // what the server said about today (my score, my place) is in: the key on the menu says it
   changed: () => { if (S.view === 'menu') hallway.dailyKey(daily.keyState()); },
@@ -1298,6 +1300,8 @@ async function duelStart(kind, ask, ran) {
 function duelQuit() {
   const room = S.room;
   if (!S.duel) return;
+  // (a daily duel left in the middle: the key on the menu learns how far it got, and says "continue")
+  if (S.duel.kind === 'daily') setTimeout(() => daily.learn(true), 500);
   S.duel = null; S.room = null; S.st = null; S.isHost = false; S.code = '';
   netFlag.hidden = true;
   zoomStop();
@@ -1597,8 +1601,9 @@ function optionsHTML(cfg, editable = true, fight = null) {
   return row('lv', t('cpuLv'), CPU_LEVELS.map((d) => [d, t('lv_' + d)]))
     + row('d', t('level'), LEVELS.map((d) => [d, t('d_' + d)]))
     + scopeRow
-    + slider('hp', t('hpOpt'), HP_MIN, HP_MAX, HP_STEP, Math.min(cfg.hp, HP_MAX), String(Math.min(cfg.hp, HP_MAX)))
-    + slider('sec', t('secOpt'), SEC_MIN, SEC_MAX, SEC_STEP, cfg.sec, t('secs', { n: cfg.sec }));
+    // (the two sliders are one column, health over seconds: left to wrap, the second stood alone on a row of its
+    // own and ran the width of the desk. 2026-12-25, the user's report)
+    + `<div class="cell-duo">${slider('hp', t('hpOpt'), HP_MIN, HP_MAX, HP_STEP, Math.min(cfg.hp, HP_MAX), String(Math.min(cfg.hp, HP_MAX)))}${slider('sec', t('secOpt'), SEC_MIN, SEC_MAX, SEC_STEP, cfg.sec, t('secs', { n: cfg.sec }))}</div>`;
 }
 // onChange runs when a choice is settled: a button pressed, or a slider let go.
 // onLive(key, value) runs at every step on the way (a slider as it moves), for the hall to show it at once.

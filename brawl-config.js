@@ -4,7 +4,28 @@
 // 规则本身在 brawl.js。
 'use strict';
 
+// 每日挑战的一天：太平洋时间（America/Los_Angeles，冬天 PST、夏天 PDT）半夜 0 点到下一个 0 点（2026-12-25 用户定的）。
+// dailyDate(t) 回那一刻是太平洋时间的哪一天（'2026-12-25'）；dailyLeft(t) 回离下一次换题还有多少毫秒。
+// 排行榜、连续天数、出哪五节都按它算（brawl.js 和 accounts.js 都用这两个）。
+let ptFormat = null;
+try { ptFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch { ptFormat = null; }
+function dailyDate(t = Date.now()) {
+  if (ptFormat) {
+    const o = {};
+    for (const p of ptFormat.formatToParts(new Date(t))) o[p.type] = p.value;
+    if (o.year && o.month && o.day) return `${o.year}-${o.month}-${o.day}`;
+  }
+  return new Date(t - 8 * 3600e3).toISOString().slice(0, 10);      // 认不出时区的机器：按固定的 UTC−8
+}
+function dailyLeft(t = Date.now()) {
+  const today = dailyDate(t);
+  let lo = t, hi = t + 26 * 3600e3;      // 一天最长 25 小时（秋天拨钟那天）
+  while (hi - lo > 250) { const mid = Math.floor((lo + hi) / 2); if (dailyDate(mid) === today) lo = mid; else hi = mid; }
+  return Math.max(250, hi - t);
+}
+
 module.exports = {
+  dailyDate, dailyLeft,
   // ---------- 人数 ----------
   minPlayers: 2,
   maxPlayers: 8,          // 一局最多八个（电脑也算）
@@ -173,11 +194,11 @@ module.exports = {
 
   // ---------- 每日挑战（2026-12-25 用户定的）----------
   // 每天五节经文（整本圣经，简单和普通各一半机会），所有人同一天打的是同样的五节；和一只电脑小动物一对一，技能都能用。
-  // 每人 hp 血、每回合 seconds 秒，最多打 rounds 回合。按 UTC 的日期算一天，每天 0 点（UTC）换题、清排行榜。
+  // 每人 hp 血、每回合 seconds 秒，最多打 rounds 回合。按太平洋时间的日期算一天，每天太平洋时间 0 点换题、清排行榜（见上面的 dailyDate）。
   // 得分：每一节最多 top 分，差得越远越少（top × 0.5 ^ (差几节 ÷ half)，和以前单人模式那把秤一样）。
   //   提前把对手打倒：剩下没打的每一节都按满分算；自己被打倒：剩下的都是 0 分。
-  // 登录了的人每天第一次打完算数：上排行榜，另给 coins 个金币。游客可以反复打，不上榜；
-  // 游客当天第一次打的是当天的五节，之后再打是随机的五节（免得背下答案再登录上榜）。
+  // 登录了的人每天第一次打完算数：上排行榜，另给 coins 个金币；中途走了再回来，从还没结算的那一节接着打。
+  // 游客可以反复打，不上榜，每次都是当天的那五节、从第一节开始（2026-12-25 晚用户定的）。
   daily: {
     hp: 3000, seconds: 30, rounds: 5, top: 3000, half: 700, coins: 100,
     bot: { odds: { heavy: 0.1, hit: 0.22, graze: 0.36, miss: 0.32 }, cast: 0.4, pace: [0.35, 0.9] },

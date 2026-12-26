@@ -7,18 +7,21 @@
 //   final(d)     the fight is over: my score, and under it the day's ten best (each with accuracy, average time,
 //                right books and right verses; a name or an animal pressed opens that player's card).
 //                A guest sees what signing in would give instead of the board: a place on it, 100 coins a day,
-//                solo as often as they like; and may play again (other verses: only the first game of a day is
-//                the day's five).
+//                solo as often as they like; and may play again (the same five, from the first: a guest's game
+//                is always the day's five, 2026-12-25 evening).
+//                An account that leaves in the middle goes on, the next time, from the verse after the last one
+//                it answered (the server keeps where it was: site/brawl.js).
 //   board()      the same screen from the menu, once today's is played
 //   out(d)       what the server wrote up after the fight: my place and coins, or a guest's ticket
 //   claim()      a guest who signs in the same day hands that ticket in, and the game counts after all
-// The server keeps the board (site/accounts.js: /auth/daily); a day is a UTC day.
+// The server keeps the board (site/accounts.js: /auth/daily); a day is a Pacific day (it turns at midnight in
+// Los Angeles, the user's rule), the same for everyone wherever they are.
 import { sound, icon, medal, champBadge } from '/js/arcade.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const T = {
   en: {
-    title: 'Daily Duel', keySub: "Today's 5 verses", keyDone: '{sc} today · #{r}', streak: '{n}-day streak',
+    title: 'Daily Duel', keySub: "Today's 5 verses", keyDone: '{sc} · Leaderboard #{r}', keyOn: 'Continue · verse {n} of 5', streak: '{n}-day streak',
     won: 'Won', lost: 'Lost', rank: '#{a} of {n}', coins: '+{n}', practice: 'Practice',
     board: "Today's top 10", resets: 'New verses in {t}', none: 'Nobody is on the board yet',
     f_acc: 'Accuracy', f_sec: 'Avg. time', f_book: 'Correct books', f_exact: 'Correct verses', f_s: 's', sc: 'Score',
@@ -28,7 +31,7 @@ const T = {
     played: '{n} played today', played1: '1 played today',
   },
   zh: {
-    title: '每日挑战', keySub: '今日 5 节经文', keyDone: '今日 {sc} 分 · 第 {r} 名', streak: '连续 {n} 天',
+    title: '每日挑战', keySub: '今日 5 节经文', keyDone: '{sc} 分 · 排行榜第 {r} 名', keyOn: '继续 · 第 {n} / 5 节', streak: '连续 {n} 天',
     won: '获胜', lost: '落败', rank: '第 {a} 名 / {n} 人', coins: '+{n}', practice: '练习',
     board: '今日排行榜', resets: '{t} 后刷新', none: '今天还没有人上榜',
     f_acc: '准确率', f_sec: '平均用时', f_book: '猜对书卷', f_exact: '猜对经文', f_s: '秒', sc: '得分',
@@ -44,7 +47,15 @@ export function createDaily(env) {
   const lang = () => env.lang();
   const t = (key, vars = {}) => (T[lang()][key] ?? T.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   const fmt = (n) => env.fmt(n);
-  const today = () => new Date().toISOString().slice(0, 10);
+  // today, as the server counts days: the date in Los Angeles (a browser without that zone takes UTC-8)
+  let ptDay = null;
+  try { ptDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch { ptDay = null; }
+  const today = () => {
+    try {
+      if (ptDay) { const p = {}; for (const x of ptDay.formatToParts(new Date())) p[x.type] = x.value; if (p.year && p.month && p.day) return `${p.year}-${p.month}-${p.day}`; }
+    } catch { /* below */ }
+    return new Date(Date.now() - 8 * 3600e3).toISOString().slice(0, 10);
+  };
   let info = null;        // what the server said last: { day, left, n, coins, me, streak, top } and when (at)
   let asking = null;
   let last = null;        // the fight just fought: { cfg, row, win, rounds, foe }, with what the server wrote up (out)
@@ -70,9 +81,11 @@ export function createDaily(env) {
   // what the key on the menu says
   function keyState() {
     const me = mine();
+    // (left in the middle: the key says which verse comes next)
+    const run = !me && info && info.day === today() && env.signedIn() && Number.isInteger(info.run) && info.run > 0 && info.run < 5 ? info.run : 0;
     return {
       name: t('title'),
-      sub: me ? t('keyDone', { sc: fmt(me.sc), r: me.rank }) : t('keySub'),
+      sub: me ? t('keyDone', { sc: fmt(me.sc), r: me.rank }) : run ? t('keyOn', { n: run + 1 }) : t('keySub'),
       chip: env.signedIn() && info && info.streak >= 2 ? t('streak', { n: info.streak }) : '',
       done: !!me,
     };

@@ -607,29 +607,40 @@ export function createBrawl(env) {
     G.ids.forEach((id) => markFighter(G.pl.get(id)));
     paintTeams();
   }
+  // A fight of two (the daily duel, solo against the computer): the two of them as they stand, left and right.
+  // Their health is on two bars in the strip over the big screen, the way a team duel's is, and not over their
+  // heads (2026-12-25, the user's wish). null in every other fight.
+  const duo = () => (G && !G.tm && G.cfg && (G.cfg.daily || G.cfg.cpu) && G.ids.length === 2 ? G.ids.map((id) => G.pl.get(id)) : null);
   // A team duel: each team's one health bar, in the strip over the big screen (red on the left, blue on the right,
   // each over the side its team stands on). It is built once, as the fight opens, and only its numbers change
   // after that, so nothing in the hall moves when it is hit. What a bar starts with is what the host set.
+  // A fight of two has the same two bars, one a fighter, each with its fighter's name.
   function paintTeams() {
     const host = els.hud;
     if (!host || !G) return;
     let box = $('#team-bars');
-    if (!G.tm) { if (box) box.remove(); delete host.dataset.teams; return; }
+    const two = duo();
+    const arena = $('#arena');
+    if (arena) arena.toggleAttribute('data-duo', !!two);
+    if (!G.tm && !two) { if (box) box.remove(); delete host.dataset.teams; return; }
     if (!box) {
       host.insertAdjacentHTML('beforeend', `<div class="team-bars" id="team-bars">${[0, 1].map((k) => `<p class="team-bar" data-team="${k}"><b class="tb-name"></b><i class="tb-meter"><u></u><b></b></i><span class="tb-num num"></span></p>`).join('')}</div>`);
       box = $('#team-bars');
       host.dataset.teams = '1';
     }
     const my = mine();
+    box.classList.toggle('duo', !!two);
     [0, 1].forEach((k) => {
       const el = box.children[k];
-      const name = t('team' + k);
+      const name = two ? nameOf(two[k]) : t('team' + k);
+      const hp = two ? two[k].hp : G.tm[k];
+      const max = two ? two[k].max || G.cfg.hp : G.cfg.teamHp;
       if ($('.tb-name', el).textContent !== name) $('.tb-name', el).textContent = name;
-      el.style.setProperty('--hp', `${clamp(G.tm[k] / (G.cfg.teamHp || 1), 0, 1) * 100}%`);
-      const num = String(Math.max(0, Math.round(G.tm[k])));
+      el.style.setProperty('--hp', `${clamp(hp / (max || 1), 0, 1) * 100}%`);
+      const num = String(Math.max(0, Math.round(hp)));
       if ($('.tb-num', el).textContent !== num) $('.tb-num', el).textContent = num;
-      el.classList.toggle('mine', !!my && my.team === k);
-      el.classList.toggle('down', G.tm[k] <= 0);
+      el.classList.toggle('mine', !!my && (two ? two[k].id === my.id : my.team === k));
+      el.classList.toggle('down', hp <= 0);
     });
   }
   // a team's bar jolts when a punch lands on it
@@ -1817,7 +1828,7 @@ export function createBrawl(env) {
     after(per * 0.4, () => {
       // (a team duel: the punch comes off the target's team bar · a battle royale: it only knocks the furthest out)
       if (target && G.tm) { G.tm[target.team] = h.hp; for (const q of G.pl.values()) if (q.team === target.team) q.hp = h.hp; paintTeams(); joltTeam(target.team); paintBars(); }
-      else if (target && !h.out) { target.hp = h.hp; markFighter(target); }
+      else if (target && !h.out) { target.hp = h.hp; markFighter(target); if (duo()) { paintTeams(); joltTeam(G.ids.indexOf(target.id)); } }
       if (h.out) pop(b, t('out'), 'tier ko'); else pop(b, `-${h.d}`, 'dmg');
       // the log: who hit whom, and how hard (a punch that did nothing is not told)
       const thrower = G.pl.get(h.f);

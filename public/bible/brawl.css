@@ -894,6 +894,16 @@ body[data-hall][data-view="play"] .hud[data-teams] { row-gap: calc(var(--px) * 1
 }
 @media (max-width: 420px) { .team-bars { gap: 8px; } .tb-name { padding: 3px 5px 2px; } }
 .arena[data-mode="teams"] .ft .hpb, .arena[data-mode="royale"] .ft .hpb { display: none; }
+/* A fight of two (the daily duel, solo against the computer; 2026-12-25, the user's wish): the same two bars in
+   the strip at the top, one a fighter, each under its fighter's name, and none over their heads. */
+.arena[data-duo] .ft .hpb { display: none; }
+.team-bars.duo .tb-name { max-width: 10em; overflow: hidden; text-overflow: ellipsis; }
+/* (a phone: a name would leave the bar no room, and each fighter's name is over its head in the ring anyway, so
+   the bar keeps only its colour at the end) */
+@media (max-width: 560px) {
+  .team-bars.duo .tb-name { width: 8px; max-width: 8px; padding-inline: 0; font-size: 0; }
+  .team-bars.duo .team-bar.mine .tb-name::after { display: none; }
+}
 /* whose side a fighter is on: the plate under the name is the team's colour (in the room and in the fight) */
 .arena[data-mode="teams"] .ft[data-team="0"] .ft-name span { background: #8E3229; box-shadow: inset 0 -2px 0 0 #E45841; }
 .arena[data-mode="teams"] .ft[data-team="1"] .ft-name span { background: #27508F; box-shadow: inset 0 -2px 0 0 #4F8FDB; }

@@ -661,6 +661,7 @@ function createAccounts({
   const worn = new Map();
   const reached = new Map();      // 账号 -> 冠军之路打到第几关（内存里的一份，开一场之前服务器拿它把关）
   const dailyDay = new Map();     // 账号 -> 最近一次算数的每日挑战是哪一天（内存里的一份，开打之前服务器拿它把关）
+  const dailyRun = new Map();     // 账号 -> 今天打到一半的每日挑战（st.dr 的内存里的一份，brawl.js 开打时拿去接着打）
 
   // ---------- 数据（个人主页上的那些数，2026-12-16）----------
   // 每个账号一份，单放在 bg:t:<账号号>（不和账号本身放一起：改名字和记成绩同时来也不会互相盖掉）：
@@ -682,12 +683,20 @@ function createAccounts({
   const blank = () => ({ g: 0, n: 0, acc: 0, ms: 0, a: 0, book: 0, exact: 0, t: 0 });
   const accFor = (d) => Math.max(0, Math.min(1, 1 - d / ACC_ZERO));
   const num = (v, max) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
+  // 打到一半的每日挑战只留认得的那几样，数都收在合理的范围里
+  const tidyRun = (r) => {
+    const two = (v, max) => (Array.isArray(v) && v.length === 2 ? v.map((n) => Math.floor(num(n, max))) : [0, 0]);
+    const flat = (o, max) => { const out = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, 24)) if (/^[a-z]{1,12}$/.test(k)) out[k] = num(o[k], max); return out; };
+    return { day: r.day, done: Math.floor(num(r.done, 99)), hp: two(r.hp, 1e6), mp: two(r.mp, 1e4), stats: flat(r.stats, 1e9), cd: Array.isArray(r.cd) ? [flat(r.cd[0], 99), flat(r.cd[1], 99)] : [{}, {}], an: Number.isInteger(r.an) ? r.an : -1, t0: Math.floor(num(r.t0, 864e5)) };
+  };
   const tidyStats = (raw) => {
     // rd：冠军之路打到第几关了（打赢了几位，0 到 ROAD_STAGES）
     // lf：今天在主菜单上捡了几片叶子（d 哪一天，UTC；n 几片）
     // inv：邀请到了几个人（算数的）；by：谁邀请的我（账号号，没有是 ''）；byok：我打完第一局了没有（打完了邀请人那边才加 1）
-    const st = { v: 2, tv: 3, xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0, lf: { d: '', n: 0 }, pt: 0, inv: 0, by: '', byok: false, dy: null, dk: 0 };
+    const st = { v: 2, tv: 3, xp: 0, c: COINS_START, own: [], on: {}, s: blank(), b: { ...blank(), win: 0 }, rd: 0, lf: { d: '', n: 0 }, pt: 0, inv: 0, by: '', byok: false, dy: null, dk: 0, dr: null };
     if (!raw || typeof raw !== 'object') return st;
+    // dr：打到一半的每日挑战（brawl.js 的 saveRun 交来的：哪一天、打完了几节、两边的血和蓝、成绩、冷却；它自己会再查一遍像不像话）
+    if (raw.dr && typeof raw.dr === 'object' && typeof raw.dr.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.dr.day) && Number.isInteger(raw.dr.done)) st.dr = tidyRun(raw.dr);
     // dy：最近一次算数的每日挑战（d 哪一天，UTC；sc 得分；acc、sec、book、exact 结算的四个数；win 赢了没有）；dk：连着打了几天
     if (raw.dy && typeof raw.dy === 'object' && typeof raw.dy.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.dy.d)) {
       st.dy = { d: raw.dy.d, sc: Math.floor(num(raw.dy.sc, 1e6)), acc: Math.floor(num(raw.dy.acc, 100)), sec: Number.isFinite(raw.dy.sec) && raw.dy.sec > 0 ? Math.min(raw.dy.sec, 999) : null, book: Math.floor(num(raw.dy.book, 99)), exact: Math.floor(num(raw.dy.exact, 99)), win: raw.dy.win === true, at: Math.floor(num(raw.dy.at, 1e14)) };
@@ -736,9 +745,10 @@ function createAccounts({
     worn.set(id, { ...st.on });
     reached.set(id, st.rd);
     dailyDay.set(id, st.dy ? st.dy.d : '');
+    dailyRun.set(id, st.dr);
     return st;
   };
-  const saveStats = async (id, st) => { await kv.set(`bg:t:${id}`, JSON.stringify(st)); worn.set(id, { ...st.on }); reached.set(id, st.rd); dailyDay.set(id, st.dy ? st.dy.d : ''); };
+  const saveStats = async (id, st) => { await kv.set(`bg:t:${id}`, JSON.stringify(st)); worn.set(id, { ...st.on }); reached.set(id, st.rd); dailyDay.set(id, st.dy ? st.dy.d : ''); dailyRun.set(id, st.dr); };
   // 给页面看的样子。准确率取整到百分之一；不是题题全中的话最多写 99（和大乱斗结算界面同一个规矩）。一题没答过的写 null
   const modeView = (m) => {
     const pct = m.n ? Math.round((m.acc / m.n) * 100) : null;
@@ -813,7 +823,7 @@ function createAccounts({
     });
   }
   // ---------- 每日挑战（2026-12-25 用户要的）----------
-  // 一天是 UTC 的一天。对局在 brawl.js（每天同样的五节，和电脑一对一），这里只管记：
+  // 一天是太平洋时间的一天（brawl-config.js 的 dailyDate，2026-12-25 晚用户定的）。对局在 brawl.js（每天同样的五节，和电脑一对一），这里只管记：
   //   每个账号最近一次算数的成绩在它自己那份数据里（st.dy、st.dk）；
   //   当天的排行榜是一条 bg:d:<日期>：{ top: 前 BOARD_KEEP 名 [{ u 账号号, sc, sec, acc, book, exact, at }], all: 所有人的得分（算名次用）}。
   //   昨天以前的榜，写新榜的时候顺手删掉。给页面看的只有前 10 名，名字、小动物、等级是看的时候现查的（people）。
@@ -821,9 +831,9 @@ function createAccounts({
   // 当天还没有成绩的账号才认得上。
   const DAILY_COINS = (FIGHT.daily && FIGHT.daily.coins) || 100;
   const BOARD_SHOW = 10, BOARD_KEEP = 30, BOARD_ALL = 20000;
-  const dayNow = (t = now()) => new Date(t).toISOString().slice(0, 10);
+  const dayNow = (t = now()) => FIGHT.dailyDate(t);
   const dayBefore = (d) => new Date(Date.parse(`${d}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
-  const untilNext = () => 864e5 - (now() % 864e5);
+  const untilNext = () => FIGHT.dailyLeft(now());
   const tidyEntry = (d) => ({ sc: Math.floor(num(d && d.sc, 1e6)), acc: Math.floor(num(d && d.acc, 100)), sec: d && Number.isFinite(d.sec) && d.sec > 0 ? Math.min(d.sec, 999) : null, book: Math.floor(num(d && d.book, 99)), exact: Math.floor(num(d && d.exact, 99)), win: !!(d && d.win === true) });
   // 记到这个账号的数据上（还没存）。今天已经有成绩了就不算，回 null
   function takeDaily(st, d) {
@@ -831,6 +841,7 @@ function createAccounts({
     if (!d || d.day !== day || (st.dy && st.dy.d === day)) return null;
     st.dk = st.dy && st.dy.d === dayBefore(day) ? st.dk + 1 : 1;
     st.dy = { d: day, ...tidyEntry(d), at: now() };
+    st.dr = null;      // 打完了：打到一半的那一份不用留了
     return { ranked: 1, coins: DAILY_COINS, streak: st.dk, sc: st.dy.sc };
   }
   // 排行榜：得分高的在前；一样高的，平均用时短的在前（一拳没出的排最后）；还一样，先打完的在前
@@ -905,6 +916,8 @@ function createAccounts({
       const mine = st.dy && st.dy.d === day ? st.dy : null;
       out.streak = st.dy && (st.dy.d === day || st.dy.d === dayBefore(day)) ? st.dk : 0;
       out.top = v.rows.map((r) => ({ ...rowOut(r), ...(r.u === w.acct.id ? { me: 1 } : {}) }));
+      // 打到一半的（今天的，还没打完）：打完了几节，主菜单的按钮好写「继续」
+      if (!mine && st.dr && st.dr.day === day && st.dr.done > 0) out.run = st.dr.done;
       if (mine) {
         const at = v.rows.findIndex((r) => r.u === w.acct.id);
         out.me = { sc: mine.sc, acc: mine.acc, sec: mine.sec, book: mine.book, exact: mine.exact, win: mine.win, rank: at >= 0 ? at + 1 : v.all.filter((n) => n > mine.sc).length + 1 };
@@ -1628,6 +1641,11 @@ function createAccounts({
     champNow: (id) => typeof id === 'string' && (reached.get(id) || 0) >= ROAD.stages,
     // 每日挑战：这个账号今天打完了没有（内存里的那一份）；一场打完了来记（登录了的记账号和榜，游客的留条子）
     dailyNow: (id) => typeof id === 'string' && dailyDay.get(id) === dayNow(),
+    // 每日挑战打到一半的进度：runNow 是内存里的那一份（今天的才给）；runKeep 存到账号上（一个一个来）
+    runNow: (id) => { const r = typeof id === 'string' ? dailyRun.get(id) : null; return r && r.day === dayNow() ? r : null; },
+    runKeep: (id, run) => (typeof id === 'string' && run && typeof run === 'object' && typeof run.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(run.day) && Number.isInteger(run.done)
+      ? inTurn(id, async () => { if (!(await load(id))) return; const st = await loadStats(id); if (st.dy && st.dy.d === run.day) return; st.dr = tidyRun(run); await saveStats(id, st); }).catch(() => {})
+      : Promise.resolve()),
     dailyDone: (id, e) => (id ? record(id, 'daily', e).then((r) => (r && r.daily ? { ...r.daily, purse: r.purse } : { ranked: 0 })) : Promise.resolve(dailyKeep(e))),
     // 别的模块要用同一个库存东西时（挑战链接）
     kv,

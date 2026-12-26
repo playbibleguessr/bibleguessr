@@ -256,7 +256,7 @@ export function createHall(env) {
         <b class="hall-mark" id="hall-mark" aria-hidden="true">VS</b>
         ${ft('hall-b', rival(), 'r', SPAR.home[1], 1)}
         <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=4" alt="" width="357" height="350" draggable="false"><img class="rung" src="/img/bell-ring.png?v=4" alt="" width="418" height="350" draggable="false"></button>`,
-    '<button class="hall-daily" id="hall-daily" type="button" hidden><i class="hd-lamps" aria-hidden="true"></i><span class="hd-face"><b class="hd-name"></b><small class="hd-sub"></small></span><i class="hd-chip" hidden></i></button>');
+    '<button class="hall-daily" id="hall-daily" type="button" hidden><i class="hd-lamps" aria-hidden="true"><s></s><s></s><s></s><s></s></i><span class="hd-face"><b class="hd-name"></b><small class="hd-sub"></small></span><i class="hd-chip" hidden></i></button>');
     $('#hall-arena', host).style.setProperty('--crowd', '1.3');
     $('#hall-jumbo', host).dataset.state = rest;
     $('#hall-arena', host).classList.toggle('prep', prep);
