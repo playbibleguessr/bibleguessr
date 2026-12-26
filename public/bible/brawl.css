@@ -263,16 +263,15 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 
 /* ---------- the big screen over the ring ---------- */
 .jumbo-spot { --jb: clamp(11px, min(2.6cqw, 5cqh), 24px); position: absolute; left: 50%; top: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(96cqw, 780px); height: 37cqh; transform: translateX(-50%); pointer-events: none; }
-/* what it hangs by: two chains (img/hang-chain.png, a length that repeats), each from an iron ring on the board's
-   top rail up and out of sight. The rig is the room over the board: the rings, which stand 1.5 --jb over the
-   screen's own box (skin.css, section 10), and a little chain. Each chain ends inside its ring; where the rings
-   are is measured on the picture (their middles are 6.2 --jb in from the board's ends). Outside a fight the chains
-   go on up past the hall's top edge, as far as the stage shows them; in a fight they end at the beam the strip is
-   written on, which hangs right over the hall (.hud, below). */
+/* what it hangs by: two chains (img/hang-chain.png, a length that repeats) that come down from out of sight and go
+   behind the board's top rail, a quarter of the way in from each end. The rig is the room over the board; each
+   chain's foot is under the rail (the board is drawn after the rig, so it covers it). Outside a fight the chains
+   go on up past the hall's top edge, as far as the stage shows them; in a fight the board has none: it is fixed
+   under the beam the strip is written on (.hud; skin.css, 10b and 10c). */
 .jumbo-rig { position: relative; display: block; height: calc(var(--jb) * 1.5 + clamp(5px, 1.7cqh, 14px)); }
-.jumbo-rig::before, .jumbo-rig::after { content: ""; position: absolute; top: -80px; bottom: calc(var(--jb) * 0.9); width: calc(var(--jb) * 0.62); background: url("/img/hang-chain.png?v=1") center bottom / 100% auto repeat-y; image-rendering: pixelated; }
-.jumbo-rig::before { left: calc(var(--jb) * 5.63); }
-.jumbo-rig::after { right: calc(var(--jb) * 5.58); }
+.jumbo-rig::before, .jumbo-rig::after { content: ""; position: absolute; top: -80px; bottom: calc(var(--jb) * -0.7); width: calc(var(--jb) * 0.7); background: url("/img/hang-chain.png?v=1") center bottom / 100% auto repeat-y; image-rendering: pixelated; }
+.jumbo-rig::before { left: calc(var(--jb) * 5.6); }
+.jumbo-rig::after { right: calc(var(--jb) * 5.6); }
 body[data-view="play"] .jumbo-rig::before, body[data-view="play"] .jumbo-rig::after { top: 0; }
 /* its case: the box only. The picture around it (since 2026-12-25 a slate board in a timber frame, img/board.png)
    and the frame's real widths are in skin.css, section 10; --jb is how thick the frame is at the top. */

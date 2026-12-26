@@ -230,17 +230,18 @@ html[lang="en"] .hall-sign .hs-name { font-size: min(clamp(18px, calc(var(--in) 
 
 /* ---------- 10. the big screen: a slate board in a timber frame, hung from the top by two chains ----------
    Since 2026-12-25 (the user's W103) the screen over the ring is a slab of dark slate in a weathered timber frame
-   with iron corners, and it hangs: an iron ring stands on its top rail near each end, and a chain goes up from
-   each ring and out of sight (.jumbo-rig, brawl.css). img/board.png (641 x 270) is cut in nine: 50 at the top (the
-   rings, 20, and the rail, 30), 28 at the foot, and 150 at each side, wide enough to hold a ring, so the rings keep
-   their shape and their place from the board's ends however wide the board is; only the plain rail between them
-   gives. One dot of the picture is a twentieth of --jb, so the frame is half as thick again as the room the
-   screen's own border keeps for it, as the case before it was: the extra hangs outside, and the slate is as large
-   as the glass was. (Until then: a navy steel case with a row of bulbs, img/jumbo.png, now in
+   with iron corners, and it hangs by two chains that come down from out of sight and go behind its top rail
+   (.jumbo-rig, brawl.css). The picture had an iron ring standing on the rail for each chain; the user found the
+   rings and the chain ending on them fake, so the board is drawn without them (img/board-flat.png, 641 x 251: the
+   same board with the rings cut off) and the chains simply pass behind the rail, as if made fast at its back. It
+   is cut in nine: 31 at the top, 28 at the foot, 150 at each side; only the plain rails between the corners give.
+   One dot of the picture is a twentieth of --jb, so the frame is half as thick again as the room the screen's own
+   border keeps for it, as the case before it was: the extra hangs outside, and the slate is as large as the glass
+   was. (Until then: a navy steel case with a row of bulbs, img/jumbo.png, now in
    archive/screen-and-daily-sign-2026-12-25/. A Champion's Road bout keeps its own screen: road.css.) */
 .jumbo {
   border-width: var(--jb) calc(var(--jb) * 1.215) calc(var(--jb) * 0.98);
-  border-image: url("/img/board.png?v=1") 50 150 28 150 / calc(var(--jb) * 2.5) calc(var(--jb) * 7.5) calc(var(--jb) * 1.4) / calc(var(--jb) * 1.5) calc(var(--jb) * 0.285) calc(var(--jb) * 0.42) stretch;
+  border-image: url("/img/board-flat.png?v=1") 31 150 28 150 / calc(var(--jb) * 1.55) calc(var(--jb) * 7.5) calc(var(--jb) * 1.4) / calc(var(--jb) * 0.55) calc(var(--jb) * 0.285) calc(var(--jb) * 0.42) stretch;
   background: #2C2F42 padding-box;
 }
 /* (the slate's colour also lies a little way under the frame, all round: where the window's size leaves a hair's
@@ -254,49 +255,48 @@ body:not([data-bout="road"]) .jumbo { background: linear-gradient(#2C2F42, #2C2F
 /* ---------- 10b. the strip of a fight: written on a timber beam that hangs over the board ----------
    Since 2026-12-25 (the user's W104) the round, the clock and, in a fight of two sides, the two health bars are on
    a beam of dark walnut planks with an iron band at each end, hung by two chains from the top; the slate board
-   hangs under it. So the strip is a thing of its own in the chain, and nothing of it lies on the board. The beam is
-   three pictures: its two ends (drawn as tall as the strip, so the bands keep their shape) and the plain planks
-   between them, stretched; one plank for a strip of one line (img/beam1-l/-m/-r.png, 85 dots tall), two planks for
-   a strip of two (beam2-*, 167 tall). On top of it stand two iron rings (img/hang-ring.png) with a chain through
-   each, up under the top bar. A Champion's Road bout keeps its plain strip. */
+   is fixed under it. So the strip is a thing of its own, and nothing of it lies on the board. The beam is three
+   pictures: its two ends (drawn as tall as the strip, so the bands keep their shape) and the plain planks between
+   them, stretched; one plank for a strip of one line (img/beam1-l/-m/-r.png, 85 dots tall), two planks for a
+   strip of two (beam2-*, 167 tall). Its two chains come down from under the top bar and go behind it: the beam's
+   pictures are on ::after and the chains on ::before, under them, both under what is written on the strip. (An
+   iron ring stood on the beam for each chain until the user found them fake.) A Champion's Road bout keeps its
+   plain strip. */
 body[data-hall][data-view="play"]:not([data-bout="road"]) .hud {
   position: relative; z-index: 2; box-sizing: border-box;
   margin-top: clamp(8px, 1.2dvh, 12px); padding: 5px 30px 6px;
   border: solid transparent; border-width: 0 3px;
+  background: none;
+  image-rendering: pixelated;
+}
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::after {
+  content: ""; position: absolute; inset: 0 -3px; z-index: -1; box-sizing: border-box; border: solid transparent; border-width: 0 3px; pointer-events: none;
   background:
     url("/img/beam1-l.png?v=1") left center / auto 100% no-repeat border-box,
     url("/img/beam1-r.png?v=1") right center / auto 100% no-repeat border-box,
     url("/img/beam1-m.png?v=1") center / 100% 100% no-repeat padding-box;
-  image-rendering: pixelated;
 }
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud[data-teams] {
-  padding: 6px 30px 8px;
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud[data-teams] { padding: 6px 30px 8px; }
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud[data-teams]::after {
   background-image: url("/img/beam2-l.png?v=1"), url("/img/beam2-r.png?v=1"), url("/img/beam2-m.png?v=1");
 }
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::before,
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::after {
-  content: ""; position: absolute; bottom: calc(100% - 4px); width: clamp(13px, 1.25vw, 18px); height: 64px; pointer-events: none;
-  background: url("/img/hang-ring.png?v=1") center bottom / 100% auto no-repeat, url("/img/hang-chain.png?v=1") center bottom 5px / 62% auto repeat-y;
+body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 14px); z-index: -2; height: 80px; pointer-events: none;
+  background: url("/img/hang-chain.png?v=1") left 54px bottom / 14px auto repeat-y, url("/img/hang-chain.png?v=1") right 54px bottom / 14px auto repeat-y;
 }
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::before { left: 56px; }
-body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::after { right: 56px; }
 
 /* ---------- 10c. in a fight the board is fixed right under the beam (2026-12-25, the user's wish) ----------
    It had its two rings and a hand's breadth of chain between the beam and its top rail, and the user found them
-   badly made: so in a fight the board has no rings (img/board-flat.png, the same board with the rings cut off) and
-   no chain, its top rail sits against the beam's foot, and the room the rings took is the slate's: the board is
+   badly made: so in a fight the board has no chain, its top rail sits against the beam's foot, and the room the rings took is the slate's: the board is
    about a seventh taller than it was, and its foot is higher over the fighters' heads. (The spot starts above the
    arena by the gap the page leaves under the beam, --hg: 2 --px, and 1 on a phone, as bible.css and brawl.css set
    the shell's gap in a fight; and 3px more, so the rail lies on the beam's lower edge. Its height has to stay a
-   weaker rule than .jumbo-spot.deep, brawl.css.) The menu's, the desk's and a room's board keep their rings and
-   their chains up to the top of the window. */
+   weaker rule than .jumbo-spot.deep, brawl.css.) The menu's, the desk's and a room's board keep their chains up
+   to the top of the window. */
 body[data-view="play"]:not([data-bout="road"]) .jumbo-spot { --hg: calc(var(--px) * 2); top: calc(-3px - var(--hg)); height: calc(34cqh + 3px + var(--hg)); }
 @media (max-width: 599px) { body[data-view="play"]:not([data-bout="road"]) .jumbo-spot { --hg: var(--px); } }
 body[data-view="play"]:not([data-bout="road"]) .jumbo-rig { height: calc(var(--jb) * 0.55); }
 body[data-view="play"]:not([data-bout="road"]) .jumbo-rig::before, body[data-view="play"]:not([data-bout="road"]) .jumbo-rig::after { display: none; }
-body[data-view="play"]:not([data-bout="road"]) .jumbo {
-  border-image: url("/img/board-flat.png?v=1") 31 150 28 150 / calc(var(--jb) * 1.55) calc(var(--jb) * 7.5) calc(var(--jb) * 1.4) / calc(var(--jb) * 0.55) calc(var(--jb) * 0.285) calc(var(--jb) * 0.42) stretch;
-}
 
 /* ---------- 11. the counter: old boards in a frame with brass corners ----------
    Two pictures: the frame (img/counter.png, cut in nine, its middle left out) and a run of eight of its boards

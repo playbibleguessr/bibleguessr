@@ -278,7 +278,7 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
     --ch: calc(var(--sw) * 0.11);
     --gx: calc((100cqw - var(--rw)) / 2 - var(--side) - var(--sw) / 2);
     --gy: 8cqh;
-    --y1: calc(var(--gy) + var(--tw) * 0.37);
+    --y1: calc(var(--gy) + var(--tw) * 0.37 - var(--sw) * 0.055);      /* (a link of chain lower than at first: two links show under the branch, not a stub of one) */
     --crest: 0px;
     --zone: 6.2cqh;
     --dz: 16.4cqh;
@@ -299,10 +299,14 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
   .hall-signs .hall-sign:nth-child(even) { bottom: calc(var(--y1) - var(--bh) * 2 - var(--ch)); }
   /* the chains: two to a board, on the hooks its frame has (0.184 of its width in from each side). The upper
      board's reach the middle of the branch, which is not level; the lower board's reach the board above. */
-  .hall-signs .hs-chain { display: block; }
-  .hall-sign:nth-child(even) .hs-chain { --cl: calc(var(--ch) + var(--sw) * 0.03); --cr: calc(var(--ch) + var(--sw) * 0.03); }
-  .hall-sign:nth-child(1) .hs-chain { --cl: calc(var(--sw) * 0.09); --cr: calc(var(--sw) * 0.125); }
-  .hall-sign:nth-child(3) .hs-chain { --cl: calc(var(--sw) * 0.123); --cr: calc(var(--sw) * 0.115); }
+  /* (2026-12-25, later: the user found the chains fake where they ended in plain sight on the branch and on the
+     board above. Now every chain's top is behind what it hangs from: the lower board's go up behind the upper
+     board, which is drawn over them, and the upper board's are not the board's own but .hall-hang, in the grove
+     under the tree's picture, so they come out from behind the branch.) */
+  .hall-signs .hall-sign:nth-child(odd) { z-index: 1; }
+  .hall-signs .hall-sign:nth-child(even) .hs-chain { display: block; --cl: calc(var(--ch) + var(--sw) * 0.06); --cr: calc(var(--ch) + var(--sw) * 0.06); }
+  .hall-hang.a { --cl: calc(var(--sw) * 0.155); --cr: calc(var(--sw) * 0.19); }
+  .hall-hang.b { --cl: calc(var(--sw) * 0.188); --cr: calc(var(--sw) * 0.18); }
   .hall-arena .hall-grove { display: block; }
 }
 /* the two trees: behind the ring and the screen, and nothing of them can be pressed. They stand partly outside the
@@ -324,9 +328,12 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage { overf
 /* a board's chains (shown only where the boards hang): one picture of two links, img/hang-chain.png, repeated upwards
    from the board's top */
 .hs-chain { display: none; position: absolute; left: 0; right: 0; bottom: calc(var(--bh) - var(--sw) * 0.016); height: 0; pointer-events: none; }
-.hs-chain::before, .hs-chain::after { content: ""; position: absolute; bottom: 0; width: calc(var(--sw) * 0.0632); background: url("/img/hang-chain.png?v=1") center bottom / 100% auto repeat-y; image-rendering: pixelated; }
-.hs-chain::before { left: calc(var(--sw) * 0.152); height: var(--cl, 0px); }
-.hs-chain::after { right: calc(var(--sw) * 0.152); height: var(--cr, 0px); }
+.hall-hang { position: absolute; bottom: calc(var(--y1) - var(--sw) * 0.016); width: var(--sw); height: 0; }
+.hall-hang.a { left: calc(var(--go) + var(--gx) - var(--sw) / 2); }
+.hall-hang.b { right: calc(var(--go) + var(--gx) - var(--sw) / 2); }
+.hs-chain::before, .hs-chain::after, .hall-hang::before, .hall-hang::after { content: ""; position: absolute; bottom: 0; width: calc(var(--sw) * 0.0632); background: url("/img/hang-chain.png?v=1") center bottom / 100% auto repeat-y; image-rendering: pixelated; }
+.hs-chain::before, .hall-hang::before { left: calc(var(--sw) * 0.152); height: var(--cl, 0px); }
+.hs-chain::after, .hall-hang::after { right: calc(var(--sw) * 0.152); height: var(--cr, 0px); }
 .hall-sign {
   position: relative; display: grid; justify-items: center; width: var(--sw); margin: 0; padding: 0; border: 0;
   font: inherit; text-align: center; color: #FFF9E1; background: none; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
