@@ -274,6 +274,8 @@ export function createBrawl(env) {
   let typing = 0;
   let rising = 0;         // the daily duel's scale, while its marker climbs
   let fitter = null;      // watches the glass of the big screen, so the verse on it is sized again when it changes
+  let sizer = null;       // watches the arena, so the fighters are stood clear of the big board again when it changes
+  let sized = null;       // the arena it watches
   // a font that comes in after the verse was sized changes how wide its words are (the pixel fonts load in pieces, as
   // their letters are first used): size it again then (2026-12-16)
   if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const box = $('#say'); if (G && box && box.isConnected) fitSay(box); });
@@ -350,6 +352,7 @@ export function createBrawl(env) {
     clearInterval(ticker);
     cancelAnimationFrame(typing);
     if (fitter) { fitter.disconnect(); fitter = null; }
+    if (sizer) { sizer.disconnect(); sizer = null; sized = null; }
     els.rim.classList.remove('on', 'hit');
     delete els.stageIn.dataset.phase;
     delete els.hud.dataset.teams;
@@ -606,6 +609,40 @@ export function createBrawl(env) {
     $$('.ft-body', ringEl).forEach((b) => b.addEventListener('click', () => tapFighter(b.closest('.ft').dataset.id)));
     G.ids.forEach((id) => markFighter(G.pl.get(id)));
     paintTeams();
+    clearHeads();
+    const arena = $('#arena');
+    if (sized !== arena && typeof ResizeObserver === 'function') {
+      if (sizer) sizer.disconnect();
+      sizer = new ResizeObserver(() => { if (G) clearHeads(); });
+      sizer.observe(arena);
+      sized = arena;
+    }
+  }
+  // Nobody in the ring reaches up onto the big board (2026-12-25, the user's wish: a name over a tall animal or a
+  // tall hat lay on the board's frame). --fs makes every fighter smaller by the same share (brawl.css), and is 1
+  // whenever the tallest of them, name and hat included, already ends under the board's foot. It is worked out
+  // from where things are laid out, not from where a punch or a walk has them just now, and a board let down for a
+  // long verse (.deep) is taken at its usual height.
+  function clearHeads() {
+    const arena = $('#arena'), ring = $('#ring');
+    const spot = arena && $('.jumbo-spot', arena), board = spot && $('.jumbo', spot);
+    if (!ring || !board) return;
+    const fts = $$('.ft', ring);
+    if (!fts.length) return;
+    arena.style.setProperty('--fs', '1');
+    const deep = spot.classList.contains('deep');
+    if (deep) spot.classList.remove('deep');
+    // (the frame's picture hangs a little under the board's own box: 0.42 of --jb, and its border there is 0.98)
+    const foot = board.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(board).borderBottomWidth) || 0) * 0.43 + 4;
+    if (deep) spot.classList.add('deep');
+    const top = ring.getBoundingClientRect().top;
+    let fs = 1;
+    fts.forEach((ft) => {
+      const body = $('.ft-body', ft);
+      const all = ft.offsetHeight, grows = body ? body.offsetHeight : 0;      // the animal is as tall as --f makes it; its name and bars are not
+      if (grows > 0) fs = Math.min(fs, (top + ft.offsetTop - foot - (all - grows)) / grows);
+    });
+    arena.style.setProperty('--fs', clamp(fs, 0.6, 1).toFixed(3));
   }
   // A fight of two (the daily duel, solo against the computer): the two of them as they stand, left and right.
   // Their health is on two bars in the strip over the big screen, the way a team duel's is, and not over their

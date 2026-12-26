@@ -243,6 +243,10 @@ html[lang="en"] .hall-sign .hs-name { font-size: min(clamp(18px, calc(var(--in) 
   border-image: url("/img/board.png?v=1") 50 150 28 150 / calc(var(--jb) * 2.5) calc(var(--jb) * 7.5) calc(var(--jb) * 1.4) / calc(var(--jb) * 1.5) calc(var(--jb) * 0.285) calc(var(--jb) * 0.42) stretch;
   background: #2C2F42 padding-box;
 }
+/* (the slate's colour also lies a little way under the frame, all round: where the window's size leaves a hair's
+   breadth between the slate and the frame's picture, it showed the square behind as a dotted line along the
+   board's foot. Not on the road's screen, whose frame has gaps between its bulbs.) */
+body:not([data-bout="road"]) .jumbo { background: linear-gradient(#2C2F42, #2C2F42) center / calc(100% - var(--jb) * 1.2) calc(100% - var(--jb)) no-repeat border-box; }
 .jumbo-glass { background: #2C2F42; box-shadow: none; }
 .jumbo-glass::after { display: none; }      /* (slate has no scan lines) */
 .jumbo[data-state="off"] .jumbo-glass { background: #25283A; }
@@ -276,6 +280,23 @@ body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::after {
 }
 body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::before { left: 56px; }
 body[data-hall][data-view="play"]:not([data-bout="road"]) .hud::after { right: 56px; }
+
+/* ---------- 10c. in a fight the board is fixed right under the beam (2026-12-25, the user's wish) ----------
+   It had its two rings and a hand's breadth of chain between the beam and its top rail, and the user found them
+   badly made: so in a fight the board has no rings (img/board-flat.png, the same board with the rings cut off) and
+   no chain, its top rail sits against the beam's foot, and the room the rings took is the slate's: the board is
+   about a seventh taller than it was, and its foot is higher over the fighters' heads. (The spot starts above the
+   arena by the gap the page leaves under the beam, --hg: 2 --px, and 1 on a phone, as bible.css and brawl.css set
+   the shell's gap in a fight; and 3px more, so the rail lies on the beam's lower edge. Its height has to stay a
+   weaker rule than .jumbo-spot.deep, brawl.css.) The menu's, the desk's and a room's board keep their rings and
+   their chains up to the top of the window. */
+body[data-view="play"]:not([data-bout="road"]) .jumbo-spot { --hg: calc(var(--px) * 2); top: calc(-3px - var(--hg)); height: calc(34cqh + 3px + var(--hg)); }
+@media (max-width: 599px) { body[data-view="play"]:not([data-bout="road"]) .jumbo-spot { --hg: var(--px); } }
+body[data-view="play"]:not([data-bout="road"]) .jumbo-rig { height: calc(var(--jb) * 0.55); }
+body[data-view="play"]:not([data-bout="road"]) .jumbo-rig::before, body[data-view="play"]:not([data-bout="road"]) .jumbo-rig::after { display: none; }
+body[data-view="play"]:not([data-bout="road"]) .jumbo {
+  border-image: url("/img/board-flat.png?v=1") 31 150 28 150 / calc(var(--jb) * 1.55) calc(var(--jb) * 7.5) calc(var(--jb) * 1.4) / calc(var(--jb) * 0.55) calc(var(--jb) * 0.285) calc(var(--jb) * 0.42) stretch;
+}
 
 /* ---------- 11. the counter: old boards in a frame with brass corners ----------
    Two pictures: the frame (img/counter.png, cut in nine, its middle left out) and a run of eight of its boards

@@ -258,13 +258,15 @@ export function createHall(env) {
         ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`, myWear())}
         <b class="hall-mark" id="hall-mark" aria-hidden="true">VS</b>
         ${ft('hall-b', rival(), 'r', SPAR.home[1], 1)}
-        <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=4" alt="" width="357" height="350" draggable="false"><img class="rung" src="/img/bell-ring.png?v=4" alt="" width="418" height="350" draggable="false"></button>`,
+        <button class="hall-bell" id="hall-bell" type="button" aria-label="${esc(t('bell'))}"><img src="/img/bell.png?v=4" alt="" width="357" height="350" draggable="false"><img class="rung" src="/img/bell-ring.png?v=4" alt="" width="418" height="350" draggable="false"></button>
+        <button class="hall-ribbon" id="hall-ribbon" type="button" hidden></button>`,
     '<button class="hall-daily" id="hall-daily" type="button" hidden><span class="hd-face"><b class="hd-name"></b><small class="hd-sub"></small></span><i class="hd-chip" hidden></i></button>');
     $('#hall-arena', host).style.setProperty('--crowd', '1.3');
     $('#hall-jumbo', host).dataset.state = rest;
     $('#hall-arena', host).classList.toggle('prep', prep);
     putSigns(signs);
     dailyKey(daily);
+    today(run);
     spar(run);
   }
   // The daily duel's key, between the ring and the signs: the first thing to press on the menu (the user's wish,
@@ -336,6 +338,8 @@ export function createHall(env) {
 
   // Today's verse on the band of lamps along the ring's apron. It says the verse and asks where it is from; a tap
   // answers, and the answer stays up for the rest of the day. A verse too long for the band runs along it.
+  // (It was taken off when the daily duel's key was laid on the apron, 2026-12-25, and put back the same day at
+  // the user's wish: the key now hangs under the ring.)
   async function today(mine) {
     const list = await dailyVerses();
     if (!live(mine)) return;

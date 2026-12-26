@@ -137,7 +137,7 @@ html[lang="en"] .hn-tag { width: 0; min-width: 100%; font-size: clamp(11px, calc
 .hall-bell:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--ln); }
 
 /* ---------- today's verse: a band of lamps along the ring's apron ---------- */
-.hall-ribbon { position: absolute; left: 6.5%; right: 21.5%; bottom: 4.5%; z-index: 70; display: flex; align-items: stretch; height: max(11.5%, 22px); margin: 0; padding: 0; border: 0; overflow: hidden; font: inherit; font-size: max(12px, calc(var(--rh) * 0.062)); line-height: 1; text-align: left; color: #FFF9E1; background: #112031; box-shadow: 0 0 0 var(--ln) #112031, 0 0 0 calc(var(--ln) * 2) #3D5063; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.hall-ribbon { position: absolute; left: 6.5%; right: 6.5%; bottom: 4.5%; z-index: 70; display: flex; align-items: stretch; height: max(11.5%, 22px); margin: 0; padding: 0; border: 0; overflow: hidden; font: inherit; font-size: max(12px, calc(var(--rh) * 0.062)); line-height: 1; text-align: left; color: #FFF9E1; background: #112031; box-shadow: 0 0 0 var(--ln) #112031, 0 0 0 calc(var(--ln) * 2) #3D5063; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .hall-ribbon[hidden] { display: none; }
 .hall-ribbon:focus-visible { outline: var(--ln) solid var(--go); outline-offset: calc(var(--ln) * 2); }
 .hr-tag { flex: none; display: grid; place-items: center; padding: 0 0.7em; font-weight: 400; white-space: nowrap; color: #212E3D; background: #F0C04A; }
@@ -158,7 +158,6 @@ html[lang="en"] .hn-tag { width: 0; min-width: 100%; font-size: clamp(11px, calc
 /* a phone's ring has no room for the bell beside the band: the first punch starts the bout there */
 @container (max-width: 560px) {
   .hall-bell { display: none; }
-  .hall-ribbon { right: 6.5%; }
 }
 
 /* ---------- the menu: the hall is the whole of it ---------- */
@@ -188,7 +187,7 @@ body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; h
   /* (2026-12-25, the user's wish: the four signs are smaller and the ring larger, and the daily duel's key stands
      between them, in a strip of its own, --dz. Before: signs up to max(250px, 27.8cqh) wide on a floor of 33cqh.) */
   --sw: min(calc((100cqw - var(--sgap) * 5) / 4), max(178px, 19.8cqh)); --zone: clamp(112px, 23.5cqh, max(174px, calc(var(--sw) * 0.976)));
-  --dz: clamp(34px, 6.6cqh, 66px);
+  --dz: clamp(60px, 14cqh, 140px);      /* (2026-12-25, later: the key hangs under the ring, not on its apron, so its strip is as tall as the key; it was clamp(34px, 6.6cqh, 66px)) */
   --sh: calc(var(--zone) - var(--px) * 2.5);
   /* --crest: the Champion's Road board is as tall as the others, and its laurel and pennants stand above it: the
      ring stands back by that much more, so they never reach the verse ribbon or the bell */
@@ -200,27 +199,29 @@ body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; h
 .hall-title.signed .ring-box { --rh: calc(var(--rw) / 2.208); width: var(--rw); bottom: calc(var(--zone) + var(--crest) + var(--dz)); }
 
 /* ---------- the daily duel's key (hall.js: dailyKey; 2026-12-25) ---------- */
-/* The first thing to press on the menu: a cloth banner hung across the front of the ring, the way a village hangs
-   one out for a fair. It is the user's picture (img/daily-banner.png, W105: gold canvas with a red band at each end
-   and a scalloped foot, on a wooden pole that two short ropes hold), drawn whole, so the key always has the
-   picture's own shape; cloth among timber boards, and the brightest thing on the green. The ropes' tops are at the
-   upper edge of the ring's apron (0.27 of the ring's height over its foot), so the banner lies on the apron and
-   hangs a little under it. The name and the line under it are written on the plain gold between the two stitched
-   lines. It does not move unless it is pressed. (Until then: a theatre's lit sign with a chase of bulbs,
-   img/daily-sign.png, W98, now in archive/screen-and-daily-sign-2026-12-25/.)
-   --dh: how tall it hangs (no more than the room under the ring's apron allows) · --dw: how wide (2.384 times that). */
+/* The first thing to press on the menu: a cloth banner hung out under the front of the ring, the way a village
+   hangs one out for a fair. It is the user's picture (img/daily-banner.png, their second, 2026-12-25: gold canvas
+   with a red band at each end and a scalloped foot with two tassels, on a wooden pole with a knotted rope at each
+   end), drawn whole, so the key always has the picture's own shape; cloth among timber boards, and the brightest
+   thing on the green. Its pole is at the ring's foot and it hangs down from there, in the strip the hall keeps
+   between the ring and the boards (--dz): the ring's apron is left clear, and has today's verse on it again (the
+   user's wish; the first banner lay on the apron). The name and the line under it are written on the plain gold
+   between the two stitched lines. It does not move unless it is pressed. (Before the banners: a theatre's lit
+   sign with a chase of bulbs, img/daily-sign.png, W98; it and the first banner are in
+   archive/screen-and-daily-sign-2026-12-25/.)
+   --dh: how tall it hangs (the strip's height, and never so tall that it is wider than the hall) · --dw: how wide
+   (2.602 times that). */
 .hall-daily {
-  --ap: calc(var(--rw) / 2.208 * 0.27);      /* the apron's upper edge over the ring's foot */
-  --dh: min(calc(var(--dz) * 2.5), calc(var(--ap) + var(--dz) * 1.0)); --dw: calc(var(--dh) * 2.384);
-  position: absolute; left: 50%; bottom: calc(var(--zone) + var(--crest) + var(--dz) + var(--ap) - var(--dh)); z-index: 75;
-  display: grid; box-sizing: border-box; width: var(--dw); height: var(--dh); margin: 0; padding: calc(var(--dh) * 0.2) calc(var(--dw) * 0.1) calc(var(--dh) * 0.165);
-  border: 0; font: inherit; text-align: center; color: #2A2219; background: url("/img/daily-banner.png?v=1") center / 100% 100% no-repeat; image-rendering: pixelated; cursor: pointer; translate: -50% 0;
+  --dh: min(calc(var(--dz) - 4px), 35cqw); --dw: calc(var(--dh) * 2.602);
+  position: absolute; left: 50%; bottom: calc(var(--zone) + var(--crest) + var(--dz) + 2px - var(--dh)); z-index: 75;
+  display: grid; box-sizing: border-box; width: var(--dw); height: var(--dh); margin: 0; padding: calc(var(--dh) * 0.13) calc(var(--dw) * 0.115) calc(var(--dh) * 0.19);
+  border: 0; font: inherit; text-align: center; color: #2A2219; background: url("/img/daily-banner.png?v=2") center / 100% 100% no-repeat; image-rendering: pixelated; cursor: pointer; translate: -50% 0;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .hall-daily[hidden] { display: none; }
 .hd-face { position: relative; display: grid; align-content: center; justify-items: center; gap: calc(var(--dh) * 0.03); min-width: 0; }
-.hd-name { position: relative; display: block; font-size: min(calc(var(--dh) * 0.225), calc(var(--dw) * 0.56 / var(--n, 4))); line-height: 1; font-weight: 400; white-space: nowrap; color: #3A1D14; text-shadow: none; }
-html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--dh) * 0.27), calc(var(--dw) * 1.2 / var(--n, 10))); line-height: 0.74; letter-spacing: 0.05em; text-transform: uppercase; }
+.hd-name { position: relative; display: block; font-size: min(calc(var(--dh) * 0.26), calc(var(--dw) * 0.56 / var(--n, 4))); line-height: 1; font-weight: 400; white-space: nowrap; color: #3A1D14; text-shadow: none; }
+html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--dh) * 0.31), calc(var(--dw) * 1.2 / var(--n, 10))); line-height: 0.74; letter-spacing: 0.05em; text-transform: uppercase; }
 /* the mark that says "press": a red arrowhead beside the name, on and off */
 .hd-name::before { content: ""; position: absolute; right: calc(100% + 0.34em); top: 50%; width: 0.4em; height: 0.54em; translate: 0 -50%; background: #B4302A; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 @media (prefers-reduced-motion: no-preference) { .hd-name::before { animation: hs-lamp 1s steps(1, end) infinite; } }
@@ -236,7 +237,7 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
 .hall-daily:active { translate: -50% var(--ln); filter: brightness(0.95); }
 .hall-daily:focus-visible { outline: var(--ln) solid var(--go); outline-offset: calc(var(--ln) * 2); }
 /* solo's desk is under the hall: the key, the bell and the signs are the menu's alone */
-.hall-arena.prep .hall-daily, .hall-arena.prep .hall-bell, .hall-arena.prep .hall-signs { display: none; }
+.hall-arena.prep .hall-daily, .hall-arena.prep .hall-bell, .hall-arena.prep .hall-ribbon, .hall-arena.prep .hall-signs { display: none; }
 /* Solo's desk under the hall: nothing stands on the floor in front of the ring, so the ring has it all. (Where the
    desk leaves the menu's ring its room, it stays exactly where it stood: hall.js pin() sets its width and foot on
    the ring itself. This is the hall where it does not, a phone, and after the window is resized.) */
@@ -247,7 +248,7 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
   .hall-title.signed.prep .jumbo-spot { height: clamp(84px, 28cqh, 240px); }
 }
 /* a fight is starting from this very hall (hall.js: going): whatever is only the menu's steps back at once */
-.hall-arena.going .hall-signs, .hall-arena.going .hall-daily, .hall-arena.going .hall-bell, .hall-arena.going .hall-hint, .hall-arena.going .hall-mark { opacity: 0; pointer-events: none; animation: none; transition: opacity 140ms linear; }
+.hall-arena.going .hall-signs, .hall-arena.going .hall-daily, .hall-arena.going .hall-bell, .hall-arena.going .hall-ribbon, .hall-arena.going .hall-hint, .hall-arena.going .hall-mark { opacity: 0; pointer-events: none; animation: none; transition: opacity 140ms linear; }
 .hall-signs { position: absolute; left: 0; right: 0; bottom: calc(var(--px) * 2.5); z-index: 60; display: grid; grid-template-columns: repeat(4, var(--sw)); justify-content: center; align-items: end; gap: var(--sgap); pointer-events: none; }
 /* ---------- a wide hall: the signs hang from two trees at the ring's sides (2026-12-25, the user's layout) ----------
    The ring and the daily duel's key have the middle of the hall to themselves, the key on the grass in front of the
@@ -284,7 +285,7 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
     --f: clamp(2px, calc(min(0.78cqw, 0.9cqh) * var(--crowd, 1.3)), calc(var(--rw) * 0.0116));
   }
   .hall-title.signed .jumbo-spot { height: clamp(104px, 28.5cqh, 320px); }
-  .hall-daily { --dh: min(19cqh, calc(var(--ap) + var(--dz) + var(--zone) * 0.5)); }
+  .hall-daily { --dh: min(19cqh, calc(var(--dz) + var(--zone) * 0.5)); }
   .hall-signs { display: block; top: 0; bottom: 0; }
   .hall-signs .hall-sign { --bh: calc(var(--sw) * 0.46); position: absolute; }
   /* (a hanging board is low, so it carries its words only, and they are as large as it lets them be) */
@@ -384,8 +385,11 @@ html[lang="en"] .hs-name { font-family: var(--disp); font-size: min(clamp(24px, 
 /* a phone: two rows of two, and the screen above is not so tall */
 @container (max-width: 599px) {
   .hall-title.signed > * {
-    --sw: min(calc(50cqw - var(--sgap) * 1.5), 250px); --zone: clamp(168px, 36cqh, 264px);
-    --dz: clamp(38px, 7.6cqh, 56px);
+    /* (2026-12-25, later, the user's wish: the four boards are smaller still, the ring and the daily duel's key
+       are what the menu is about. Before: boards half the hall wide on a floor of clamp(168px, 36cqh, 264px), and a
+       strip of clamp(38px, 7.6cqh, 56px) for the key.) */
+    --sw: min(42cqw, 210px); --zone: clamp(124px, 26cqh, 200px);
+    --dz: clamp(70px, 17.5cqh, 126px);
     --sh: calc((var(--zone) - var(--px) * 2.5 - var(--sgap)) / 2);
     --crest: 0px;
     --rw: min(100cqw, calc((73cqh - var(--zone) - var(--dz)) * 2.208), 1100px);
@@ -394,7 +398,6 @@ html[lang="en"] .hs-name { font-family: var(--disp); font-size: min(clamp(24px, 
   /* (two columns that read downwards: Solo over the Champion's Road on the left, Multiplayer over the big room
      on the right, as at a wide hall's two sides) */
   .hall-signs { grid-template-columns: repeat(2, var(--sw)); grid-template-rows: auto auto; grid-auto-flow: column; }
-  /* (the key lies on the ring's apron and no higher: the animals' feet stay clear of it) */
   .hs-glass { gap: clamp(1px, 0.4cqh, 5px); padding-block: clamp(3px, 0.7cqh, 8px) clamp(4px, 0.9cqh, 10px); }
 }
 
