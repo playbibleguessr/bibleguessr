@@ -46,7 +46,7 @@ const WORDS = {
   en: {
     title: "Champion's Road", back: 'Back', bout: 'Bout {n}', titleBout: 'Title fight', none: 'No title yet', of: '{a}/{b}',
     asks: 'Covers', level: 'Difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard', hp: 'Health',
-    m_acc: 'Accuracy', m_pace: 'Speed', m_cast: 'Skills', wins: 'Win the title', prize: 'First win', coins: '{n} coins',
+    m_acc: 'Accuracy', m_pace: 'Speed', m_cast: 'Abilities', wins: 'Win the title', prize: 'First win', coins: '{n} coins',
     go: 'Fight', again: 'Fight again', next: 'Next boxer', retry: 'Try again', going: 'Walking in…', shut: 'Beat {name} first',
     won: 'Beaten', now: 'Up next', locked: 'Locked', you: 'You',
     r_win: 'You win!', r_lose: '{name} wins', r_title: 'New title', r_rounds: '{n} rounds', r_crown: 'You are the champion!',
