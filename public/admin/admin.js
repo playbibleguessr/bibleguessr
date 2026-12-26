@@ -190,10 +190,7 @@
         h('div', { class: 'act wide' },
           h('h3', {}, '每日挑战'),
           h('p', { class: 'sub' }, p.daily ? (Number.isFinite(p.daily.sc) ? `今天打完了：${fmt(p.daily.sc)} 分` : `今天打到一半：答完了 ${p.daily.run} 节`) : '今天还没打'),
-          h('button', { type: 'button', class: 'key', disabled: !p.daily, on: { click: () => act({ do: 'daily' }, `重置 ${nameOf(p)} 今天的每日挑战？今天的成绩会从排行榜上拿掉，打完得的 100 金币收回，对方可以再打一次。`) } }, '重置今天的每日挑战')),
-        h('div', { class: 'act wide' },
-          h('h3', {}, '名字'),
-          h('button', { type: 'button', class: 'key', disabled: !p.name, on: { click: () => act({ do: 'name' }, `清空 ${nameOf(p)} 的名字？对方可以再起一个。`) } }, '清空名字'))),
+          h('button', { type: 'button', class: 'key', disabled: !p.daily, on: { click: () => act({ do: 'daily' }, `重置 ${nameOf(p)} 今天的每日挑战？今天的成绩会从排行榜上拿掉，打完得的 100 金币收回，对方可以再打一次。`) } }, '重置今天的每日挑战'))),
     ].filter(Boolean));      // (replaceChildren would write an empty note as the word null)
   }
 
