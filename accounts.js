@@ -701,6 +701,9 @@ function createAccounts({
     if (raw.dy && typeof raw.dy === 'object' && typeof raw.dy.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.dy.d)) {
       st.dy = { d: raw.dy.d, sc: Math.floor(num(raw.dy.sc, 1e6)), acc: Math.floor(num(raw.dy.acc, 100)), sec: Number.isFinite(raw.dy.sec) && raw.dy.sec > 0 ? Math.min(raw.dy.sec, 999) : null, book: Math.floor(num(raw.dy.book, 99)), exact: Math.floor(num(raw.dy.exact, 99)), win: raw.dy.win === true, at: Math.floor(num(raw.dy.at, 1e14)) };
       st.dk = Math.max(1, Math.floor(num(raw.dk, 100000)));
+      // 2026-12-25 下午有几个小时按 UTC 算日期：那时候打完的成绩记成了「12-26」，其实是太平洋时间 12-25 打的。
+      // 一份成绩记的日期比它打完的那一刻还晚，就按打完的那一刻算（不然这个人 12-26 当天打不了，榜上也留着旧成绩）
+      if (st.dy.at > 0) { const real = FIGHT.dailyDate(st.dy.at); if (real < st.dy.d) st.dy.d = real; }
     }
     if (raw.c !== undefined) st.c = Math.floor(num(raw.c, 1e9));
     if (Array.isArray(raw.own)) {
@@ -853,6 +856,12 @@ function createAccounts({
     const b = { top: [], all: [] };
     if (raw && Array.isArray(raw.top)) b.top = raw.top.filter((x) => x && typeof x.u === 'string' && /^[0-9a-f]{16}$/.test(x.u)).map((x) => ({ u: x.u, ...tidyEntry(x), at: Math.floor(num(x.at, 1e14)) }));
     if (raw && Array.isArray(raw.all)) b.all = raw.all.filter((n) => Number.isFinite(n) && n >= 0).slice(0, BOARD_ALL);
+    // 不是这一天打完的不算（同上：按 UTC 算日期的那几个小时，成绩记到了第二天的榜上）；它们的得分也从 all 里拿掉
+    const stale = b.top.filter((x) => x.at > 0 && FIGHT.dailyDate(x.at) !== day);
+    if (stale.length) {
+      b.top = b.top.filter((x) => !stale.includes(x));
+      for (const x of stale) { const k = b.all.indexOf(x.sc); if (k >= 0) b.all.splice(k, 1); }
+    }
     return b;
   }
   const rankIn = (b, sc) => b.all.filter((n) => n > sc).length + 1;
@@ -909,7 +918,7 @@ function createAccounts({
     if (!readPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
     const w = await who(req);
     const day = dayNow();
-    const v = await boardRows(day);
+    let v = await boardRows(day);
     const out = { day, left: untilNext(), n: v.n, coins: DAILY_COINS, me: null, streak: 0, top: null };
     if (w) {
       const st = await loadStats(w.acct.id);
@@ -918,6 +927,13 @@ function createAccounts({
       out.top = v.rows.map((r) => ({ ...rowOut(r), ...(r.u === w.acct.id ? { me: 1 } : {}) }));
       // 打到一半的（今天的，还没打完）：打完了几节，主菜单的按钮好写「继续」
       if (!mine && st.dr && st.dr.day === day && st.dr.done > 0) out.run = st.dr.done;
+      // 今天打完了、榜上却没有我（被上面说的旧成绩挡在了外面）：补上去。前十名没满，或者我的分够进前十，才用查
+      if (mine && !v.rows.some((r) => r.u === w.acct.id) && (v.rows.length < BOARD_SHOW || mine.sc >= v.rows[v.rows.length - 1].sc)) {
+        await boardPut(w.acct.id, mine).catch(() => null);
+        v = await boardRows(day);
+        out.n = v.n;
+        out.top = v.rows.map((r) => ({ ...rowOut(r), ...(r.u === w.acct.id ? { me: 1 } : {}) }));
+      }
       if (mine) {
         const at = v.rows.findIndex((r) => r.u === w.acct.id);
         out.me = { sc: mine.sc, acc: mine.acc, sec: mine.sec, book: mine.book, exact: mine.exact, win: mine.win, rank: at >= 0 ? at + 1 : v.all.filter((n) => n > mine.sc).length + 1 };
