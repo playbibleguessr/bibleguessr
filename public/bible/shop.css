@@ -272,6 +272,15 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 .den .fr-row > .sico { width: 20px; height: 20px; }
 @media (hover: hover) and (pointer: fine) { .den .fr-open:hover .fr-an { translate: 0 -2px; } }
 
+/* my own page on a wide window (2026-12-27): the foot (how I signed in, with sign out and delete under it) stays in
+   view, and only the plates of numbers scroll above it when the window is too low for everything. Before, the
+   whole page scrolled and the frame cut it between two rows, so nothing showed there was more underneath. A narrow
+   window keeps the one long page: there a finger scrolls it without thinking. */
+@media (min-width: 641px) and (min-height: 521px) {
+  .den .paper-body:has(> .acct-me.own) { display: grid; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+  .den .acct-me.own { min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+  .den .acct-me.own .den-modes { min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+}
 @media (max-width: 640px) {
   .den .paper-in { border-width: 22px; border-image-width: 22px; padding: 0 2px 2px; width: calc(100vw - 8px); max-height: calc(100dvh - 8px); }
   .den-hero { gap: 8px; }
