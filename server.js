@@ -16,6 +16,7 @@ const { createStakes } = require('./stakes.js');
 const { createBrawl } = require('./brawl.js');
 const { createMailbox } = require('./mailbox.js');
 const { createAccounts } = require('./accounts.js');
+const { createAbout } = require('./about.js');
 
 // ---------- 设置（都可以在 Render 的环境变量里改）----------
 const PORT = Number(process.env.PORT) || 3000;
@@ -110,6 +111,14 @@ const fillStakes = (html) => html.replace('<!--TEST_NOTE-->', MOCK ? STAKES_TEST
 // 「支持我们」通向哪里：DONATE_URL 环境变量（必须是 https 的网址）。没填，「支持我们」就不出现
 const DONATE_URL = (() => { try { const u = new URL(process.env.DONATE_URL || ''); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } })();
 
+// 「关于」页面（about.js）：/about 是英文，/about/zh 是中文。启动时用常见问题（public/bible/faq.js）写好、压缩好，
+// 之后原样发出去。给搜进来的人和搜索引擎看的普通页面，主菜单底部有链接通向它。
+const ABOUT = (() => {
+  try {
+    return new Map(Object.entries(createAbout(PUBLIC)).map(([p, html]) => { const body = Buffer.from(html); return [p, { body, gz: zlib.gzipSync(body, { level: 9 }) }]; }));
+  } catch (e) { console.error(`关于页面没写出来：${e.message}`); return new Map(); }
+})();
+
 function resolveFile(pathname) {
   let p;
   try { p = decodeURIComponent(pathname); } catch { return null; }
@@ -156,6 +165,13 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/outlier' || url.pathname === '/bible' || url.pathname === '/atlas' || url.pathname === '/stakes') { res.writeHead(308, { Location: url.pathname + '/' }); return res.end(); }
   // 下架的游戏：页面和它下面的文件都不给，送回首页（302：以后重新开放时浏览器不会记着这次跳转）
   if (pageOffline(url.pathname)) { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
+  {
+    const about = ABOUT.get(url.pathname.length > 1 ? url.pathname.replace(/\/$/, '') : url.pathname);
+    if (about) {
+      const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+      return send(200, 'text/html; charset=utf-8', gz ? about.gz : about.body, { 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
+    }
+  }
   // 大乱斗的房间表（见 brawlRooms）：不让浏览器留着，每次都是新的
   if (url.pathname === '/bible/rooms') return send(200, 'application/json; charset=utf-8', roomsJSON(), { 'Cache-Control': 'no-store' });
   if (url.pathname === '/bible/verses') {

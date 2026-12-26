@@ -1,4 +1,5 @@
-# BibleGuessr is one page; the rest are its data, or games that are closed and send visitors back to it.
+# BibleGuessr is the game's one page and its About page (/about, /about/zh); the rest are its data, or games that
+# are closed and send visitors back to it.
 User-agent: *
 Allow: /
 Disallow: /outlier/

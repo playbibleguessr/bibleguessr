@@ -184,7 +184,7 @@ const T = {
     solo: 'Solo', multi: 'Multiplayer', best: 'Best {n}', seats: '2 to 24 players',
     scaleH: 'Verses off → points', exact: 'Exact',
     source: '{t} · {n} verses',
-    more: 'More', l_faq: 'FAQ', l_mail: 'Write to us', l_give: 'Support us', l_privacy: 'Privacy', l_terms: 'Terms',
+    more: 'More', l_faq: 'FAQ', l_about: 'About', l_mail: 'Write to us', l_give: 'Support us', l_privacy: 'Privacy', l_terms: 'Terms',
     level: 'Verse difficulty', d_easy: 'Easy', d_normal: 'Normal', d_hard: 'Hard',
     verses: 'Verses', nVerses: '{n} verses', time: 'Timer', t_0: 'No limit', secs: '{n}s', sampleTag: 'Sample',
     scope: 'Books', s_all: 'All', s_ot: 'OT', s_nt: 'NT', s_more: 'More', setsTitle: 'Book sets', setsAny: 'pick any', setsN: '{n} sets',
@@ -240,7 +240,7 @@ const T = {
     solo: '单人', multi: '联机', best: '最高分 {n}', seats: '2–24 人',
     scaleH: '差几节，得几分', exact: '猜中',
     source: '{t} · 全本 {n} 节',
-    more: '更多', l_faq: '常见问题', l_mail: '写信给我们', l_give: '支持我们', l_privacy: '隐私', l_terms: '条款',
+    more: '更多', l_faq: '常见问题', l_about: '关于', l_mail: '写信给我们', l_give: '支持我们', l_privacy: '隐私', l_terms: '条款',
     level: '经文难度', d_easy: '简单', d_normal: '普通', d_hard: '困难',
     verses: '题数', nVerses: '{n} 题', time: '每题时间', t_0: '不限时', secs: '{n} 秒', sampleTag: '例题',
     scope: '范围', s_all: '全本', s_ot: '旧约', s_nt: '新约', s_more: '分类', setsTitle: '经文类别', setsAny: '可多选', setsN: '{n} 类',
@@ -1163,6 +1163,7 @@ function renderMenu() {
       <p class="source muted">${t('source', { t: bible.translations[lang], n: fmt(bible.total) })}</p>
       <nav class="menu-links" aria-label="${esc(t('more'))}">
         <button type="button" data-paper="faq">${esc(t('l_faq'))}</button>
+        <a href="${lang === 'zh' ? '/about/zh' : '/about'}">${esc(t('l_about'))}</a>
         <a href="/privacy">${esc(t('l_privacy'))}</a>
         <a href="/terms">${esc(t('l_terms'))}</a>
       </nav>
