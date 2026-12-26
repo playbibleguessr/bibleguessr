@@ -34,6 +34,11 @@ body[data-bout="road"] .jumbo {
   background: #10121C padding-box;
 }
 body[data-bout="road"] .jumbo-glass { background: #10121C; }
+/* (and it hangs by its two steel rods, not by the hall's chains) */
+body[data-bout="road"] .jumbo-rig { height: clamp(4px, 2.5cqh, 12px); }
+body[data-bout="road"] .jumbo-rig::before, body[data-bout="road"] .jumbo-rig::after { top: 0; bottom: calc(var(--ln) * -1); width: calc(var(--px) * 1.5); background: linear-gradient(to right, #566677 0 34%, #344353 34% 67%, #212E3D 67%); }
+body[data-bout="road"] .jumbo-rig::before { left: 12%; }
+body[data-bout="road"] .jumbo-rig::after { right: 12%; }
 body[data-bout="road"] .jumbo[data-state="off"] .jumbo-glass { background: #0C0E16; }
 .road img { image-rendering: pixelated; user-select: none; -webkit-user-drag: none; }
 .road-in { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; box-sizing: border-box; width: 100%; max-width: 1320px; height: 100%; margin: 0 auto; padding: 14px 22px 20px; }

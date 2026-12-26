@@ -106,19 +106,15 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
     g.fillStyle = fill;
     g.fillText(text, x, y, fit);
   }
-  // the big screen's case (img/jumbo.png, cut in nine as skin.css cuts it, 85 98 95 95: the brass corners, the two
-  // runs of bulbs, the steel sides) around a glass gw x gh
+  // the big board's frame (img/board-flat.png: the slate board without its rings, cut in nine as skin.css cuts it,
+  // 31 32 28 32: the timber rails and the iron corners) around a slate gw x gh; the rails between the corners stretch
   function screen(g, im, x, y, gw, gh, k) {
-    const T = 85, R = 98, B = 95, L = 95, sw = im.width, sh = im.height;
+    const T = 31, R = 32, B = 28, L = 32, sw = im.width, sh = im.height;
     const l = Math.round(L * k), r = Math.round(R * k), t = Math.round(T * k), b = Math.round(B * k);
     const mw = sw - L - R, mh = sh - T - B;
-    const n = Math.max(1, Math.round(gw / (mw * k)));      // the run of bulbs repeats whole
-    g.drawImage(im, L, T, mw, mh, x + l, y + t, gw, gh);                                   // the glass
-    for (let i = 0; i < n; i += 1) {
-      const dx = x + l + Math.round((gw * i) / n), dw = Math.round((gw * (i + 1)) / n) - Math.round((gw * i) / n);
-      g.drawImage(im, L, 0, mw, T, dx, y, dw, t);
-      g.drawImage(im, L, sh - B, mw, B, dx, y + t + gh, dw, b);
-    }
+    g.drawImage(im, L, T, mw, mh, x + l, y + t, gw, gh);                                   // the slate
+    g.drawImage(im, L, 0, mw, T, x + l, y, gw, t);
+    g.drawImage(im, L, sh - B, mw, B, x + l, y + t + gh, gw, b);
     g.drawImage(im, 0, T, L, mh, x, y + t, l, gh);
     g.drawImage(im, sw - R, T, R, mh, x + l + gw, y + t, r, gh);
     g.drawImage(im, 0, 0, L, T, x, y, l, t);
@@ -130,7 +126,7 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
   async function make(d) {
     const me = await picture(d.an, d.wear);
     const [bg, ring, jumbo, emblem, body] = await Promise.all([
-      load('/img/square.png?v=5'), load('/img/ring.png?v=4'), load('/img/jumbo.png?v=4'), load('/img/emblem.png?v=4'), load(me.url),
+      load('/img/square.png?v=5'), load('/img/ring.png?v=4'), load('/img/board-flat.png?v=1'), load('/img/emblem.png?v=4'), load(me.url),
     ]);
     // the two pixel faces, with the very letters that will be set (the Chinese face comes in pieces)
     const cells = d.mode === 'brawl' || d.mode === 'daily'
@@ -155,8 +151,8 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
     g.fillStyle = 'rgba(20, 28, 40, 0.34)';
     g.fillRect(0, 0, W, H);
     // the big screen, hung behind the ring
-    const k = 0.8;
-    const glass = screen(g, jumbo, 446, 22, 576, 252, k);
+    const k = 2.4;
+    const glass = screen(g, jumbo, 445, 16, 576, 252, k);
     const cx = glass.x + glass.w / 2;
     say(g, head, cx, glass.y + 40, { font: `32px ${PIX}`, fill: '#C9D6E2', shade: '#0C121B', drop: 2, max: glass.w - 40 });
     say(g, big, cx, glass.y + 148, { font: `128px ${DISP}`, fill: '#F6C544', shade: '#6E4310', drop: 5, max: glass.w - 40 });

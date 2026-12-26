@@ -260,21 +260,25 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 .bw-pop.dmg { bottom: calc(var(--f) * -14); font-family: var(--disp); font-size: 34px; line-height: 1; color: #E45841; text-shadow: 2px 0 0 #212E3D, -2px 0 0 #212E3D, 0 2px 0 #212E3D, 0 -2px 0 #212E3D, 2px 2px 0 #212E3D; }
 
 /* ---------- the big screen over the ring ---------- */
-.jumbo-spot { position: absolute; left: 50%; top: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(96cqw, 780px); height: 37cqh; transform: translateX(-50%); pointer-events: none; }
-/* what it hangs by: two rods, up out of sight */
-.jumbo-rig { position: relative; display: block; height: clamp(4px, 2.5cqh, 12px); }
-.jumbo-rig::before, .jumbo-rig::after { content: ""; position: absolute; top: 0; bottom: calc(var(--ln) * -1); width: calc(var(--px) * 1.5); background: linear-gradient(to right, #566677 0 34%, #344353 34% 67%, #212E3D 67%); }
-.jumbo-rig::before { left: 12%; }
-.jumbo-rig::after { right: 12%; }
-/* its case: the picture of one (img/jumbo.png: dark steel, a row of bulbs along the top and along the foot), cut in
-   nine so it fits a screen of any shape: the corners keep their size, the sides run on, and the rows of bulbs
-   repeat whole. --jb is how thick the case is at the top; its left side is half as thick again, as drawn. */
+.jumbo-spot { --jb: clamp(11px, min(2.6cqw, 5cqh), 24px); position: absolute; left: 50%; top: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(96cqw, 780px); height: 37cqh; transform: translateX(-50%); pointer-events: none; }
+/* what it hangs by: two chains (img/hang-chain.png, a length that repeats), each from an iron ring on the board's
+   top rail up and out of sight. The rig is the room over the board: the rings, which stand 1.5 --jb over the
+   screen's own box (skin.css, section 10), and a little chain. Each chain ends inside its ring; where the rings
+   are is measured on the picture (their middles are 6.2 --jb in from the board's ends). Outside a fight the chains
+   go on up past the hall's top edge, as far as the stage shows them; in a fight they end at the beam the strip is
+   written on, which hangs right over the hall (.hud, below). */
+.jumbo-rig { position: relative; display: block; height: calc(var(--jb) * 1.5 + clamp(5px, 1.7cqh, 14px)); }
+.jumbo-rig::before, .jumbo-rig::after { content: ""; position: absolute; top: -80px; bottom: calc(var(--jb) * 0.9); width: calc(var(--jb) * 0.62); background: url("/img/hang-chain.png?v=1") center bottom / 100% auto repeat-y; image-rendering: pixelated; }
+.jumbo-rig::before { left: calc(var(--jb) * 5.63); }
+.jumbo-rig::after { right: calc(var(--jb) * 5.58); }
+body[data-view="play"] .jumbo-rig::before, body[data-view="play"] .jumbo-rig::after { top: 0; }
+/* its case: the box only. The picture around it (since 2026-12-25 a slate board in a timber frame, img/board.png)
+   and the frame's real widths are in skin.css, section 10; --jb is how thick the frame is at the top. */
 .jumbo {
-  --jb: clamp(11px, 2.6cqw, 24px);
   position: relative; display: grid; min-height: 0; pointer-events: auto;
   border-style: solid; border-color: transparent;
   border-width: var(--jb) calc(var(--jb) * 0.94) calc(var(--jb) * 0.98) calc(var(--jb) * 1.49);
-  border-image: url("/img/jumbo.png?v=4") 63 59 62 94 / var(--jb) calc(var(--jb) * 0.94) calc(var(--jb) * 0.98) calc(var(--jb) * 1.49) round;
+  border-image: none;      /* (its picture is skin.css, section 10) */
   background: #192B3D padding-box;
 }
 @keyframes struck { 0%, 100% { translate: 0 0; } 25% { translate: calc(var(--px) * -2) var(--px); } 50% { translate: calc(var(--px) * 2) 0; } 75% { translate: calc(var(--px) * -1) calc(var(--px) * -1); } }
@@ -290,7 +294,7 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 .jumbo[data-state="on"] .say, .jumbo[data-state="ref"] .jumbo-ref, .jumbo[data-state="card"] .jumbo-card { visibility: visible; }
 .jumbo:not([data-state="on"]) .power-cut { display: none; }
 /* it changes the way a tube switches on: a bright line that opens */
-@keyframes tune { 0% { clip-path: inset(46% 0 46% 0); filter: brightness(4); } 40% { clip-path: inset(0 0 0 0); filter: brightness(2); } 100% { clip-path: inset(0 0 0 0); filter: none; } }
+@keyframes tune { 0% { clip-path: inset(46% 0 46% 0); } 40%, 100% { clip-path: inset(0 0 0 0); } }      /* (no flash of light: it is a slate now, not a tube) */
 .jumbo-pic.tune { animation: tune 240ms steps(5, end); }
 /* the verse: white on the glass, in the middle of it, and never cut by the frame. It is set as large as the glass
    allows (brawl.js: fitSay writes the size on it): a short verse in big letters, a long one smaller. One too long
@@ -311,7 +315,7 @@ body[data-hall][data-view="play"] .hud .clock .num { min-height: 0.9em; }      /
 @keyframes say-turn { 0%, 100% { transform: scaleX(1); filter: none; } 30% { transform: scaleX(0.4); } 50% { transform: scaleX(0.02); filter: brightness(3); } 70% { transform: scaleX(0.4); } }
 .say.turn { animation: say-turn 320ms linear; }
 @container (max-width: 520px) { .say { padding: var(--px) calc(var(--px) * 2.5); font-size: var(--t-s); } }
-@container (max-height: 260px) { .jumbo { --jb: 10px; } .say { padding-block: var(--px); font-size: 16px; line-height: 1.35; } }
+@container (max-height: 260px) { .jumbo-spot { --jb: 10px; } .say { padding-block: var(--px); font-size: 16px; line-height: 1.35; } }
 /* where it was from: large, in gold. The plate is a container, so its letters are sized by the glass they are on
    (not by the hall): the longest name of a book is inside the glass on any screen. The numbers: the widest
    reference is 7.45 letters wide in English (SONG OF SOLOMON 8:14) and 9.33 in Chinese. */

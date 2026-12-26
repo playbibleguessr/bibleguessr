@@ -62,7 +62,7 @@
    The menu: a title screen that can be played with (hall.js: attract).
    ========================================================================================================== */
 /* ---------- the big screen: the emblem and the game's name ---------- */
-.hall-title .jumbo-spot { width: min(96cqw, 700px); height: 40cqh; }
+.hall-title .jumbo-spot { --jb: clamp(11px, min(2.6cqw, 3cqh), 24px); width: min(96cqw, 700px); height: 40cqh; }      /* (the frame thins in a low window, so the slate keeps its room: at 1366 x 620 a full frame left the name 44px) */
 /* The name plate is a container: the emblem, the name and the line under it take their sizes from the glass they
    are on, so all of it is inside the glass on any screen. --mk is how tall the name's letters are: the name is
    4.93 of them wide, and what is under it is set no wider than the name. */
@@ -200,59 +200,40 @@ body[data-view="menu"] .stage { position: relative; top: 0; align-self: start; h
 .hall-title.signed .ring-box { --rh: calc(var(--rw) / 2.208); width: var(--rw); bottom: calc(var(--zone) + var(--crest) + var(--dz)); }
 
 /* ---------- the daily duel's key (hall.js: dailyKey; 2026-12-25) ---------- */
-/* The first thing to press on the menu: a theatre's lit sign standing on the floor in front of the ring, brighter
-   than anything else there. It is the user's picture (img/daily-sign.png, W98: a navy frame with a bulb every few
-   dots all the way round, brass corners, a gold face; two of its nine rows of side bulbs were taken out so that it
-   stands lower), drawn whole, so the key always has the picture's own shape. The name and the line under it are
-   written on the gold face. The bulbs take turns: over every other bulb lies a small dark dot, and the two sets of
-   dots swap (only their opacity changes).
-   --dh: how tall it stands · --dw: how wide (3.19 times that, the picture's shape). */
+/* The first thing to press on the menu: a cloth banner hung across the front of the ring, the way a village hangs
+   one out for a fair. It is the user's picture (img/daily-banner.png, W105: gold canvas with a red band at each end
+   and a scalloped foot, on a wooden pole that two short ropes hold), drawn whole, so the key always has the
+   picture's own shape; cloth among timber boards, and the brightest thing on the green. The ropes' tops are at the
+   upper edge of the ring's apron (0.27 of the ring's height over its foot), so the banner lies on the apron and
+   hangs a little under it. The name and the line under it are written on the plain gold between the two stitched
+   lines. It does not move unless it is pressed. (Until then: a theatre's lit sign with a chase of bulbs,
+   img/daily-sign.png, W98, now in archive/screen-and-daily-sign-2026-12-25/.)
+   --dh: how tall it hangs (no more than the room under the ring's apron allows) · --dw: how wide (2.384 times that). */
 .hall-daily {
-  --dh: calc(var(--dz) * 2); --dw: calc(var(--dh) * 3.1915);
-  position: absolute; left: 50%; bottom: calc(var(--zone) + var(--crest) + var(--dz) * 0.06); z-index: 75;
-  display: grid; box-sizing: border-box; width: var(--dw); height: var(--dh); margin: 0; padding: calc(var(--dh) * 0.292) calc(var(--dw) * 0.088) calc(var(--dh) * 0.306);
-  border: 0; font: inherit; text-align: center; color: #2A2219; background: url("/img/daily-sign.png?v=1") center / 100% 100% no-repeat; cursor: pointer; translate: -50% 0;
+  --ap: calc(var(--rw) / 2.208 * 0.27);      /* the apron's upper edge over the ring's foot */
+  --dh: min(calc(var(--dz) * 2.5), calc(var(--ap) + var(--dz) * 1.0)); --dw: calc(var(--dh) * 2.384);
+  position: absolute; left: 50%; bottom: calc(var(--zone) + var(--crest) + var(--dz) + var(--ap) - var(--dh)); z-index: 75;
+  display: grid; box-sizing: border-box; width: var(--dw); height: var(--dh); margin: 0; padding: calc(var(--dh) * 0.2) calc(var(--dw) * 0.1) calc(var(--dh) * 0.165);
+  border: 0; font: inherit; text-align: center; color: #2A2219; background: url("/img/daily-banner.png?v=1") center / 100% 100% no-repeat; image-rendering: pixelated; cursor: pointer; translate: -50% 0;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .hall-daily[hidden] { display: none; }
-.hd-lamps { position: absolute; inset: 0; pointer-events: none; }
-/* the four rows of bulbs, measured on the picture (900 x 282): where a row starts, how long it is, how many bulbs */
-.hd-lamps s { position: absolute; display: block; text-decoration: none; }
-.hd-lamps s::before, .hd-lamps s::after { content: ""; position: absolute; inset: 0; --off: rgba(34, 26, 30, 0.66); }
-.hd-lamps s:nth-child(1) { left: 5.351%; top: 9.2%; width: 89.07%; height: 8.2%; }
-.hd-lamps s:nth-child(2) { left: 4.658%; top: 79.05%; width: 90.45%; height: 8.2%; }
-.hd-lamps s:nth-child(3) { left: 2.6%; top: 17.77%; width: 2.57%; height: 63.92%; }
-.hd-lamps s:nth-child(4) { left: 94.77%; top: 17.77%; width: 2.57%; height: 63.92%; }
-.hd-lamps s:nth-child(-n + 2)::before { background: radial-gradient(circle closest-side at 25% 50%, var(--off) 0 84%, transparent 86%) 0 0 / calc(200% / 27) 100%; }
-.hd-lamps s:nth-child(-n + 2)::after { background: radial-gradient(circle closest-side at 75% 50%, var(--off) 0 84%, transparent 86%) 0 0 / calc(200% / 27) 100%; }
-.hd-lamps s:nth-child(n + 3)::before { background: radial-gradient(circle closest-side at 50% 25%, var(--off) 0 84%, transparent 86%) 0 0 / 100% calc(200% / 7); }
-.hd-lamps s:nth-child(n + 3)::after { background: radial-gradient(circle closest-side at 50% 75%, var(--off) 0 84%, transparent 86%) 0 0 / 100% calc(200% / 7); }
-.hd-lamps s::after { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .hd-lamps s::before { animation: hd-chase 0.9s steps(1, end) infinite; }
-  .hd-lamps s::after { animation: hd-chase 0.9s steps(1, end) infinite reverse; }
-  .hall-daily:not(.done) { animation: hd-call 2.8s steps(1, end) infinite; }
-}
-@keyframes hd-chase { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-@keyframes hd-call { 0%, 84%, 100% { transform: none; } 88% { transform: translateY(calc(var(--px) * -1)); } 92% { transform: none; } 96% { transform: translateY(calc(var(--px) * -0.5)); } }
-.hd-face { position: relative; display: grid; align-content: center; justify-items: center; gap: calc(var(--dh) * 0.022); min-width: 0; }
-.hd-name { position: relative; display: block; font-size: min(calc(var(--dh) * 0.215), calc(var(--dw) * 0.6 / var(--n, 4))); line-height: 1; font-weight: 400; white-space: nowrap; color: #1B2A3C; text-shadow: none; }
-html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--dh) * 0.3), calc(var(--dw) * 1.3 / var(--n, 10))); line-height: 0.74; letter-spacing: 0.05em; text-transform: uppercase; }
-/* the lamp that says "press": a red arrowhead beside the name, on and off */
-.hd-name::before { content: ""; position: absolute; right: calc(100% + 0.34em); top: 50%; width: 0.4em; height: 0.54em; translate: 0 -50%; background: #C8392B; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.hd-face { position: relative; display: grid; align-content: center; justify-items: center; gap: calc(var(--dh) * 0.03); min-width: 0; }
+.hd-name { position: relative; display: block; font-size: min(calc(var(--dh) * 0.225), calc(var(--dw) * 0.56 / var(--n, 4))); line-height: 1; font-weight: 400; white-space: nowrap; color: #3A1D14; text-shadow: none; }
+html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--dh) * 0.27), calc(var(--dw) * 1.2 / var(--n, 10))); line-height: 0.74; letter-spacing: 0.05em; text-transform: uppercase; }
+/* the mark that says "press": a red arrowhead beside the name, on and off */
+.hd-name::before { content: ""; position: absolute; right: calc(100% + 0.34em); top: 50%; width: 0.4em; height: 0.54em; translate: 0 -50%; background: #B4302A; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 @media (prefers-reduced-motion: no-preference) { .hd-name::before { animation: hs-lamp 1s steps(1, end) infinite; } }
-.hd-sub { display: block; max-width: 100%; overflow: hidden; font-size: clamp(10px, calc(var(--dh) * 0.112), 18px); line-height: 1.05; text-overflow: ellipsis; white-space: nowrap; color: #5A4310; }
+.hd-sub { display: block; max-width: 100%; overflow: hidden; font-size: clamp(10px, calc(var(--dh) * 0.1), 17px); line-height: 1.05; text-overflow: ellipsis; white-space: nowrap; color: #6A4514; }
 /* a plate on its corner: how many days in a row */
-.hd-chip { position: absolute; right: calc(var(--dw) * 0.05); top: 0; z-index: 2; translate: 0 -30%; padding: 3px 7px 2px; font-style: normal; font-size: clamp(11px, calc(var(--dh) * 0.19), 15px); line-height: 1.1; white-space: nowrap; color: #FFF3CF; background: #C8392B; box-shadow: 0 0 0 2px #13202F, inset 0 2px 0 0 #E97863, inset 0 -2px 0 0 #8F2A22; }
+.hd-chip { position: absolute; right: calc(var(--dw) * 0.07); top: calc(var(--dh) * 0.06); z-index: 2; translate: 0 -30%; padding: 3px 7px 2px; font-style: normal; font-size: clamp(11px, calc(var(--dh) * 0.19), 15px); line-height: 1.1; white-space: nowrap; color: #FFF3CF; background: #C8392B; box-shadow: 0 0 0 2px #13202F, inset 0 2px 0 0 #E97863, inset 0 -2px 0 0 #8F2A22; }
 .hd-chip[hidden] { display: none; }
-/* today's is played: the key stays lit and leads to the day's board, but no longer calls out (its bulbs are
-   all on and still) */
-.hall-daily.done .hd-lamps { display: none; }
-.hall-daily.done .hd-name::before { animation: none; background: #1B2A3C; }
+/* today's is played: the banner stays and leads to the day's board, but its arrowhead no longer winks */
+.hall-daily.done .hd-name::before { animation: none; background: #3A1D14; }
 @media (hover: hover) and (pointer: fine) {
-  .hall-daily:hover { animation: none; translate: -50% calc(var(--ln) * -1); filter: brightness(1.07); }
+  .hall-daily:hover { filter: brightness(1.06); }
 }
-.hall-daily:active { animation: none; translate: -50% var(--ln); filter: brightness(0.94); }
+.hall-daily:active { translate: -50% var(--ln); filter: brightness(0.95); }
 .hall-daily:focus-visible { outline: var(--ln) solid var(--go); outline-offset: calc(var(--ln) * 2); }
 /* solo's desk is under the hall: the key, the bell and the signs are the menu's alone */
 .hall-arena.prep .hall-daily, .hall-arena.prep .hall-bell, .hall-arena.prep .hall-signs { display: none; }
@@ -289,7 +270,7 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
    pennants stand above its board, and need that room). */
 @container arena (min-width: 880px) and (min-aspect-ratio: 13 / 10) {
   .hall-title.signed > * {
-    --rw: min(calc(40.5cqh * 2.208), 56cqw, 1040px);
+    --rw: min(calc(39cqh * 2.208), 56cqw, 1040px);      /* (39, not 40.5, since the fight's strip became a hanging beam, 2026-12-25: the fight's ring is a little smaller, and the menu's must stay under it so a duel starts by drawing nearer: 649 against 652 at 1440 x 900) */
     --side: clamp(16px, 2.2cqw, 40px);
     --sw: min(max(26.5cqh, min(150px, 31cqh)), calc((100cqw - var(--rw)) / 2 - var(--side) - 6px), 270px);      /* (a low, wide window: no smaller than 150 px while the tree still fits the hall) */
     --tw: calc(var(--sw) / 0.39);
@@ -303,7 +284,7 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
     --f: clamp(2px, calc(min(0.78cqw, 0.9cqh) * var(--crowd, 1.3)), calc(var(--rw) * 0.0116));
   }
   .hall-title.signed .jumbo-spot { height: clamp(104px, 28.5cqh, 320px); }
-  .hall-daily { --dh: 17.6cqh; }
+  .hall-daily { --dh: min(19cqh, calc(var(--ap) + var(--dz) + var(--zone) * 0.5)); }
   .hall-signs { display: block; top: 0; bottom: 0; }
   .hall-signs .hall-sign { --bh: calc(var(--sw) * 0.46); position: absolute; }
   /* (a hanging board is low, so it carries its words only, and they are as large as it lets them be) */
@@ -332,7 +313,11 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
 .hall-tree.a { left: calc(var(--go) + var(--gx) - var(--tw) * 0.68); bottom: var(--gy); width: var(--tw); aspect-ratio: 589 / 591; background-image: url("/img/tree-a.png?v=1"); }
 .hall-tree.b { right: calc(var(--go) + var(--gx) - var(--tw) * 0.6796); bottom: calc(var(--gy) - var(--tw) * 0.045); width: calc(var(--tw) * 1.0068); aspect-ratio: 593 / 635; scale: -1 1; background-image: url("/img/tree-b.png?v=1"); }
 .hall-title.signed { overflow: visible; }
-body[data-view="menu"] .stage { overflow-x: visible; overflow-y: clip; }
+/* (The stage is cut by a clip-path, not by overflow: its foot as before; its sides not at all on the menu, for the
+   trees; and its top 48px higher, so the chains the big board hangs by run up under the top bar instead of
+   stopping in the air at the stage's edge. The bar is above the shell, so it hides the rest of them.) */
+body[data-view="menu"] .stage { overflow: visible; clip-path: inset(-48px -100vw 0 -100vw); }
+html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage { overflow: visible; clip-path: inset(-48px 0 0 0); }
 .hall-arena.prep .hall-grove { display: none; }
 .hall-arena.going .hall-grove { opacity: 0; transition: opacity 140ms linear; }
 /* a board's chains (shown only where the boards hang): one picture of two links, img/hang-chain.png, repeated upwards
@@ -350,8 +335,7 @@ body[data-view="menu"] .stage { overflow-x: visible; overflow-y: clip; }
   position: relative; z-index: 1; display: grid; width: 100%;
   border-style: solid; border-color: transparent;
   border-width: var(--jb) calc(var(--jb) * 0.94) calc(var(--jb) * 0.98) calc(var(--jb) * 1.49);
-  border-image: url("/img/jumbo.png?v=4") 63 59 62 94 / var(--jb) calc(var(--jb) * 0.94) calc(var(--jb) * 0.98) calc(var(--jb) * 1.49) round;
-  background: #192B3D padding-box;
+  background: #192B3D padding-box;      /* (its picture is skin.css, section 5) */
 }
 /* the glass is a fixed height (the sign's, less its frame and legs), so the fighters on it take what the two lines
    of words leave: they are sized from their own row (the tallest of them is 26 rows of dots) */
@@ -411,7 +395,6 @@ html[lang="en"] .hs-name { font-family: var(--disp); font-size: min(clamp(24px, 
      on the right, as at a wide hall's two sides) */
   .hall-signs { grid-template-columns: repeat(2, var(--sw)); grid-template-rows: auto auto; grid-auto-flow: column; }
   /* (the key lies on the ring's apron and no higher: the animals' feet stay clear of it) */
-  .hall-daily { --dh: calc(var(--dz) * 1.9); }
   .hs-glass { gap: clamp(1px, 0.4cqh, 5px); padding-block: clamp(3px, 0.7cqh, 8px) clamp(4px, 0.9cqh, 10px); }
 }
 
