@@ -87,6 +87,7 @@ export function createDaily(env) {
       sub: me ? t('keyDone', { sc: fmt(me.sc), r: me.rank }) : run ? t('keyOn', { n: run + 1 }) : t('keySub'),
       chip: env.signedIn() && info && info.streak >= 2 ? t('streak', { n: info.streak }) : '',
       done: !!me,
+      run,      // (left in the middle: how many verses are answered)
     };
   }
 

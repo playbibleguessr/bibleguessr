@@ -303,7 +303,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     const tabs = [['me', 'tab_me'], ['friends', 'tab_fr']].map(([k, word]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}">${esc(w(word))}${k === 'friends' && asks ? `<b class="acct-n num">${asks}</b>` : ''}</button>`).join('');
     // (own: my own page, the data leaf. Its foot, how I signed in with sign out and delete under it, stays in view
     // and the numbers scroll above it: on a low window the foot used to be cut off by the frame, and the user could
-    // not find sign out, 2026-12-27.)
+    // not find sign out, 2026-12-26.)
     return `<div class="acct acct-me${!(card && card.peek) && tab !== 'friends' ? ' own' : ''}">
         <div class="acct-tabs" role="tablist">${tabs}</div>
         ${card && card.peek ? peekHTML() : tab === 'friends' ? `<div class="fr">${friendsHTML()}</div>` : `${cardHTML(local.label(), local.an(), stats, wear, true)}

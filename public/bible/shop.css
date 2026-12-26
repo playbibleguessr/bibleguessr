@@ -272,7 +272,7 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 .den .fr-row > .sico { width: 20px; height: 20px; }
 @media (hover: hover) and (pointer: fine) { .den .fr-open:hover .fr-an { translate: 0 -2px; } }
 
-/* my own page on a wide window (2026-12-27): the foot (how I signed in, with sign out and delete under it) stays in
+/* my own page on a wide window (2026-12-26): the foot (how I signed in, with sign out and delete under it) stays in
    view, and only the plates of numbers scroll above it when the window is too low for everything. Before, the
    whole page scrolled and the frame cut it between two rows, so nothing showed there was more underneath. A narrow
    window keeps the one long page: there a finger scrolls it without thinking. */
