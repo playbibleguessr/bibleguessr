@@ -12,7 +12,7 @@
     var keys = document.querySelectorAll('.langs button');
     for (var i = 0; i < keys.length; i++) keys[i].setAttribute('aria-pressed', String(keys[i].getAttribute('data-k') === k));
     var title = document.querySelector('[data-lang="' + k + '"] h1');
-    if (title) document.title = title.textContent + ' · Bibleguessr';
+    if (title) document.title = title.textContent + ' · BibleGuessr';
   }
   root.classList.add('one');
   show(pick);

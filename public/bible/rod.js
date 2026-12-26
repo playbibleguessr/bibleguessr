@@ -1,4 +1,4 @@
-// The rod: Bibleguessr's one control, a slider that looks closer.
+// The rod: BibleGuessr's one control, a slider that looks closer.
 //
 // The whole Bible is a track of 66 cells, one per book and each as wide as the next, in the colours of the eight sets
 // of books (deck.css), with a dark line where one set gives way to the next. A square frame on the track, the thumb,

@@ -48,9 +48,9 @@ const ICONS = {
   pin: ['...######...', '..########..', '..###..###..', '..###..###..', '..########..', '...######...', '...######...', '....####....', '....####....', '.....##.....', '.....##.....', '............'],
   skull: ['............', '..########..', '.##########.', '.##..##..##.', '.##..##..##.', '.##########.', '.####..####.', '..########..', '..#.#..#.#..', '..#.#..#.#..', '............', '............'],
   dots: ['............', '............', '............', '............', '............', '.##..##..##.', '.##..##..##.', '............', '............', '............', '............', '............'],
-  // "what is this": a disc with an i cut out of it (the key that opens Bibleguessr's skill guide)
+  // "what is this": a disc with an i cut out of it (the key that opens BibleGuessr's skill guide)
   info: ['....####....', '..########..', '.####..####.', '.####..####.', '############', '####...#####', '#####..#####', '#####..#####', '.####..####.', '.###....###.', '..########..', '....####....'],
-  // a speech bubble with three dots in it: the key that opens a room's chat (Bibleguessr, chat.js)
+  // a speech bubble with three dots in it: the key that opens a room's chat (BibleGuessr, chat.js)
   mail: ['............', '............', '############', '#.########.#', '##.######.##', '###.####.###', '####.##.####', '#####..#####', '############', '############', '............', '............'],
   chat: ['............', '.##########.', '############', '##..#..#..##', '##..#..#..##', '############', '############', '.##########.', '..####......', '..###.......', '..##........', '............'],
   smile: ['...######...', '..#......#..', '.#........#.', '#..##..##..#', '#..##..##..#', '#..........#', '#.#......#.#', '#..#....#..#', '.#..####..#.', '..#......#..', '...######...', '............'],
@@ -264,7 +264,7 @@ document.addEventListener('keydown', () => sound.unlock(), { once: true });
 
 // ---------- the games, and taking a room from one to another ----------
 export const GAMES = [
-  { id: 'bible', path: '/bible/', prefix: 'bg', en: 'Bibleguessr', zh: 'Bibleguessr' },
+  { id: 'bible', path: '/bible/', prefix: 'bg', en: 'BibleGuessr', zh: 'BibleGuessr' },
   { id: 'stakes', path: '/stakes/', prefix: 'st', en: 'Stakes', zh: 'Stakes' },
   { id: 'outlier', path: '/outlier/', prefix: 'ice', en: 'Deep Cut', zh: 'Deep Cut' },   // was called Outlier: the id, the folder and the room prefix keep the old name
   { id: 'atlas', path: '/atlas/', prefix: 'at', en: 'Atlas', zh: 'Atlas' },

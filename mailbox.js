@@ -62,7 +62,7 @@ function createMailbox({ dataDir, resendKey = '', from = '', to = '', log = cons
       '',
       letter.text,
     ].join('\n');
-    const msg = { from, to: [to], subject: `Bibleguessr 意见 · ${head}`, text: body };
+    const msg = { from, to: [to], subject: `BibleGuessr 意见 · ${head}`, text: body };
     if (letter.reply) msg.reply_to = letter.reply;
     if (send) return send(msg);
     const res = await fetch('https://api.resend.com/emails', {

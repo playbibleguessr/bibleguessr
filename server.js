@@ -1,4 +1,4 @@
-// Clack · 网站服务器（主界面 + Outlier + Bibleguessr + Atlas + Stakes）
+// Clack · 网站服务器（主界面 + Outlier + BibleGuessr + Atlas + Stakes）
 // 1. 把主界面和游戏页面发给浏览器
 // 2. 管理多人房间（替代 claude.ai 的实时房间）
 // 3. 用你的 Anthropic API 密钥调用 Claude 判分（密钥只在服务器上，玩家看不到）
@@ -37,16 +37,16 @@ const MODELS = {
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'questions.json'), 'utf8')).questions;
 const QUESTION_BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
 
-// Bibleguessr 的经文：整本圣经 31,102 节，英文（Berean Standard Bible，2026-12-14 以前是 King James）和中文（和合本）各一份。
+// BibleGuessr 的经文：整本圣经 31,102 节，英文（Berean Standard Bible，2026-12-14 以前是 King James）和中文（和合本）各一份。
 // 文件有 7MB，所以留在服务器上，游戏要哪几节就只发哪几节（见下面的 /bible/verses）。
 let BIBLE_TEXT = null;
 try {
   BIBLE_TEXT = JSON.parse(fs.readFileSync(path.join(__dirname, 'bible-text.json'), 'utf8'));
   if (!Array.isArray(BIBLE_TEXT.en) || !Array.isArray(BIBLE_TEXT.zh) || BIBLE_TEXT.en.length !== BIBLE_TEXT.zh.length) BIBLE_TEXT = null;
-} catch { /* 文件不在：Bibleguessr 会提示经文没有加载出来，其他游戏不受影响 */ }
-if (!BIBLE_TEXT) console.warn('没有找到 bible-text.json，Bibleguessr 出不了题。');
+} catch { /* 文件不在：BibleGuessr 会提示经文没有加载出来，其他游戏不受影响 */ }
+if (!BIBLE_TEXT) console.warn('没有找到 bible-text.json，BibleGuessr 出不了题。');
 
-// Bibleguessr 揭晓答案时显示的那段解释：每一节一段，中英文各一份，全部提前写好放在 bible-notes.json 里
+// BibleGuessr 揭晓答案时显示的那段解释：每一节一段，中英文各一份，全部提前写好放在 bible-notes.json 里
 // （怎么写出来的、怎么重新生成，见电脑上的 bible-tools/notes/）。网站只管照着发，不再现场问 Claude。
 // 文件有十几 MB，所以也留在服务器上，页面要哪一节就发哪一节（见下面的 /bible/context）。
 // 哪一节没有解释（文件不在，或者那一节还没写），页面会改用 context.json 里每章一句的简介。
@@ -59,23 +59,23 @@ try {
     console.log(`读到 ${BIBLE_NOTES.count} 节经文的解释`);
   }
 } catch { /* 没有这个文件：解释功能关掉，其他不受影响 */ }
-if (!BIBLE_NOTES) console.warn('没有找到 bible-notes.json，Bibleguessr 揭晓时只显示每章一句的简介。');
+if (!BIBLE_NOTES) console.warn('没有找到 bible-notes.json，BibleGuessr 揭晓时只显示每章一句的简介。');
 const MAX_VERSES_PER_REQUEST = 40;
 
 // ---------- 网页 ----------
 // 网址和文件的对应关系：
-//   /                Bibleguessr（2026-12-11 起；原来是选游戏的主界面 public/index.html）
+//   /                BibleGuessr（2026-12-11 起；原来是选游戏的主界面 public/index.html）
 //   /outlier/        Outlier 游戏             public/outlier/index.html（题库在启动时填进去）
 //   /atlas/          Atlas 游戏               public/atlas/index.html（经文取自 /bible/verses，不需要 Claude）
 //   /stakes/         Stakes 游戏              public/stakes/index.html（题库和答案留在服务器上，见 stakes.js）
-//   /bible/          Bibleguessr 游戏        public/bible/index.html（不需要 Claude 判分；揭晓时的经文解释由 Claude 写）
+//   /bible/          BibleGuessr 游戏        public/bible/index.html（不需要 Claude 判分；揭晓时的经文解释由 Claude 写）
 //   /bible/verses    几节经文的中英文         ?i=12,3456  数字是这一节在整本圣经里排第几（从 0 开始）
 //   /css /js /outlier /bible 下的其他文件     public/ 里的同名文件
 //   /vendor/...      从 node_modules 里拿的库（二维码）
 const PUBLIC = path.join(__dirname, 'public');
-// ---------- 2026-12-11：只开放 Bibleguessr ----------
+// ---------- 2026-12-11：只开放 BibleGuessr ----------
 // Outlier、Atlas、Stakes 先下架：文件和代码都留着，只是服务器不再把它们给出去，它们的房间也进不去，
-// 判分（要花 Claude 的钱）也不再受理。首页 / 直接就是 Bibleguessr（/bible/ 也还能用，旧的房间链接不会坏）。
+// 判分（要花 Claude 的钱）也不再受理。首页 / 直接就是 BibleGuessr（/bible/ 也还能用，旧的房间链接不会坏）。
 // 要重新开放某个游戏：把它的名字从 OFFLINE 里删掉。
 const OFFLINE = new Set(['outlier', 'atlas', 'stakes']);
 const ROOM_GAME = { ice: 'outlier', at: 'atlas', st: 'stakes', bg: 'bible' };
@@ -114,7 +114,7 @@ function resolveFile(pathname) {
   let p;
   try { p = decodeURIComponent(pathname); } catch { return null; }
   if (p.includes('\0') || p.includes('\\')) return null;
-  if (p === '/') return { file: path.join(PUBLIC, 'bible', 'index.html'), cache: 'no-cache' };      // 首页就是 Bibleguessr（原来选游戏的那一页是 public/index.html，还在，只是不用了）
+  if (p === '/') return { file: path.join(PUBLIC, 'bible', 'index.html'), cache: 'no-cache' };      // 首页就是 BibleGuessr（原来选游戏的那一页是 public/index.html，还在，只是不用了）
   if (p === '/outlier/' || p === '/outlier/index.html') return { file: path.join(PUBLIC, 'outlier', 'index.html'), cache: 'no-cache', transform: fillPage };
   if (p === '/bible/' || p === '/bible/index.html') return { file: path.join(PUBLIC, 'bible', 'index.html'), cache: 'no-cache' };
   if (p === '/atlas/' || p === '/atlas/index.html') return { file: path.join(PUBLIC, 'atlas', 'index.html'), cache: 'no-cache' };
@@ -241,7 +241,7 @@ function tidyChat(raw) {
   const clean = raw.replace(/[\u0000-\u001F\u007F-\u009F\u00AD\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim();
   return Array.from(clean).slice(0, CHAT_MAX).join('').trim();
 }
-const ROOM_RE = /^(ice|bg|at|st)-\d{4}$/;   // ice-1234 是 Outlier 的房间，bg-1234 是 Bibleguessr 的，at-1234 是 Atlas 的，st-1234 是 Stakes 的
+const ROOM_RE = /^(ice|bg|at|st)-\d{4}$/;   // ice-1234 是 Outlier 的房间，bg-1234 是 BibleGuessr 的，at-1234 是 Atlas 的，st-1234 是 Stakes 的
 const GAME_PREFIX = { outlier: 'ice', bible: 'bg', atlas: 'at', stakes: 'st' };   // 换游戏时用：游戏名 -> 房间名的前缀
 const bytes = (v) => Buffer.byteLength(JSON.stringify(v ?? null));
 const peerList = (room) => [...room.members].map(([peer, presence]) => ({ peer, presence }));
@@ -256,7 +256,7 @@ function leaveRoom(socket, name) {
   else io.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, kind: 'leave' });
 }
 
-// Bibleguessr 的「圣经大乱斗」：出题、计时、判命中、算伤害都在服务器上（brawl.js），数值在 brawl-config.js
+// BibleGuessr 的「圣经大乱斗」：出题、计时、判命中、算伤害都在服务器上（brawl.js），数值在 brawl-config.js
 let brawl = null;
 try {
   if (BIBLE_TEXT) brawl = createBrawl({ io, rooms, text: BIBLE_TEXT, dataFile: path.join(PUBLIC, 'bible', 'data.json'), levelsFile: path.join(PUBLIC, 'bible', 'levels.json'), cfg: require('./brawl-config.js'),
@@ -272,7 +272,7 @@ try {
 
 // ---------- 大乱斗的房间表（2026-12-14）----------
 // 点「大乱斗」先看到的那块板：现在开着的房间，谁开的、里面是哪几只小动物、在等人还是已经开打。页面隔几秒来问一次
-// （GET /bible/rooms）。只列 Bibleguessr 的房间（bg-1234），而且房主得在、报过名字；刚开还没人报名字的、房主走了的不列。
+// （GET /bible/rooms）。只列 BibleGuessr 的房间（bg-1234），而且房主得在、报过名字；刚开还没人报名字的、房主走了的不列。
 // 名字是玩家自己起的：这里再整理一遍（去掉控制字符和零宽字符，最多 14 个字），页面当纯文字显示。
 // 一秒之内再问，给的是同一份，所以多少人开着这块板，服务器每秒也只数一遍。
 const LIST_MAX = 60;        // 最多列几间（等人的在前）
@@ -449,7 +449,7 @@ io.on('connection', (socket) => {
     done({ ok: true });
   });
 
-  // 房间里等开打的时候，每个人可以用鼠标带着自己的小动物在擂台上对打（Bibleguessr 的房间，2026-12-13）。
+  // 房间里等开打的时候，每个人可以用鼠标带着自己的小动物在擂台上对打（BibleGuessr 的房间，2026-12-13）。
   // 这只是等人时玩的，不影响比赛：谁都能发，服务器不存也不判，只把消息转给房间里的其他人。
   // 消息很小：k 是哪一种（m 走到哪、j 出拳、h 打中了谁、w 电脑对手蓄力），x 是位置（擂台宽度的百分之几），
   // f 和 d 是朝向（1 朝右，-1 朝左），h 是「回到自己的位置了」，to 是被打中的人，by 是出手的电脑对手，
@@ -535,7 +535,7 @@ io.on('connection', (socket) => {
   });
 
   if (!OFFLINE.has('stakes')) stakes.attach(socket, allow);   // Stakes 的发题和判题（stakes.js）
-  if (brawl) brawl.attach(socket, allow);   // Bibleguessr 的大乱斗（brawl.js）
+  if (brawl) brawl.attach(socket, allow);   // BibleGuessr 的大乱斗（brawl.js）
 
   // 我的好友里现在谁在线：回好友码的列表（页面上的好友列表本来就是按好友码认人的）
   let palsAt = 0;

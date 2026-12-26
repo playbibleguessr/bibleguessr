@@ -1,4 +1,4 @@
-// Bibleguessr: one verse is shown, you say where in the Bible it is, and you score by how close you are.
+// BibleGuessr: one verse is shown, you say where in the Bible it is, and you score by how close you are.
 //
 // What lives where:
 //   data.json      the 66 books and how many verses each chapter has
@@ -196,7 +196,7 @@ const T = {
     step: 'Verse {r}/{n}', score: 'Score', rank: 'Rank',
     book: 'Book', chapter: 'Chapter', verse: 'Verse', close: 'Close', ot: 'OT', nt: 'NT', ntLine: 'New Testament',
     road: "Champion's Road", quitBout: 'Quit', roadSub: '16 boxers', roadAt: '{a} of {b} beaten', party: 'Party', partySub: 'Dozens in one room', soon: 'Coming soon',
-    dare: 'Challenge a friend', dareAgain: 'Copy link', dareMaking: 'Creating link…', dareCopied: 'Link copied. Send it to a friend', dareFail: "Couldn't create the link. Try again", dareText: 'I scored {score} on these {n} verses in Bibleguessr. Can you beat me?',
+    dare: 'Challenge a friend', dareAgain: 'Copy link', dareMaking: 'Creating link…', dareCopied: 'Link copied. Send it to a friend', dareFail: "Couldn't create the link. Try again", dareText: 'I scored {score} on these {n} verses in BibleGuessr. Can you beat me?',
     dareFrom: "{name}'s challenge", dareSet: '{n} verses, {d}', dareGo: 'Take the challenge', dareGone: 'This challenge has expired', dareWin: 'You win by {x}', dareLose: '{x} behind', dareTie: "It's a tie", dareBoard: 'Everyone who took this challenge', dareYou: 'You', darePass: 'Pass it on',
     punch: 'Punch!', punchFist: 'Ironfist!', mana: 'MP', sk_book: 'Oracle', sk_compass: 'Trace', sk_fist: 'Ironfist', skTip_book: "Tells you which set of books the answer is in, such as Paul's letters", skTip_compass: 'Pick a verse first. Tells you which way the answer is from it, and exactly how many verses away', skPick: 'Pick a verse first', skOne: 'This game is already limited to this set', skFist: 'Ironfist is on: no Trace now. Trace first, then Ironfist', skCd: 'Cooling down: not on this verse', dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exactly right!', skSame: 'Already traced from this verse. Pick another', skTip_fist: 'Guess only the book. The right book scores full marks, a wrong book scores zero. No Trace after it', skCost: '{n} MP',
     slide: 'Slide through the whole Bible', stepBack: 'One verse back', stepOn: 'One verse forward',
@@ -212,7 +212,7 @@ const T = {
     askSent: 'Invitation sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send. Try again",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
     refIn: '{name} invited you. Finish one game and it counts for them', refPal: 'You and {name} are now friends. Finish one game to unlock an outfit for them',
-    refYou: 'invited you to Bibleguessr', refWhy: 'Sign up and finish one game to unlock an outfit for them', refGo: 'Sign up', refNo: 'Not now', nudgeSay: 'Invite new players,\nunlock limited outfits', nudgeNo: "Don't show again", friendWord: 'your friend', guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
+    refYou: 'invited you to BibleGuessr', refWhy: 'Sign up and finish one game to unlock an outfit for them', refGo: 'Sign up', refNo: 'Not now', nudgeSay: 'Invite new players,\nunlock limited outfits', nudgeNo: "Don't show again", friendWord: 'your friend', guide: "Skills", guideFail: "Can't reach the server. Try again", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is already in use', nameAnimal: 'Animal names are for players who are not signed in. Try another name', leafIn: 'Sign in to collect coins from the leaves', leafDone: 'No more leaf coins today. Come back tomorrow',
     room: 'Room', roomOf: "{n}'s room", rnEdit: 'Rename the room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
     mode: 'Mode', m_ffa: 'Free-for-all', m_teams: 'Teams',
     startGame: 'Fight!', waitStart: 'Waiting for the host to start…', needTeams: 'Each team needs at least one player',
@@ -251,7 +251,7 @@ const T = {
     step: '第 {r}/{n} 题', score: '得分', rank: '排名',
     book: '书卷', chapter: '章', verse: '节', close: '关闭', ot: '旧约', nt: '新约', ntLine: '新约',
     road: '冠军之路', quitBout: '退出', roadSub: '16 位拳手', roadAt: '已打赢 {a}/{b}', party: '聚会模式', partySub: '几十人同场', soon: '即将推出',
-    dare: '挑战朋友', dareAgain: '复制链接', dareMaking: '正在生成链接…', dareCopied: '链接已复制，发给朋友吧', dareFail: '链接没生成出来，再试一次', dareText: '这 {n} 节经文我在 Bibleguessr 拿了 {score} 分，你能赢我吗？',
+    dare: '挑战朋友', dareAgain: '复制链接', dareMaking: '正在生成链接…', dareCopied: '链接已复制，发给朋友吧', dareFail: '链接没生成出来，再试一次', dareText: '这 {n} 节经文我在 BibleGuessr 拿了 {score} 分，你能赢我吗？',
     dareFrom: '{name} 的战书', dareSet: '{n} 题，{d}', dareGo: '接受挑战', dareGone: '这封战书已经过期了', dareWin: '你赢了 {x} 分', dareLose: '差 {x} 分', dareTie: '打平了', dareBoard: '这封战书的战绩', dareYou: '我', darePass: '转发战书',
     punch: '出拳！', punchFist: '铁拳！', mana: '蓝', sk_book: '天启', sk_compass: '寻迹', sk_fist: '铁拳', skTip_book: '告诉你正确答案属于哪一类，比如保罗书信', skTip_compass: '先选好一节经文：告诉你答案在它往后还是往前，差几节', skPick: '先选好一节经文', skOne: '本局已限定此分类', skFist: '开了铁拳就不能再用寻迹：要先查再开铁拳', skCd: '冷却中，这一节用不了', dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节！', skSame: '这一节刚量过，换一节再量', skTip_fist: '只猜书卷：猜对就是满分，猜错就是 0 分。开了以后不能再用寻迹', skCost: '{n} 蓝',
     slide: '在整本圣经里滑动选经文', stepBack: '上一节', stepOn: '下一节',
@@ -267,7 +267,7 @@ const T = {
     askSent: '邀请发给 {name} 了', askOff: '{name} 不在线', askHere: '{name} 已经在房间里了', askFail: '没发出去，再试一次',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '先不去',
     refIn: '你是 {name} 邀请来的，打完一局就帮对方算上一个', refPal: '你和 {name} 已经是好友了。打完一局，就能帮 TA 解锁新衣服',
-    refYou: '邀请你来玩 Bibleguessr', refWhy: '注册并打完一局，就能帮 TA 解锁新衣服', refGo: '注册', refNo: '先不了', nudgeSay: '邀请新玩家，解锁限定衣服', nudgeNo: '不再显示', friendWord: '邀请你的朋友', guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
+    refYou: '邀请你来玩 BibleGuessr', refWhy: '注册并打完一局，就能帮 TA 解锁新衣服', refGo: '注册', refNo: '先不了', nudgeSay: '邀请新玩家，解锁限定衣服', nudgeNo: '不再显示', friendWord: '邀请你的朋友', guide: "技能", guideFail: "连不上服务器，再试一次", chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关上', mutedEver: '你已被禁言', mutedTill: '你被禁言到 {d}', nameTaken: '该名称已被使用', nameAnimal: '小动物的名字留给没登录的玩家，换一个名字吧', leafIn: '登录后点叶子可以捡金币', leafDone: '今天的叶子金币捡完了，明天再来',
     room: '房间号', roomOf: '{n}的房间', rnEdit: '修改房间名', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
     mode: '玩法', m_ffa: '个人赛', m_teams: '团队赛',
     startGame: '开打', waitStart: '等房主开始…', needTeams: '每队至少 1 人',

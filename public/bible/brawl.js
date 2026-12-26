@@ -1,4 +1,4 @@
-// Bibleguessr · the brawl: everyone picks a little animal in boxing gloves and steps into the ring. A verse comes
+// BibleGuessr · the brawl: everyone picks a little animal in boxing gloves and steps into the ring. A verse comes
 // up on the big screen over it; you say where it is from and tap the rival your punch is for, and the closer and
 // the quicker you were, the harder it lands. The last one standing wins.
 //

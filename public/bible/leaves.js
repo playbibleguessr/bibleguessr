@@ -1,4 +1,4 @@
-// Bibleguessr · leaves drifting over the menu (2026-12-18, the user's wish; the leaves are their picture W68,
+// BibleGuessr · leaves drifting over the menu (2026-12-18, the user's wish; the leaves are their picture W68,
 // cut into one strip of twelve: img/leaves.png, each 96 x 96).
 //
 // A light wind blows from the left: the leaves come in at the top and the left edge, drift down and to the right,

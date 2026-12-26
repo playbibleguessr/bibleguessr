@@ -461,7 +461,7 @@ function night(e, def) {
   };
 }
 
-// ---------- the square a fight is fought in (Bibleguessr) ----------
+// ---------- the square a fight is fought in (BibleGuessr) ----------
 // Its picture (img/square.png, and img/square-tall.png on a phone held upright) is a village green at the back of
 // an old small town at the end of the afternoon: houses and shops with paper lanterns, a string of bulbs, a wall
 // and a fence, worn grass. Over it: the lanterns' light breathes, the bulbs on the string wink, dry leaves blow across the ground, and

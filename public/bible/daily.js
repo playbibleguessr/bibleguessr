@@ -1,4 +1,4 @@
-// Bibleguessr · the daily duel's own screens (2026-12-25, the user's design).
+// BibleGuessr · the daily duel's own screens (2026-12-25, the user's design).
 //
 // Every day everyone gets the same five verses and fights one animal over them (the fight itself is a brawl of two
 // that the server runs: site/brawl.js, shown by /bible/brawl.js; the menu's ring carries straight over into it,

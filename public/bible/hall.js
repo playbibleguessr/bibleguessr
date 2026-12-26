@@ -1,4 +1,4 @@
-// Bibleguessr · the hall before a fight. The menus and the room are in the same boxing hall as the game (brawl.css
+// BibleGuessr · the hall before a fight. The menus and the room are in the same boxing hall as the game (brawl.css
 // draws it: the ring, the big screen, the fighters), and this file puts on what happens there meanwhile.
 //
 // attract()  the menu and solo's settings (there the ring holds the heavy bag instead of a challenger: bagPlay):
@@ -252,7 +252,7 @@ export function createHall(env) {
     shown = key;
     const known = !!env.store.get('clack-bible-sparred', false);
     host.innerHTML = frame(`hall-title${known ? ' known' : ''}`, `
-        <div class="hall-name"><img class="hn-emblem" src="/img/emblem.png?v=4" alt="" width="381" height="373" draggable="false"><div class="hn-words"><h1 class="hn-mark" translate="no">Bibleguessr</h1><p class="hn-tag">${esc(env.tag())}</p></div></div>
+        <div class="hall-name"><img class="hn-emblem" src="/img/emblem.png?v=4" alt="" width="381" height="373" draggable="false"><div class="hn-words"><h1 class="hn-mark" translate="no">BibleGuessr</h1><p class="hn-tag">${esc(env.tag())}</p></div></div>
         <div class="hall-ko" aria-hidden="true"><b>K.O.</b></div>
         <div class="hall-sample"><p class="smp-verse" id="smp-verse"><i class="smp-tag" id="smp-tag"></i><span id="smp-text"></span></p><div class="smp-foot"><ol class="smp-pips" id="smp-pips" aria-hidden="true"></ol><b class="smp-time" id="smp-time"></b></div></div>`, `
         ${ft('hall-a', env.fighter(), 'l', SPAR.home[0], 0, `<i class="hall-hint" aria-hidden="true">${esc(t('hint'))}</i>`, myWear())}

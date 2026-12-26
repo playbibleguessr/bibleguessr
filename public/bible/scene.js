@@ -1,4 +1,4 @@
-// Bibleguessr · where the square's picture lies.
+// BibleGuessr · where the square's picture lies.
 //
 // The fight is on a village green at the back of an old small town, at the end of the afternoon (2026-12-25, the
 // user's W99 and W100; until then a paved square in front of an old boxing hall).
