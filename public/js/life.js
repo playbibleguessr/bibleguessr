@@ -472,9 +472,15 @@ const SQUARE = {
   // (2026-12-25, the village green: four paper lanterns under the first eave, the lamp post by the bench, a lantern
   // on the right-hand house; a string of bulbs top right and a short one between the first two houses.
   // ground: where the grass begins, for the leaves)
+  // (2026-12-26, on trial at the user's wish: the wide picture is a lake under snowy mountains, W108, with no house,
+  // lantern or string of bulbs in it, so nothing is lit there. The village green's own spots, for going back to it
+  // (archive/square-village-2026-12-26/):
+  //   lanterns: [[0.0146, 0.111], [0.0427, 0.111], [0.0688, 0.112], [0.0948, 0.112], [0.1807, 0.322], [0.813, 0.146]],
+  //   bulbs: [[0.806, 0.013], [0.8135, 0.0205], [0.822, 0.027], [0.8307, 0.0327], [0.8396, 0.0373], [0.848, 0.04], [0.1547, 0.157], [0.1615, 0.1606], [0.1677, 0.1625], [0.1745, 0.1606], [0.1807, 0.157]],
+  // The tall picture, a phone held upright, is still the village green.)
   wide: {
-    lanterns: [[0.0146, 0.111], [0.0427, 0.111], [0.0688, 0.112], [0.0948, 0.112], [0.1807, 0.322], [0.813, 0.146]],
-    bulbs: [[0.806, 0.013], [0.8135, 0.0205], [0.822, 0.027], [0.8307, 0.0327], [0.8396, 0.0373], [0.848, 0.04], [0.1547, 0.157], [0.1615, 0.1606], [0.1677, 0.1625], [0.1745, 0.1606], [0.1807, 0.157]],
+    lanterns: [],
+    bulbs: [],
     sky: 0.05, ground: 0.46,
   },
   tall: {
@@ -548,7 +554,7 @@ function arena(e, def) {
 }
 
 const SCENES = {
-  arena: { src: '/img/square.png?v=5', pos: [0.5, 1], art: 3.2, make: arena },
+  arena: { src: '/img/square.png?v=6', pos: [0.5, 1], art: 3.2, make: arena },
   sea: { pos: [0.5, 1], art: 6, make: sea },
   study: { src: '/img/room.webp?v=1', pos: [0.5, 0.62], art: 6, make: study },
   dusk: { src: '/img/stakes-scene.webp?v=1', pos: [0.5, 1], art: 6, make: dusk },
