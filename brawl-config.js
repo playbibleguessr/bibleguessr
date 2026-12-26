@@ -206,7 +206,10 @@ module.exports = {
   //       加起来大约 4500），再加一道保险：最后一回合之前血最少剩 1（brawl.js finish）。最后一回合可以被打倒。
   daily: {
     hp: 5000, seconds: 30, rounds: 5, top: 3000, half: 700, coins: 100, mpStart: 50,
-    bot: { odds: { heavy: 0.1, hit: 0.22, graze: 0.36, miss: 0.32 }, cast: 0.85, eager: true, pace: [0.35, 0.9] },
+    bot: { odds: { heavy: 0.1, hit: 0.22, graze: 0.36, miss: 0.32 }, cast: 0, eager: false, pace: [0.35, 0.9] },
+    // selfOnly（2026-12-26 用户定的）：每日挑战里电脑不放技能，玩家也只能用对自己的三个（天启、寻迹、铁拳）；
+    // 对别人的三个在页面上是灰的，鼠标放上去说「该模式不可用」
+    selfOnly: true,
     intro: 1500,        // 从主菜单直接开打，亮相短一点（平常是 anim.intro）
   },
 };

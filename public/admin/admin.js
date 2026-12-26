@@ -4,7 +4,7 @@
   const $ = (s) => document.querySelector(s);
   const ANIMALS = ['柯基', '猫', '兔子', '仓鼠', '企鹅', '熊猫', '青蛙', '鸭子', '狮子', '小羊', '狐狸', '浣熊', '考拉', '小猪', '水獭', '刺猬'];
   const WAYS = { google: 'Google', discord: 'Discord', email: '邮箱' };
-  const ACTS = { coins: '金币', xp: '经验', inv: '邀请人数', ban: '封禁', unban: '解封', mute: '禁言', unmute: '解除禁言', name: '清空名字' };
+  const ACTS = { coins: '金币', xp: '经验', inv: '邀请人数', daily: '重置每日挑战', ban: '封禁', unban: '解封', mute: '禁言', unmute: '解除禁言', name: '清空名字' };
   const fmt = (n) => Number(n || 0).toLocaleString('zh-CN');
   const when = (ms) => new Date(ms).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
   const until = (u) => (Number(u) === 0 ? '永久' : `到 ${when(u)}`);
@@ -188,6 +188,10 @@
           spans('ban', [[1, '1 天'], [7, '7 天'], [30, '30 天'], [0, '永久']], 'days'),
           p.ban ? h('button', { type: 'button', class: 'key', on: { click: () => act({ do: 'unban' }) } }, '解封') : null),
         h('div', { class: 'act wide' },
+          h('h3', {}, '每日挑战'),
+          h('p', { class: 'sub' }, p.daily ? (Number.isFinite(p.daily.sc) ? `今天打完了：${fmt(p.daily.sc)} 分` : `今天打到一半：答完了 ${p.daily.run} 节`) : '今天还没打'),
+          h('button', { type: 'button', class: 'key', disabled: !p.daily, on: { click: () => act({ do: 'daily' }, `重置 ${nameOf(p)} 今天的每日挑战？今天的成绩会从排行榜上拿掉，打完得的 100 金币收回，对方可以再打一次。`) } }, '重置今天的每日挑战')),
+        h('div', { class: 'act wide' },
           h('h3', {}, '名字'),
           h('button', { type: 'button', class: 'key', disabled: !p.name, on: { click: () => act({ do: 'name' }, `清空 ${nameOf(p)} 的名字？对方可以再起一个。`) } }, '清空名字'))),
     ].filter(Boolean));      // (replaceChildren would write an empty note as the word null)
@@ -198,7 +202,7 @@
     const d = await api('log');
     if (!d.log) return;
     $('#log').replaceChildren(...(d.log.length ? d.log.map((e) => {
-      const what = e.do === 'coins' || e.do === 'xp' || e.do === 'inv' ? `${ACTS[e.do]} ${e.n > 0 ? '+' : ''}${fmt(e.n)}` : e.do === 'ban' || e.do === 'mute' ? `${ACTS[e.do]} ${until(e.u)}` : ACTS[e.do] || e.do;
+      const what = e.do === 'daily' ? `${ACTS.daily}${Number.isFinite(e.n) ? `（原来 ${fmt(e.n)} 分）` : ''}` : e.do === 'coins' || e.do === 'xp' || e.do === 'inv' ? `${ACTS[e.do]} ${e.n > 0 ? '+' : ''}${fmt(e.n)}` : e.do === 'ban' || e.do === 'mute' ? `${ACTS[e.do]} ${until(e.u)}` : ACTS[e.do] || e.do;
       return h('li', {},
         h('time', {}, when(e.t)),
         h('button', { type: 'button', class: 'link', on: { click: () => open(e.id) } }, e.name || e.code || e.id),

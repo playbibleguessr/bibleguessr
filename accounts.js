@@ -230,6 +230,7 @@ function createAccounts({
   const nameSlot = (key) => `bg:n:${sha(key)}`;
   const names = new Map();      // 账号号 -> 名字（读到、存过账号就记一下；房间里报名字时 server.js 来问，不能等数据库）
   let namedHook = () => {};     // 名字变了告诉 server.js（它把这个人在房间里的名字换掉）
+  let dailyResetHook = () => {};      // 后台重置了一个账号今天的每日挑战：告诉对局那边（brawl.js 内存里记着他打完了）
   const heldCache = new Map();  // 名字 -> { id, x 到期 }：游客在房间里报名字时问「这是不是哪个账号的名字」，30 秒内不重复查
   async function holderOf(name) {
     const key = nameKey(name);
@@ -884,12 +885,18 @@ function createAccounts({
     });
   }
   // 账号删掉了：今天的榜上也拿掉
-  function boardForget(id) {
+  // sc：他今天的得分（后台重置时给的）。榜只留前 BOARD_KEEP 名，他要是排在后面、榜上没有他那一行，也要把他的得分从 all
+  // （算名次、算人数用的）里拿掉一个
+  function boardForget(id, sc = null) {
     return inTurn('~daily', async () => {
       const day = dayNow();
       const b = await boardRead(day);
-      if (!b.top.some((x) => x.u === id)) return;
+      const mine = b.top.find((x) => x.u === id);
+      const gone = mine ? mine.sc : sc;
+      if (!mine && gone === null) return;
       b.top = b.top.filter((x) => x.u !== id);
+      const k = gone === null ? -1 : b.all.indexOf(gone);
+      if (k >= 0) b.all.splice(k, 1);
       await kv.set(boardKey(day), JSON.stringify(b));
       boardView = null;
     });
@@ -1430,6 +1437,8 @@ function createAccounts({
     methods: [...Object.keys(acct.m || {}), ...(acct.ec ? ['email'] : [])], mail: acct.mail || '',
     coins: st.c, xp: st.xp, level: levelOf(st.xp), road: st.rd, games: st.s.g + st.b.g, wins: st.b.win, friends: book.fr.length,
     inv: st.inv,
+    // 今天的每日挑战：打完了（sc 得分）、打到一半（run 打完了几节）、还没打（null）
+    daily: st.dy && st.dy.d === dayNow() ? { sc: st.dy.sc } : st.dr && st.dr.day === dayNow() ? { run: st.dr.done } : null,
     ban: banOf(acct), mute: live(acct.mute) ? { u: Number(acct.mute.u), w: String(acct.mute.w || '') } : null,
     online, places: tidyPlaces(acct.pl),
   });
@@ -1504,6 +1513,26 @@ function createAccounts({
       delete acct[k];
       await save(acct);
       note = { do: act };
+    } else if (act === 'daily') {
+      // 重置今天的每日挑战（2026-12-26 用户要的）：今天的成绩不算了，从今天的榜上拿掉（榜自己重排），打到一半的进度也清掉，
+      // 他可以从第一节再打一次。今天打完得的那笔金币收回（再打完会再得）；连续天数退回到今天没打的样子。
+      const day = dayNow();
+      const was = await inTurn(id, async () => {
+        const st = await loadStats(id);
+        const done = st.dy && st.dy.d === day ? st.dy : null;
+        if (!done && !(st.dr && st.dr.day === day)) return null;
+        if (done) {
+          st.c = Math.max(0, st.c - DAILY_COINS);
+          if (st.dk >= 2) { st.dy = { d: dayBefore(day), sc: 0, acc: 0, sec: null, book: 0, exact: 0, win: false, at: done.at }; st.dk -= 1; } else { st.dy = null; st.dk = 0; }
+        }
+        st.dr = null;
+        await saveStats(id, st);
+        return { sc: done ? done.sc : null };
+      });
+      if (!was) return { status: 200, out: { ok: true, player: await adminCard(id) } };
+      await boardForget(id, was.sc).catch(() => {});
+      try { dailyResetHook(id); } catch { /* 对局那边记着的「今天打完了」清不掉也不要紧：重启就没了 */ }
+      note = { do: 'daily', ...(was.sc === null ? {} : { n: was.sc }) };
     } else if (act === 'name') {
       await letGo(id, acct.name);
       acct.name = '';
@@ -1631,7 +1660,7 @@ function createAccounts({
     handle,
     // 站长后台的接口（/admin/api/）；server.js 告诉它谁在线（onlineIds），以及封禁了谁时怎么通知那个人的连接（tell）
     handleAdmin: adminHandle,
-    adminWire: ({ online, tell, named }) => { if (typeof online === 'function') onlineIds = online; if (typeof tell === 'function') tellSockets = tell; if (typeof named === 'function') namedHook = named; },
+    adminWire: ({ online, tell, named, dailyReset }) => { if (typeof online === 'function') onlineIds = online; if (typeof tell === 'function') tellSockets = tell; if (typeof named === 'function') namedHook = named; if (typeof dailyReset === 'function') dailyResetHook = dailyReset; },
     // 名字（2026-12-18 起不能重复）：这个账号叫什么（内存里的那一份，不知道是 null）；一个名字是哪个账号的（游客在房间里报名字时问，
     // 小动物的名字谁都能用，回 null）
     nameNow: (id) => (typeof id === 'string' && names.has(id) ? names.get(id) : null),

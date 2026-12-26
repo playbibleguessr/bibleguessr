@@ -91,7 +91,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // cpu：这一局是单人模式打电脑，电脑是哪一档（easy / normal / hard）
   const pubOf = (g) => ({ ...pub, hp: g.hp, seconds: g.seconds, type: g.type, mode: g.mode || 'ffa', teamHp: g.teamHp || 0, road: Number.isInteger(g.road) ? g.road : null, one: oneSet(g.opts) ? 1 : 0,
     maxRounds: g.maxR || cfg.maxRounds,
-    ...(g.daily ? { daily: { n: g.daily.list.length, top: cfg.daily.top, ranked: g.daily.ranked ? 1 : 0, official: g.daily.official ? 1 : 0, day: g.daily.day } } : {}),
+    ...(g.daily ? { daily: { n: g.daily.list.length, top: cfg.daily.top, ranked: g.daily.ranked ? 1 : 0, official: g.daily.official ? 1 : 0, day: g.daily.day, self: cfg.daily.selfOnly ? 1 : 0 } } : {}),
     ...(g.solo ? { cpu: g.solo } : {}) });
   // 一回合多少毫秒；整节经文最多用多久出完（回合短的时候跟着缩短，不然字还没出完时间就到了）
   const msOf = (g) => g.ms || cfg.seconds * 1000;
@@ -637,6 +637,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   function cast(g, p, kind, at = null) {
     const def = Object.prototype.hasOwnProperty.call(cfg.skills, kind) ? cfg.skills[kind] : null;
     if (!def || g.state !== 'ask' || now() >= g.endsAt) return { ok: false, code: 'closed' };
+    if (g.daily && DAILY.selfOnly && !SELF.includes(kind)) return { ok: false, code: 'mode' };      // 每日挑战：只有对自己的三个
     if (now() < g.startAt + opensAfter(g, def)) return { ok: false, code: 'early' };      // 这个技能这回合还没到能用的时候
     if (def.until > 0 && now() > g.endsAt - def.until) return { ok: false, code: 'late' };  // 回合快结束了（现在没有技能用它）
     const cool = cdLeft(g, p, kind);
@@ -714,7 +715,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     const at = cfg.leadMs + msOf(g) * rnd(pace[0], pace[1]);
     g.botTimers.push(later(g, at, () => { botAnswer(g, p, false); }));
     // 蓝够了：也许放一个技能（放哪个见 botSkill）。什么时候放：这个技能能用了以后，再过一小会儿
-    const kind = botSkill(p, g);
+    const kind = g.daily && DAILY.selfOnly ? null : botSkill(p, g);      // 每日挑战的电脑不放技能
     if (kind) {
       const def = cfg.skills[kind];
       const opens = opensAfter(g, def);
@@ -1043,7 +1044,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind), p.at && typeof p.at === 'object' ? { b: p.at.b, c: p.at.c, v: p.at.v } : null) : { ok: false, code: 'not_playing' })));
   }
 
-  return { attach, games, dayKey, _test: { dailyList, dailyRuns, guestDay, dayOf, nextRound, finish, spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, dialOf, oneSet, botAnswer, botSkill, poolFor, pickVerse, twins: TWINS, answer, typeMsOf, typeMinOf, bible: B } };
+  // 后台重置了一个账号今天的每日挑战：这边记着的「打完了 / 打到哪了」也忘掉
+  const dailyForget = (uid) => { if (typeof uid === 'string') dailyRuns.delete(uid); };
+  return { attach, games, dayKey, dailyForget, _test: { dailyList, dailyRuns, guestDay, dayOf, nextRound, finish, spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, dialOf, oneSet, botAnswer, botSkill, planBot, poolFor, pickVerse, twins: TWINS, answer, typeMsOf, typeMinOf, bible: B } };
 }
 
 module.exports = { createBrawl };

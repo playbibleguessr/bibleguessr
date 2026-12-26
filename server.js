@@ -625,6 +625,7 @@ const accounts = createAccounts({
 // 这些连接从此当没登录（比赛、好友在线都不再算他）
 accounts.adminWire({
   online: () => [...online.keys()],
+  dailyReset: (id) => { if (brawl && typeof brawl.dailyForget === 'function') brawl.dailyForget(id); },
   // 一个账号改了名字：它开着的每条连接在房间里的名字都换掉
   named: (id) => { for (const s of online.get(id) || []) if (s.data && typeof s.data.dress === 'function') s.data.dress(); },
   tell: (kind, id) => {

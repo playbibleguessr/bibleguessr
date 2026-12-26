@@ -429,6 +429,11 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 .skill.cooling .cost { color: #6A7C8C; background: #2F4254; }
 .skill.cooling.counting .cd { order: -1; display: grid; place-items: center; width: 24px; height: 24px; font-family: var(--disp); font-weight: 400; font-size: 34px; line-height: 0.7; color: #F0C04A; }
 .skill.cooling.shut::after { display: none; }
+/* not in this mode (the daily duel has only my own three, 2026-12-26): grey for the whole game, no lamp, no lines */
+.skill.off { color: #5F6E7C; background: #1F2D3C; animation: none; cursor: default; }
+.skill.off svg, .skill.off img { opacity: 0.25; filter: grayscale(1); }
+.skill.off .cost { color: #5F6E7C; background: #2A3A4A; }
+.skill.off::after, .skill.off::before { display: none; }
 /* I have its price, and the moment is right: it lights up (blue for mine, violet for theirs) */
 @keyframes skill-glow { 50% { box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--glow), 0 var(--ln) 0 0 var(--glow), calc(-1 * var(--ln)) 0 0 0 var(--glow), var(--ln) 0 0 0 var(--glow), 0 0 0 calc(var(--ln) * 2) color-mix(in srgb, var(--glow) 45%, transparent); } }
 .skill { --glow: #61BAC6; }
