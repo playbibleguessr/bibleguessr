@@ -213,7 +213,7 @@ export function createHall(env) {
           <small class="hs-sub">${esc(s.sub)}</small>
         </span></span>
         ${s.soon ? `<i class="hs-soon">${esc(s.soon)}</i>` : ''}
-        <i class="hs-post" aria-hidden="true"></i>
+        <i class="hs-chain" aria-hidden="true"></i>
       </button>`;
   function putSigns(signs) {
     const arena = $('#hall-arena', host);
@@ -223,7 +223,10 @@ export function createHall(env) {
     arena.classList.toggle('signed', !!want);
     if (box && box.dataset.for === want) return;
     if (box) box.remove();
-    if (!want) return;
+    // the two trees the boards hang from in a wide hall (hall.css): they stand behind everything else in the hall
+    // (in a strip as wide as the window, which cuts them at the window's sides: .hall-grove)
+    if (!want) { for (const grove of arena.querySelectorAll('.hall-grove')) grove.remove(); return; }
+    if (!$('.hall-grove', arena)) arena.insertAdjacentHTML('afterbegin', '<i class="hall-grove" aria-hidden="true"><i class="hall-tree a"></i><i class="hall-tree b"></i></i>');
     arena.insertAdjacentHTML('beforeend', `<nav class="hall-signs">${signs.map(signHTML).join('')}</nav>`);
     $('.hall-signs', arena).dataset.for = want;
   }

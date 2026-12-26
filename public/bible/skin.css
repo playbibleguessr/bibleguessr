@@ -125,62 +125,39 @@ body::after {
 .night .rig-start:not(:disabled):not(.is-off) { --fill: #D9553C; --lo: #A23A28; --hi: #E97B60; color: #FFF6DC; text-shadow: 0 var(--ln) 0 #7C2A1C; }
 .rig-go .status { color: #F3E3B8; }
 
-/* ---------- 5. the menu's four signs: shop signs standing in the square ----------
-   Two pictures: a vermilion board under a little tiled eave with a paper lantern at each end (img/sign-l.png), and
-   a teal enamel board with a row of bulbs along its top (img/sign-r.png), each on its own two legs. The third and
-   fourth signs have pictures of their own (2026-12-17, the user's W63 and W64): a navy board with a laurel and a
-   crown on its top edge and a pennant at each corner for the Champion's Road (img/sign-road.png), and a plum
-   board under a string of lights and bunting for the way in that is not open yet (img/sign-soon.png). Those two
-   were made wider first (assets-in/remap.swift: plain columns of the picture repeated or stretched) so that the
-   picture is exactly as wide as the sign at the size it is drawn: the laurel, the pennants and the lights keep
-   their shape and only the plain middle of the board gives when the sign is short. A sign is cut
-   in nine so its board can be as tall as what is written on it: the corners keep the eave, the lanterns, the bulbs
-   and the legs as drawn, and only the plain middle of the board stretches. The board is exactly as wide as the
-   sign was (--sw); what stands out from it (eave, lanterns, legs) hangs outside, and the legs take the old post's
-   place. In each rule: how deep the four sides are cut in the picture's own pixels, then those depths, then how far
-   the picture stands out, both in parts of --sw. */
-/* the frame is drawn at half the sign's width (--sk), so that the board has room for what is on it */
-.hall-sign { --sk: calc(var(--sw) * 0.5); }
+/* ---------- 5. the menu's four signs: painted boards on chains ----------
+   Since 2026-12-25 (the user's W102) a sign is a painted wooden board in a plain timber frame, one colour for each
+   way in: vermilion (Solo), teal (Multiplayer), navy (the Champion's Road), plum (the big room, not open yet).
+   Four pictures of the same board, img/hang-red.png, -teal, -navy and -plum (506 x 308), cut in nine so a board can
+   be any shape: the frame and the worn corners keep their size and only the plain paint gives. In a wide hall they
+   hang by chains from two trees at the ring's sides (hall.css); elsewhere they are the boards alone.
+   (Until then: shop signs on legs, a tiled eave with lanterns, a row of bulbs, a laurel, a string of lights:
+   img/sign-l.png, sign-r.png, sign-road.png, sign-soon.png, now in archive/square-old-town-2026-12-25/.)
+   --bh: how tall the board is · --in: what is left inside its frame. */
+.hall-sign { --art: url("/img/hang-red.png?v=1"); --bh: min(var(--sh), calc(var(--sw) * 0.61)); --in: calc(var(--bh) - var(--sw) * 0.14); }
+.hall-sign[data-art="r"] { --art: url("/img/hang-teal.png?v=1"); }
+.hall-sign[data-art="road"] { --art: url("/img/hang-navy.png?v=1"); }
+.hall-sign[data-art="soon"] { --art: url("/img/hang-plum.png?v=1"); }
 .hall-sign .hs-case {
-  border: solid transparent; border-width: calc(var(--sk) * 0.075);
-  background: none;
-  border-image: url("/img/sign-l.png?v=2") 140 125 120 125 fill / calc(var(--sk) * 0.343) calc(var(--sk) * 0.306) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.125) calc(var(--sk) * 0.093) calc(var(--sk) * 0.186) calc(var(--sk) * 0.103) stretch;
-}
-.hall-sign[data-art="r"] .hs-case {
-  border-image: url("/img/sign-r.png?v=2") 75 95 124 95 fill / calc(var(--sk) * 0.178) calc(var(--sk) * 0.225) calc(var(--sk) * 0.294) / calc(var(--sk) * 0.05) 0 calc(var(--sk) * 0.185) 0 stretch;
-}
-/* the two signs with a picture of their own: every depth is a part of the sign's whole width (--sw), because the
-   picture is drawn exactly as wide as the sign. Top, sides, bottom; then how far the pennants, the lights and the
-   legs stand out. */
-.hall-sign[data-art="road"] .hs-case {
-  border-image: url("/img/sign-road.png?v=3") 102 72 99 72 fill / calc(var(--sw) * 0.1984) calc(var(--sw) * 0.14) calc(var(--sw) * 0.1925) / calc(var(--sw) * 0.1138) calc(var(--sw) * 0.0525) calc(var(--sw) * 0.0928) stretch;
-}
-.hall-sign[data-art="soon"] .hs-case {
-  border-image: url("/img/sign-soon.png?v=3") 90 60 108 60 fill / calc(var(--sw) * 0.1456) calc(var(--sw) * 0.0971) calc(var(--sw) * 0.1748) / calc(var(--sw) * 0.0068) calc(var(--sw) * 0.001) calc(var(--sw) * 0.0927) calc(var(--sw) * 0.0058) stretch;
+  box-sizing: border-box; height: var(--bh);
+  border: solid transparent; border-width: calc(var(--sw) * 0.07);
+  background: none; image-rendering: pixelated;
+  border-image: var(--art) 44 60 44 60 fill / calc(var(--sw) * 0.087) calc(var(--sw) * 0.1186) stretch;
 }
 .hall-sign .hs-glass, .hall-sign:disabled .hs-glass { background: none; box-shadow: none; }
 .hall-sign .hs-glass::after { background: none; }
-.hall-sign .hs-name { color: #FFF3CF; text-shadow: 0 var(--ln) 0 rgba(11, 22, 34, 0.55); }
-.hall-sign .hs-name::before { background: #F0C04A; }
-.hall-sign .hs-sub { color: rgba(255, 243, 207, 0.86); }
-/* the legs are in the picture: the old post only keeps their room, and its shadow lies on the ground */
-.hall-sign .hs-post { height: calc(var(--sk) * 0.186); margin-top: 0; background: none; }
-/* the board is as tall as the sign is (--sh) once the eave, the frame and the legs are taken off, so the whole
-   sign stands on the floor kept for it and nothing of it covers the ring */
-.hall-sign .hs-glass { height: calc(var(--sh) - var(--sk) * 0.461); }
-/* (the pennants stand higher than the eave does, and the string of lights hardly at all; what is written keeps
-   inside the board's thin inner line, under the laurel's knot and under the lights) */
-/* the road board and the plum board are exactly as big as the first two (2026-12-18, the user saw them taller):
-   the first two signs' frames are --sh less 0.1555 of --sw tall (their board, as drawn, starts at the frame's top),
-   so these two frames are as tall, less the frame's own two edges (0.075). The plum board's wood starts a hair
-   below its frame's top (0.0078), so its frame is that much taller. The laurel, the pennants and the lights stand
-   above the board's top line, as the pictures draw them, and take no room from the board. */
-.hall-sign[data-art="road"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.2305); padding: calc(var(--sw) * 0.045) calc(var(--sw) * 0.035) calc(var(--sw) * 0.05); }
-.hall-sign[data-art="soon"] .hs-glass { box-sizing: border-box; height: calc(var(--sh) - var(--sw) * 0.2227); padding: calc(var(--sw) * 0.0375) calc(var(--sw) * 0.045) calc(var(--sw) * 0.0625); }
-/* the plate that says it is coming hangs on the board's bottom edge, clear of the lights */
-.hall-sign[data-art="soon"] .hs-soon { top: auto; bottom: calc(var(--sw) * 0.0928); translate: -50% 50%; }
-.hall-sign .hs-post::before { display: none; }
-.hall-sign .hs-post::after { bottom: calc(var(--px) * -1.5); width: calc(var(--sw) * 0.86); height: calc(var(--px) * 3); background: rgba(52, 56, 98, 0.34); }
+.hall-sign .hs-glass, .hall-sign[data-art] .hs-glass {
+  box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  height: 100%; gap: clamp(1px, calc(var(--in) * 0.03), 4px); padding: 0 calc(var(--sw) * 0.02) calc(var(--in) * 0.03); overflow: hidden;
+}
+.hall-sign .hs-name { position: relative; flex: none; color: #FFF3CF; text-shadow: 0 var(--ln) 0 rgba(11, 22, 34, 0.55); font-size: min(clamp(15px, calc(var(--in) * 0.3), 34px), calc(var(--sw) * 0.76 / (var(--n, 4) + 0.9))); }
+html[lang="en"] .hall-sign .hs-name { font-size: min(clamp(18px, calc(var(--in) * 0.4), 44px), calc(var(--sw) * 0.8 / (var(--n, 4) * 0.46 + 1))); }
+/* (the lamp before the name hangs outside it, so the name itself is in the middle of the board) */
+.hall-sign .hs-name::before { position: absolute; right: calc(100% + 0.3em); top: 50%; translate: 0 -50%; background: #F0C04A; }
+.hall-sign .hs-sub { flex: none; color: rgba(255, 243, 207, 0.86); font-size: clamp(10px, calc(var(--in) * 0.155), 16px); }
+/* the legs of the old signs are gone: a board hangs, or lies on the grass */
+/* the plate that says it is coming sits on the board's bottom edge */
+.hall-sign .hs-soon { top: auto; bottom: 0; translate: -50% 45%; }
 @media (hover: hover) and (pointer: fine) {
   .hall-sign:hover:not(:disabled) .hs-glass { background: none; }
   .hall-sign:hover:not(:disabled) .hs-case { filter: brightness(1.1) saturate(1.06); }
@@ -190,65 +167,27 @@ body::after {
 .hall-sign:disabled .hs-case { filter: saturate(0.4) brightness(0.82); }
 .hall-sign.soon:disabled .hs-case { filter: saturate(0.85) brightness(0.92); }
 .hall-sign.soon:disabled .hs-glass > * { opacity: 0.8; }
-/* What is on a board is one group: the animals, the name and the small words, close together, and the group stands
-   in the very middle of the board (2026-12-18, the user: it looked off centre). The animals' row is exactly as tall
-   as the animals (21 of their pixels, where it used to keep 27 and leave the rest empty over their heads), and the
-   lamp before the name hangs outside it, so the name itself is centred and the lamp does not push it aside.
-   --fa is the size of one of the animals' pixels, worked out on the board (where --sw means the sign's width; inside
-   the animals' row it would be read against the row). It is as large as the sign allows and never so large that the
-   animals would be wider than the row (--pw, the row's width: the board less its frame and its sides). */
+/* The animals over the words (2026-12-18, the user: one group in the very middle of the board): their row is as
+   tall as they are, 21 of their pixels, and takes what the two lines of words leave, however little. --fa is the
+   size of one of their pixels, worked out on the board (inside the animals' own row, which is a container, --sw
+   would be read against the row). --pw: the row's width. */
 @property --fa { syntax: "<length>"; inherits: true; initial-value: 3.3px; }
-.hall-sign { --pw: calc(var(--sw) * 0.925 - 12px); }
-.hall-sign[data-art="road"] { --pw: calc(var(--sw) * 0.855); }
-.hall-sign[data-art="soon"] { --pw: calc(var(--sw) * 0.835); }
+.hall-sign { --pw: calc(var(--sw) * 0.82); }
 .hall-sign .hs-glass { --fa: min(max(3.3px, calc(var(--sw) * 0.0132)), calc(var(--pw) / 46)); }
 .hall-sign.soon .hs-glass { --fa: min(max(3.3px, calc(var(--sw) * 0.0132)), calc(var(--pw) / 62)); }
-.hall-sign .hs-glass, .hall-sign[data-art] .hs-glass { display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .hall-sign .hs-pair { flex: 0 1 auto; height: calc(var(--fa) * 21); min-height: 0; }
-.hall-sign .hs-name, .hall-sign .hs-sub { flex: none; }
 .hall-sign .hs-pair .fighter, .hall-sign .hs-pair .mini-bag { --f: clamp(0.8px, min(calc(100cqh / 21), calc(100cqw / 46)), var(--fa)); }
 .hall-sign .hs-pair.crowd .fighter { --f: clamp(0.8px, min(calc(100cqh / 21), calc(100cqw / 62)), var(--fa)); }
 .hall-sign .hs-pair.crowd .fighter:not(:nth-child(2)) { --f: clamp(0.7px, min(calc(100cqh / 24.5), calc(100cqw / 76)), calc(var(--fa) * 0.79)); }
 .hall-sign .hs-pair .hs-belt { height: min(78cqh, calc(var(--fa) * 19.4), 26cqw); margin-bottom: 0; }
-.hall-sign .hs-name { position: relative; }
-.hall-sign .hs-name::before { position: absolute; right: calc(100% + 0.3em); top: 50%; translate: 0 -50%; }
-
-/* Low boards (2026-12-17; laid out again 2026-12-18 at the user's word: on a phone the name was too big, and the
-   animals should stand over the words as they do on a wide screen). Two rows of two share the floor on a phone, so on
-   all but a tall phone a board is low and wide. The order is the wide screen's: the animals on top, the name, the
-   small words. To make room for the animals the words are smaller here, sized from the board's own height (--in:
-   what is left of the sign once its frame is taken off), and the animals take what is left, however little:
-     the name     a quarter of the board, 14 to 20 px (a long English name is narrower still, by its letters);
-     small words  a sixth of the board, 10 to 13 px, one line;
-     the animals  the rest, as large as that row lets them be (and never wider than the board).
-   Which phones: the long condition below is one rule, "the hall is lower than 0.96 of its width + 222 px", said width
-   by width because a query cannot do the sum. The same goes for four boards in a row on a low, wide window (a small
-   laptop window): there the rule is "lower than 0.4 of its width + 105 px", and 545 px once the boards have stopped
-   growing. The hall is named (brawl.css: .arena) because the animals' own row is a container too, and would answer
-   for itself. */
-@container arena ((max-width: 300px) and (max-height: 510px)) or ((min-width: 300.01px) and (max-width: 340px) and (max-height: 548px)) or ((min-width: 340.01px) and (max-width: 380px) and (max-height: 587px)) or ((min-width: 380.01px) and (max-width: 420px) and (max-height: 625px)) or ((min-width: 420.01px) and (max-width: 460px) and (max-height: 664px)) or ((min-width: 460.01px) and (max-width: 500px) and (max-height: 702px)) or ((min-width: 500.01px) and (max-width: 540px) and (max-height: 740px)) or ((min-width: 540.01px) and (max-width: 599px) and (max-height: 797px)) or ((min-width: 840.01px) and (max-width: 900px) and (max-height: 465px)) or ((min-width: 900.01px) and (max-width: 960px) and (max-height: 489px)) or ((min-width: 960.01px) and (max-width: 1020px) and (max-height: 513px)) or ((min-width: 1020.01px) and (max-width: 1100px) and (max-height: 545px)) or ((min-width: 1100.01px) and (max-height: 545px)) {
-  .hall-sign { --in: calc(var(--sh) - var(--sw) * 0.2745); }
-  .hall-sign .hs-glass { gap: 1px; padding-block: calc(var(--sw) * 0.016) calc(var(--sw) * 0.02); }
-  .hall-sign[data-art="road"] .hs-glass { padding-block: calc(var(--sw) * 0.04) calc(var(--sw) * 0.045); }
-  .hall-sign[data-art="soon"] .hs-glass { padding-block: calc(var(--sw) * 0.055) calc(var(--sw) * 0.04); }
-  .hall-sign .hs-pair .fighter, .hall-sign .hs-pair .mini-bag { --f: clamp(0.8px, min(calc(100cqh / 21), calc(100cqw / 46)), 3.3px); }
-  .hall-sign .hs-pair.crowd .fighter { --f: clamp(0.8px, min(calc(100cqh / 21), calc(100cqw / 62)), 3.3px); }
-  .hall-sign .hs-pair.crowd .fighter:not(:nth-child(2)) { --f: clamp(0.7px, min(calc(100cqh / 24.5), calc(100cqw / 76)), 2.6px); }
-  .hall-sign .hs-name { font-size: min(clamp(14px, calc(var(--in) * 0.25), 20px), calc(var(--sw) * 0.8 / (var(--n, 4) + 0.9))); }
-  html[lang="en"] .hall-sign .hs-name { font-size: min(clamp(17px, calc(var(--in) * 0.3), 26px), calc(var(--sw) * 0.84 / (var(--n, 4) * 0.46 + 1))); }
-  .hall-sign .hs-sub { font-size: clamp(10px, calc(var(--in) * 0.16), 13px); }
-  .hall-sign.soon:disabled .hs-pair > * { opacity: 0.8; }
-}
-
-/* A phone's boards carry their words only (2026-12-18, the user: no animals on a phone, the words in the very middle
-   of the board, not too big). The name and the line under it stand together in the middle of the board, both ways;
-   the lamp hangs outside the name (above), so the words themselves are centred. */
+/* A board that hangs from a tree, and a phone's board, carry their words only (a phone since 2026-12-18, the user:
+   no animals, the words in the very middle; the hanging boards are low for the same reason: two hang one under the
+   other between a branch and the grass: hall.css, "a wide hall"). */
 @container arena (max-width: 599px) {
   .hall-sign .hs-pair { display: none; }
-  .hall-sign .hs-glass, .hall-sign[data-art] .hs-glass { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; justify-items: center; row-gap: clamp(2px, calc(var(--sw) * 0.018), 5px); }
-  .hall-sign .hs-name { grid-area: auto; font-size: min(clamp(15px, calc(var(--sw) * 0.105), 22px), calc(var(--sw) * 0.7 / (var(--n, 4) + 0.9))); line-height: 1.05; }
+  .hall-sign .hs-name { font-size: min(clamp(15px, calc(var(--sw) * 0.105), 22px), calc(var(--sw) * 0.7 / (var(--n, 4) + 0.9))); line-height: 1.05; }
   html[lang="en"] .hall-sign .hs-name { font-size: min(clamp(17px, calc(var(--sw) * 0.13), 26px), calc(var(--sw) * 0.76 / (var(--n, 4) * 0.46 + 1))); }
-  .hall-sign .hs-sub { grid-area: auto; font-size: clamp(11px, calc(var(--sw) * 0.066), 14px); line-height: 1.1; white-space: nowrap; text-align: center; }
+  .hall-sign .hs-sub { font-size: clamp(11px, calc(var(--sw) * 0.066), 14px); line-height: 1.1; white-space: nowrap; text-align: center; }
 }
 
 /* ---------- 6. words that stand on a picture: a dark foot under them ---------- */

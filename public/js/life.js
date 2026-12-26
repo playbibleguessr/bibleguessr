@@ -462,22 +462,25 @@ function night(e, def) {
 }
 
 // ---------- the square a fight is fought in (Bible Guessr) ----------
-// Its picture (img/square.png, and img/square-tall.png on a phone held upright) is a small square in front of an old
-// boxing hall at the end of the afternoon: shops with paper lanterns, a string of bulbs, seats full of animals, open
-// ground. Over it: the lanterns' light breathes, the bulbs on the string wink, dry leaves blow across the ground, and
+// Its picture (img/square.png, and img/square-tall.png on a phone held upright) is a village green at the back of
+// an old small town at the end of the afternoon: houses and shops with paper lanterns, a string of bulbs, a wall
+// and a fence, worn grass. Over it: the lanterns' light breathes, the bulbs on the string wink, dry leaves blow across the ground, and
 // now and then a few birds cross over the roofs. The picture does not simply cover the window (bible/scene.js hangs
 // it by its ground line), so this layer is given where it lies (`frame`), and which of the two pictures it is.
 // Spots are in the wide picture's own coordinates, 0..1 across and down; the tall picture has its own.
 const SQUARE = {
+  // (2026-12-25, the village green: four paper lanterns under the first eave, the lamp post by the bench, a lantern
+  // on the right-hand house; a string of bulbs top right and a short one between the first two houses.
+  // ground: where the grass begins, for the leaves)
   wide: {
-    lanterns: [[0.0146, 0.117], [0.0417, 0.117], [0.0677, 0.117], [0.0943, 0.117], [0.8141, 0.151], [0.6818, 0.412], [0.8016, 0.412], [0.8667, 0.357]],
-    bulbs: [[0.8078, 0.0196], [0.8168, 0.0303], [0.8271, 0.0392], [0.8374, 0.0448], [0.8483, 0.0474], [0.8083, 0.3035], [0.8189, 0.319], [0.8327, 0.3277], [0.8477, 0.3301], [0.8601, 0.3275], [0.8711, 0.319], [0.1549, 0.1643], [0.1659, 0.1667], [0.1776, 0.1643]],
-    sky: 0.2, ground: 0.742,
+    lanterns: [[0.0146, 0.111], [0.0427, 0.111], [0.0688, 0.112], [0.0948, 0.112], [0.1807, 0.322], [0.813, 0.146]],
+    bulbs: [[0.806, 0.013], [0.8135, 0.0205], [0.822, 0.027], [0.8307, 0.0327], [0.8396, 0.0373], [0.848, 0.04], [0.1547, 0.157], [0.1615, 0.1606], [0.1677, 0.1625], [0.1745, 0.1606], [0.1807, 0.157]],
+    sky: 0.05, ground: 0.46,
   },
   tall: {
-    lanterns: [[0.8746, 0.281]],
+    lanterns: [[0.009, 0.0515], [0.036, 0.0525], [0.061, 0.053], [0.087, 0.053], [0.92, 0.1925]],
     bulbs: [],
-    sky: 0.06, ground: 0.517,
+    sky: 0.02, ground: 0.345,
   },
 };
 const LEAVES = ['#C9A24A', '#B5653A', '#8E9A5B', '#D9B66A'];
@@ -545,7 +548,7 @@ function arena(e, def) {
 }
 
 const SCENES = {
-  arena: { src: '/img/square.png?v=4', pos: [0.5, 1], art: 3.2, make: arena },
+  arena: { src: '/img/square.png?v=5', pos: [0.5, 1], art: 3.2, make: arena },
   sea: { pos: [0.5, 1], art: 6, make: sea },
   study: { src: '/img/room.webp?v=1', pos: [0.5, 0.62], art: 6, make: study },
   dusk: { src: '/img/stakes-scene.webp?v=1', pos: [0.5, 1], art: 6, make: dusk },

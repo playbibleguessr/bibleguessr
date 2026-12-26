@@ -10,28 +10,29 @@
    small fixed one. */
 
 /* ---------- the page while a fight is on (a brawl, or solo at the bag): the square, not the study ---------- */
-/* The square's picture: a small square in front of an old boxing hall, shops and lanterns round it, seats full of
-   animals, open ground for the ring. It is hung by its ground line, under the ring (bible/scene.js works out where
+/* The square's picture: since 2026-12-25 a village green at the back of an old small town (the user's W99 and W100:
+   a few old houses and shops, a mossy wall and a fence, then worn grass with trees at its sides; before that a
+   paved square in front of a boxing hall, seats full of animals, kept in archive/square-old-town-2026-12-25/). It is hung by its ground line, under the ring (bible/scene.js works out where
    and hands over --sq-w, --sq-x and --sq-y; until it has, the picture simply covers the window from its foot). A
    phone held upright gets the tall picture. What moves in it (lanterns, leaves, birds) is drawn over it by
    js/life.js. The results are read in the back street behind the hall: one more picture, laid to cover. */
 body[data-hall]::before, :root[data-theme="dark"] body[data-hall]::before {
-  background: url("/img/square.png?v=4") center bottom / cover no-repeat, #B3A492 url("/img/ground.png?v=2") center top / 152px auto repeat;
+  background: url("/img/square.png?v=5") center bottom / cover no-repeat, #8A965E url("/img/ground.png?v=3") center top / 152px auto repeat;
 }
-/* hung by scene.js. Under the picture, where it does not reach the window's foot, the square's bare concrete carries
+/* hung by scene.js. Under the picture, where it does not reach the window's foot, the green's grass carries
    on at the picture's own scale (img/ground.png), and the picture's last rows go over to it in three steps, so its
    foot is not a cut edge in the moment before a counter comes up over it (--sq-fade, from scene.js: how tall that
    band is, nothing where the picture reaches the window's foot). --sq-k: the picture's height over its width. */
 body[data-hall][data-sq]::before, :root[data-theme="dark"] body[data-hall][data-sq]::before {
   --sq-k: 0.558;
-  background-image: linear-gradient(to bottom, rgba(179, 164, 146, 0) 0 25%, rgba(179, 164, 146, 0.34) 25% 50%, rgba(179, 164, 146, 0.67) 50% 75%, #B3A492 75%), url("/img/square.png?v=4"), url("/img/ground.png?v=2");
+  background-image: linear-gradient(to bottom, rgba(138, 150, 94, 0) 0 25%, rgba(138, 150, 94, 0.34) 25% 50%, rgba(138, 150, 94, 0.67) 50% 75%, #8A965E 75%), url("/img/square.png?v=5"), url("/img/ground.png?v=3");
   background-repeat: no-repeat, no-repeat, repeat;
   background-position: 0 calc(var(--sq-y, 0px) + var(--sq-w, 100vw) * var(--sq-k) - var(--sq-fade, 0px) * 0.75), var(--sq-x, 50%) var(--sq-y, 100%), center var(--sq-y, 0);
   background-size: 100% var(--sq-fade, 0px), var(--sq-w, 100vw) auto, calc(var(--sq-w, 100vw) * 0.11875) auto;
 }
 body[data-hall][data-sq="tall"]::before, :root[data-theme="dark"] body[data-hall][data-sq="tall"]::before {
   --sq-k: 1.7921;
-  background-image: linear-gradient(to bottom, rgba(179, 164, 146, 0) 0 25%, rgba(179, 164, 146, 0.34) 25% 50%, rgba(179, 164, 146, 0.67) 50% 75%, #B3A492 75%), url("/img/square-tall.png?v=4"), url("/img/ground.png?v=2");
+  background-image: linear-gradient(to bottom, rgba(138, 150, 94, 0) 0 25%, rgba(138, 150, 94, 0.34) 25% 50%, rgba(138, 150, 94, 0.67) 50% 75%, #8A965E 75%), url("/img/square-tall.png?v=5"), url("/img/ground.png?v=3");
   background-size: 100% var(--sq-fade, 0px), var(--sq-w, 100vw) auto, calc(var(--sq-w, 100vw) * 0.2043) auto;
 }
 /* While the camera moves from one layout of the hall to another (zoom.js) the picture is carried with a transform.

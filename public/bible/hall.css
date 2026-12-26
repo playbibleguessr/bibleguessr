@@ -268,11 +268,20 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
 /* a fight is starting from this very hall (hall.js: going): whatever is only the menu's steps back at once */
 .hall-arena.going .hall-signs, .hall-arena.going .hall-daily, .hall-arena.going .hall-bell, .hall-arena.going .hall-hint, .hall-arena.going .hall-mark { opacity: 0; pointer-events: none; animation: none; transition: opacity 140ms linear; }
 .hall-signs { position: absolute; left: 0; right: 0; bottom: calc(var(--px) * 2.5); z-index: 60; display: grid; grid-template-columns: repeat(4, var(--sw)); justify-content: center; align-items: end; gap: var(--sgap); pointer-events: none; }
-/* ---------- a wide hall: the signs stand at the ring's two sides (2026-12-25, the user's layout) ----------
-   The ring and the daily duel's key have the middle of the hall to themselves, the key on the floor in front of the
-   ring; on the ring's left stand Solo and, under it, the Champion's Road; on its right Multiplayer and the big room.
-   Where the hall is not wide enough for that (a narrow window, a tablet held upright), the four stand in a row
-   under the ring as before, and on a phone in two columns: left and right say the same things everywhere.
+/* ---------- a wide hall: the signs hang from two trees at the ring's sides (2026-12-25, the user's layout) ----------
+   The ring and the daily duel's key have the middle of the hall to themselves, the key on the grass in front of the
+   ring. A tree stands at each side (the user's two pictures, W101: img/tree-a.png on the left, img/tree-b.png turned
+   round on the right), each with one long branch reaching in towards the ring, and two boards hang from each
+   branch, one under the other on chains: Solo over the Champion's Road on the left, Multiplayer over the big room
+   on the right. Where the hall is not wide enough for that (a narrow window, a tablet held upright), the four
+   boards lie in a row under the ring, and on a phone in two columns: left and right say the same things everywhere.
+   Everything of a side is worked out from the board's width, --sw:
+     --tw  the tree's width: the two boards and their chains (1.03 of --sw) hang between the branch and the
+           tree's foot, 0.4 of the tree's width, and the lower board may end a little below the foot;
+     --gx  the middle of the boards, from the hall's side: they hang beside the ring, clear of it by --side;
+     --gy  the foot of the left tree, from the hall's foot;
+     --y1  the top of the upper board. The branch is 0.40 to 0.41 of the tree's width above its foot where the
+           chains meet it (measured on the pictures), and each chain is as long as it needs to be to reach it.
    The ring is no wider than 0.89 of the hall's height: the fight's own ring is about 0.9 of it on a desktop window
    (brawl.css: 62 % of a hall that is lower by the deck and by the two health bars over it), and the daily duel's
    start should grow into it a little, not shrink.
@@ -282,9 +291,12 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
   .hall-title.signed > * {
     --rw: min(calc(40.5cqh * 2.208), 56cqw, 1040px);
     --side: clamp(16px, 2.2cqw, 40px);
-    --sw: min(max(27.5cqh, min(150px, 33cqh)), calc((100cqw - var(--rw)) / 2 - var(--side) * 1.6), 290px);      /* (a low, wide window: no smaller than 150 px while two of them still fit under the screen) */
-    --sh: calc(var(--sw) * 0.86);
-    --sg: calc(var(--sw) * 0.108 + 14px);
+    --sw: min(max(26.5cqh, min(150px, 31cqh)), calc((100cqw - var(--rw)) / 2 - var(--side) - 6px), 270px);      /* (a low, wide window: no smaller than 150 px while the tree still fits the hall) */
+    --tw: calc(var(--sw) / 0.39);
+    --ch: calc(var(--sw) * 0.11);
+    --gx: calc((100cqw - var(--rw)) / 2 - var(--side) - var(--sw) / 2);
+    --gy: 8cqh;
+    --y1: calc(var(--gy) + var(--tw) * 0.37);
     --crest: 0px;
     --zone: 6.2cqh;
     --dz: 16.4cqh;
@@ -292,11 +304,43 @@ html[lang="en"] .hd-name { font-family: var(--disp); font-size: min(calc(var(--d
   }
   .hall-title.signed .jumbo-spot { height: clamp(104px, 28.5cqh, 320px); }
   .hall-daily { --dh: 17.6cqh; }
-  .hall-signs {
-    top: 0; bottom: 0; grid-template-columns: var(--sw) var(--sw); grid-template-rows: auto auto; grid-auto-flow: column;
-    column-gap: calc(var(--rw) + var(--side) * 2); row-gap: var(--sg); align-content: center; padding-top: 28cqh;
-  }
+  .hall-signs { display: block; top: 0; bottom: 0; }
+  .hall-signs .hall-sign { --bh: calc(var(--sw) * 0.46); position: absolute; }
+  /* (a hanging board is low, so it carries its words only, and they are as large as it lets them be) */
+  .hall-signs .hall-sign .hs-pair { display: none; }
+  .hall-signs .hall-sign .hs-name { font-size: min(clamp(16px, calc(var(--in) * 0.4), 36px), calc(var(--sw) * 0.74 / (var(--n, 4) + 0.9))); }
+  html[lang="en"] .hall-signs .hall-sign .hs-name { font-size: min(clamp(20px, calc(var(--in) * 0.54), 50px), calc(var(--sw) * 0.78 / (var(--n, 4) * 0.46 + 1))); }
+  .hall-signs .hall-sign .hs-sub { font-size: clamp(11px, calc(var(--in) * 0.2), 17px); }
+  .hall-signs .hall-sign:nth-child(1), .hall-signs .hall-sign:nth-child(2) { left: calc(var(--gx) - var(--sw) / 2); }
+  .hall-signs .hall-sign:nth-child(3), .hall-signs .hall-sign:nth-child(4) { right: calc(var(--gx) - var(--sw) / 2); }
+  .hall-signs .hall-sign:nth-child(odd) { bottom: calc(var(--y1) - var(--bh)); }
+  .hall-signs .hall-sign:nth-child(even) { bottom: calc(var(--y1) - var(--bh) * 2 - var(--ch)); }
+  /* the chains: two to a board, on the hooks its frame has (0.184 of its width in from each side). The upper
+     board's reach the middle of the branch, which is not level; the lower board's reach the board above. */
+  .hall-signs .hs-chain { display: block; }
+  .hall-sign:nth-child(even) .hs-chain { --cl: calc(var(--ch) + var(--sw) * 0.03); --cr: calc(var(--ch) + var(--sw) * 0.03); }
+  .hall-sign:nth-child(1) .hs-chain { --cl: calc(var(--sw) * 0.09); --cr: calc(var(--sw) * 0.125); }
+  .hall-sign:nth-child(3) .hs-chain { --cl: calc(var(--sw) * 0.123); --cr: calc(var(--sw) * 0.115); }
+  .hall-arena .hall-grove { display: block; }
 }
+/* the two trees: behind the ring and the screen, and nothing of them can be pressed. They stand partly outside the
+   hall's sides, so the menu's hall is not clipped there; they are in a strip exactly as wide as the window
+   (.hall-grove: the hall is in the window's middle), which cuts them at the window's own sides and keeps the page
+   no wider than the window. --go: how far the strip's side is outside the hall's. */
+.hall-grove { --go: calc((100vw - 100cqw) / 2); display: none; position: absolute; z-index: 0; top: 0; bottom: 0; left: calc(var(--go) * -1); right: calc(var(--go) * -1); overflow-x: clip; pointer-events: none; }
+.hall-tree { position: absolute; background: center / 100% 100% no-repeat; image-rendering: pixelated; filter: saturate(0.85) brightness(0.95); }
+.hall-tree.a { left: calc(var(--go) + var(--gx) - var(--tw) * 0.68); bottom: var(--gy); width: var(--tw); aspect-ratio: 589 / 591; background-image: url("/img/tree-a.png?v=1"); }
+.hall-tree.b { right: calc(var(--go) + var(--gx) - var(--tw) * 0.6796); bottom: calc(var(--gy) - var(--tw) * 0.045); width: calc(var(--tw) * 1.0068); aspect-ratio: 593 / 635; scale: -1 1; background-image: url("/img/tree-b.png?v=1"); }
+.hall-title.signed { overflow: visible; }
+body[data-view="menu"] .stage { overflow-x: visible; overflow-y: clip; }
+.hall-arena.prep .hall-grove { display: none; }
+.hall-arena.going .hall-grove { opacity: 0; transition: opacity 140ms linear; }
+/* a board's chains (shown only where the boards hang): one picture of two links, img/hang-chain.png, repeated upwards
+   from the board's top */
+.hs-chain { display: none; position: absolute; left: 0; right: 0; bottom: calc(var(--bh) - var(--sw) * 0.016); height: 0; pointer-events: none; }
+.hs-chain::before, .hs-chain::after { content: ""; position: absolute; bottom: 0; width: calc(var(--sw) * 0.0632); background: url("/img/hang-chain.png?v=1") center bottom / 100% auto repeat-y; image-rendering: pixelated; }
+.hs-chain::before { left: calc(var(--sw) * 0.152); height: var(--cl, 0px); }
+.hs-chain::after { right: calc(var(--sw) * 0.152); height: var(--cr, 0px); }
 .hall-sign {
   position: relative; display: grid; justify-items: center; width: var(--sw); margin: 0; padding: 0; border: 0;
   font: inherit; text-align: center; color: #FFF9E1; background: none; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -335,9 +379,6 @@ html[lang="en"] .hs-name { font-family: var(--disp); font-size: min(clamp(24px, 
 @keyframes hs-lamp { 0%, 59% { opacity: 1; } 60%, 100% { opacity: 0; } }
 .hs-sub { max-width: 100%; overflow: hidden; font-size: clamp(12px, calc(var(--sw) * 0.068), max(18px, calc(var(--sw) * 0.072))); line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; color: #C0BCA3; }
 /* its post and its foot, on the hall's floor */
-.hs-post { position: relative; display: block; width: calc(var(--px) * 3); height: clamp(10px, 3cqh, 26px); margin-top: calc(var(--ln) * -1); background: linear-gradient(to right, #566677 0 34%, #344353 34% 67%, #212E3D 67%); }
-.hs-post::before { content: ""; position: absolute; left: 50%; bottom: calc(var(--px) * -1); width: calc(var(--sw) * 0.46); height: var(--px); translate: -50% 0; background: linear-gradient(to right, #566677 0 20%, #344353 20% 80%, #212E3D 80%); box-shadow: 0 var(--ln) 0 0 #112031; }
-.hs-post::after { content: ""; position: absolute; left: 50%; bottom: calc(var(--px) * -2.5); z-index: -1; width: calc(var(--sw) * 0.7); height: calc(var(--px) * 3); translate: -50% 0; border-radius: 50%; background: rgba(17, 32, 49,  0.45); }
 /* under the pointer the glass comes up brighter; pressed, the sign gives */
 @media (hover: hover) and (pointer: fine) {
   .hall-sign:hover:not(:disabled) .hs-glass { background: #354E66; }

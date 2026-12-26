@@ -1,13 +1,14 @@
 // Bible Guessr · where the square's picture lies.
 //
-// The fight is in a small square in front of an old boxing hall, in a hillside town at the end of the afternoon.
+// The fight is on a village green at the back of an old small town, at the end of the afternoon (2026-12-25, the
+// user's W99 and W100; until then a paved square in front of an old boxing hall).
 // The square is one picture behind the whole page (brawl.css: body::before), in two shapes: wide (img/square.png)
 // and tall for a phone held upright (img/square-tall.png). Laid simply to cover the window, its open ground would
-// be wherever the window's shape put it, and the ring would as often stand on the seats as on the ground. So the
-// picture is hung by its ground line instead: the line where the seats end and the open ground begins is kept a
-// little above the ring's foot, and the picture is made large enough to reach the window's top and sides from
+// be wherever the window's shape put it, and the ring would as often stand on the houses as on the grass. So the
+// picture is hung by its ground line instead: a line a little way into the grass, in front of the fence, is kept
+// at the ring's far foot, and the picture is made large enough to reach the window's top and sides from
 // there, and down to the window's foot (or, where a counter stands under the ring, only a little past the counter's
-// top: under that the square's bare concrete carries on, img/ground.png, so the picture need not be blown up to
+// top: under that the green's grass carries on, img/ground.png, so the picture need not be blown up to
 // reach). It is centred on the ring, and of the two shapes the one that needs the less blowing up is used. That is worked out here, every time the ring moves or the window changes, and
 // handed to the style sheet as lengths (--sq-w, --sq-x, --sq-y and --sq-fade, on the body) and to js/life.js (sceneFrame),
 // which draws what moves in the square on exactly the same picture.
@@ -17,8 +18,11 @@
 // each picture: its size, and how far down it the open ground begins (0..1)
 // (dots: how many of its drawn squares it is across)
 const PICS = {
-  wide: { w: 2000, h: 1116, ground: 0.742, dots: 640 },
-  tall: { w: 1116, h: 2000, ground: 0.517, dots: 372 },
+  // (the fence's foot is at 0.444 of the wide picture and 0.328 of the tall one: the ring stands clear of it, on the
+  // grass. The line is where the menu's ring has its far foot when the whole picture just fills the window, top to
+  // foot: put lower in the picture, the picture would have to be blown up to reach the window's foot.)
+  wide: { w: 2000, h: 1116, ground: 0.6, dots: 640 },
+  tall: { w: 1116, h: 2000, ground: 0.45, dots: 372 },
 };
 // how far down the ring's own picture its far foot meets the ground: the ground line is put there
 const RING_FOOT = 0.6;
