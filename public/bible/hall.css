@@ -925,10 +925,12 @@ html body[data-view="setup"] .stage, html body[data-view="lobby"] .stage {
 .cw-emo, .cw-hub { position: absolute; left: 50%; top: 50%; z-index: 1; display: grid; place-items: center; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .cw-emo { width: 46px; height: 46px; margin: -23px 0 0 -23px; transform: rotate(var(--a)) translateY(-63px) rotate(calc(var(--a) * -1)); }
 .cw-emo span { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 28px; line-height: 1; }
-.cw-emo:hover, .cw-emo:focus-visible { background: rgb(240 192 74 / 0.22); box-shadow: 0 0 0 var(--ln) #F0C04A; outline: 0; }
+.cw-emo:focus-visible { background: rgb(240 192 74 / 0.22); box-shadow: 0 0 0 var(--ln) #F0C04A; outline: 0; }
+@media (hover: hover) and (pointer: fine) { .cw-emo:hover { background: rgb(240 192 74 / 0.22); box-shadow: 0 0 0 var(--ln) #F0C04A; } }
 .cw-emo:active span { translate: 0 var(--ln); }
 .cw-hub { width: 36px; height: 36px; margin: -18px 0 0 -18px; color: #F0C04A; background: #2D5961; box-shadow: inset 0 var(--ln) 0 0 #62999A, inset 0 calc(var(--ln) * -1) 0 0 #1E3F48, 0 0 0 var(--ln) #1A1411; }
-.cw-hub:hover, .cw-hub:focus-visible { color: #FFF9E1; outline: 0; }
+.cw-hub:focus-visible { color: #FFF9E1; outline: 0; }
+@media (hover: hover) and (pointer: fine) { .cw-hub:hover { color: #FFF9E1; } }
 .cw-hub:focus-visible { box-shadow: inset 0 var(--ln) 0 0 #62999A, inset 0 calc(var(--ln) * -1) 0 0 #1E3F48, 0 0 0 var(--ln) #FFF9E1; }
 @media (prefers-reduced-motion: no-preference) { .chat-wheel:not([hidden]) { animation: cw-in 140ms steps(3, end); } }
 @keyframes cw-in { from { opacity: 0; scale: 0.9; } }

@@ -66,7 +66,7 @@ Everything can be played with a mouse or a finger alone. On a computer the keybo
 | `0`–`9` | In the Chapter or Verse panel: type a number to jump to it. |
 | `Enter` or `Space` | Press the button that has the focus. Choosing a book opens the chapters; choosing a chapter opens the verses; choosing a verse moves the focus to Punch. Moving the focus never chooses anything, and choosing a verse never punches. |
 | `Enter` | With the focus on no button: Punch. On a result screen: next verse or play again. |
-| `Esc` | Close the open panel. With no panel open: ask to leave the match. |
+| `Esc` | Close the open panel, or drop the opponent you picked as your target. With neither: ask to leave the match. |
 | `Tab` / `Shift`+`Tab` | Move between controls in the usual way. The buttons of a panel count as one stop, and Tab stays inside a panel while it is open. |
 
 When an opponent's Disarm has taken your three buttons, the left and right arrows move the slider (`Shift` for ten verses at a time, `Home` and `End` for the two ends).

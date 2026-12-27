@@ -220,7 +220,7 @@ const T = {
     team0: 'Red', team1: 'Blue', joinTeam: 'Join {x}', wins: '{x} wins', tie: 'Draw',
     e_name: 'Enter a name first', e_code: 'Room numbers are 4 digits', e_none: 'Room not found', e_full: 'Room is full', e_net: "Can't reach the server. Try again.",
     connecting: 'Connecting…', hostGone: 'The host left. The room has been closed.', leave: 'Leave room',
-    reconnecting: 'Connection lost. Reconnecting…',
+    reconnecting: 'Connection lost. Reconnecting…', syncing: 'Back online. Catching up…', offline: 'Still offline. Check your connection.', roomLost: 'Connection lost. This room is no longer open.', nowHost: "The host left. You're the host now.",
     sample: 'In the beginning God created the heavens and the earth.', sampleRef: 'Genesis 1:1',
     bookBtn: 'Flip to another verse',
     hpOpt: 'Health', hpTeam: 'Team health', secOpt: 'Round time', hpChip: '{n} HP', enter: 'Join room', toMenu: 'Main menu',
@@ -275,7 +275,7 @@ const T = {
     team0: '红队', team1: '蓝队', joinTeam: '加入{x}', wins: '{x}获胜', tie: '平局',
     e_name: '请先填写昵称', e_code: '房间号为 4 位数字', e_none: '房间不存在', e_full: '房间已满', e_net: '无法连接服务器，请重试',
     connecting: '连接中…', hostGone: '房主已离开，房间已解散', leave: '退出房间',
-    reconnecting: '连接中断，正在重新连接…',
+    reconnecting: '连接中断，正在重新连接…', syncing: '已重新连接，正在同步…', offline: '仍未连接，请检查网络', roomLost: '连接中断，房间已关闭', nowHost: '房主已离开，你现在是房主',
     sample: '起初，神创造天地。', sampleRef: '创世记 1:1',
     bookBtn: '翻到另一节',
     hpOpt: '生命值', hpTeam: '队伍生命值', secOpt: '每回合时间', hpChip: '{n} 生命值', enter: '进入房间', toMenu: '返回主菜单',
@@ -670,7 +670,7 @@ const brawl = createBrawl({
   lang: () => lang, room: () => S.room, isHost: () => S.isHost,
   show: (css) => setView('brawl', css),
   // the server called the brawl off: back to the room
-  stopped: () => { if (!S.room) return; if (S.road || S.duel) { leaveGame(); return; } if (S.st && S.st.ph === 'lobby') renderLobby(); else renderHolding(); },
+  stopped: () => { if (!S.room) return; if (S.road || S.duel) { leaveGame(); return; } if (S.isHost && host.phase === 'brawl') hostToLobby(); if (S.st && S.st.ph === 'lobby') renderLobby(); else renderHolding(); },
   leave: () => leaveGame(),
   again: () => (S.duel ? duelAgain() : hostToLobby()),
   // the daily duel and solo (2026-12-25): the scale beside the hall, what the two rivals are called, whether the
@@ -991,14 +991,14 @@ async function roadFight(k) {
   for (let tries = 0; tries < 8; tries++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
     let room;
-    try { room = await openRoom(`bg-${code}`, null, { solo: true }); } catch { return 'fail'; }
+    try { room = await openRoom(`bg-${code}`, null, { solo: true }); } catch (e) { if (e && (e.code === 'room_gone' || e.code === 'room_full')) continue; return 'fail'; }
     if (mine !== attempt) { room.leave(); return ''; }
     if (!room.first.ownerKey) { room.leave(); continue; }      // somebody has this number
     room.presence({ id: me.id, n: me.name || t('an_' + FIGHTERS[fighter].key), an: fighter });
     S.room = room; S.code = ''; S.isHost = true; S.st = null; S.mode = 'brawl';
     S.road = { k, before };
     room.on('bw', (data) => { if (S.room === room) brawl.on(data); });
-    room.onConnection((up) => { if (S.room !== room) return; netFlag.hidden = up; netFlag.textContent = t('reconnecting'); if (up && S.view === 'brawl') brawl.sync(); });
+    room.onConnection((state) => onLine(room, state));
     let res = null;      // (asked again while the server has not yet heard who is in the room: see duelStart)
     for (let n = 0; n < 10; n++) {
       res = await room.send('bw:start', { road: k });
@@ -1299,7 +1299,7 @@ async function duelStart(kind, ask, ran) {
   for (let tries = 0; tries < 8; tries++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
     let room;
-    try { room = await openRoom(`bg-${code}`, null, { solo: true }); } catch { return fail('fail'); }
+    try { room = await openRoom(`bg-${code}`, null, { solo: true }); } catch (e) { if (e && (e.code === 'room_gone' || e.code === 'room_full')) continue; return fail('fail'); }
     if (mine !== attempt) { room.leave(); duelBusy = false; return ''; }
     if (!room.first.ownerKey) { room.leave(); continue; }      // somebody has this number
     room.presence({ id: me.id, n: me.name || t('an_' + FIGHTERS[fighter].key), an: fighter });
@@ -1323,7 +1323,7 @@ async function duelStart(kind, ask, ran) {
       if (briefEl && briefRoom === room) closeBrief(false);
       brawl.on(data);
     });
-    room.onConnection((up) => { if (S.room !== room) return; netFlag.hidden = up; netFlag.textContent = t('reconnecting'); if (up && S.view === 'brawl') brawl.sync(); });
+    room.onConnection((state) => onLine(room, state));
     // (my name and animal reach the server a moment after the room is entered, since it looks the name up: a start
     // that comes before them is told there is nobody to fight, and is asked again)
     let res = null;
@@ -2757,9 +2757,12 @@ function leaveGame(toMenu = false) {
   brawl.close();
   if (S.room) {
     const room = S.room;
-    if (S.isHost && host.phase === 'brawl') room.send('bw:stop');
-    if (S.isHost) { clearTimeout(sendTimer); clearTimeout(host.timer); room.emit('st', { seq: host.seq + 1000, ph: 'closed', mode: host.mode, cfg: host.cfg, h: me.id, pl: [] }); }
-    if (S.isHost || S.notice) board.gone = { code: String(S.code || ''), until: Date.now() + 4000 };
+    // A host who leaves hands the room on (2026-12-26): the server gives the seat to whoever has been here longest,
+    // and a fight that is on goes on. With nobody else here the room closes, as before.
+    const others = room.peers().some((x) => !x.isMe && x.presence && typeof x.presence.n === 'string' && x.presence.n.trim());
+    if (S.isHost && !others && host.phase === 'brawl') room.send('bw:stop');
+    if (S.isHost) { clearTimeout(sendTimer); clearTimeout(host.timer); }
+    if ((S.isHost && !others) || S.notice) board.gone = { code: String(S.code || ''), until: Date.now() + 4000 };
     setTimeout(() => room.leave(), 200);
     S.room = null; S.st = null; S.isHost = false; S.code = '';
     history.replaceState(null, '', location.pathname);
@@ -2886,7 +2889,7 @@ async function createRoom() {
   for (let tries = 0; tries < 8; tries++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
     let room;
-    try { room = await openRoom(`bg-${code}`); } catch (e) { return e && e.code === 'busy' ? 'e_full' : 'e_net'; }
+    try { room = await openRoom(`bg-${code}`); } catch (e) { if (e && e.code === 'room_gone') continue; return e && e.code === 'busy' ? 'e_full' : 'e_net'; }
     if (mine !== attempt) { room.leave(); return ''; }
     if (!room.first.ownerKey) { room.leave(); continue; }   // somebody already has this number
     enterRoom(room, code, true);
@@ -2898,7 +2901,7 @@ async function joinRoom(code) {
   const mine = ++attempt;
   if (!(await loadIo())) return 'e_net';
   let room;
-  try { room = await openRoom(`bg-${code}`); } catch (e) { return e && e.code === 'room_full' ? 'e_full' : 'e_net'; }
+  try { room = await openRoom(`bg-${code}`); } catch (e) { return e && e.code === 'room_full' ? 'e_full' : e && e.code === 'room_gone' ? 'e_none' : 'e_net'; }
   if (mine !== attempt) { room.leave(); return ''; }
   if (room.first.ownerKey) { room.leave(); return 'e_none'; }   // the room was empty: nobody is hosting it
   enterRoom(room, code, false);
@@ -2963,7 +2966,8 @@ function enterRoom(room, code, asHost) {
   });
   // the host is taking the whole room to another game: go too
   room.onPeers(() => { if (!S.room) return; if (S.isHost) hostPeers(); else watchHost(); });
-  room.onConnection((up) => { netFlag.hidden = up; netFlag.textContent = t('reconnecting'); if (up && S.view === 'brawl') brawl.sync(); });
+  room.onConnection((state) => onLine(room, state));
+  room.onOwner(() => { if (S.room === room) takeOver(); });
   if (asHost) { hostInit(); hostPeers(); return; }
   renderHolding();
   // a guest who followed the room here may be ahead of the host; if the host never comes, do not wait for ever
@@ -2979,7 +2983,46 @@ function renderHolding() {
   if (fresh) stepIn(app, stageIn);
 }
 
-// a guest notices when the host has gone for good
+// ---------- the line to the server ----------
+// What net.js says about it (net.js: onConnection), as the one small flag under the bar. While it is down nothing can
+// be sent (net.js refuses), and the way out in the bar works all the same.
+let lineSlow = 0;
+function onLine(room, state) {
+  if (S.room !== room) return;
+  clearTimeout(lineSlow);
+  if (state === 'gone') { S.notice = t('roomLost'); sound.play('wrong'); leaveGame(!!S.road); return; }
+  netFlag.hidden = state === 'up';
+  netFlag.textContent = t(state === 'syncing' ? 'syncing' : 'reconnecting');
+  if (state === 'down') lineSlow = setTimeout(() => { if (S.room === room && !netFlag.hidden) netFlag.textContent = t('offline'); }, 20000);
+  if (state !== 'up') return;
+  // away so long that the host's seat went to somebody else: I am a guest here now
+  if (S.isHost && !room.isHost && !S.duel && !S.road) { S.isHost = false; clearTimeout(sendTimer); if (S.view === 'lobby' && S.st) renderLobby(); }
+  if (S.isHost && !S.duel && !S.road) hostPeers();
+  if (S.view === 'brawl') brawl.sync();
+}
+// The host is gone and the server has given the seat to me: I go on from the host's last word (the settings, the
+// people, the room's name, whether a fight is on), so nothing in the room changes but whose crown it is.
+function takeOver() {
+  const st = S.st;
+  if (S.isHost || S.duel || S.road) return;
+  clearTimeout(hostWatch);
+  clearTimeout(arriveWatch);
+  S.isHost = true;
+  hostInit();
+  if (st) {
+    Object.assign(host, { cfg: tidyCfg(st.cfg), seq: st.seq + 1000, bots: Number.isInteger(st.bots) ? st.bots : 0, rn: tidyRn(st.rn), phase: st.ph === 'brawl' ? 'brawl' : 'lobby' });
+    for (const x of st.pl) host.players.set(x[0], { name: x[1], team: x[2], total: 0, g: -1, s: 0, in: false, on: !!x[7], tw: null, an: Number.isInteger(x[8]) ? x[8] : 0 });
+  } else host.phase = brawl.active ? 'brawl' : 'lobby';
+  S.cfg = tidyCfg({ ...host.cfg, pv: host.cfg.pv });
+  S.room.presence({ pv: host.cfg.pv === 'priv' ? 1 : 0, gm: host.cfg.gm, rn: host.rn });
+  toast(t('nowHost'), 3000);
+  sound.play('join');
+  hostPeers();
+  if (brawl.over) brawl.render();      // the last screen has a key for the host
+}
+
+// a guest notices when the host has gone for good (the server hands the seat on after 12 seconds: this is for when
+// nobody could take it)
 function watchHost() {
   clearTimeout(hostWatch);
   if (!S.st || !S.room) return;
@@ -2990,7 +3033,7 @@ function watchHost() {
     if (hostHere()) return;
     S.notice = t('hostGone');
     leaveGame();
-  }, 9000);
+  }, 25000);
 }
 
 // ---------- multiplayer: what everyone does with the host's broadcasts ----------

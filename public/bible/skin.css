@@ -894,3 +894,123 @@ html body[data-view="rooms"] #app { display: flex; min-width: 0; min-height: 0; 
 @media (hover: hover) and (pointer: fine) { .champ:hover::after { opacity: 1; visibility: visible; translate: -50% 0; transition-delay: 0s; } }
 @media (hover: none) { .champ:focus::after { opacity: 1; visibility: visible; translate: -50% 0; transition-delay: 0s; } }
 @media (prefers-reduced-motion: reduce) { .champ::after { translate: -50% 0; transition: none; } }
+
+/* ---------- 21. what answers the player (2026-12-26) ----------
+   The states of the keys that had none, what the abilities' keys say, how a punch reads by how well its thrower
+   guessed, and the volume under the sound key. Everything here is a look: none of it waits for or holds up the game. */
+
+/* --- the keys: a little brighter under a mouse, never under a finger (it would stay lit after the tap) --- */
+@media (hover: hover) and (pointer: fine) {
+  .console .skill:not(.off):hover { filter: brightness(1.13); }
+  .ch-close:hover, .ch-jump button:hover, .rig-guide:hover, .rig-back:hover, .rig .choice button:not(:disabled):hover { filter: brightness(1.12); }
+  .ft.can .ft-body:hover .fighter { filter: brightness(1.16) drop-shadow(1px 0 0 #FFF9E1) drop-shadow(-1px 0 0 #FFF9E1) drop-shadow(0 -1px 0 #FFF9E1); }
+}
+.ch-jump button:active { transform: translate(0, var(--ln)); }
+.skill.off:active { transform: none; }
+.ft:not(.can) .ft-body { cursor: default !important; }
+/* a book, a chapter or a verse that is chosen has a tick in its corner; the one the keyboard stands on has the outline */
+.ch-key[aria-pressed="true"]::after { content: ""; position: absolute; right: 5px; top: 5px; width: 12px; height: 10px; background: #212E3D; clip-path: polygon(0 40%, 17% 40%, 17% 60%, 34% 60%, 34% 80%, 50% 80%, 50% 60%, 67% 60%, 67% 40%, 84% 40%, 84% 20%, 100% 20%, 100% 40%, 84% 40%, 84% 60%, 67% 60%, 67% 80%, 50% 80%, 50% 100%, 34% 100%, 34% 80%, 17% 80%, 17% 60%, 0 60%); }
+
+/* --- the abilities' keys --- */
+/* pressed, no answer yet */
+.console .skill.pending { animation: none; filter: brightness(0.82); cursor: progress; }
+/* at work this round (Oracle has told, Ironfist is on): lit and still, with a bar along its foot and a tick for its price */
+.console .skill.active { color: var(--ink); background: #2D5961; animation: none; }
+.console .skill.active .pix-art, .console .skill.active svg { filter: none; opacity: 1; }
+.console .skill.active::after { content: ""; display: block; position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 4px; background: var(--glow); }
+.console .skill.active .cost { color: transparent; background: var(--glow); }
+.console .skill.active .cost::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 10px; margin: -5px 0 0 -6px; background: #212E3D; clip-path: polygon(0 40%, 17% 40%, 17% 60%, 34% 60%, 34% 80%, 50% 80%, 50% 60%, 67% 60%, 67% 40%, 84% 40%, 84% 20%, 100% 20%, 100% 40%, 84% 40%, 84% 60%, 67% 60%, 67% 80%, 50% 80%, 50% 100%, 34% 100%, 34% 80%, 17% 80%, 17% 60%, 0 60%); }
+/* it has come back to me: one flash. Refused: a small shake of the key alone */
+@keyframes skill-came { 0%, 30% { color: #212E3D; background: var(--glow); } 100% { background: var(--paper); } }
+.console .skill.came { animation: skill-came 460ms steps(4, end); }
+@keyframes skill-no { 0%, 100% { translate: 0 0; } 25% { translate: -2px 0; } 75% { translate: 2px 0; } }
+.console .skill.refused { animation: skill-no 130ms steps(4, end) 2; }
+
+/* --- my bars --- */
+/* a quarter of my health left: the bar turns to a deep red with a pale edge and its number goes red. It stays so and
+   does not blink: it is there to be seen, not to nag */
+.bw-bars.low .bw-bar.hp i b { background: #B52A1E; box-shadow: inset 0 var(--ln) 0 0 #FF9A7E; }
+.bw-bars.low .bw-bar.hp .num, .bw-bars.low .bw-bar.hp small { color: #FF8A6E; }
+@keyframes bar-struck { 0%, 40% { filter: brightness(2.4) saturate(0.3); translate: -2px 0; } 60% { translate: 2px 0; } 100% { filter: none; translate: 0 0; } }
+.bw-bar.hp.struck i { animation: bar-struck 300ms steps(5, end); }
+@keyframes mp-got { 0% { translate: 0 6px; opacity: 0; } 15%, 70% { translate: 0 0; opacity: 1; } 100% { translate: 0 -5px; opacity: 0; } }
+.mp-spent.gain { left: calc(100% + 8px); right: auto; bottom: 12%; color: #B3DBD2; animation-name: mp-got; }      /* beside the number: over it is the health's */
+
+/* --- the last seconds: the number beats once for each --- */
+@keyframes clock-beat { 0% { scale: 1.28; } 100% { scale: 1; } }
+.hud .clock .num { transform-origin: 100% 50%; }
+.hud .clock.low .num { animation: none; }
+.hud .clock.low .num.beat { animation: clock-beat 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* --- a punch, by how well its thrower guessed --- */
+/* the blink both stand still for as a heavy one lands (brawl.js: LANDS) */
+.ft.held, .ft.held .ft-body, .ft.held .fighter, .ft.held .fighter img { animation-play-state: paused !important; }      /* (not the number that goes up over it) */
+/* one that only brushes past: a nudge, and no white */
+@keyframes hurt-soft { 0%, 40% { transform: translateX(calc(var(--kx, 1) * var(--f) * 1.5)); filter: brightness(1.5); } 100% { transform: none; filter: none; } }
+.ft.hurt.soft .ft-body { animation: hurt-soft 220ms linear; }
+/* a miss: one slow swing into the air. It leans back, the glove goes out and stays out long enough to be seen, and it
+   comes back to its feet. The two pictures change places only where both are at the same spot, so nothing jumps.
+   (Whoever stands on the right is turned round by .fighter's scale already: the way is always forward here.) */
+@keyframes whiff {
+  0% { transform: none; animation-timing-function: ease-out; }
+  20% { transform: translateX(calc(var(--f) * -1.2)) rotate(-4deg); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  42%, 62% { transform: translateX(calc(var(--f) * 3)) rotate(3deg); animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  100% { transform: none; }
+}
+@keyframes whiff-out { 0%, 20% { opacity: 1; } 20.1%, 62% { opacity: 0; } 62.1%, 100% { opacity: 1; } }
+@keyframes whiff-in { 0%, 20% { opacity: 0; } 20.1%, 62% { opacity: 1; } 62.1%, 100% { opacity: 0; } }
+.ft.whiff .fighter img { animation: whiff 640ms linear; }
+.ft.whiff .fighter:has(.hit) img { animation: whiff 640ms linear, whiff-out 640ms linear; }
+.ft.whiff .fighter img.hit { animation: whiff 640ms linear, whiff-in 640ms linear; }
+.fx-gust { position: absolute; height: max(2px, calc(var(--f, 4px) * 0.7)); background: #FFF9E1; box-shadow: 0 0 0 1px rgb(33 46 61 / 0.5); opacity: 0; }
+/* the very verse: gold runs round whoever named it */
+@keyframes gilded { 0%, 100% { filter: none; } 20%, 70% { filter: brightness(1.2) drop-shadow(2px 0 0 #F0C04A) drop-shadow(-2px 0 0 #F0C04A) drop-shadow(0 -2px 0 #F0C04A); } }
+.ft.gilded .ft-body { animation: gilded 760ms steps(6, end); }
+.bw-pop.tier.best { font-size: 18px; line-height: 20px; box-shadow: inset 0 2px 0 0 #FFF3CF, inset 0 -2px 0 0 #B5872B, 0 0 0 2px #212E3D; }
+.pow.gold { filter: sepia(1) saturate(3) hue-rotate(-8deg) brightness(1.15); }
+/* the numbers: the harder the punch the larger, each beside the last (--at: which place) */
+.bw-pop.dmg { left: calc(var(--at, 0) * 1.7ch); }
+.ft:has(.bw-pop.dmg) { z-index: 91 !important; }      /* over whoever threw it, or the number is hidden behind them */
+.bw-pop.dmg.graze { font-size: 26px; color: #EEE1BA; }
+.bw-pop.dmg.heavy { font-size: 40px; color: #FF8A4C; }
+.bw-pop.dmg.exact { font-size: 46px; color: #F6D05E; }
+/* rounds in a row with the right book: a word at my own feet, on the apron */
+.bw-pop.combo { left: 50%; bottom: -40px; z-index: 6; font-family: var(--disp); font-size: 24px; line-height: 1; letter-spacing: 0.03em; color: #F6D05E; text-shadow: 2px 0 0 #212E3D, -2px 0 0 #212E3D, 0 2px 0 #212E3D, 0 -2px 0 #212E3D, 2px 2px 0 #212E3D; }
+html:not([lang="en"]) .bw-pop.combo { font-family: var(--pix); font-size: 20px; }
+.bw-pop.combo.fire { color: #FF9D4C; }
+
+/* --- the volume, under the sound key --- */
+.snd { position: relative; display: grid; flex: none; }
+.snd-tray { position: absolute; right: 0; top: 100%; z-index: 60; display: none; align-items: center; width: 148px; height: 44px; padding: 0 14px; background: #22323F; color: #F6DC93; box-shadow: inset 0 0 0 var(--ln) #1A1411, inset 0 calc(var(--ln) * 2) 0 0 #2E4456; }
+.snd-tray .range { --ink: #F0C04A; --paper-2: #0D1820; --line: #1A1411; }
+.snd-tray.off .range { opacity: 0.5; }
+.snd.tapped .snd-tray, .snd:has(:focus-visible) .snd-tray { display: flex; }
+@media (hover: hover) and (pointer: fine) { .snd:hover .snd-tray { display: flex; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .console .skill.came, .console .skill.refused, .bw-bar.hp.struck i, .hud .clock.low .num.beat, .ft.gilded .ft-body, .ft.whiff .fighter img, .ft.hurt.soft .ft-body { animation: none; }
+}
+
+/* --- a phone held sideways (2026-12-26): there is no height for the hall over the desk, and the ring used to lie on
+   the keys. The hall stands on the left and the desk beside it, under the one strip with the clock. --- */
+@media (max-height: 520px) and (min-width: 560px) and (orientation: landscape) {
+  body[data-hall][data-view="play"] { --bar-h: 44px; }
+  body[data-hall][data-view="play"] .shell {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; row-gap: 4px; align-items: stretch;
+    padding: 4px calc(8px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
+  }
+  body[data-hall][data-view="play"] .hud { grid-column: 1 / -1; }
+  body[data-hall][data-view="play"] .hud[data-teams] { row-gap: 4px; padding-bottom: 2px; }
+  body[data-hall][data-view="play"] .stage { grid-column: 1; grid-row: 2; }
+  body[data-hall][data-view="play"] .arena { min-height: 0; }
+  body[data-hall][data-view="play"] #app { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-height: 0; }
+  body[data-hall][data-view="play"] #app > .deck.console { --pick-h: 74px; flex: 1 1 auto; min-height: 0; margin: 0; gap: 5px; padding: 8px; }
+  body[data-hall][data-view="play"] #app .deck-row .btn { min-height: 44px; }
+  /* the two bars on one line, the six keys on their own under it: wide enough for a thumb and for their names */
+  body[data-hall][data-view="play"] #app .bw-top { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  body[data-hall][data-view="play"] #app .bw-top .bw-bars { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  body[data-hall][data-view="play"] #app .bw-top .skill { padding-inline: 2px; font-size: 12px; letter-spacing: -0.02em; }
+  body[data-hall][data-view="play"] #app .pick:not([data-level="book"]) { padding-inline: 10px 4px; }
+  body[data-hall][data-view="play"] #app .pick small { font-size: 14px; }
+  body[data-hall][data-view="play"] .bw-pop.tier { bottom: -18px; }      /* clear of the verse's name on the board */
+}

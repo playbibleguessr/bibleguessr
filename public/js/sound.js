@@ -4,11 +4,15 @@
 //
 //   sound.play('right')      one of the named effects below
 //   sound.note(step)         one note of a scale (step 0 to 10), for things that climb
+//   sound.setLevel(0 to 1)   how loud everything is; kept in this browser (`bibleguessr-volume`), on or off is `enabled`
 let ctx = null;
 let master = null;
 let noiseBuf = null;
 let noiseOut = null;
-let bright = null;   // straight to the speaker, round the filter: only the bell uses it
+let bright = null;   // round the filter: only the bell uses it
+let level = null;    // how loud the player wants it; then a limiter, so that many sounds at once never crackle
+let waking = 0;      // when the sound was last asked to start or start again, while it has not yet
+const lastOf = new Map();      // when each effect was last made: the same one again at once is one sound, not two
 let lastBlip = -1;   // when the last small blip was made (ms, the page's clock: the sound's own clock stands still at 0 until it has started)
 let vmul = 1;   // how loud the effect being scheduled right now is, 0 to 1
 // A key sounds the moment it is pressed down, not when the finger or the button comes up (2026-12-18: the user heard
@@ -20,6 +24,19 @@ const learned = new Map();      // a kind of key (its class) -> the key sound it
 let pressed = null;             // { kind } from the press until just after its click
 
 const stored = (() => { try { return localStorage.getItem('clack-sound'); } catch { return null; } })();
+const LEVEL_KEY = 'bibleguessr-volume';
+const storedLevel = (() => { try { const n = Number(localStorage.getItem(LEVEL_KEY)); return Number.isFinite(n) && n > 0 && n <= 1 ? n : 1; } catch { return 1; } })();
+const TRIM = 0.7;      // the limiter turns everything up a little by itself: this takes it back
+// The browser may stop the sound (another app, a call, a page put away: 'suspended', or 'interrupted' on an iPhone).
+// Ask for it back. What is asked for while it stays stopped is not kept: it would all be heard at once later.
+function awake() {
+  if (ctx.state === 'running') { waking = 0; return true; }
+  const now = performance.now();
+  if (!waking) waking = now;
+  const p = ctx.resume && ctx.resume();
+  if (p && p.catch) p.catch(() => {});
+  return now - waking < 500;
+}
 // C major pentatonic from C4
 const SCALE = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
 const N = { G3: 196, A3: 220, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880, C6: 1046.5 };
@@ -120,10 +137,24 @@ const FX = {
   coin: () => { bar(N.E5, 0.14, 0.1); bar(N.A5, 0.34, 0.1, 0.045); },
   // losing health
   hurt: () => { hiss(0.16, 0.5, 0, 0.5); tone('sine', 170, 70, 0.26, 0.26); },
+  // BibleGuessr's brawl, a punch by how well its thrower guessed (hurt, above, is the plain hit): one that meets only
+  // air, one that brushes past, a heavy one, and the perfect one, which rings
+  swing: () => { hiss(0.2, 0.34, 0, 1.7); tone('sine', 300, 150, 0.16, 0.05); },
+  hitLight: () => { hiss(0.07, 0.3, 0, 0.8); tone('sine', 230, 130, 0.11, 0.15); },
+  hitHeavy: () => { hiss(0.13, 0.6, 0, 0.4); tone('sine', 135, 44, 0.36, 0.34); tone('triangle', 250, 90, 0.1, 0.12); },
+  hitPerfect: () => { hiss(0.13, 0.6, 0, 0.4); tone('sine', 135, 40, 0.42, 0.34); bell(1568, 1.1, 0.2, 0.03); run([N.G5, N.C6], 0.3, 0.07, 0.09); },
+  // an ability can be used again; one of a rival's has caught me
+  ready: () => { bar(N.G5, 0.14, 0.045); bar(N.C6, 0.24, 0.045, 0.06); },
+  snared: () => { tone('triangle', 392, 174, 0.3, 0.15); tone('sine', 98, 0, 0.3, 0.16, 0.04); },
+  // the trays: a book's key goes down with a click, a chapter's or a verse's with a lighter one, and the arrows step
+  pickBook: () => { hiss(0.03, 0.5, 0, 2.4); tone('triangle', 560, 400, 0.06, 0.13); tone('sine', N.A4, 0, 0.16, 0.07, 0.035); },
+  pickNum: () => { hiss(0.02, 0.35, 0, 2.8); tone('triangle', 740, 600, 0.05, 0.1); },
+  step: () => tone('sine', 494, 0, 0.035, 0.05),
   heal: () => run([N.G4, N.C5, N.G5], 0.3, 0.1, 0.09),
   tick: () => tone('sine', 523, 0, 0.045, 0.07),
   // the last seconds
   warn: () => { tone('sine', N.A3, 0, 0.14, 0.2); tone('sine', N.A3, 0, 0.14, 0.2, 0.2); },
+  warnLast: () => { tone('sine', N.D4, 0, 0.14, 0.22); tone('sine', N.D4, 0, 0.14, 0.22, 0.16); },      // the very last ones
   // something heavy coming down
   land: () => { hiss(0.09, 0.45, 0, 0.35); tone('sine', 130, 55, 0.2, 0.36); },
   drop: () => tone('sine', 440, 110, 0.34, 0.14),
@@ -167,9 +198,10 @@ const FX = {
 
 export const sound = {
   enabled: stored !== 'off',
+  level: storedLevel,
 
   unlock() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    if (ctx) { waking = 0; awake(); return; }
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       // everything goes through one low-pass filter: it takes the edge off whatever is left
@@ -177,13 +209,23 @@ export const sound = {
       soften.type = 'lowpass';
       soften.frequency.value = 3400;
       soften.Q.value = 0.4;
-      soften.connect(ctx.destination);
+      const limit = ctx.createDynamicsCompressor();
+      limit.threshold.value = -8;
+      limit.knee.value = 4;
+      limit.ratio.value = 14;
+      limit.attack.value = 0.002;
+      limit.release.value = 0.12;
+      limit.connect(ctx.destination);
+      level = ctx.createGain();
+      level.gain.value = this.level * TRIM;
+      level.connect(limit);
+      soften.connect(level);
       master = ctx.createGain();
       master.gain.value = 0.75;
       master.connect(soften);
       bright = ctx.createGain();
       bright.gain.value = 0.75;
-      bright.connect(ctx.destination);
+      bright.connect(level);
       // noise gets a second, lower filter of its own
       noiseOut = ctx.createBiquadFilter();
       noiseOut.type = 'lowpass';
@@ -202,12 +244,21 @@ export const sound = {
     try { localStorage.setItem('clack-sound', on ? 'on' : 'off'); } catch { /* private mode */ }
   },
 
+  // how loud, 0 to 1: heard at once, and kept
+  setLevel(n) {
+    this.level = Math.max(0.05, Math.min(1, Number(n) || 0));
+    if (level) level.gain.setTargetAtTime(this.level * TRIM, ctx.currentTime, 0.01);
+    try { localStorage.setItem(LEVEL_KEY, String(Math.round(this.level * 100) / 100)); } catch { /* private mode */ }
+  },
+
   play(name, v = 1) {
     if (!ctx || !this.enabled || !FX[name]) return;
     if (pressed && KEY_SOUNDS.has(name)) { learned.set(pressed.kind, name); pressed = null; return; }      // already heard at the press
-    if (ctx.state === 'suspended') ctx.resume();
+    if (!awake()) return;
+    const now = performance.now();
+    if (now - (lastOf.get(name) ?? -1e4) < (name === 'step' ? 70 : name === 'type' ? 0 : 35)) return;
+    lastOf.set(name, now);
     if (name === 'type' || name === 'move' || name === 'tick') {
-      const now = performance.now();
       if (lastBlip >= 0 && now - lastBlip < 25) return;   // a burst stays a rattle
       lastBlip = now;
     }
@@ -229,10 +280,13 @@ export const sound = {
 
   // one note of the scale
   note(step, v = 1) {
-    if (!ctx || !this.enabled) return;
+    if (!ctx || !this.enabled || !awake()) return;
     bar(SCALE[Math.max(0, Math.min(SCALE.length - 1, Math.round(step)))], 0.22, 0.1 * v);
   },
 };
+
+// back to the page: the sound may have been stopped while it was away
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) { waking = 0; awake(); } });
 
 // A short buzz on phones that have one. `kind`: 'tap', 'ok', 'bad'.
 export function haptic(kind = 'tap') {

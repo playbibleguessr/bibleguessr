@@ -17,7 +17,9 @@ import { skillOf, keycap, keyLabel, codeOf, usingKeys } from '/bible/keys.js';
 import { sound, haptic, icon, toast, medal, champBadge } from '/js/arcade.js';
 import { setFighters, wearKey, dressed, hatOf, PAD_X, PAD_T } from '/bible/wardrobe.js';
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = calm.matches;
+calm.addEventListener('change', () => { reduced = calm.matches; });
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -143,7 +145,8 @@ const T = {
     e_dark: 'Unavailable while your verse is blacked out', e_late: 'Unavailable in the last {n}s of a round',
     dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exact match',
     set_0: 'Pentateuch', set_1: 'Historical Books', set_2: 'Poetry and Wisdom', set_3: 'Major Prophets', set_4: 'Minor Prophets', set_5: 'Gospels and Acts', set_6: "Paul's Letters", set_7: 'General Letters and Revelation',
-    blanked: 'Disarmed: your Book, Chapter, and Verse keys are gone. Use the slider.', darked: 'Eclipse: your verse is blacked out this round', babeled: 'Babel: your verse is reversed', fisted: 'Ironfist: guess the book only. The right book scores full points; the wrong book scores zero.', full: 'Mana ready. Lit abilities can be used.',
+    blanked: '{a} disarmed you. Use the slider this round.', darked: '{a} used Eclipse. Your verse is blacked out this round.', babeled: '{a} used Babel. Your verse is reversed this round.', aFoe: 'An opponent',
+    combo: '{n} COMBO', onFire: 'ON FIRE!', fisted: 'Ironfist: guess the book only. The right book scores full points; the wrong book scores zero.', full: 'Mana ready. Lit abilities can be used.',
     ghost: "You're a ghost. Keep guessing to earn mana, and use abilities on the players still standing.",
     target: 'Target', truth: 'It was',
     watching: 'Spectating', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
@@ -166,7 +169,8 @@ const T = {
     e_dark: '经文被熄灯遮蔽时无法使用', e_late: '回合最后 {n} 秒无法使用',
     dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节',
     set_0: '摩西五经', set_1: '历史书', set_2: '诗歌智慧书', set_3: '大先知书', set_4: '小先知书', set_5: '福音书和使徒行传', set_6: '保罗书信', set_7: '普通书信和启示录',
-    blanked: '你被缴械：书卷、章、节按键失效，只能使用滑块', darked: '你中了熄灯：本回合看不到经文', babeled: '你中了巴别：经文已被颠倒', fisted: '铁拳：本回合只猜书卷，猜对得满分，猜错得 0 分', full: '法力值已足够，亮起的技能可以使用',
+    blanked: '{a}缴了你的械：本回合只能使用滑块', darked: '{a}使用了熄灯：本回合看不到经文', babeled: '{a}使用了巴别：本回合经文颠倒', aFoe: '对手',
+    combo: '{n} 连中', onFire: '势不可挡！', fisted: '铁拳：本回合只猜书卷，猜对得满分，猜错得 0 分', full: '法力值已足够，亮起的技能可以使用',
     ghost: '你已成为幽灵：继续作答可积攒法力值，并对场上玩家使用技能',
     target: '目标', truth: '出自',
     watching: '观战中', fight: 'FIGHT!', ko: 'KO!', winner: 'WINNER!',
@@ -321,6 +325,9 @@ export function createBrawl(env) {
       // 0 to 7) · dial: what my Trace said ({ b, c, v } it measured from, way 1 later / -1 earlier / 0 this one, n how
       // many verses, over: further than 5,000, bare: measured off a bare bar) · at: where my thumb is on a wiped bar
       fx: { blank: false, babel: false, dark: false }, hex: { blank: new Set(), babel: new Set(), dark: new Set() }, back: false, fist: false, cat: null, dial: null, used: {}, cd: {}, at: null, busy: false, toldFull: false,
+      // streak: rounds in a row in which I named the right book or better (only for show) · own: which abilities I can
+      // pay for and are rested, so that the moment one comes back can be told
+      streak: 0, streakR: 0, own: null,
       result: null, final: null, shown: -1, sum: [], card: '',
     };
   }
@@ -389,17 +396,25 @@ export function createBrawl(env) {
     if (!res.ok) { if (res.code === 'no_game' && G) { close(); env.stopped(); } return; }
     const s = res.snap;
     if (G && s.state === 'intro') return;      // its start has been heard since: nothing more to learn
-    const told = !!(G && G.toldFull);      // a word already said this game is not said again on coming back to the page
+    if (catchUp(s)) return;
+    // What only this page knows is kept: a word already said this game, my run of good guesses, and, in the round I
+    // left, what I had chosen and not yet sent (with the tray I had open)
+    const told = !!(G && G.toldFull);
+    const run = G ? { streak: G.streak, streakR: G.streakR, own: G.own } : null;
+    const keep = G && s.state === 'ask' && s.r === G.r && s.me && !s.me.ans && (G.phase === 'ask' || G.phase === 'wait')
+      ? { sel: { ...(G.phase === 'wait' && G.locked ? G.locked : G.sel) }, at: G.at, bare: G.bare, level: picker && picker.isOpen ? picker.level : null } : null;
     close();
     G = fresh(s.cfg, s.pl);
     G.toldFull = told;
+    if (run) Object.assign(G, run);
     G.r = s.r;
     G.mult = s.mult;
     if (s.me && s.me.cd) G.cd = { ...s.me.cd };
     if (G.tm && Array.isArray(s.tm)) G.tm = [Number(s.tm[0]) || 0, Number(s.tm[1]) || 0];
     open();
     if (s.state === 'ask') {
-      round({ r: s.r, mult: s.mult, en: s.en, zh: s.zh, ms: s.ms, lead: Math.max(0, -s.since), typed: s.typed, pl: s.pl.map((p) => [p.id, p.hp, p.mp, p.alive]) }, s);
+      round({ r: s.r, mult: s.mult, en: s.en, zh: s.zh, ms: s.ms, lead: Math.max(0, -s.since), typed: s.typed, pl: s.pl.map((p) => [p.id, p.hp, p.mp, p.alive]) }, s, keep);
+      if (keep && keep.level && G.phase === 'ask' && picker) picker.open(keep.level, true);
     } else if (s.last) {
       G.text = { en: s.en, zh: s.zh };
       G.result = s.last;
@@ -411,6 +426,30 @@ export function createBrawl(env) {
       paintHud();
       paintDeck();
     } else if (s.state === 'intro') screen('card', 'fight');
+  }
+
+  // Back to the tab, or back on the line, in the very round I left with nothing done to me meanwhile: only the numbers
+  // are brought up to date (the clock, the bars, who has punched), and the deck and what I was choosing stay as they are.
+  function catchUp(s) {
+    if (!G || s.state !== 'ask' || s.r !== G.r || (G.phase !== 'ask' && G.phase !== 'wait') || s.pl.length !== G.pl.size) return false;
+    const m = s.me;
+    if (!!m !== !!mine()) return false;
+    if (m && (!!m.ans !== !!(G.phase === 'wait' && G.locked) || FOE.some((k) => !!m[k] !== G.fx[k]) || !!m.fist !== G.fist || (m.book ?? null) !== G.cat || !!m.compass !== !!G.dial)) return false;
+    for (const p of s.pl) {
+      const q = G.pl.get(p.id);
+      if (!q || q.alive !== !!p.alive) return false;
+      q.hp = p.hp; q.mp = p.mp; q.in = !!p.in;
+    }
+    if (G.tm && Array.isArray(s.tm)) G.tm = [Number(s.tm[0]) || 0, Number(s.tm[1]) || 0];
+    G.t0 = Date.now() - s.since;
+    G.ends = Date.now() + s.left;
+    for (const k of FOE) G.hex[k] = new Set((s.hex && s.hex[k]) || []);
+    if (m) { if (m.cd) G.cd = { ...m.cd }; G.aim = m.aim || null; }
+    markAll();
+    paintTeams();
+    paintWait();
+    tick();
+    return true;
   }
 
   function begin(d) {
@@ -425,7 +464,7 @@ export function createBrawl(env) {
   }
 
   // ---------- a round ----------
-  function round(d, snap = null) {
+  function round(d, snap = null, keep = null) {
     clearTimers();
     clearInterval(ticker);
     cancelAnimationFrame(typing);
@@ -451,6 +490,14 @@ export function createBrawl(env) {
         if (snap.me.compass && Number.isInteger(snap.me.compass.way)) { const c = snap.me.compass; G.dial = { b: c.b, c: c.c, v: c.v, way: c.way, n: c.n, over: !!c.over, bare: !!snap.me.blank }; G.used.compass = true; }
         if (G.fx.blank) G.bare = true;
         if (snap.me.ans) { G.locked = { ...snap.me.ans }; G.sel = { ...snap.me.ans }; G.blind = G.fx.blank; G.phase = 'wait'; }
+      }
+      if (keep && G.phase === 'ask') {
+        G.sel = keep.sel;
+        if (G.bare) {
+          if (keep.bare) G.at = keep.at; else G.at = barAt(G.sel);
+        } else if (keep.bare) G.sel = { b: null, c: null, v: null };
+        else if (G.cat !== null && G.sel.b !== null && setOfBook(G.sel.b) !== G.cat) G.sel = { b: null, c: null, v: null };
+        if (G.fist && !G.bare) { G.sel.c = null; G.sel.v = null; }
       }
     }
     // the first time I have the price of a skill: a word about what the lit keys are for
@@ -490,7 +537,7 @@ export function createBrawl(env) {
       bar.style.setProperty('--at', `${clamp(leftMs / G.ms, 0, 1) * 100}%`);
       const asking = G.phase === 'ask' && !!mine();
       els.rim.classList.toggle('on', low && asking && secs > 0);
-      if (low && asking && secs > 0 && secs !== lastWarn) { lastWarn = secs; sound.play('warn'); }
+      if (low && asking && secs > 0 && secs !== lastWarn) { lastWarn = secs; sound.play(secs <= 2 ? 'warnLast' : 'warn', secs <= 3 ? 1 : 0.75); pulse($('#clock-num'), 'beat', 240); }
     }
     // (the speed goes by the round's own length, as the server counts it: a Babel brings the end forward, not this)
     speedText = `×${(1 + G.cfg.speedBonus * clamp((G.t0 + G.ms - now) / G.ms, 0, 1)).toFixed(2)}`;
@@ -737,6 +784,12 @@ export function createBrawl(env) {
     el.classList.toggle('charged', p.mp >= Math.min(...FOE.map((k) => G.cfg.skills[k].cost)));      // the price of something to throw at the others
     el.classList.toggle('in', !!p.in && asking);
     el.classList.toggle('aim', asking && aimId() === p.id);
+    // whoever a tap would aim at: its button can be reached with Tab, and it lights up under a mouse
+    const can = canAim(p);
+    const body = $('.ft-body', el);
+    el.classList.toggle('can', can);
+    if (body.tabIndex !== (can ? 0 : -1)) body.tabIndex = can ? 0 : -1;
+    if (can) body.setAttribute('aria-pressed', String(G.aim === p.id)); else body.removeAttribute('aria-pressed');
     el.classList.toggle('pickme', p.alive && p.id !== me.id && needAim());      // an arrow over it: tap one
     // under a skill this round: a small plate beside its bars for each (b: disarmed, r: its verse turned round, d: its
     // screen dead). They are only written again when they change, so each comes up once.
@@ -748,28 +801,41 @@ export function createBrawl(env) {
     if (p.id === me.id) { paintBars(); G.ids.forEach((id) => markUp(G.pl.get(id))); } else markUp(p);
   }
   const markAll = () => { if (G) G.ids.forEach((id) => markFighter(G.pl.get(id))); };
-  function tapFighter(id) {
-    const p = G && G.pl.get(id);
+  function canAim(p) {
     const my = mine();
-    if (!p || !my || (G.phase !== 'ask' && G.phase !== 'wait')) return;
-    if (!my.alive || id === me.id || !p.alive || G.mode === 'royale' || sameSide(my, p)) return;
+    return !!p && !!my && (G.phase === 'ask' || G.phase === 'wait') && my.alive && p.alive && p.id !== me.id && G.mode !== 'royale' && !sameSide(my, p);
+  }
+  // (tapped once more, or Esc: nobody is aimed at again. Where there is only one rival there is nothing to undo)
+  function tapFighter(id) {
+    if (!G || !canAim(G.pl.get(id))) return;
+    if (G.aim === id && living().filter(canAim).length > 1) { setAim(null); return; }
+    setAim(id);
+  }
+  function setAim(id) {
     G.aim = id;
-    sound.play('select');
+    sound.play(id ? 'select' : 'back');
     buzz('tap');
     markAll();
     paintKeys();
     paintWait();
-    env.room().send('bw:aim', { aim: id });
+    env.room().send('bw:aim', { aim: id, r: G.r });
   }
   // words that jump out over a fighter's head: the verdict, the damage
   function pop(el, text, cls) {
-    const host = el && $('.ft-pop', el);
+    const host = el && (cls.startsWith('combo') ? el : $('.ft-pop', el));      // (that one goes under the feet: over the head it would lie on the big screen)
     if (!host) return;
     const b = document.createElement('b');
     b.className = `bw-pop ${cls}`;
     b.textContent = text;
+    // a damage number that comes while another is still up stands beside it, not on it
+    if (cls.startsWith('dmg')) {
+      const taken = new Set($$('.dmg', host).map((x) => x.dataset.at));
+      const slot = ['0', '1', '-1', '2', '-2'].find((k) => !taken.has(k)) ?? '0';
+      b.dataset.at = slot;
+      b.style.setProperty('--at', slot);
+    }
     host.append(b);
-    setTimeout(() => b.remove(), 1500);
+    setTimeout(() => b.remove(), 1450);
   }
 
   // ---------- the big screen over the ring ----------
@@ -880,8 +946,24 @@ export function createBrawl(env) {
     el.style.setProperty('--mp', `${clamp(p.mp / G.cfg.mp, 0, 1) * 100}%`);
     el.classList.toggle('ghost', !p.alive);
     el.classList.toggle('full', p.mp >= G.cfg.mp);      // a full bar: a skill can be had
-    $('#my-hp').textContent = String(Math.max(0, Math.round(myHp(p))));
+    el.classList.toggle('low', p.alive && G.mode !== 'royale' && myHpPct(p) <= 25);      // a quarter left: the bar and its number change, and stay so
+    const hp = Math.max(0, Math.round(myHp(p)));
+    if (Number(el.dataset.hp) > hp) pulse($('.bw-bar.hp', el), 'struck', 320);
+    if (el.dataset.mp !== undefined && p.mp > Number(el.dataset.mp)) floatMp(p.mp - Number(el.dataset.mp), true);
+    el.dataset.hp = String(hp);
+    el.dataset.mp = String(p.mp);
+    $('#my-hp').textContent = String(hp);
     $('#my-mp').textContent = String(p.mp);
+  }
+  // what my mana just did, going up off its number: what an ability cost, or what a guess earned
+  function floatMp(n, gain) {
+    const bar = $('.bw-bar.mp', els.app);
+    if (!bar || reduced || !(n > 0)) return;
+    const up = document.createElement('em');
+    up.className = `mp-spent num${gain ? ' gain' : ''}`;
+    up.textContent = `${gain ? '+' : '-'}${n}`;
+    bar.append(up);
+    setTimeout(() => up.remove(), 1000);
   }
   // a skill's key: its icon, its name, and its price in the corner
   const skillsHTML = () => `<div class="skills" id="skills">${SKILLS.map((k) => {
@@ -918,7 +1000,7 @@ export function createBrawl(env) {
     const def = G.cfg.skills[k];
     if (!p || !p.alive || !def || !(def.cd > 0)) return 0;
     const until = G.cd[k] || 0;
-    return G.r <= until ? Math.min(def.cd, until - G.r + 1) : 0;
+    return until && G.r <= until ? Math.min(def.cd, until - G.r + 1) : 0;      // (before the first round G.r is 0, and nothing is resting)
   }
   // The daily duel has only the three skills for myself (the user's rule, 2026-12-26; the computer casts none): the
   // three for rivals are grey for the whole game, and say so under a mouse or a tap
@@ -958,11 +1040,21 @@ export function createBrawl(env) {
     const p = mine();
     const now = Date.now();
     const asking = G.phase === 'ask' || G.phase === 'wait';
+    const back = [];      // the ones that have just come back to me
+    const own = G.own;
+    G.own = {};
     for (const b of $$('.skill', els.app)) {
       const k = b.dataset.kind;
       const def = G.cfg.skills[k];
       const st = skillState(k);
+      // Mine to use: it is paid for and rested. When that becomes so, its key answers once the moment it opens (not at
+      // the start of a fight, nor every round: only when the mana or the rest had been wanting).
+      const has = !!p && !!def && p.mp >= def.cost && cooling(k) === 0 && !barred(k);
+      G.own[k] = !has ? 'no' : st.ok || !own ? 'yes' : own[k] === 'yes' ? 'yes' : 'soon';
+      if (has && st.ok && own && (own[k] === 'soon' || own[k] === 'no')) back.push(b);
       b.classList.toggle('ready', st.ok && !G.busy);
+      b.classList.toggle('pending', G.busy === k);      // pressed, and the server has not answered yet
+      b.classList.toggle('active', asking && ((k === 'book' && G.cat !== null) || (k === 'fist' && G.fist)));      // at work this round
       b.classList.toggle('off', barred(k));
       b.classList.toggle('poor', !p || !def || p.mp < def.cost);      // I have not got its price: the price in its corner is dull
       // a skill that shuts for the last seconds of a round (Babel, the last 15): a line along its foot shrinks with
@@ -985,6 +1077,8 @@ export function createBrawl(env) {
       if (shut) b.style.setProperty('--open', `${Math.round(clamp((now - G.t0) / Math.max(1, opens - G.t0), 0, 1) * 100)}%`);
       b.setAttribute('aria-disabled', String(!st.ok));
     }
+    if (!Object.keys(G.own).length) G.own = own;      // no keys on the deck just now (a round being settled)
+    if (back.length) { back.forEach((b) => pulse(b, 'came', 460)); sound.play('ready'); }
   }
   // ---------- a skill's note, under a mouse that rests on its key (2026-12-14) ----------
   // For a mouse only: a finger has the skill guide in the room, and its tap must cast at once. One plate for all
@@ -1005,6 +1099,9 @@ export function createBrawl(env) {
     const cool = cooling(k);
     const secs = def.after > 0 ? Math.round(def.after / 100) / 10 : 0;
     const notes = [];
+    // why it cannot be used just now, first (a rest and the moment it opens have their own lines below)
+    const st = skillState(k);
+    if (!st.ok && !['e_cd', 'e_cds', 'e_waitSecs', 'e_late'].includes(st.why)) notes.push(t(st.why, st.vars));
     if (cool > 0) notes.push(t(cool === 1 ? 'e_cd' : 'e_cds', { n: cool }));
     else if (def.cd > 0) notes.push(w(def.cd === 1 ? 'gCd' : 'gCds', { n: def.cd }));
     if (secs) notes.push(w('gWait', { n: secs }));
@@ -1115,17 +1212,17 @@ export function createBrawl(env) {
     hideTip();      // pressed: the note has been read
     if (!G || G.busy) return;
     const st = skillState(k);
-    if (!st.ok) { sound.play('wrong'); toast(t(st.why, st.vars)); return; }
+    if (!st.ok) { sound.play('wrong'); pulse($(`.skill[data-kind="${k}"]`, els.app), 'refused', 260); toast(t(st.why, st.vars)); return; }
     const r = G.r;
     const self = SELF.has(k);
     const sent = { ...G.sel };      // (Trace measures from this)
-    G.busy = true;
+    G.busy = k;
     if (self) G.used[k] = true;
     paintSkills();
-    const res = await env.room().send('bw:skill', { kind: k, ...(k === 'compass' ? { at: { b: G.sel.b, c: G.sel.c, v: G.sel.v } } : {}) });
+    const res = await env.room().send('bw:skill', { kind: k, r, ...(k === 'compass' ? { at: { b: G.sel.b, c: G.sel.c, v: G.sel.v } } : {}) });
     if (!G) return;
     G.busy = false;
-    if (G.r !== r) { paintSkills(); return; }
+    if (G.r !== r || G.phase === 'show' || G.phase === 'over') { paintSkills(); return; }
     if (!res.ok) {
       if (self) G.used[k] = false;
       if (res.code === 'cd' && res.n > 0) G.cd[k] = G.r + res.n - 1;      // the server's count is the one that holds
@@ -1176,14 +1273,7 @@ export function createBrawl(env) {
     paintSkills();
     // on my own deck: the key answers the press, and the price goes up off my mana bar
     pulse($(`.skill[data-kind="${k}"]`, els.app), 'fired', 340);
-    const bar = $('.bw-bar.mp', els.app);
-    if (bar && !reduced) {
-      const gone = document.createElement('em');
-      gone.className = 'mp-spent num';
-      gone.textContent = `-${G.cfg.skills[k].cost}`;
-      bar.append(gone);
-      setTimeout(() => gone.remove(), 1000);
-    }
+    floatMp(G.cfg.skills[k].cost, false);
   }
 
   // ---------- a skill is used: what everyone sees ----------
@@ -1279,7 +1369,7 @@ export function createBrawl(env) {
       if (f) markFighter(f);
       if (at) plate(at, kind, price);
       sound.play(VOICE[kind]);
-      for (const id of to) landOn(id, kind);
+      for (const id of to) landOn(id, kind, f);
       return;
     }
     sound.play('charge');
@@ -1288,7 +1378,7 @@ export function createBrawl(env) {
       if (f) markFighter(f);
       release(from, at, kind, price);
       sound.play(VOICE[kind]);
-      ENDING[kind](at, to);
+      ENDING[kind](at, to, f);
     });
   }
   // beat one: the price leaves the bar. `left` is how full the bar will be afterwards (0 to 1).
@@ -1393,7 +1483,7 @@ export function createBrawl(env) {
       after(200, () => pow(at.x + dir * at.w * 1.05, at.y, false));
     },
     // a wiper goes out from the caster to both ropes; whoever it passes loses their colour as it goes by
-    blank(at, to) {
+    blank(at, to, f0) {
       const f = fieldBox();
       const speed = f.w / 440;      // pixels a millisecond
       // as tall as the fighters stand: from the highest name to the lowest pair of feet
@@ -1410,10 +1500,10 @@ export function createBrawl(env) {
           { transform: `translateX(${end}px)`, opacity: 0 },
         ], { duration: far / speed, easing: 'linear' });
       }
-      for (const id of to) { const p = placeOf(ftEl(id)); after(p ? Math.abs(p.x - at.x) / speed : 0, () => landOn(id, 'blank')); }
+      for (const id of to) { const p = placeOf(ftEl(id)); after(p ? Math.abs(p.x - at.x) / speed : 0, () => landOn(id, 'blank', f0)); }
     },
     // a gold wiper goes out from the caster to both ropes; whoever it passes is spun round, as their verse is
-    babel(at, to) {
+    babel(at, to, f0) {
       const f = fieldBox();
       const speed = f.w / 440;      // pixels a millisecond
       const all = $$('.ft', els.stageIn).map(placeOf).filter(Boolean);
@@ -1429,22 +1519,22 @@ export function createBrawl(env) {
           { transform: `translateX(${end}px)`, opacity: 0 },
         ], { duration: far / speed, easing: 'linear' });
       }
-      for (const id of to) { const p = placeOf(ftEl(id)); after(p ? Math.abs(p.x - at.x) / speed : 0, () => landOn(id, 'babel')); }
+      for (const id of to) { const p = placeOf(ftEl(id)); after(p ? Math.abs(p.x - at.x) / speed : 0, () => landOn(id, 'babel', f0)); }
     },
     // the lamps over the ring stutter, a fuse blows up in the truss, and the dark runs out from the caster
-    dark(at, to) {
+    dark(at, to, f0) {
       const arena = $('#arena');
       if (arena) { arena.classList.remove('flick'); void arena.offsetWidth; arena.classList.add('flick'); }
       const f = fieldBox();
       [[0.5, 0, 9], [0.2, 90, 6], [0.8, 130, 7]].forEach(([u, wait, n]) => after(wait, () => shower(f.x + f.w * u, Math.max(0, at.roof - 4), n)));
       const speed = f.w / 260;
-      for (const id of to) { const p = placeOf(ftEl(id)); after(60 + (p ? Math.abs(p.x - at.x) / speed : 0), () => landOn(id, 'dark')); }
+      for (const id of to) { const p = placeOf(ftEl(id)); after(60 + (p ? Math.abs(p.x - at.x) / speed : 0), () => landOn(id, 'dark', f0)); }
     },
   };
   // It reaches someone: the plate for it comes up beside their bars, and they show it (the colour goes out of them
   // and falls as dust, or they are spun round, or the light goes off them). If it is me, it now does to me what it
   // does.
-  function landOn(id, kind) {
+  function landOn(id, kind, by = null) {
     const p = G.pl.get(id);
     const el = ftEl(id);
     if (p) markFighter(p);
@@ -1464,7 +1554,7 @@ export function createBrawl(env) {
         });
       }
     }
-    if (id === me.id && (G.phase === 'ask' || G.phase === 'wait')) suffer(kind);
+    if (id === me.id && (G.phase === 'ask' || G.phase === 'wait')) suffer(kind, by);
     paintSkills();
   }
   // sparks that fall: from a blown fuse over the ring, from the foot of a screen that has just died
@@ -1491,12 +1581,12 @@ export function createBrawl(env) {
     after(160, swap);
   }
   // it has caught me
-  function suffer(kind) {
+  function suffer(kind, by) {      // by: whoever used it
     if (G.fx[kind]) return;
     G.fx[kind] = true;
-    sound.play('hurt');
+    sound.play('snared');
     buzz('bad');
-    toast(t(kind === 'blank' ? 'blanked' : kind === 'babel' ? 'babeled' : 'darked'));
+    toast(t(kind === 'blank' ? 'blanked' : kind === 'babel' ? 'babeled' : 'darked', { a: by ? nameOf(by) : t('aFoe') }), 3000);
     if (kind === 'babel') { turnText(); return; }
     if (kind === 'dark') {
       paintScreen();
@@ -1517,14 +1607,15 @@ export function createBrawl(env) {
   // had chosen still stands until I move it; after that the bar alone says where I am.
   // They go as I watch: the three keys drop off the deck one after the other, and then the two names at the bar's
   // ends blink, because they are all that is left to go by.
+  function barAt(sel) {
+    if (sel.b === null) return null;
+    const bk = bible.books[sel.b];
+    const i = sel.c === null ? bible.starts[sel.b] + Math.floor(bk.n / 2)
+      : sel.v === null ? bible.chapStart(sel.b, sel.c) + Math.floor(bk.ch[sel.c - 1] / 2) : bible.indexOf(sel.b, sel.c, sel.v);
+    return (i + 0.5) / bible.total;
+  }
   function goBlank() {
-    const { sel } = G;
-    if (sel.b !== null) {
-      const bk = bible.books[sel.b];
-      const i = sel.c === null ? bible.starts[sel.b] + Math.floor(bk.n / 2)
-        : sel.v === null ? bible.chapStart(sel.b, sel.c) + Math.floor(bk.ch[sel.c - 1] / 2) : bible.indexOf(sel.b, sel.c, sel.v);
-      G.at = (i + 0.5) / bible.total;
-    } else G.at = null;
+    G.at = barAt(G.sel);
     G.bare = true;
     const old = $('#picks', els.app);
     const ghost = old && !reduced ? old.cloneNode(true) : null;
@@ -1769,15 +1860,18 @@ export function createBrawl(env) {
     if (el && !reduced) { el.classList.remove('jab'); void el.offsetWidth; el.classList.add('jab'); setTimeout(() => el.classList.remove('jab'), 400); }
     paintDeck();
     markAll();
-    const res = await room.send('bw:answer', { b: G.locked.b, c: G.locked.c, v: G.locked.v, aim, ...(late === true ? { late: true } : {}) });
+    const res = await room.send('bw:answer', { r, b: G.locked.b, c: G.locked.c, v: G.locked.v, aim, ...(late === true ? { late: true } : {}) });
     if (!G || G.r !== r || G.phase !== 'wait') return;
-    if (!res.ok && res.code === 'unavailable' && Date.now() < G.ends) {
+    if (res.ok) return;
+    if (res.code === 'unavailable' && Date.now() < G.ends) {
       // it never got there: hand the choice back
       G.phase = 'ask';
+      G.locked = null;
+      sound.play('wrong');
       toast(t('e_net'));
       paintDeck();
       markAll();
-    }
+    } else if (res.code !== 'unavailable') sync();      // refused: what the server has of me is what holds
   }
 
   // ---------- a round is settled ----------
@@ -1806,11 +1900,11 @@ export function createBrawl(env) {
     }
   }
   // the drawn star where a punch lands (a bigger burst for a heavy one): it is there for a moment, over the sparks
-  function pow(x, y, big) {
+  function pow(x, y, big, gold = false) {
     const host = $('#fx');
     if (!host || reduced) return;
     const s = document.createElement('i');
-    s.className = big ? 'pow big' : 'pow';
+    s.className = `pow${big ? ' big' : ''}${gold ? ' gold' : ''}`;
     s.style.left = `${x}px`;
     s.style.top = `${y}px`;
     host.append(s);
@@ -1845,13 +1939,26 @@ export function createBrawl(env) {
 
     // everyone's verdict, over their heads
     after(at, () => {
-      d.tiers.forEach(([id, tier, exact], k) => after(k * 70, () => pop(ftEl(id), t(exact ? 't_exact' : 't_' + tier), `tier ${tier}`)));
+      d.tiers.forEach(([id, tier, exact], k) => after(k * 70, () => {
+        const el = ftEl(id);
+        pop(el, t(exact ? 't_exact' : 't_' + tier), `tier ${exact ? 'best' : tier}`);
+        if (exact) pulse(el, 'gilded', 760);
+        const q = G.pl.get(id);
+        if (tier === 'miss' && q && q.alive) whiff(el);
+      }));
+      if (d.tiers.some(([id, tier]) => tier === 'miss' && G.pl.get(id) && G.pl.get(id).alive)) after(120, () => sound.play('swing'));
       const row = d.tiers.find((x) => x[0] === me.id);
       if (!row) return;
       const [, tier, exact] = row;
       // the daily duel: what this verse was worth goes on the scale
       const got = Array.isArray(d.pts) ? d.pts.find((x) => x[0] === me.id) : null;
       if (got) { const p = mine(); if (p) p.pt = got[2]; riseTo(got[2]); }
+      // rounds in a row in which I named the right book or better: a word at my own feet from the second on. It is
+      // only a word: it changes nothing. A round I sat out, or a worse guess, ends it.
+      const good = exact || tier === 'heavy' || tier === 'hit';
+      G.streak = good ? (G.streakR === d.r - 1 ? G.streak : 0) + 1 : 0;
+      G.streakR = d.r;
+      if (G.streak >= 2) after(340, () => pop(ftEl(me.id), G.streak >= 4 ? t('onFire') : t('combo', { n: G.streak }), `combo${G.streak >= 4 ? ' fire' : ''}`));
       say(`tier ${tier}`, `<b>${t(exact ? 't_exact' : 't_' + tier)}</b>${G.locked ? `<span>${esc(selText(G.locked))}</span>` : ''}`);
       if (exact) { sound.play('win'); buzz('ok'); } else if (tier === 'heavy' || tier === 'hit') { sound.play('right'); buzz('ok'); } else if (tier === 'graze') sound.play('select'); else sound.play('wrong');
     });
@@ -1878,7 +1985,7 @@ export function createBrawl(env) {
           if (G.mode !== 'royale') { pop(el, t('ko'), 'tier ko'); if (p) logLine('lg_ko', { b: who(p) }); }
           if (el && !reduced) el.classList.add('ko');
           after(A.ko - 500, () => { if (p) { p.alive = false; p.hp = 0; } if (el) el.classList.remove('ko'); markAll(); paintHud(); });
-          if (id === me.id) after(A.ko - 300, () => { toast(t('ghost'), 4200); buzz('bad'); });
+          if (id === me.id && !d.win) after(A.ko - 300, () => { toast(t('ghost'), 4200); buzz('bad'); });
         }
       });
       at += A.ko;
@@ -1890,22 +1997,59 @@ export function createBrawl(env) {
         // (a team duel: the whole winning team)
         for (const p of G.pl.values()) if (p.id === d.win || (G.tm && Number.isInteger(d.wt) && p.team === d.wt)) { const el = ftEl(p.id); if (el) el.classList.add('win'); }
         screen('card', 'win');
-        sound.play('evolve');
+        // (whoever fought and did not win hears another tune)
+        const my = mine();
+        const won = !my || my.id === d.win || (G.tm && Number.isInteger(d.wt) && my.team === d.wt);
+        sound.play(won ? 'evolve' : 'lose');
         // the daily duel: a knockout counts the verses that were left as full marks
         const mineF = Array.isArray(d.final) ? d.final.find((f) => f.id === me.id) : null;
         if (G.cfg.daily && mineF && mineF.bonus > 0) { const p = mine(); if (p) { p.pt = mineF.sc; pop(ftEl(me.id), `+${fmtN(mineF.bonus)}`, 'tier exact'); riseTo(p.pt); } }
         const host = $('#fx');
         if (host && !reduced) {
           const box = host.getBoundingClientRect();
-          for (let k = 0; k < 9; k++) after(k * 380, () => { burst(box.width * (0.12 + Math.random() * 0.76), box.height * (0.1 + Math.random() * 0.45), 12, ['#F0C04A', '#E68C9E', '#61BAC6', '#BAC94F', '#FFF9E1']); if (k % 2 === 0) sound.play('coin'); });
+          for (let k = 0; k < 9; k++) after(k * 380, () => { burst(box.width * (0.12 + Math.random() * 0.76), box.height * (0.1 + Math.random() * 0.45), 12, ['#F0C04A', '#E68C9E', '#61BAC6', '#BAC94F', '#FFF9E1']); if (won && k % 2 === 0) sound.play('coin'); });
         }
       });
       after(at + A.win - 500, () => { G.phase = 'over'; G.final = d.final; renderFinal(); });
     }
   }
 
+  // A miss: the glove goes out where it stands, into the air, and a gust goes by it. Nobody is touched.
+  function whiff(el) {
+    if (!el || reduced) return;
+    const p = spotOf(el);
+    const dir = el.dataset.side === 'r' ? -1 : 1;
+    pulse(el, 'whiff', 670);
+    if (!p) return;
+    const w = $('.fighter', el).getBoundingClientRect().width;
+    [0, 50, 100].forEach((wait, j) => {
+      const long = Math.round(w * (0.55 - j * 0.12));
+      const x = p.x + dir * w * 0.45 - (dir < 0 ? long : 0);
+      fly(bit('fx-gust', { width: `${long}px`, left: `${Math.round(x)}px`, top: `${Math.round(p.y + [0, -1, 1][j] * w * 0.17)}px` }), [
+        { transform: 'translateX(0)', opacity: 0 }, { transform: `translateX(${dir * w * 0.12}px)`, opacity: 0.9, offset: 0.3 }, { transform: `translateX(${dir * w * 0.5}px)`, opacity: 0 },
+      ], { duration: 300, delay: 140 + wait, easing: 'linear' });
+    });
+  }
+  // How a punch looks and sounds, by how well its thrower guessed (the server's own tiers). stop: how long the two
+  // stand still at the moment it lands, for the eye only; it comes out of this punch's own time (`per`), so nothing
+  // after it is late, and the game itself waits for nothing.
+  const LANDS = {
+    graze: { stop: 0, sparks: 3, big: false, shake: 0, sound: 'hitLight' },
+    hit: { stop: 0, sparks: 6, big: false, shake: 0, sound: 'hurt' },
+    heavy: { stop: 60, sparks: 9, big: true, shake: 2, sound: 'hitHeavy' },
+    exact: { stop: 90, sparks: 14, big: true, shake: 3, sound: 'hitPerfect', gold: true },
+  };
+  // the ring alone jolts, a few pixels and at once over (never the page, the verse or the deck)
+  function jolt(px) {
+    const ring = $('#field');
+    if (!ring || reduced || !px) return;
+    ring.animate([{ translate: '0 0' }, { translate: `${-px}px ${px}px` }, { translate: `${px}px 0` }, { translate: `${-px / 2}px 0` }, { translate: '0 0' }], { duration: 150, easing: 'steps(5, end)' });
+  }
   // one punch: the fighter turns to its target, runs at it, lands it, and walks back
   function playHit(h, per, tier = 'hit') {
+    const land = LANDS[tier] || LANDS.hit;
+    const stop = reduced ? 0 : land.stop;
+    const run = per - stop;
     const a = ftEl(h.f);
     const b = ftEl(h.t);
     const target = G.pl.get(h.t);
@@ -1921,7 +2065,7 @@ export function createBrawl(env) {
       if (!reduced) {
         a.style.setProperty('--dx', `${(dx / dist) * reach}px`);
         a.style.setProperty('--dy', `${(dy / dist) * reach}px`);
-        a.style.setProperty('--per', `${per}ms`);
+        a.style.setProperty('--per', `${run}ms`);
         a.dataset.turn = dir < 0 ? 'l' : 'r';
         a.classList.remove('lunge');
         void a.offsetWidth;
@@ -1929,22 +2073,24 @@ export function createBrawl(env) {
         after(per, () => { a.classList.remove('lunge'); delete a.dataset.turn; });
       }
     }
-    after(per * 0.4, () => {
+    after(run * 0.4, () => {
+      // the two of them stand still for a blink as it lands, and the one hit is white meanwhile
+      if (stop) for (const el of [a, b]) pulse(el, 'held', stop);
       // (a team duel: the punch comes off the target's team bar · a battle royale: it only knocks the furthest out)
       if (target && G.tm) { G.tm[target.team] = h.hp; for (const q of G.pl.values()) if (q.team === target.team) q.hp = h.hp; paintTeams(); joltTeam(target.team); paintBars(); }
       else if (target && !h.out) { target.hp = h.hp; markFighter(target); if (duo()) { paintTeams(); joltTeam(G.ids.indexOf(target.id)); } }
-      if (h.out) pop(b, t('out'), 'tier ko'); else pop(b, `-${h.d}`, 'dmg');
+      if (h.out) pop(b, t('out'), 'tier ko'); else if (h.d > 0) pop(b, `-${h.d}`, `dmg ${LANDS[tier] ? tier : 'hit'}`);
       // the log: who hit whom, and how hard (a punch that did nothing is not told)
       const thrower = G.pl.get(h.f);
       if (thrower && target && (h.out || h.d > 0)) {
         const key = h.out ? 'lg_out' : ['exact', 'heavy', 'hit', 'graze'].includes(tier) ? `lg_${tier}` : 'lg_hit';
         logLine(key, { a: who(thrower), b: who(target), n: h.out ? 0 : h.d });
       }
-      if (b && !reduced) { b.style.setProperty('--kx', String(dir)); b.classList.remove('hurt'); void b.offsetWidth; b.classList.add('hurt'); }
-      sound.play('hurt');
+      if (b && !reduced) { b.style.setProperty('--kx', String(dir)); b.classList.toggle('soft', tier === 'graze'); b.classList.remove('hurt'); void b.offsetWidth; b.classList.add('hurt'); }
+      sound.play(h.out && !land.big ? 'hitHeavy' : land.sound);
       const spot = spotOf(b);
-      const big = h.d >= (G.cfg.top || 1000) * 1.1 || !!h.out;      // about a fast, exact punch (top = the full punch, 1000 since 2026-12-21)
-      if (spot) { burst(spot.x, spot.y, big ? 12 : 6); pow(spot.x, spot.y, big); }
+      if (spot) { burst(spot.x, spot.y, land.sparks, land.gold ? ['#F0C04A', '#FFF9E1', '#F6DD93'] : undefined); if (tier !== 'graze') pow(spot.x, spot.y, land.big || !!h.out, land.gold); }
+      jolt(h.out ? 3 : land.shake);
       if (h.t === me.id) { buzz('bad'); flashHit(h.out ? 1 : h.d / ((G.cfg.top || 1000) * 2.2)); }
     });
   }
@@ -2043,6 +2189,8 @@ export function createBrawl(env) {
     if (G.phase === 'ask' && picker && picker.isOpen && picker.key(e)) return true;
     // (the three for the others can still be thrown after my own punch is in)
     if (/^[1-6]$/.test(k) && casting) { if (!e.repeat) useSkill(SKILLS[Number(k) - 1]); return true; }
+    // Esc first takes the aim off whoever I had chosen (the next one asks to leave)
+    if (k === 'Escape' && casting && G.aim && living().filter(canAim).length > 1) { setAim(null); return true; }
     if (G.phase !== 'ask') return false;
     if (k === 'Enter') { const b = $('#go'); if (b && !b.disabled && !e.repeat) b.click(); return true; }
     if (picker && picker.key(e)) return true;

@@ -38,7 +38,9 @@ import { SETS } from '/bible/rod.js';
 import { neighbour, dirOf } from '/bible/keys.js';
 
 const LEVELS = ['book', 'chapter', 'verse'];
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = calm.matches;
+calm.addEventListener('change', () => { reduced = calm.matches; });
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const buzz = (kind) => { if (!navigator.userActivation || navigator.userActivation.hasBeenActive) haptic(kind); };
 
@@ -251,7 +253,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
       if (sel.c !== k + 1) { sel.c = k + 1; sel.v = null; }
     } else sel.v = k + 1;
     shut();
-    sound.play('select');
+    sound.play(lv === 'book' ? 'pickBook' : 'pickNum');
     buzz('tap');
     paint(lv);
     // What is still to be chosen comes up by itself: the chapters after a book, the verses after a chapter (or after
@@ -285,7 +287,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     const keys = [...sheet.querySelectorAll('.ch-key:not(:disabled)')];      // (a grey book is passed over)
     const inGrid = keys.includes(document.activeElement);
     const cur = inGrid ? document.activeElement : sheet.querySelector('.ch-key[tabindex="0"]:not(:disabled)') || keys[0];
-    const go = (el) => { if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); more(); } return true; };
+    const go = (el) => { if (el) { if (el !== document.activeElement) sound.play('step'); el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); more(); } return true; };
     // Tab stays in the chooser while it is up: its buttons (one stop), the two Testament keys where they show, the cross
     if (k === 'Tab') {
       const stops = [...sheet.querySelectorAll('.ch-jump:not([hidden]) button, .ch-close')];
@@ -297,6 +299,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
       return true;
     }
     if (/^\d$/.test(k) && open !== 'book') {
+      if (e.repeat) return true;      // a digit held down is one digit
       const now = performance.now();
       typed = now - typedAt < 900 ? typed + k : k;
       typedAt = now;

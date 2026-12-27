@@ -24,6 +24,13 @@ The numbers are in `brawl-config.js` (costs, cooldowns, health, timing, the eigh
 
 Solo, the Daily Duel and Champion's Road are matches in a private room with a CPU fighter, run by the same code as a multiplayer room.
 
+### Late messages, lost connections and the host
+
+- **One answer per round.** Each `bw:answer`, `bw:skill` and `bw:aim` carries the number of the round it was made for. A message for a round that is over is refused, so a late one cannot count in the next round. A second answer in the same round is refused too.
+- **A lost connection.** The browser tries again after 0.6, 1.2, 2.4, 4, 6 and 8 seconds, joins the same room and asks for the state of the match (`bw:sync`). What the player had already chosen on the page stays. A round that everyone else has finished waits up to 6 seconds (`BACK_MS`) for a player whose connection dropped, and never past its own clock. Someone who leaves on purpose is not waited for.
+- **The host.** When the host leaves, the player who has been in the room longest becomes the host at once. When the host's connection drops, that happens after 12 seconds (`HOST_WAIT_MS`), so a short drop changes nothing. The match goes on either way, and the page is told with an `owner` message.
+- **An empty room** is kept for 30 seconds (`EMPTY_WAIT_MS`) after its last player's connection drops, then removed. A player who comes back later is told that the room is gone.
+
 ## Accounts and storage
 
 `accounts.js` keeps accounts, sessions, friends, coins, the shop, invitations, the daily leaderboard and the back office API. It stores everything through one small key-value interface:
@@ -63,8 +70,8 @@ There is one `keydown` listener for the game, in `app.js`. It is added once when
 - **Abilities** (`Q W E`, `A S D`) are matched by `KeyboardEvent.code` in `keys.js`, then go through the same `useSkill()` a click goes through.
 - **Arrow keys** move the focus by where the buttons are drawn (`neighbour()` in `keys.js` measures them), so no column count is written down anywhere and a panel that wraps differently on another screen needs nothing changed.
 - **Focus** is moved for the player only while they are using the keyboard (`usingKeys()`): to the next thing to choose after a choice, and back to where it was after an ability repaints the deck. Someone using a mouse or a finger is left alone.
-- The **keycaps** on the ability buttons are only pictures (`.sk-key`). A media query shows them where there is a mouse and the window is at least 600px wide; whether a key works does not depend on them.
+- The **letters** in the corner of the ability buttons are only pictures (`.sk-key`): the bare letter in the button's own colour. A media query shows them where there is a mouse and the window is at least 600px wide; whether a key works does not depend on them.
 
 ## Tests
 
-The rule tests run the server's own match code with a clock of their own, without a network. They live outside this repository at the moment. Before a deploy, the packing script installs a clean copy, starts it and requests every page and file the game needs.
+The rule tests run the server's own match code with a clock of their own, without a network. One more test (`test_rooms.js`) starts the real server and plays through several connections at once: duplicate and late answers, dropped connections, a host who leaves, a rematch. They live outside this repository at the moment. Before a deploy, the packing script installs a clean copy, starts it and requests every page and file the game needs.

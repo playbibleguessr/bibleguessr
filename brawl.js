@@ -107,6 +107,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   const typeMinOf = (i, cap = cfg.type.maxMs) => Math.min(...typeEach(i, cap));
   const send = (g, data) => io.to(`r:${g.room}`).emit('ev', { room: g.room, topic: 'bw', data, peer: null });
   const multOf = (r) => Math.round((1 + cfg.roundStep * (r - 1)) * 100) / 100;
+  // 刚断线的人：BACK_MS 之内还算在场，这回合先等等他（网络抖一下，一两秒就连回来了，选到一半的经文还在他页面上）
+  const BACK_MS = 6000;
+  const back = (p) => !!p.lost && now() - p.lost < BACK_MS;
   const here = (g, p) => { const room = rooms.get(g.room); return !!room && !!p.sid && room.members.has(p.sid); };
   const rowsOf = (g) => [...g.players.values()].map((p) => [p.id, p.hp, p.mp, p.alive ? 1 : 0]);
   // 队伍对决里两队各剩多少血（别的玩法是 null）
@@ -581,7 +584,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // 在场的人都出拳了，就不用等到时间走完
   function checkAllIn(g) {
     if (g.state !== 'ask' || g.closing) return;
-    const waiting = [...g.players.values()].filter((p) => !p.ans && (p.bot || here(g, p)));
+    const waiting = [...g.players.values()].filter((p) => !p.ans && (p.bot || here(g, p) || back(p)));
     if (waiting.some((p) => !p.bot)) return;
     g.closing = true;
     g.allIn = later(g, cfg.allInMs, () => { g.closing = false; g.allIn = null; finish(g); });
@@ -590,6 +593,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // 记下一个答案。用了“铁拳”的人只记书卷：章和节交上来也不算
   // late：时间到了才自动出的拳（自己没按出拳键）。照样算答了，但不算进平均用时（2026-12-24 用户：平均用时是自己按下出拳的回合的平均）
   const noted = (p, a, at, late) => ({ ...(p.fx.fist ? { b: a.b, c: null, v: null, fist: true } : { b: a.b, c: a.c, v: a.v }), at, ...(late ? { late: true } : {}) });
+  // 页面交上来的东西带着它看到的是第几回合（r）：网络慢、或者从断线里补发过来的上一回合的，不算到这一回合头上。
+  // 没带 r 的（旧页面）照旧收
+  const stale = (g, p) => Number.isInteger(p.r) && p.r !== g.r;
   function answer(g, p, a, late) {
     if (g.state !== 'ask' || p.ans) return false;
     p.ans = noted(p, a, now(), late);
@@ -1036,6 +1042,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
     on('bw:answer', withGame((g, me, p) => {
       if (!me) return { ok: false, code: 'not_playing' };
+      if (stale(g, p)) return { ok: false, code: 'closed' };
       const b = p.b;
       if (!Number.isInteger(b) || b < 0 || b >= B.books.length) return { ok: false, code: 'invalid_argument' };
       const bk = B.books[b];
@@ -1047,18 +1054,32 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     }));
 
     on('bw:aim', withGame((g, me, p) => {
-      if (!me || g.state !== 'ask') return { ok: false, code: 'closed' };
+      if (!me || g.state !== 'ask' || stale(g, p)) return { ok: false, code: 'closed' };
       me.aim = typeof p.aim === 'string' ? p.aim.slice(0, 16) : null;
       return { ok: true };
     }));
 
     // 寻迹：p.at 是自己选的那一节 { b, c, v }（cast 里再查一遍）
-    on('bw:skill', withGame((g, me, p) => (me ? cast(g, me, String(p.kind), p.at && typeof p.at === 'object' ? { b: p.at.b, c: p.at.c, v: p.at.v } : null) : { ok: false, code: 'not_playing' })));
+    on('bw:skill', withGame((g, me, p) => (me ? stale(g, p) ? { ok: false, code: 'closed' } : cast(g, me, String(p.kind), p.at && typeof p.at === 'object' ? { b: p.at.b, c: p.at.c, v: p.at.v } : null) : { ok: false, code: 'not_playing' })));
   }
+
+  // 有人离开了房间（server.js 的 leaveRoom 叫的）：剩下的人要是都出过拳了，就不必再等他，和“所有在场的人都出拳了
+  // 就提前结算”是同一条规矩。自己按了退出的（gone 不是真）马上不等；断线的先等 BACK_MS。场上一个连着的人都没有的
+  // 时候不提前（他们也许马上就连回来）
+  const away = (name, sid, gone) => {
+    const g = games.get(name);
+    const p = g && [...g.players.values()].find((x) => x.sid === sid);
+    if (!p) return;
+    p.lost = gone ? now() : 0;
+    if (g.state !== 'ask' || (g.daily && g.daily.run)) return;
+    const r = g.r;
+    const look = () => { if (g.state === 'ask' && g.r === r && [...g.players.values()].some((x) => !x.bot && here(g, x))) checkAllIn(g); };
+    if (gone) later(g, BACK_MS + 50, look); else look();
+  };
 
   // 后台重置了一个账号今天的每日挑战：这边记着的「打完了 / 打到哪了」也忘掉
   const dailyForget = (uid) => { if (typeof uid === 'string') dailyRuns.delete(uid); };
-  return { attach, games, dayKey, dailyForget, _test: { dailyList, dailyRuns, guestDay, dayOf, nextRound, finish, spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, dialOf, oneSet, botAnswer, botSkill, planBot, poolFor, pickVerse, twins: TWINS, answer, typeMsOf, typeMinOf, bible: B } };
+  return { attach, away, games, dayKey, dailyForget, _test: { dailyList, dailyRuns, guestDay, dayOf, nextRound, finish, spanOf, booksOf, runsOf, scopeOk, judge, settle, tellFinal, accOf, cast, cdLeft, dialOf, oneSet, botAnswer, botSkill, planBot, poolFor, pickVerse, twins: TWINS, answer, typeMsOf, typeMinOf, bible: B } };
 }
 
 module.exports = { createBrawl };

@@ -205,6 +205,10 @@ export function countTo(el, to, { from = null, ms = 600, tick = true, fmt = (n) 
 export function toast(text, ms = 2200) {
   let host = document.querySelector('.toasts');
   if (!host) { host = document.createElement('div'); host.className = 'toasts'; host.setAttribute('role', 'status'); document.body.appendChild(host); }
+  // in a fight it stands just over the desk, not on it: the keys and the slider are in use while the clock runs
+  const desk = document.querySelector('.bw-deck');
+  const up = desk && desk.offsetParent ? innerHeight - desk.getBoundingClientRect().top + 8 : 0;
+  host.style.bottom = up > 0 && up < innerHeight * 0.75 ? `${Math.round(up)}px` : '';
   const el = document.createElement('p');
   el.className = 'toast in';
   el.textContent = text;
@@ -223,7 +227,31 @@ export function barTools({ onLang = () => {}, snd = '#tb-sound' } = {}) {
     document.documentElement.lang = zh() ? 'zh-Hans' : 'en';
     document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === getLang())));
     if (sndBtn) { sndBtn.innerHTML = icon(sound.enabled ? 'sound' : 'mute', 24); sndBtn.setAttribute('aria-label', zh() ? (sound.enabled ? '关闭声音' : '开启声音') : (sound.enabled ? 'Turn sound off' : 'Turn sound on')); }
+    if (slide) { const n = Math.round(sound.level * 100); slide.value = String(n); slide.style.setProperty('--fill-to', `${((n - 10) / 90) * 100}%`); slide.setAttribute('aria-label', zh() ? '音量' : 'Volume'); slide.setAttribute('aria-valuetext', `${n}%`); slide.parentElement.classList.toggle('off', !sound.enabled); }
   };
+  // How loud: a small slider under the key, there while the mouse or the focus is on the two of them, or for a few
+  // seconds after a tap. The key itself still turns the sound off and on.
+  let slide = null, tapped = 0;
+  if (sndBtn) {
+    const box = document.createElement('span');
+    box.className = 'snd';
+    sndBtn.replaceWith(box);
+    box.append(sndBtn);
+    box.insertAdjacentHTML('beforeend', '<span class="snd-tray"><input class="range" type="range" min="10" max="100" step="10"></span>');
+    slide = box.querySelector('input');
+    const show = (ms) => { box.classList.add('tapped'); clearTimeout(tapped); tapped = setTimeout(() => box.classList.remove('tapped'), ms); };
+    sndBtn.addEventListener('click', () => { if (!matchMedia('(hover: hover)').matches) show(3500); });
+    slide.addEventListener('input', () => {
+      sound.setLevel(Number(slide.value) / 100);
+      if (!sound.enabled) sound.setEnabled(true);
+      sound.unlock();
+      paint();
+      sound.play('tick', 1.5);
+      if (!matchMedia('(hover: hover)').matches) show(3500);
+    });
+    // (Esc puts it away; the arrows on it are its own, not the game's)
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.contains(document.activeElement)) { e.stopPropagation(); document.activeElement.blur(); } });
+  }
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.lang === getLang()) return;
     setLang(b.dataset.lang);
@@ -260,4 +288,4 @@ document.addEventListener('pointerdown', (e) => {
 }, { passive: true });
 // once the click has been answered (its handlers have run), a key sound asked for is made again
 document.addEventListener('click', () => setTimeout(() => sound.unpress(), 0), true);
-document.addEventListener('keydown', () => sound.unlock(), { once: true });
+document.addEventListener('keydown', () => sound.unlock());

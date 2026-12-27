@@ -261,7 +261,7 @@ h3 { font-size: var(--t-s); font-weight: 400; color: var(--ink-2); }
 .tb-btn, .icon-btn { --lift: 0px; --fill: transparent; --edge: transparent; display: grid; place-items: center; width: calc(var(--px) * 9); height: calc(var(--px) * 9); padding: 0; color: inherit; }
 .tb-btn:active, .icon-btn:active { transform: translate(0, var(--ln)); }
 @media (hover: hover) and (pointer: fine) { .tb-btn:hover, .icon-btn:hover { color: var(--go); } }
-:root:not([data-theme="dark"]) .hub .icon-btn:hover { color: var(--violet-lo); }
+@media (hover: hover) and (pointer: fine) { :root:not([data-theme="dark"]) .hub .icon-btn:hover { color: var(--violet-lo); } }
 
 /* ---------- small things ---------- */
 /* a chip: a value on a little plate (a category, a stake, a room number's digit) */

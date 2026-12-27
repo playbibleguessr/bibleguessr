@@ -224,14 +224,57 @@ const ROOM_RE = /^bg-\d{4}$/;   // 房间名：bg-1234
 const bytes = (v) => Buffer.byteLength(JSON.stringify(v ?? null));
 const peerList = (room) => [...room.members].map(([peer, presence]) => ({ peer, presence }));
 
-function leaveRoom(socket, name) {
+// 断线和重连（2026-12-26）：
+//   rid    房间自己的编号，和房间号一起认房间。服务器重启以后，同一个号码可能已经是别人的新房间，重连的人靠它分得出来
+//   pass   每条连接在这间房里的凭据，只发给它自己。重连时带着它回来，就还是原来那个位子（旧连接哪怕还没断干净也让出来）
+//   房主掉线：位子留 HOST_WAIT_MS；到时还没回来，或者房主自己按了退出，就按进房的先后交给下一个人
+//   人全掉线了：房间（和正在打的那一局）留 EMPTY_WAIT_MS，回来还在；自己按退出走光的，马上关
+const HOST_WAIT_MS = 12000;
+const EMPTY_WAIT_MS = 30000;
+const HEX_RE = /^[0-9a-f]{12,32}$/;
+const nextOwner = (room) => { for (const [sid, pr] of room.members) if (pr && typeof pr.id === 'string' && typeof pr.n === 'string' && pr.n.trim() && !pr.id.startsWith('~')) return sid; return null; };
+function setTimer(room, key, ms, fn) {
+  clearTimeout(room[key]);
+  room[key] = null;
+  if (!ms) return;
+  room[key] = setTimeout(() => { room[key] = null; fn(); }, ms);
+  if (room[key].unref) room[key].unref();
+}
+function closeRoom(name, room) {
+  if (rooms.get(name) !== room) return;
+  setTimer(room, 'ownerTimer', 0);
+  setTimer(room, 'emptyTimer', 0);
+  rooms.delete(name);
+}
+// 把房主的位子交给下一个人：换一把新钥匙，只告诉他。没有合适的人（还没报名字）就先空着，等有人报了名字再交
+function passOwner(name, room) {
+  if (rooms.get(name) !== room || room.owner || room.solo || !room.ownerKey) return;
+  const sid = nextOwner(room);
+  if (!sid) return;
+  setTimer(room, 'ownerTimer', 0);
+  room.owner = sid;
+  room.ownerKey = crypto.randomBytes(16).toString('hex');
+  io.to(sid).emit('owner', { room: name, ownerKey: room.ownerKey });
+}
+// gone：真的断线了（不是自己按的退出）
+function leaveRoom(socket, name, gone = false) {
   const room = rooms.get(name);
   socket.leave(`r:${name}`);
   socket.data.rooms.delete(name);
   if (!room || !room.members.delete(socket.id)) return;
-  if (room.owner === socket.id) room.owner = null;
-  if (room.members.size === 0 && !room.held) rooms.delete(name);
-  else io.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, kind: 'leave' });
+  if (room.passes) room.passes.delete(socket.id);
+  const wasOwner = room.owner === socket.id;
+  if (wasOwner) room.owner = null;
+  if (brawl) brawl.away(name, socket.id, gone);
+  if (room.members.size === 0 && !room.held) {
+    if (gone) setTimer(room, 'emptyTimer', EMPTY_WAIT_MS, () => { if (room.members.size === 0) closeRoom(name, room); });
+    else closeRoom(name, room);
+    return;
+  }
+  io.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, kind: 'leave' });
+  if (!wasOwner || room.solo) return;
+  if (gone) setTimer(room, 'ownerTimer', HOST_WAIT_MS, () => passOwner(name, room));
+  else passOwner(name, room);
 }
 
 // BibleGuessr 的「圣经大乱斗」：出题、计时、判命中、算伤害都在服务器上（brawl.js），数值在 brawl-config.js
@@ -352,14 +395,24 @@ io.on('connection', (socket) => {
     const name = p && typeof p.room === 'string' ? p.room : null;
     if (name === null || (name !== '' && !ROOM_RE.test(name)) || !allow()) return ack({ ok: false, code: 'invalid_argument' });
     let room = rooms.get(name);
+    // back：断线以后回来的。原来的房间没了，不替他另开一间（那样先回来的客人会变成房主）；带着房主钥匙的才能把房间重新开起来
+    const back = p.back === true && name !== '';
+    const rid = typeof p.rid === 'string' && HEX_RE.test(p.rid) ? p.rid : null;
+    const pass = typeof p.pass === 'string' && HEX_RE.test(p.pass) ? p.pass : null;
+    const key = typeof p.ownerKey === 'string' && HEX_RE.test(p.ownerKey) ? p.ownerKey : null;
+    if (back && (room ? !rid || room.rid !== rid : !rid || !key)) return ack({ ok: false, code: 'room_gone' });
+    // 人都掉线了、还给他们留着的房间：只等原来的人回来，新来的不能走进去
+    if (!back && room && room.emptyTimer && p.ownerKey !== room.ownerKey) return ack({ ok: false, code: 'room_gone' });
     if (!room) {
       if (rooms.size >= MAX_ROOMS) return ack({ ok: false, code: 'busy' });
       // solo：一个人用的房间（冠军之路的一场）。只有建它的人（和他断线重连回来）进得去，也不上房间表
-      room = { owner: null, ownerKey: null, members: new Map(), solo: !!(p.solo === true && name.startsWith('bg-')) };
+      room = { rid: back ? rid : crypto.randomBytes(6).toString('hex'), owner: null, ownerKey: back ? key : null, members: new Map(), passes: new Map(), ownerTimer: null, emptyTimer: null, solo: !!(p.solo === true && name.startsWith('bg-')) };
       rooms.set(name, room);
     }
     if (room.solo && room.ownerKey && !room.members.has(socket.id) && p.ownerKey !== room.ownerKey) return ack({ ok: false, code: 'room_full' });
-    if (!room.members.has(socket.id) && room.members.size >= MAX_PEERS) return ack({ ok: false, code: 'room_full' });
+    // 同一个人的旧连接（换了网络，服务器还没发现它断了）：位子让给新的这条，不会同时站着两个他
+    const oldSid = back && pass ? [...room.passes].find(([sid, k]) => k === pass && sid !== socket.id)?.[0] : null;
+    if (!room.members.has(socket.id) && !oldSid && room.members.size >= MAX_PEERS) return ack({ ok: false, code: 'room_full' });
     let ownerKey;
     if (name !== '') {
       if (room.members.size === 0 && !room.ownerKey) {
@@ -370,14 +423,23 @@ io.on('connection', (socket) => {
       } else if (p.ownerKey && p.ownerKey === room.ownerKey) {
         room.owner = socket.id;
         ownerKey = room.ownerKey;
+        setTimer(room, 'ownerTimer', 0);
       }
     }
+    setTimer(room, 'emptyTimer', 0);
     const isNew = !room.members.has(socket.id);
-    room.members.set(socket.id, room.members.get(socket.id) || {});
+    // （回来的人先把自己的编号带上：紧跟着的 bw:sync 才认得出他是场上的谁；名字这些随后的 presence 会补齐）
+    room.members.set(socket.id, room.members.get(socket.id) || (back && typeof p.id === 'string' ? { id: p.id.slice(0, 16) } : {}));
+    if (!room.passes.has(socket.id)) room.passes.set(socket.id, pass || crypto.randomBytes(12).toString('hex'));
     socket.join(`r:${name}`);
     socket.data.rooms.add(name);
+    if (oldSid) {
+      const old = io.sockets.sockets.get(oldSid);
+      if (old) leaveRoom(old, name, true);
+      else { room.members.delete(oldSid); room.passes.delete(oldSid); }
+    }
     if (isNew) socket.to(`r:${name}`).emit('peer', { room: name, peer: socket.id, presence: {}, kind: 'join' });
-    ack({ ok: true, me: socket.id, peers: peerList(room), ownerKey });
+    ack({ ok: true, me: socket.id, peers: peerList(room), ownerKey, rid: room.rid, pass: room.passes.get(socket.id) });
   });
 
   socket.on('leave', (p) => {
@@ -404,6 +466,7 @@ io.on('connection', (socket) => {
       if (seq !== socket.data.pseq || !room.members.has(socket.id)) return;
       room.members.set(socket.id, presence);
       socket.to(`r:${p.room}`).emit('peer', { room: p.room, peer: socket.id, presence, kind: 'update' });
+      if (!room.owner && !room.ownerTimer) passOwner(p.room, room);      // 房主的位子空着、也没在等谁回来：给他
     };
     const own = accounts.nameNow(socket.data.uid);
     if (typeof presence.n !== 'string' || !presence.n.trim()) return pass();
@@ -514,7 +577,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     seen(socket, null);
     clearInterval(refill);
-    for (const name of [...socket.data.rooms]) leaveRoom(socket, name);
+    for (const name of [...socket.data.rooms]) leaveRoom(socket, name, true);
   });
 });
 

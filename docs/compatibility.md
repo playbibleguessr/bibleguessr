@@ -10,6 +10,7 @@ Several of them begin with `clack`. That was the project's name before it became
 | --- | --- |
 | `clack-language` | The language the player chose (`en` or `zh`). Also read by the privacy, terms and About pages. |
 | `clack-sound` | Sound on or off. |
+| `bibleguessr-volume` | The volume of the sound effects, 0.1 to 1. |
 | `clack-name` | The nickname typed by a guest. |
 | `clack-bible-me` | A guest's own id and name, so a reload during a match is the same player. |
 | `clack-bible-fighter` | The animal a guest chose. |
@@ -50,7 +51,7 @@ A new key for BibleGuessr may use any name. These stay.
 
 Browsers that loaded the page before a deploy keep talking to the new server until they reload, so an event that is renamed stops working for them in the middle of a match.
 
-- Rooms: `join`, `leave`, `presence`, `emit`, `spar`, `chat`, `who`, `pals`, `invite`
+- Rooms: `join`, `leave`, `presence`, `owner`, `emit`, `spar`, `chat`, `who`, `pals`, `invite`
 - Matches: `bw:start`, `bw:go`, `bw:answer`, `bw:skill`, `bw:aim`, `bw:sync`, `bw:rules`, `bw:stop`
 
 Room names on the wire are `bg-` followed by the four digits of the room number.

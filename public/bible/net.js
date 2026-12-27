@@ -55,16 +55,23 @@ export const invite = (room, code) => ask('invite', { room, to: code });
 // (opts.solo: a room for one, for a bout on the Champion's Road: nobody else can come in, and it is on no board)
 export async function openRoom(name, key = null, opts = {}) {
   if (!(await whenConnected())) throw { code: 'unavailable' };
-  const R = { name, ownerKey: key, me: null, peers: new Map(), mine: {}, joined: false };
-  const fns = { peers: new Set(), conn: new Set(), topics: new Map() };
+  const R = { name, ownerKey: key, rid: null, pass: null, me: null, peers: new Map(), mine: {}, joined: false, left: false };
+  const fns = { peers: new Set(), conn: new Set(), owner: new Set(), topics: new Map() };
+  let again = 0;      // the wait before the next try to get back in
   const firePeers = () => fns.peers.forEach((fn) => { try { fn(list()); } catch (e) { console.error(e); } });
   const list = () => [...R.peers].map(([peer, presence]) => ({ peer, presence, isMe: peer === R.me }));
 
-  const join = () => new Promise((resolve) => {
-    socket.timeout(10000).emit('join', { room: name, ownerKey: R.ownerKey, ...(opts.solo ? { solo: true } : {}) }, (err, res) => {
+  // `back`: we were in this room and the line dropped. We then say which room it was (rid: the same number can be
+  // somebody else's room by now) and who we were in it (pass), so that we are the same player and not a second one.
+  const join = (back = false) => new Promise((resolve) => {
+    const id = socket.id;
+    socket.timeout(10000).emit('join', { room: name, ownerKey: R.ownerKey, ...(opts.solo ? { solo: true } : {}), ...(back ? { back: true, rid: R.rid, pass: R.pass, id: R.mine.id } : {}) }, (err, res) => {
+      if (R.left || id !== socket.id) { resolve({ ok: false, code: 'stale' }); return; }      // the line dropped again meanwhile, or we have walked out
       if (err || !res || !res.ok) { resolve(res || { ok: false, code: 'unavailable' }); return; }
       R.me = res.me;
       R.ownerKey = res.ownerKey || null;   // the server says whether we hold the host's seat
+      R.rid = res.rid || null;
+      R.pass = res.pass || null;
       R.peers = new Map(res.peers.map((p) => [p.peer, p.presence || {}]));
       R.peers.set(R.me, { ...R.mine });
       if (Object.keys(R.mine).length) socket.emit('presence', { room: name, presence: R.mine });
@@ -74,9 +81,29 @@ export async function openRoom(name, key = null, opts = {}) {
     });
   });
 
-  // after a dropped connection, walk back into the same room (the host key gets the host seat back)
-  const onConnect = () => { if (!R.joined) join(); fns.conn.forEach((fn) => fn(true)); };
-  const onDisconnect = () => { R.joined = false; fns.conn.forEach((fn) => fn(false)); };
+  // after a dropped connection, walk back into the same room (the host key gets the host seat back). What the page
+  // hears (onConnection): 'down' the line dropped; 'syncing' it is up again and we are asking for our place; 'up' we
+  // are in; 'gone' we could not get back: the tries are used up, or the room is no longer there. A room that is
+  // missing is asked for a few times: after the server restarts it is there again once its host has come back.
+  const say = (state) => fns.conn.forEach((fn) => { try { fn(state); } catch (e) { console.error(e); } });
+  const WAITS = [600, 1200, 2400, 4000, 6000, 8000];
+  async function rejoin(k = 0) {
+    clearTimeout(again);
+    if (R.left || R.joined || !socket.connected) return;
+    const res = await join(true);
+    if (R.left || R.joined && !res.ok || res.code === 'stale') return;
+    if (res.ok) { say('up'); return; }
+    if (k >= WAITS.length) { say('gone'); return; }
+    again = setTimeout(() => rejoin(k + 1), WAITS[k]);
+  }
+  const onConnect = () => { if (R.joined || R.left || !R.rid) return; say('syncing'); rejoin(); };
+  const onDisconnect = () => { clearTimeout(again); R.joined = false; say('down'); };
+  // the host is gone for good and the seat is mine now (server.js: passOwner)
+  const onOwner = (m) => {
+    if (!m || m.room !== name || typeof m.ownerKey !== 'string') return;
+    R.ownerKey = m.ownerKey;
+    fns.owner.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+  };
   const onPeer = (m) => {
     if (m.room !== name || m.peer === R.me) return;
     if (m.kind === 'leave') R.peers.delete(m.peer);
@@ -91,12 +118,17 @@ export async function openRoom(name, key = null, opts = {}) {
   socket.on('disconnect', onDisconnect);
   socket.on('peer', onPeer);
   socket.on('ev', onEv);
+  socket.on('owner', onOwner);
 
   const close = () => {
+    if (R.left) return;
+    R.left = true;
+    clearTimeout(again);
     socket.off('connect', onConnect);
     socket.off('disconnect', onDisconnect);
     socket.off('peer', onPeer);
     socket.off('ev', onEv);
+    socket.off('owner', onOwner);
     if (socket.connected) socket.emit('leave', { room: name });
   };
 
@@ -126,7 +158,7 @@ export async function openRoom(name, key = null, opts = {}) {
     }),
     // ask the server itself for something (the brawl is run there, not by the host): resolves to its answer, { ok, ... }
     send: (event, data = {}) => new Promise((resolve) => {
-      if (!socket.connected) { resolve({ ok: false, code: 'unavailable' }); return; }
+      if (!socket.connected || !R.joined) { resolve({ ok: false, code: 'unavailable' }); return; }
       socket.timeout(8000).emit(event, { ...data, room: name }, (err, res) => resolve(err || !res || typeof res !== 'object' ? { ok: false, code: 'unavailable' } : res));
     }),
     // anyone: a small move of the lobby's sparring, passed on to everyone else in the room as topic 'spar'
@@ -141,7 +173,8 @@ export async function openRoom(name, key = null, opts = {}) {
       fns.topics.get(topic).push(fn);
     },
     onPeers(fn) { fns.peers.add(fn); },
-    onConnection(fn) { fns.conn.add(fn); },
+    onConnection(fn) { fns.conn.add(fn); },      // fn('down' | 'syncing' | 'up' | 'gone')
+    onOwner(fn) { fns.owner.add(fn); },          // the host's seat has passed to me
     leave: close,
   };
 }

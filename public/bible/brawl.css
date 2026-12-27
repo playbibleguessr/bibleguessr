@@ -412,24 +412,25 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 /* its price, in the corner: blue when I have it, dull when I have not */
 .skill .cost { position: absolute; right: 0; top: 0; min-width: 20px; padding: 2px 3px 1px; font-style: normal; font-size: 18px; line-height: 0.75; text-align: center; color: #212E3D; background: #61BAC6; }
 .skill.poor .cost { color: #B0B4A6; background: #344353; }
-/* The key that casts it (Q W E for my own, A S D for the others: keys.js), as a small keycap in the corner across
-   from the price. Only a picture: it takes no room in the button and no press of its own. Hidden unless there is a
-   mouse and the window is wider than a phone's (below); the keys themselves work wherever there is a keyboard. */
+/* The key that casts it (Q W E for my own, A S D for the others: keys.js): the bare letter, printed on the button in
+   the corner across from the price (2026-12-26: the user found the black keycap out of place). About half as large as
+   the ability's name, in the button's own ink let down into its ground, so it goes with whatever state the button is
+   in; full ink under a mouse or the keyboard's focus. Only a picture: it takes no room in the button and no press of
+   its own. Hidden unless there is a mouse and the window is wider than a phone's; the keys themselves work wherever
+   there is a keyboard. */
 .sk-key { display: none; }
 @media (hover: hover) and (pointer: fine) and (min-width: 600px) {
   .skill .sk-key {
-    position: absolute; left: 0; top: 0; z-index: 1; display: block; box-sizing: border-box; min-width: 16px; margin: 0; padding: 2px 3px 3px;
-    font: inherit; font-size: 12px; line-height: 10px; letter-spacing: 0; text-align: center; text-transform: uppercase; white-space: nowrap;
-    color: #CBB590; background: #1A1411; box-shadow: inset 0 calc(var(--ln) * -1) 0 0 rgb(255 226 170 / 0.22);
-    pointer-events: none; user-select: none; -webkit-user-select: none;
+    position: absolute; left: 7px; top: 5px; z-index: 1; display: block; margin: 0; padding: 0;
+    font-family: var(--pix); font-size: 10px; line-height: 9px; font-weight: 400; letter-spacing: 0; text-transform: uppercase; white-space: nowrap;
+    color: inherit; opacity: 0.78; pointer-events: none; user-select: none; -webkit-user-select: none;
   }
-  .skill.ready .sk-key { color: #FFF3CF; }
-  /* a wide screen, where the button has room beside its icon: the size of the price across from it */
-  @media (min-width: 1280px) { .skill .sk-key { min-width: 20px; padding: 2px 4px 2px; font-size: 18px; line-height: 14px; } }
-  /* (the short keys of a challenge's deck: the small keycap at every width, so the icon beside it stays in view) */
-  .gym-top .skill .sk-key { min-width: 14px; padding: 1px 2px 3px; font-size: 12px; line-height: 10px; }
-  .skill.off .sk-key, .skill.cut .sk-key { color: #7A6853; box-shadow: none; }
-  /* in the abilities guide: the same keycap after each name */
+  /* a narrower window, where the icon stands close to the button's side: further into the corner, clear of it */
+  @media (max-width: 1279px) { .skill .sk-key { left: 4px; top: 3px; } }
+  /* at rest or cut off the ink itself is dim already */
+  .skill.cooling .sk-key, .skill.cut .sk-key, .skill.off .sk-key { opacity: 1; }
+  .skill:not(.off):hover .sk-key, .skill:focus-visible .sk-key { opacity: 1; }
+  /* in the abilities guide: a keycap after each name */
   .gd-row b .sk-key {
     display: inline-block; box-sizing: border-box; min-width: 22px; margin-left: calc(var(--px) * 2); padding: 2px 5px 3px; vertical-align: 3px;
     font-family: var(--pix); font-size: 18px; line-height: 14px; font-weight: 400; text-align: center; text-shadow: none; color: #FFF3CF; background: #1A1411;
