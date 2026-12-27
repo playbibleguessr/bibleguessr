@@ -25,10 +25,17 @@
 //   picker.refresh()             the language changed
 // onChange(sel, level) is called once a choice has been made. t(word) gives 'book', 'chapter', 'verse', 'close',
 // 'ot', 'nt' and 'ntLine'.
-// On the keyboard: B, C and V open the three choosers; in one, the arrows walk the buttons, a number typed goes to
-// that chapter or verse, Enter chooses and Esc shuts it.
+//   picker.level                 the level whose chooser is up, or null
+//   picker.focusKey(k)           in the chooser that is up: the focus to the button whose data-k is k, if it can be pressed
+// On the keyboard: B, C and V open the three choosers (so does Enter or Space on a key that has the focus). In one,
+// the arrows walk the buttons as they are drawn (left and right along the row, up and down to the nearest button in
+// the next row, stopping at the edges; a grey book is passed over), Home and End go to the first and the last, a
+// number typed goes to that chapter or verse, Enter or Space chooses the button that has the focus (walking alone
+// chooses nothing) and Esc shuts it. The buttons of a chooser are one stop for Tab (the one last walked to), and Tab
+// stays inside the chooser while it is up. With no chooser up, the arrows walk the three keys and the punch.
 import { sound, haptic, icon } from '/js/arcade.js';
 import { SETS } from '/bible/rod.js';
+import { neighbour, dirOf } from '/bible/keys.js';
 
 const LEVELS = ['book', 'chapter', 'verse'];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -111,13 +118,13 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
         const n = [...nameOf(b)].length;
         const len = zh() ? (n > 4 ? 's' : 'l') : (n > 11 ? 's' : n > 8 ? 'm' : 'l');      // how large its name can be written
         const off = cat !== null && setOf(b) !== cat;
-        return `${b === firstNew ? bar : ''}<button class="ch-key${off ? ' dim' : ''}" type="button" data-k="${b}" data-len="${len}" data-blip="off" style="--c:var(--set-${setOf(b)})" aria-pressed="${sel.b === b}"${off ? ' disabled' : ''}>${label(b)}</button>`;
+        return `${b === firstNew ? bar : ''}<button class="ch-key${off ? ' dim' : ''}" type="button" tabindex="-1" data-k="${b}" data-len="${len}" data-blip="off" style="--c:var(--set-${setOf(b)})" aria-pressed="${sel.b === b}"${off ? ' disabled' : ''}>${label(b)}</button>`;
       }).join('');
     }
     const n = lv === 'chapter' ? books[sel.b].ch.length : books[sel.b].ch[sel.c - 1];
     const now = lv === 'chapter' ? sel.c : sel.v;
     let out = '';
-    for (let k = 1; k <= n; k++) out += `<button class="ch-key num" type="button" data-k="${k - 1}" data-blip="off" aria-pressed="${now === k}">${k}</button>`;
+    for (let k = 1; k <= n; k++) out += `<button class="ch-key num" type="button" tabindex="-1" data-k="${k - 1}" data-blip="off" aria-pressed="${now === k}">${k}</button>`;
     return out;
   }
   // what the chooser is for, with what has been chosen so far before it: "Genesis 12 › Verse"
@@ -176,6 +183,8 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     if (lv === 'book' && !zh()) for (const el of sheet.querySelectorAll('.ch-key')) if (el.scrollWidth > el.clientWidth) el.textContent = books[Number(el.dataset.k)].se;
     sheet.querySelector('.ch-close').addEventListener('click', () => close());
     sheet.querySelector('.ch-grid').addEventListener('click', (e) => { const b = e.target.closest('.ch-key'); if (b) choose(Number(b.dataset.k)); });
+    // one stop for Tab among the buttons: the one that has the focus (however it came by it)
+    sheet.querySelector('.ch-grid').addEventListener('focusin', (e) => { const b = e.target.closest('.ch-key'); if (b) rove(b); });
     body().addEventListener('scroll', more, { passive: true });
     const jump = sheet.querySelector('.ch-jump');
     if (jump) jump.addEventListener('click', (e) => {
@@ -192,6 +201,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     if (cur) {
       const el = body();
       el.scrollTop = Math.max(0, cur.offsetTop - (el.clientHeight - cur.offsetHeight) / 2);
+      rove(cur);
       cur.focus({ preventScroll: true });
     }
     more();
@@ -201,6 +211,12 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     if (!follow) { sound.play('zoomIn'); buzz('tap'); }
     paint();
     return true;
+  }
+  // the one button of the chooser that Tab stops at
+  function rove(to) {
+    if (!sheet) return;
+    for (const el of sheet.querySelectorAll('.ch-key[tabindex="0"]')) if (el !== to) el.tabIndex = -1;
+    if (to) to.tabIndex = 0;
   }
   // a press anywhere else shuts it. The press itself still counts where it fell (a rival in the ring is still aimed at)
   function outside(e) {
@@ -251,38 +267,53 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
   function key(e) {
     const k = e.key;
     if (!sheet) {
+      // the arrows walk the three keys and the punch under them, as they are drawn
+      const dir = dirOf(k);
+      const deck = root.closest('.deck') || root;
+      const at = document.activeElement;
+      if (dir && at && deck.contains(at) && at.matches('.pick, .key-go') && !root.closest('[inert]')) {
+        const to = neighbour([...deck.querySelectorAll('.pick:not(:disabled), .key-go:not(:disabled)')], at, dir);
+        if (to) to.focus({ preventScroll: true });
+        return true;
+      }
+      if (e.repeat) return false;      // a key held down opens nothing again
       const lv = { b: 'book', c: 'chapter', v: 'verse' }[k.toLowerCase()];
       if (lv && root.isConnected && !root.closest('[inert]')) return show(lv);
       return false;
     }
     if (k === 'Escape') { close(); return true; }
     const keys = [...sheet.querySelectorAll('.ch-key:not(:disabled)')];      // (a grey book is passed over)
-    const at = keys.indexOf(document.activeElement);
-    const go = (i) => { const el = keys[Math.min(keys.length - 1, Math.max(0, i))]; if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); } return true; };
+    const inGrid = keys.includes(document.activeElement);
+    const cur = inGrid ? document.activeElement : sheet.querySelector('.ch-key[tabindex="0"]:not(:disabled)') || keys[0];
+    const go = (el) => { if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); more(); } return true; };
+    // Tab stays in the chooser while it is up: its buttons (one stop), the two Testament keys where they show, the cross
+    if (k === 'Tab') {
+      const stops = [...sheet.querySelectorAll('.ch-jump:not([hidden]) button, .ch-close')];
+      if (cur) stops.push(cur);
+      const order = stops.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+      const i = order.indexOf(document.activeElement);
+      const to = order[(i < 0 ? 0 : i + (e.shiftKey ? -1 : 1) + order.length) % order.length];
+      if (to) to.focus({ preventScroll: true });
+      return true;
+    }
     if (/^\d$/.test(k) && open !== 'book') {
       const now = performance.now();
       typed = now - typedAt < 900 ? typed + k : k;
       typedAt = now;
       let n = Number(typed);
       if (n < 1 || n > keys.length) { typed = k; n = Number(k); }
-      if (n >= 1 && n <= keys.length) go(n - 1);
+      if (n >= 1 && n <= keys.length) go(keys[n - 1]);
       return true;
     }
-    if (k === 'Home') return go(0);
-    if (k === 'End') return go(keys.length - 1);
-    if (!k.startsWith('Arrow')) return k.length === 1;      // a letter or a number is nobody else's while it is up
-    const from = at < 0 ? 0 : at;
-    if (k === 'ArrowLeft' || k === 'ArrowRight') return go(from + (k === 'ArrowLeft' ? -1 : 1));
-    // up and down: the button nearest above or below. (Counting columns would not do: the bar between the
-    // Testaments leaves the row before it short.)
-    const cur = keys[from];
-    if (!cur) return true;
-    const rows = [...new Set(keys.map((el) => el.offsetTop))].sort((a, b) => a - b);
-    const r = rows.indexOf(cur.offsetTop) + (k === 'ArrowUp' ? -1 : 1);
-    if (r < 0 || r >= rows.length) return true;
-    const row = keys.filter((el) => el.offsetTop === rows[r]);
-    const to = row.reduce((best, el) => (Math.abs(el.offsetLeft - cur.offsetLeft) < Math.abs(best.offsetLeft - cur.offsetLeft) ? el : best));
-    return go(keys.indexOf(to));
+    if (k === 'Home') return go(keys[0]);
+    if (k === 'End') return go(keys[keys.length - 1]);
+    const dir = dirOf(k);
+    if (!dir) return k.length === 1 && k !== ' ';      // a letter or a number is nobody else's while it is up (Space is the focused button's own press)
+    // from the cross or a Testament key, an arrow comes back to the buttons
+    if (!inGrid) return go(cur);
+    // The arrows go by where the buttons are drawn, not by a count of columns: the bar between the Testaments leaves
+    // the row before it short, and a phone wraps the tray differently from a wide screen. At an edge they stop.
+    return go(neighbour(keys, cur, dir));
   }
 
   paint();
@@ -293,5 +324,7 @@ export function createPicker({ root, bible, lang, t, sets = SETS, onChange = () 
     key,
     refresh() { const lv = open; shut(); paint(); if (lv) show(lv); },
     get isOpen() { return !!sheet; },
+    get level() { return open; },
+    focusKey(k) { const el = sheet && k !== null && k !== undefined ? sheet.querySelector(`.ch-key[data-k="${Number(k)}"]:not(:disabled)`) : null; if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); more(); } return !!el; },
   };
 }

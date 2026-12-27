@@ -412,6 +412,30 @@ html[lang="en"] .jumbo-ref b { font-family: var(--disp); font-size: clamp(18px, 
 /* its price, in the corner: blue when I have it, dull when I have not */
 .skill .cost { position: absolute; right: 0; top: 0; min-width: 20px; padding: 2px 3px 1px; font-style: normal; font-size: 18px; line-height: 0.75; text-align: center; color: #212E3D; background: #61BAC6; }
 .skill.poor .cost { color: #B0B4A6; background: #344353; }
+/* The key that casts it (Q W E for my own, A S D for the others: keys.js), as a small keycap in the corner across
+   from the price. Only a picture: it takes no room in the button and no press of its own. Hidden unless there is a
+   mouse and the window is wider than a phone's (below); the keys themselves work wherever there is a keyboard. */
+.sk-key { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 600px) {
+  .skill .sk-key {
+    position: absolute; left: 0; top: 0; z-index: 1; display: block; box-sizing: border-box; min-width: 16px; margin: 0; padding: 2px 3px 3px;
+    font: inherit; font-size: 12px; line-height: 10px; letter-spacing: 0; text-align: center; text-transform: uppercase; white-space: nowrap;
+    color: #CBB590; background: #1A1411; box-shadow: inset 0 calc(var(--ln) * -1) 0 0 rgb(255 226 170 / 0.22);
+    pointer-events: none; user-select: none; -webkit-user-select: none;
+  }
+  .skill.ready .sk-key { color: #FFF3CF; }
+  /* a wide screen, where the button has room beside its icon: the size of the price across from it */
+  @media (min-width: 1280px) { .skill .sk-key { min-width: 20px; padding: 2px 4px 2px; font-size: 18px; line-height: 14px; } }
+  /* (the short keys of a challenge's deck: the small keycap at every width, so the icon beside it stays in view) */
+  .gym-top .skill .sk-key { min-width: 14px; padding: 1px 2px 3px; font-size: 12px; line-height: 10px; }
+  .skill.off .sk-key, .skill.cut .sk-key { color: #7A6853; box-shadow: none; }
+  /* in the abilities guide: the same keycap after each name */
+  .gd-row b .sk-key {
+    display: inline-block; box-sizing: border-box; min-width: 22px; margin-left: calc(var(--px) * 2); padding: 2px 5px 3px; vertical-align: 3px;
+    font-family: var(--pix); font-size: 18px; line-height: 14px; font-weight: 400; text-align: center; text-shadow: none; color: #FFF3CF; background: #1A1411;
+    box-shadow: inset 0 calc(var(--ln) * -1) 0 0 rgb(255 226 170 / 0.22), 0 0 0 var(--ln) #1A1411;
+  }
+}
 /* its moment has not come: a line along its foot fills as the verse comes up, and is full when the skill opens */
 .skill.shut::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--open, 0%); height: var(--ln); background: var(--glow); }
 .skill.poor.shut::after { background: #637C94; }
@@ -838,6 +862,8 @@ body[data-hall] .hud .tally .num { text-shadow: var(--ln) var(--ln) 0 #212E3D; }
 .tip-head i { font-style: normal; font-size: var(--t-s); line-height: 1; white-space: nowrap; color: var(--glow); text-shadow: none; }
 .tip-what { font-size: var(--t-s); line-height: 1.3; color: #E0CFA6; text-wrap: balance; }
 .tip-note { font-size: var(--t-s); line-height: 1.3; color: #F0C04A; text-wrap: balance; }
+/* (under a mouse only: the key that casts it) */
+.tip-key { font-size: var(--t-s); line-height: 1.3; color: #CBB590; }
 /* the stem: three steps down to the key */
 .skill-tip::after {
   content: ""; position: absolute; left: var(--at, 50%); top: calc(100% + var(--ln) * 2); width: 12px; height: 6px; margin-left: -6px; background: var(--glow);

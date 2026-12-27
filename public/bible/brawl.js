@@ -13,6 +13,7 @@
 import { createRod } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
 import { createTape } from '/bible/tape.js';
+import { skillOf, keycap, keyLabel, codeOf, usingKeys } from '/bible/keys.js';
 import { sound, haptic, icon, toast, medal, champBadge } from '/js/arcade.js';
 import { setFighters, wearKey, dressed, hatOf, PAD_X, PAD_T } from '/bible/wardrobe.js';
 
@@ -203,7 +204,7 @@ const backwards = (text, byWord) => (byWord
 // What the five skills do, for the guide a room's screen opens (app.js puts it up). rules: { skills } as the server
 // has them (bw:rules), so the price, the rest between two uses and the moment are the ones the game is played with.
 const GUIDE = { en: {"book": "Reveals which book set the answer is in, such as Paul's Letters.", "compass": "Pick a verse first. Reveals whether the answer comes before or after it, and exactly how many verses away.", "fist": "Guess the book only. The right book scores full points; the wrong book scores zero. Trace can't be used afterward this round.", "blank": "Removes opponents' Book, Chapter, and Verse keys for the round. They can only use the slider.", "babel": "Reverses the verse for opponents and cuts the round timer to 15 seconds for everyone.", "dark": "Blacks out the verse for opponents."}, zh: {"book": "揭示答案所属的书卷分类，例如保罗书信。", "compass": "先选定一节经文，揭示答案在其之前还是之后，以及相隔的节数。", "fist": "本回合只猜书卷：猜对得满分，猜错得 0 分。生效后本回合无法再使用寻迹。", "blank": "移除对手的书卷、章、节按键，本回合只能用滑块选择经文。", "babel": "颠倒对手看到的经文，并将本回合倒计时缩短至 15 秒（对所有人生效）。", "dark": "遮蔽对手的经文。"} };
-const GUIDE_T = { en: {"gCost": "{n} Mana", "gCd": "{n}-round cooldown", "gCds": "{n}-round cooldown", "gWait": "Available {n}s after the verse appears", "gSelf": "Self", "gFoe": "All opponents", "gUntil": "Unavailable in the last {n}s of a round"}, zh: {"gCost": "{n} 法力值", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后可用", "gSelf": "作用于自己", "gFoe": "作用于所有对手", "gUntil": "回合最后 {n} 秒不可用"} };
+const GUIDE_T = { en: {"gCost": "{n} Mana", "gCd": "{n}-round cooldown", "gCds": "{n}-round cooldown", "gWait": "Available {n}s after the verse appears", "gSelf": "Self", "gFoe": "All opponents", "gUntil": "Unavailable in the last {n}s of a round", "gKey": "Shortcut: {k}"}, zh: {"gCost": "{n} 法力值", "gCd": "冷却 {n} 回合", "gCds": "冷却 {n} 回合", "gWait": "经文出现 {n} 秒后可用", "gSelf": "作用于自己", "gFoe": "作用于所有对手", "gUntil": "回合最后 {n} 秒不可用", "gKey": "快捷键：{k}"} };
 // only: 'self' lists just the three skills for oneself, with no heading (the daily duel's first-time introduction,
 // app.js: openBrief)
 export function skillGuideHTML(lang, rules, only = '') {
@@ -214,7 +215,7 @@ export function skillGuideHTML(lang, rules, only = '') {
     const secs = r.after > 0 ? Math.round(r.after / 100) / 10 : 0;
     return `<li class="gd-row${SELF.has(k) ? '' : ' foe'}">
       <span class="gd-ico" aria-hidden="true">${pix(k, 28)}</span>
-      <b>${T[L]['s_' + k]}</b>
+      <b>${T[L]['s_' + k]}${keycap(k)}</b>
       <span class="gd-num"><i class="num">${w('gCost', { n: r.cost })}</i>${r.cd > 0 ? `<small>${w(r.cd === 1 ? 'gCd' : 'gCds', { n: r.cd })}</small>` : ''}</span>
       <p>${GUIDE[L][k]}${secs ? `<small>${w('gWait', { n: secs })}</small>` : ''}${r.until > 0 ? `<small>${w('gUntil', { n: Math.round(r.until / 1000) })}</small>` : ''}</p>
     </li>`;
@@ -885,7 +886,7 @@ export function createBrawl(env) {
   // a skill's key: its icon, its name, and its price in the corner
   const skillsHTML = () => `<div class="skills" id="skills">${SKILLS.map((k) => {
     const cost = G.cfg.skills[k].cost;
-    return `<button class="skill${SELF.has(k) ? '' : ' foe'}" type="button" data-kind="${k}" aria-label="${esc(`${t('s_' + k)}, ${t('cost', { n: cost })}`)}">${pix(k, 24)}<span>${t('s_' + k)}</span><i class="cost num">${cost}</i>${G.cfg.skills[k].cd > 0 ? '<b class="cd num" aria-hidden="true"></b>' : ''}</button>`;
+    return `<button class="skill${SELF.has(k) ? '' : ' foe'}" type="button" data-kind="${k}" data-keyshort="${codeOf(k)}" aria-keyshortcuts="${keyLabel(k)}" aria-label="${esc(`${t('s_' + k)}, ${t('cost', { n: cost })}`)}">${keycap(k)}${pix(k, 24)}<span>${t('s_' + k)}</span><i class="cost num">${cost}</i>${G.cfg.skills[k].cd > 0 ? '<b class="cd num" aria-hidden="true"></b>' : ''}</button>`;
   }).join('')}</div>`;
   // How the verse comes up in the language I read it in: how long one letter takes, and the whole of it (typeTo()
   // writes it at this pace).
@@ -1008,7 +1009,8 @@ export function createBrawl(env) {
     else if (def.cd > 0) notes.push(w(def.cd === 1 ? 'gCd' : 'gCds', { n: def.cd }));
     if (secs) notes.push(w('gWait', { n: secs }));
     if (def.until > 0) notes.push(w('gUntil', { n: Math.round(def.until / 1000) }));
-    return `<p class="tip-head"><b>${t('s_' + k)}</b><i class="num">${w('gCost', { n: def.cost })}</i></p><p class="tip-what">${GUIDE[L][k]}</p>${notes.map((n) => `<p class="tip-note">${esc(n)}</p>`).join('')}`;
+    const short = fineMouse && fineMouse.matches && keyLabel(k) ? `<p class="tip-key">${esc(w('gKey', { k: keyLabel(k) }))}</p>` : '';
+    return `<p class="tip-head"><b>${t('s_' + k)}</b><i class="num">${w('gCost', { n: def.cost })}</i></p><p class="tip-what">${GUIDE[L][k]}</p>${notes.map((n) => `<p class="tip-note">${esc(n)}</p>`).join('')}${short}`;
   }
   function showTip(b) {
     tipWait = 0;
@@ -1080,6 +1082,35 @@ export function createBrawl(env) {
   els.app.addEventListener('focusout', (e) => { if (skillAt(e.target)) hideTip(); });
   window.addEventListener('blur', hideTip);
 
+  // The deck was painted anew and whatever had the focus in it is gone. For someone on the keyboard the focus goes
+  // to what is next: the first of the three keys not chosen yet, or the punch once all are (the bare bar, when the
+  // keys were taken). Never taken from a field being typed in, a sheet, or anything outside the deck; and someone on
+  // a mouse or a finger is left alone.
+  function keyHome() {
+    if (!G || G.phase !== 'ask' || !usingKeys()) return;
+    const at = document.activeElement;
+    if (at && at !== document.body && at.isConnected) return;
+    if (document.querySelector('dialog[open], .brief-veil, .qr-big')) return;
+    const to = $('#rod', els.app) || $('.pick.next:not(:disabled)', els.app) || $('#go:not(:disabled)', els.app) || $('.pick:not(:disabled)', els.app);
+    if (to) to.focus({ preventScroll: true });
+  }
+  // The deck is about to be painted anew (a skill changed it): for someone on the keyboard, what had the focus has
+  // it again afterwards, and a chooser that was up comes up again at the same level, on the same button if it can
+  // still be pressed. Call the function this gives back once the deck is painted.
+  function holdFocus() {
+    if (!usingKeys()) return () => {};
+    const at = document.activeElement;
+    const lv = picker && picker.isOpen ? picker.level : null;
+    const k = lv && at && at.classList.contains('ch-key') ? at.dataset.k : null;
+    const sel = !at || !els.app.contains(at) ? '' : at.id === 'go' ? '#go' : at.matches('.pick') ? `.pick[data-level="${at.dataset.level}"]` : at.matches('.skill') ? `.skill[data-kind="${at.dataset.kind}"]` : '';
+    return () => {
+      if (!G || G.phase !== 'ask') return;
+      if (lv && picker && picker.open(lv, true)) { picker.focusKey(k); return; }
+      const el = sel ? $(sel, els.app) : null;
+      if (el && !el.disabled) el.focus({ preventScroll: true });
+      else if (lv || sel) { const next = $('.pick.next:not(:disabled)', els.app) || $('#go:not(:disabled)', els.app); if (next) next.focus({ preventScroll: true }); }
+    };
+  }
   async function useSkill(k) {
     hideTip();      // pressed: the note has been read
     if (!G || G.busy) return;
@@ -1112,7 +1143,9 @@ export function createBrawl(env) {
       G.cat = Number.isInteger(res.cat) ? res.cat : null;
       if (G.phase === 'ask') {
         if (!G.bare && G.sel.b !== null && G.cat !== null && setOfBook(G.sel.b) !== G.cat) G.sel = { b: null, c: null, v: null };
+        const back = holdFocus();
         paintDeck();
+        back();
         pulse($('.pick[data-level="book"], .well-gift', els.app), 'stamped', 700);      // struck into its key, as the light comes down in the ring
       }
     } else if (k === 'compass') {
@@ -1120,7 +1153,9 @@ export function createBrawl(env) {
       // is over. (Off a bare bar, the verse it was measured from is not named: I am not told where my thumb is.)
       G.dial = { b: sent.b, c: sent.c, v: sent.v, way: Math.sign(Number(res.way) || 0), n: Number(res.n) || 0, over: !!res.over, bare: G.bare };
       if (G.phase === 'ask') {
+        const back = holdFocus();
         paintDeck();
+        back();
         pulse($('#dial', els.app), 'stamped', 700);
       }
     } else if (k === 'fist') {
@@ -1130,7 +1165,9 @@ export function createBrawl(env) {
       G.fist = true;
       if (G.phase === 'ask') {
         if (!G.bare) { G.sel.c = null; G.sel.v = null; }
+        const back = holdFocus();
         paintDeck();
+        back();
         toast(t('fisted'));
         const go = $('#go');
         if (go && !go.disabled) go.focus({ preventScroll: true });
@@ -1563,6 +1600,7 @@ export function createBrawl(env) {
       }
       $('#go').addEventListener('click', () => punch());
       paintKeys();
+      keyHome();
       const deck = $('.bw-deck', els.app);
       if (deckStale) { deckH = 0; deckStale = false; }
       deckH = Math.max(deckH, deck.offsetHeight);
@@ -1987,18 +2025,26 @@ export function createBrawl(env) {
   }
 
   // ---------- the keyboard ----------
+  // Abilities by where their keys are (keys.js): Q W E are my own three, A S D the three for the others, in the
+  // order they stand on the deck. A key is the same as a press on the ability's button: it goes through useSkill(),
+  // which refuses what a press would refuse and says why. (1 to 6 still cast them too, as they did before; not while
+  // a chooser is up, where a number typed is a chapter or a verse.)
   // B, C and V open the choosers of books, chapters and verses (pick.js: in one, the arrows walk the buttons, a number
-  // typed goes to it, Enter chooses, Esc shuts it); Enter punches; 1 to 5 are the skills. On the bare bar the arrows
-  // move the thumb.
+  // typed goes to it, Enter or Space chooses, Esc shuts it); Enter punches. On the bare bar the arrows move the thumb.
+  // A key held down does nothing more than its first press.
   function key(e) {
     if (!G || !mine()) return false;
     const k = e.key;
-    // the chooser first, while it is up: a number typed there is a chapter or a verse
+    const casting = G.phase === 'ask' || G.phase === 'wait';
+    // the letters first: with a chooser up they still cast (the chooser comes back up afterwards: holdFocus())
+    const kind = casting ? skillOf(e) : null;
+    if (kind) { if (!e.repeat) useSkill(kind); return true; }
+    // the chooser next, while it is up: a number typed there is a chapter or a verse
     if (G.phase === 'ask' && picker && picker.isOpen && picker.key(e)) return true;
-    // 1 to 5 are the skills. The three for the others can still be thrown after my own punch is in.
-    if (/^[1-6]$/.test(k) && (G.phase === 'ask' || G.phase === 'wait')) { useSkill(SKILLS[Number(k) - 1]); return true; }
+    // (the three for the others can still be thrown after my own punch is in)
+    if (/^[1-6]$/.test(k) && casting) { if (!e.repeat) useSkill(SKILLS[Number(k) - 1]); return true; }
     if (G.phase !== 'ask') return false;
-    if (k === 'Enter') { const b = $('#go'); if (b && !b.disabled) b.click(); return true; }
+    if (k === 'Enter') { const b = $('#go'); if (b && !b.disabled && !e.repeat) b.click(); return true; }
     if (picker && picker.key(e)) return true;
     if ((k === 'ArrowLeft' || k === 'ArrowRight') && rod) { rod.step((k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1)); return true; }
     if ((k === 'Home' || k === 'End') && rod) { rod.step(k === 'Home' ? -99999 : 99999); return true; }

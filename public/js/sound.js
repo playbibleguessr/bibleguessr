@@ -4,7 +4,6 @@
 //
 //   sound.play('right')      one of the named effects below
 //   sound.note(step)         one note of a scale (step 0 to 10), for things that climb
-// The older names (clack, tink, thud, chime) still work, so a game written before the change keeps its sounds.
 let ctx = null;
 let master = null;
 let noiseBuf = null;
@@ -232,15 +231,6 @@ export const sound = {
   note(step, v = 1) {
     if (!ctx || !this.enabled) return;
     bar(SCALE[Math.max(0, Math.min(SCALE.length - 1, Math.round(step)))], 0.22, 0.1 * v);
-  },
-
-  // the names the games used before the 8-bit sounds
-  clack(v = 1) { this.play('move', Math.min(1, v)); },
-  tink(step, v = 1) { this.note(step, v); },
-  thud(v = 1) { this.play('land', Math.min(1, v)); },
-  chime(tier) {
-    if (!ctx || !this.enabled) return;
-    run([N.C4, N.E4, N.G4, N.C5, N.E5, N.G5].slice(0, Math.max(2, tier)), 0.3, 0.1, 0.08);
   },
 };
 

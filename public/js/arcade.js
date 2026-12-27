@@ -1,5 +1,5 @@
 // What every page of the 8-bit look shares: pixel icons, player faces, dithered fills, typed-out text, toasts,
-// the top bar's three controls, and taking a whole room from one game to another.
+// and the top bar's controls.
 // The styles that go with it are in /css/arcade.css.
 import { sound, haptic } from './sound.js';
 export { sound, haptic };
@@ -246,7 +246,7 @@ export function barTools({ onLang = () => {}, snd = '#tb-sound' } = {}) {
 // by a click came only when the button was let go, and were heard late). A key that says data-blip="off" makes a
 // sound of its own, and so do a few that are not keys to be clicked (a skill, the ringside bell). sound.js skips the
 // same key sound when the key's own click asks for it a moment later, and learns which of its three a key makes.
-const PRESSABLE = '.btn, .cart, .mode-card, .choice button, .seg button, .tb-btn, .icon-btn, .switch, .quiet, .back, .bar-home, button, [role="button"], [data-blip]';
+const PRESSABLE = '.btn, .mode-card, .choice button, .seg button, .tb-btn, .icon-btn, .switch, .quiet, .back, .bar-home, button, [role="button"], [data-blip]';
 const OWN_SOUND = '.skill, .hall-bell';
 const keyKind = (el) => `${el.tagName}.${el.id ? '#' + el.id : ''}.${typeof el.className === 'string' ? el.className.replace(/\s+/g, '.') : ''}`;
 document.addEventListener('pointerdown', (e) => {
@@ -255,62 +255,9 @@ document.addEventListener('pointerdown', (e) => {
   if (e.button > 0) return;
   const el = e.target.closest && e.target.closest(PRESSABLE);
   if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true' || el.dataset.blip === 'off' || el.matches(OWN_SOUND) || el.getAttribute('aria-current') === 'true') return;
-  sound.press(keyKind(el), el.matches('.btn:not(.alt):not(.small), .cart, .mode-card, .hall-sign') ? 'select' : el.matches('.back, .quiet, .bar-home, .paper-x, .ch-close, [class*="back"]') ? 'back' : 'move');
-  if (el.matches('.btn, .cart, .mode-card')) haptic('tap');
+  sound.press(keyKind(el), el.matches('.btn:not(.alt):not(.small), .mode-card, .hall-sign') ? 'select' : el.matches('.back, .quiet, .bar-home, .paper-x, .ch-close, [class*="back"]') ? 'back' : 'move');
+  if (el.matches('.btn, .mode-card')) haptic('tap');
 }, { passive: true });
 // once the click has been answered (its handlers have run), a key sound asked for is made again
 document.addEventListener('click', () => setTimeout(() => sound.unpress(), 0), true);
 document.addEventListener('keydown', () => sound.unlock(), { once: true });
-
-// ---------- the games, and taking a room from one to another ----------
-export const GAMES = [
-  { id: 'bible', path: '/bible/', prefix: 'bg', en: 'BibleGuessr', zh: 'BibleGuessr' },
-  { id: 'stakes', path: '/stakes/', prefix: 'st', en: 'Stakes', zh: 'Stakes' },
-  { id: 'outlier', path: '/outlier/', prefix: 'ice', en: 'Deep Cut', zh: 'Deep Cut' },   // was called Outlier: the id, the folder and the room prefix keep the old name
-  { id: 'atlas', path: '/atlas/', prefix: 'at', en: 'Atlas', zh: 'Atlas' },
-];
-const MOVE_KEY = 'clack-move';
-const sget = () => { try { return JSON.parse(sessionStorage.getItem(MOVE_KEY) || 'null'); } catch { return null; } };
-const sset = (v) => { try { if (v) sessionStorage.setItem(MOVE_KEY, JSON.stringify(v)); else sessionStorage.removeItem(MOVE_KEY); } catch { /* private mode */ } };
-const go = (game, code) => { const g = GAMES.find((x) => x.id === game); if (g) location.href = `${g.path}#room-${code}`; };
-
-// The buttons a host sees: one cartridge per game, the one being played pressed in.
-// Put the result in the lobby and on the final screen, then call wireSwap() on it.
-export function swapMenu(current, lang = getLang()) {
-  const carts = GAMES.map((g) => `<button class="cart" type="button" data-game="${g.id}"${g.id === current ? ' aria-current="true" disabled' : ''}>${g[lang] || g.en}</button>`).join('');
-  return `<div class="swap"><h3>${lang === 'zh' ? '带大家换个游戏' : 'Take everyone to another game'}</h3><div class="swap-row">${carts}</div></div>`;
-}
-// Host: `room` is the open room (from a game's net.js, which has move()). Pressing a cartridge reserves a room
-// in that game, tells everyone here to follow, and goes there. `before()` runs first (leave quietly, stop clocks).
-export function wireSwap(root, room, { before = () => {}, onFail = () => {} } = {}) {
-  if (!root) return;
-  root.querySelectorAll('.cart[data-game]').forEach((b) => b.addEventListener('click', async () => {
-    if (b.disabled || root.dataset.busy) return;
-    root.dataset.busy = '1';
-    const res = await room.move(b.dataset.game);
-    if (!res || !res.ok) { delete root.dataset.busy; onFail(res && res.code); toast(getLang() === 'zh' ? '换不过去，再试一次' : "Couldn't switch games. Try again."); return; }
-    sset({ game: res.game, code: res.code, key: res.ownerKey, t: Date.now() });
-    try { before(); } catch { /* going anyway */ }
-    sound.play('start');
-    setTimeout(() => go(res.game, res.code), 250);
-  }));
-}
-// Guest: the host has moved the room. Call this from room.on('goto', (data, mine) => ...) when it is not ours.
-export function followRoom(data, { before = () => {} } = {}) {
-  if (!data || !GAMES.some((g) => g.id === data.game) || !/^\d{4}$/.test(String(data.code))) return;
-  sset({ game: data.game, code: String(data.code), key: null, t: Date.now() });
-  try { before(); } catch { /* going anyway */ }
-  toast(getLang() === 'zh' ? `房主换游戏了：${GAMES.find((g) => g.id === data.game).zh}` : `The host switched to ${GAMES.find((g) => g.id === data.game).en}`);
-  sound.play('start');
-  setTimeout(() => go(data.game, data.code), 700);
-}
-// On a game's page, at start: did we get here by following a room? Returns { code, key } once (key is the
-// host's key, null for a guest), or null. Good for a minute after the switch.
-export function arrival(game) {
-  const m = sget();
-  if (!m || m.game !== game) return null;
-  sset(null);
-  const code = (location.hash.match(/^#room-(\d{4})$/) || [])[1];
-  if (!code || code !== m.code || Date.now() - m.t > 60000) return null;
-  return { code, key: m.key || null };
-}

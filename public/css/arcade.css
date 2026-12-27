@@ -1,6 +1,6 @@
-/* Clack's shared look: an 8-bit console. Every page loads this first, then its own stylesheet.
-   What is here: colours, type, the pixel box, and the controls every game uses (bar, buttons, switches, sliders,
-   chips, text fields, lists, hearts, meters, the dialogue window). A game's own stylesheet only lays its screens out.
+/* BibleGuessr's shared look: an 8-bit console. Every page loads this first, then its own stylesheet.
+   What is here: colours, type, the pixel box, and the controls every page uses (bar, buttons, switches, sliders,
+   chips, text fields, lists, hearts, meters, the dialogue window). The game's own stylesheets only lay its screens out.
 
    The rules of the look:
    - Everything sits on a grid of --px (the layout unit). Lines are thin: a border is one --ln thick (2px),
@@ -37,7 +37,7 @@
   --pink: #E4615D;
   --pink-lo: #A7484A;
 
-  /* each game's cartridge colour: a page sets --game / --game-lo / --game-2 on <html> */
+  /* the game's accent colour: --game / --game-lo / --game-2, set on <html> */
   --game: var(--violet);
   --game-lo: var(--violet-lo);
   --game-2: #EFDDA9;
@@ -84,15 +84,9 @@
   color-scheme: dark;
 }
 .night { color: var(--ink); }
-/* cartridge colours */
+/* accent colours */
 :root[data-game="bible"]   { --game: #D2C99F; --game-lo: #7393B5; --game-2: #EFDDA9; }
-:root[data-game="stakes"]  { --game: #EBA032; --game-lo: #BC7421; --game-2: #F1C163; }
-:root[data-game="outlier"] { --game: #E4615D; --game-lo: #A7484A; --game-2: #EB8B80; }
-:root[data-game="atlas"]   { --game: #61BAC6; --game-lo: #468C9E; --game-2: #92CFCD; }
 :root[data-theme="dark"][data-game="bible"], :root[data-game="bible"] .night   { --game: #7695B7; --game-lo: #526F8F; --game-2: #61809F; }
-:root[data-theme="dark"][data-game="stakes"], :root[data-game="stakes"] .night  { --game: #AF6E26; --game-lo: #7E4E1C; --game-2: #925A21; }
-:root[data-theme="dark"][data-game="outlier"], :root[data-game="outlier"] .night { --game: #A1494B; --game-lo: #753438; --game-2: #883F43; }
-:root[data-theme="dark"][data-game="atlas"], :root[data-game="atlas"] .night   { --game: #458699; --game-lo: #316273; --game-2: #3D7587; }
 
 @media (max-width: 599px) { :root { --px: 3px; --bar-h: 48px; } }
 
@@ -407,24 +401,6 @@ input:focus-visible { outline: var(--ln) solid var(--go); outline-offset: var(--
 .qr { --lift: 0px; padding: calc(var(--px) * 2); background: #FFF9E1; box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); margin: var(--px); width: fit-content; }
 .qr svg { display: block; width: 132px; height: 132px; shape-rendering: crispEdges; }
 .link { font-size: var(--t-xs); color: var(--ink-2); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
-
-/* "take everyone to another game": a row of cartridges the host can press (see roomMenu() in /js/arcade.js) */
-.swap { display: grid; gap: calc(var(--px) * 2); }
-.swap-row { display: flex; flex-wrap: wrap; gap: calc(var(--px) * 3); padding: var(--px); }
-.cart {
-  --c: var(--violet); --c-lo: var(--violet-lo);
-  position: relative; display: inline-flex; align-items: center; gap: calc(var(--px) * 2);
-  padding: calc(var(--px) * 2) calc(var(--px) * 3) calc(var(--px) * 3); border: 0;
-  background: var(--c); color: #212E3D; font-size: var(--t-s); line-height: 1; white-space: nowrap;
-  box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--c-lo), 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line), var(--ln) calc(var(--ln) * 2) 0 0 var(--shadow), calc(var(--ln) * 2) var(--ln) 0 0 var(--shadow), var(--ln) var(--ln) 0 0 var(--shadow);
-  transition: transform 60ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.cart:active:not(:disabled) { transform: translate(var(--ln), var(--ln)); box-shadow: inset 0 calc(-1 * var(--ln)) 0 0 var(--c-lo), 0 calc(-1 * var(--ln)) 0 0 var(--line), 0 var(--ln) 0 0 var(--line), calc(-1 * var(--ln)) 0 0 0 var(--line), var(--ln) 0 0 0 var(--line); }
-.cart[data-game="bible"] { --c: #D2C99F; --c-lo: #7393B5; }
-.cart[data-game="stakes"] { --c: #EBA032; --c-lo: #BC7421; }
-.cart[data-game="outlier"] { --c: #E4615D; --c-lo: #A7484A; }
-.cart[data-game="atlas"] { --c: #61BAC6; --c-lo: #468C9E; }
-.cart[aria-current="true"] { background: var(--paper-2); color: var(--ink-2); box-shadow: 0 calc(-1 * var(--ln)) 0 0 var(--ink-2), 0 var(--ln) 0 0 var(--ink-2), calc(-1 * var(--ln)) 0 0 0 var(--ink-2), var(--ln) 0 0 0 var(--ink-2); transform: translate(var(--ln), var(--ln)); cursor: default; }
 
 /* ---------- messages ---------- */
 .notice, .error, .net-note { font-size: var(--t-s); }

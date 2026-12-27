@@ -1,4 +1,4 @@
-// Rooms for BibleGuessr. Uses the same room server as Outlier (see "实时房间" in server.js):
+// Rooms for BibleGuessr (see "实时房间" in server.js):
 // the first person into a room is its host, only the host can broadcast, and everyone shares a small
 // "presence" object (name, team, current guess). Nothing connects until a player opens multiplayer.
 let socket = null;
@@ -142,11 +142,6 @@ export async function openRoom(name, key = null, opts = {}) {
     },
     onPeers(fn) { fns.peers.add(fn); },
     onConnection(fn) { fns.conn.add(fn); },
-    // host only: take everyone to the same room in another game ('bible', 'stakes', 'outlier', 'atlas').
-    // Resolves to { ok, game, code, ownerKey } and everyone in the room gets a 'goto' with { game, code }.
-    move: (to) => new Promise((resolve) => {
-      socket.timeout(8000).emit('move', { room: name, to }, (err, res) => resolve(err || !res || typeof res !== 'object' ? { ok: false, code: 'unavailable' } : res));
-    }),
     leave: close,
   };
 }

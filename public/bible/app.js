@@ -14,6 +14,7 @@
 // /css/arcade.css and /js/arcade.js. bible.css only lays this game's screens out.
 import { createRod, SETS } from '/bible/rod.js';
 import { createPicker } from '/bible/pick.js';
+import { skillOf, keycap, keyLabel, codeOf, finePointer, usingKeys } from '/bible/keys.js';
 import { openRoom, identify, isLive, goLive, palsOnline, invite, onInvite, onAccount } from '/bible/net.js';
 import { lifeBehind } from '/js/life.js';
 import { sceneFrame, watchScene, followScene } from '/bible/scene.js';
@@ -32,7 +33,7 @@ import { zoomSnap, zoomPlay, zoomStop, GLIDE } from '/bible/zoom.js';
 import { leavesOnMenu } from '/bible/leaves.js';
 import { dressed, ready, PAD_X } from '/bible/wardrobe.js';
 import { wearKey } from '/bible/wardrobe.js';
-import { sound, haptic, icon, avatar, ditherBehind, themeVar, countTo, toast, barTools, getLang, playerName, swapMenu, wireSwap, followRoom, arrival, medal, trophy } from '/js/arcade.js';
+import { sound, haptic, icon, avatar, ditherBehind, themeVar, countTo, toast, barTools, getLang, playerName, medal, trophy } from '/js/arcade.js';
 
 // ---------- the rules ----------
 const TOP = 3000;        // points for naming the exact verse
@@ -198,7 +199,7 @@ const T = {
     road: "Champion's Road", quitBout: 'Quit', roadSub: '16 boxers', roadAt: '{a}/{b} defeated', party: 'Party', partySub: 'Dozens in one room', soon: 'Coming soon',
     dare: 'Challenge a friend', dareAgain: 'Copy link', dareMaking: 'Creating link…', dareCopied: 'Link copied. Send it to a friend.', dareFail: "Couldn't create the link. Try again.", dareText: 'I scored {score} on these {n} verses in BibleGuessr. Can you beat me?',
     dareFrom: "{name}'s challenge", dareSet: '{n} verses, {d}', dareGo: 'Take the challenge', dareGone: 'This challenge has expired', dareWin: 'You win by {x}', dareLose: '{x} behind', dareTie: 'Draw', dareBoard: 'Challenge results', dareYou: 'You', darePass: 'Pass it on',
-    punch: 'Punch', punchFist: 'Ironfist', mana: 'MP', sk_book: 'Oracle', sk_compass: 'Trace', sk_fist: 'Ironfist', skTip_book: "Reveals which book set the answer is in, such as Paul's Letters.", skTip_compass: 'Pick a verse first. Reveals whether the answer comes before or after it, and exactly how many verses away.', skPick: 'Pick a verse first', skOne: 'This match already uses a single book set', skFist: "Trace can't be used once Ironfist is active. Use Trace first.", skCd: 'On cooldown for this verse', dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exact match', skSame: 'Already traced from this verse. Pick another.', skTip_fist: "Guess the book only. The right book scores full points; the wrong book scores zero. Trace can't be used afterward this round.", skCost: '{n} Mana',
+    punch: 'Punch', punchFist: 'Ironfist', mana: 'MP', skKey: 'Shortcut: {k}', sk_book: 'Oracle', sk_compass: 'Trace', sk_fist: 'Ironfist', skTip_book: "Reveals which book set the answer is in, such as Paul's Letters.", skTip_compass: 'Pick a verse first. Reveals whether the answer comes before or after it, and exactly how many verses away.', skPick: 'Pick a verse first', skOne: 'This match already uses a single book set', skFist: "Trace can't be used once Ironfist is active. Use Trace first.", skCd: 'On cooldown for this verse', dialOn: '{n} verses later', dialOn1: '1 verse later', dialBack: '{n} verses earlier', dialBack1: '1 verse earlier', dialHere: 'Exact match', skSame: 'Already traced from this verse. Pick another.', skTip_fist: "Guess the book only. The right book scores full points; the wrong book scores zero. Trace can't be used afterward this round.", skCost: '{n} Mana',
     slide: 'Slide through the whole Bible', stepBack: 'One verse back', stepOn: 'One verse forward',
     locked: 'Locked in', waitingFor: 'Waiting for {n}…', waitingAll: 'All guesses are in', noGuess: 'No guess',
     v_exact: 'Perfect', v_chapter: 'Right chapter', v_book: 'Right book', v_close: 'Close', v_warm: 'Warm', v_far: 'Far off', v_lost: 'Way off', v_none: "Time's up",
@@ -253,7 +254,7 @@ const T = {
     road: '冠军之路', quitBout: '退出', roadSub: '16 位拳手', roadAt: '已击败 {a}/{b}', party: '聚会模式', partySub: '几十人同场', soon: '即将推出',
     dare: '挑战朋友', dareAgain: '复制链接', dareMaking: '正在生成链接…', dareCopied: '链接已复制，发送给朋友即可', dareFail: '链接生成失败，请重试', dareText: '这 {n} 节经文我在 BibleGuessr 拿了 {score} 分，你能赢我吗？',
     dareFrom: '{name} 的战书', dareSet: '{n} 题，{d}', dareGo: '接受挑战', dareGone: '这封战书已过期', dareWin: '领先 {x} 分', dareLose: '落后 {x} 分', dareTie: '平局', dareBoard: '这封战书的战绩', dareYou: '我', darePass: '转发战书',
-    punch: '出拳', punchFist: '铁拳', mana: '法力', sk_book: '天启', sk_compass: '寻迹', sk_fist: '铁拳', skTip_book: '揭示答案所属的书卷分类，例如保罗书信。', skTip_compass: '先选定一节经文，揭示答案在其之前还是之后，以及相隔的节数。', skPick: '请先选定一节经文', skOne: '本局已限定此分类', skFist: '铁拳生效后无法使用寻迹，请先使用寻迹', skCd: '冷却中，本题无法使用', dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节', skSame: '已从这一节寻迹，请换一节', skTip_fist: '本回合只猜书卷：猜对得满分，猜错得 0 分。生效后本回合无法再使用寻迹。', skCost: '{n} 法力值',
+    punch: '出拳', punchFist: '铁拳', mana: '法力', skKey: '快捷键：{k}', sk_book: '天启', sk_compass: '寻迹', sk_fist: '铁拳', skTip_book: '揭示答案所属的书卷分类，例如保罗书信。', skTip_compass: '先选定一节经文，揭示答案在其之前还是之后，以及相隔的节数。', skPick: '请先选定一节经文', skOne: '本局已限定此分类', skFist: '铁拳生效后无法使用寻迹，请先使用寻迹', skCd: '冷却中，本题无法使用', dialOn: '往后 {n} 节', dialOn1: '往后 1 节', dialBack: '往前 {n} 节', dialBack1: '往前 1 节', dialHere: '正是这一节', skSame: '已从这一节寻迹，请换一节', skTip_fist: '本回合只猜书卷：猜对得满分，猜错得 0 分。生效后本回合无法再使用寻迹。', skCost: '{n} 法力值',
     slide: '在整本圣经里滑动选经文', stepBack: '上一节', stepOn: '下一节',
     locked: '已锁定', waitingFor: '等待 {n} 人…', waitingAll: '全员已作答', noGuess: '未作答',
     v_exact: '精准命中', v_chapter: '同一章', v_book: '同一卷', v_close: '非常接近', v_warm: '比较接近', v_far: '相差较远', v_lost: '相差甚远', v_none: '时间到',
@@ -288,7 +289,8 @@ const T = {
     an_lion: '狮子', an_lamb: '小羊', an_fox: '狐狸', an_raccoon: '浣熊', an_koala: '考拉', an_pig: '小猪', an_otter: '水獭', an_hedgehog: '刺猬',
   },
 };
-// One language for every game on the site, kept in the browser under one key ('clack-language'):
+// The language is kept in the browser under one key ('clack-language': the name is from before the game was
+// BibleGuessr, and stays so that nobody's saved choice is lost):
 // the one the player picked in the bar; until they pick, Chinese if their browser is set to Chinese, else English.
 let lang = getLang();
 const t = (key, vars = {}) => (T[lang][key] ?? T.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
@@ -522,7 +524,6 @@ barName.addEventListener('click', askHome);
 barName.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); askHome(); } });
 document.addEventListener('pointerdown', (e) => { if (homeAsk && e.target instanceof Node && !homeAsk.contains(e.target) && !barName.contains(e.target)) dropHomeAsk(); }, true);
 const paintBar = barTools({ onLang: (next) => { lang = next; closeSpan(); dropHomeAsk(); paintHome(); paintReach(); paintAccount(); paintShopKey(); freeDeck(); render(); chat.words(); papers.refresh(); share.refresh(); if (account) account.refresh(); if (shop) shop.refresh(); if (refEl) { dropRefCall(); refCall(); } if (nudgeEl) { dropNudge(); paintNudge(); } } });
-window.addEventListener('clack-theme', () => { backdrop.paint(); pageBack.paint(); scene.draw(); if (rod) rod.refresh(); brawl.refresh(); });
 
 // ---------- state ----------
 // n: how many verses, s: which part of the Bible, t: seconds per verse (0 = no limit), d: how well known the verses are
@@ -1996,7 +1997,7 @@ function soloTopHTML(asking) {
   const p = S.play;
   const mp = asking ? solo.mp : solo.was ?? solo.mp;
   const list = SOLO_SKILLS;
-  const keys = list.map((k) => `<button class="skill" type="button" data-kind="${k}" data-blip="off" title="${esc(t('skTip_' + k))}" aria-label="${esc(`${t('sk_' + k)}, ${t('skCost', { n: SOLO_SKILL[k].cost })}. ${t('skTip_' + k)}`)}">${skillPix(k)}<span>${t('sk_' + k)}</span><i class="cost num">${SOLO_SKILL[k].cost}</i>${SOLO_SKILL[k].cd ? '<b class="cd num" aria-hidden="true"></b>' : ''}</button>`).join('');
+  const keys = list.map((k) => `<button class="skill" type="button" data-kind="${k}" data-blip="off" data-keyshort="${codeOf(k)}" aria-keyshortcuts="${keyLabel(k)}" title="${esc(t('skTip_' + k) + (finePointer() ? `\n${t('skKey', { k: keyLabel(k) })}` : ''))}" aria-label="${esc(`${t('sk_' + k)}, ${t('skCost', { n: SOLO_SKILL[k].cost })}. ${t('skTip_' + k)}`)}">${keycap(k)}${skillPix(k)}<span>${t('sk_' + k)}</span><i class="cost num">${SOLO_SKILL[k].cost}</i>${SOLO_SKILL[k].cd ? '<b class="cd num" aria-hidden="true"></b>' : ''}</button>`).join('');
   return `
         <div class="bw-top gym-top${list.length > 2 ? ' n3' : ''}" id="gym-top"${asking ? '' : ' data-rest="1"'}>
           <div class="bw-bars" id="solo-bars" style="--mp:${(mp / SOLO_MP.cap) * 100}%"><p class="bw-bar mp"><small>${t('mana')}</small><i><b></b></i><span class="num" id="solo-mp">${mp}</span></p></div>
@@ -2069,7 +2070,15 @@ function soloSkill(k) {
   }
   const key = keyEl();
   p.guess = guessOf(p.sel);
-  if (picker) { picker.close(false); picker.set(pickTo(p)); }
+  // (on the keyboard: a chooser that was up comes up again at the same level, on the same button if it can still be
+  // pressed; where it cannot come up, the focus goes to what is next)
+  const upLv = usingKeys() && picker && picker.isOpen ? picker.level : null;
+  const upK = upLv && document.activeElement && document.activeElement.classList.contains('ch-key') ? document.activeElement.dataset.k : null;
+  if (picker) {
+    picker.close(false);
+    picker.set(pickTo(p));
+    if (upLv) { if (picker.open(upLv, true)) picker.focusKey(upK); else { const to = $('.pick.next:not(:disabled)') || $('#go:not(:disabled)'); if (to) to.focus({ preventScroll: true }); } }
+  }
   paintSlideSkill();
   if (slidePut) slidePut();
   paintKeys();
@@ -2364,6 +2373,12 @@ function paintDeck() {
     paintSoloTop();
     $('#go').addEventListener('click', () => lockIn(false));
     paintKeys();
+    // someone on the keyboard: the deck was painted anew, so the focus goes to what is next to choose (never taken
+    // from a field or a sheet, and a mouse or a finger is left alone)
+    if (usingKeys() && (!document.activeElement || document.activeElement === document.body) && !document.querySelector('dialog[open], .qr-big')) {
+      const to = $('.pick.next:not(:disabled)') || $('#go:not(:disabled)') || $('.pick:not(:disabled)');
+      if (to) to.focus({ preventScroll: true });
+    }
     holdDeck();
     return;
   }
@@ -2703,7 +2718,6 @@ function renderFinal(again = false) {
   if (shareKey) shareKey.addEventListener('click', () => share.show({ mode: 'solo', an: soloFighter, wear: myWear(), score: S.total, max, n, rank: title }));
   const dareKey = $('#dare');
   if (dareKey) dareKey.addEventListener('click', () => dareSend(dareKey));
-  if ($('#swap') && S.room) wireSwap($('#swap'), S.room, { before: quietLeave });
   if (again || !fresh) return;
   stepIn(app, stageIn);
   countTo($('#final-total'), S.total, { from: 0, ms: 900, fmt });
@@ -2788,8 +2802,6 @@ const loadIo = () => (ioLoading ||= new Promise((resolve) => {
   document.head.append(s);
 }));
 
-// A host who took their room here from another game arrives with a key for it (see arrival() in /js/arcade.js).
-let hostKey = null;   // { code, key }
 // (There used to be a screen here that asked for a name before a room could be made or joined. The menu does both
 // now, and the name is changed in the room: renderMenu, renderLobby.)
 function renderEntry(prefill = '') { S.mode = 'brawl'; if (/^\d{4}$/.test(prefill)) renderDoor(prefill); else renderMenu(); }
@@ -2841,7 +2853,7 @@ function renderDoor(code) {
     setName(wanted);
     note.className = 'status';
     note.innerHTML = `<span class="caret">${t('connecting')}</span>`;
-    const err = await (hostKey && hostKey.code === code ? hostRoom(code, hostKey.key) : joinRoom(code));
+    const err = await joinRoom(code);
     if (err && S.view === 'door') { S.error = t(err); sound.play('wrong'); renderDoor(code); }
   };
   btn.addEventListener('click', go);
@@ -2899,7 +2911,6 @@ async function hostRoom(code, key) {
   let room;
   try { room = await openRoom(`bg-${code}`, key); } catch (e) { return e && e.code === 'room_full' ? 'e_full' : 'e_net'; }
   if (mine !== attempt) { room.leave(); return ''; }
-  hostKey = null;
   enterRoom(room, code, room.isHost);
   return '';
 }
@@ -2951,7 +2962,6 @@ function enterRoom(room, code, asHost) {
     chat.hear({ id, name: mine ? me.name : typeof pr.n === 'string' ? pr.n.slice(0, 14) : '', me: mine, tag }, data.t);
   });
   // the host is taking the whole room to another game: go too
-  room.on('goto', (data, mine) => { if (!mine) followRoom(data, { before: quietLeave }); });
   room.onPeers(() => { if (!S.room) return; if (S.isHost) hostPeers(); else watchHost(); });
   room.onConnection((up) => { netFlag.hidden = up; netFlag.textContent = t('reconnecting'); if (up && S.view === 'brawl') brawl.sync(); });
   if (asHost) { hostInit(); hostPeers(); return; }
@@ -3797,9 +3807,12 @@ function hostToLobby() {
 }
 
 // ---------- the keyboard ----------
-// While a verse is being asked: B, C and V open the choosers of books, chapters and verses (in one, the arrows walk
-// the buttons, a number typed goes to it, Enter chooses, Esc shuts it), and Enter punches. Enter also moves on from
-// an answer and starts a game; Esc goes back a screen.
+// One listener for the whole game; nothing is added or taken away as rounds and games come and go.
+// While a verse is being asked: Q, W and E are my three abilities and, in a fight with others, A, S and D the three
+// for the opponents (keys.js; 1 to 6 still work as before). B, C and V open the choosers of books, chapters and
+// verses (in one, the arrows walk the buttons, a number typed goes to it, Enter or Space chooses, Esc shuts it), the
+// arrows walk the three keys and the punch, and Enter punches. Enter also moves on from an answer and starts a game;
+// Esc goes back a screen. A key held down counts once: its repeats choose nothing and punch nothing.
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const el = e.target instanceof Element ? e.target : document.body;
@@ -3807,6 +3820,9 @@ document.addEventListener('keydown', (e) => {
   if (el.closest('dialog')) return;      // nor one in a sheet of letter paper (papers.js): its Esc shuts the sheet only, and must not also go back a screen or arm leaving the room (2026-12-16)
   const typing = el.matches('input, textarea, select');
   const k = e.key;
+  // Enter or Space held down on a key of the deck or of a chooser: the first press was the press. (Without this a
+  // held Enter would choose a book, then the first chapter, then the first verse, then punch.)
+  if (e.repeat && (k === 'Enter' || k === ' ') && el.closest('.pick, .chooser, .key-go, .skill')) { e.preventDefault(); return; }
   if (S.view === 'brawl') {
     if (k === 'Enter' && el.matches('button:not(.rod-nudge), a')) return;       // the button under the finger gets it
     if (brawl.key(e)) { e.preventDefault(); return; }
@@ -3818,14 +3834,17 @@ document.addEventListener('keydown', (e) => {
     const p = S.play;
     if (p.phase === 'ask') {
       // solo: 1, 2 and 3 are the skills (not while a chooser is up: a number typed there is a chapter or a verse)
-      if (S.mode === 'solo' && (k === '1' || k === '2' || k === '3') && !el.matches('input:not([type="range"]), textarea, select') && !(picker && picker.isOpen)) { e.preventDefault(); soloSkill(SOLO_SKILLS[Number(k) - 1]); return; }
+      // (Q, W and E by where the keys are: they cast with a chooser up too, and the chooser stays as it was)
+      const kind = S.mode === 'solo' ? skillOf(e) : null;
+      if (kind) { e.preventDefault(); if (!e.repeat && SOLO_SKILLS.includes(kind)) soloSkill(kind); return; }
+      if (S.mode === 'solo' && (k === '1' || k === '2' || k === '3') && !el.matches('input:not([type="range"]), textarea, select') && !(picker && picker.isOpen)) { e.preventDefault(); if (!e.repeat) soloSkill(SOLO_SKILLS[Number(k) - 1]); return; }
       if (picker && picker.key(e)) { e.preventDefault(); return; }
       // Enter is the punch (a key of the deck or the chooser that has the focus gets its own press instead)
       if (k === 'Enter') {
         if (el.closest('.pick, .chooser, #go')) return;
         e.preventDefault();
         const b = $('#go');
-        if (b && !b.disabled) { b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 90); b.click(); }
+        if (b && !b.disabled && !e.repeat) { b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 90); b.click(); }
         return;
       }
       if (k === 'Escape') { e.preventDefault(); askLeave(); return; }
@@ -3857,20 +3876,7 @@ document.addEventListener('keydown', (e) => {
 // ---------- start ----------
 paintBar();
 const hashRoom = () => (location.hash.match(/^#room-(\d{4})$/) || [])[1];
-// Did we get here by following a room from another game? Then go straight into it: as its host with the key
-// we were handed, or as a guest. Only someone who has never given a name is asked for one first.
-const arrived = arrival('bible');
-if (arrived) {
-  S.mode = 'brawl';
-  if (arrived.key) hostKey = { code: arrived.code, key: arrived.key };
-  if (!me.name) renderEntry(arrived.code);
-  else {
-    S.code = arrived.code;
-    renderHolding();
-    const err = arrived.key ? await hostRoom(arrived.code, arrived.key) : await joinRoom(arrived.code);
-    if (err) { S.error = t(err); S.code = ''; renderEntry(arrived.code); }
-  }
-} else if (hashRoom()) { S.mode = 'brawl'; renderEntry(hashRoom()); } else { renderMenu(); if (hashDare()) renderDare(hashDare()); }
+if (hashRoom()) { S.mode = 'brawl'; renderEntry(hashRoom()); } else { renderMenu(); if (hashDare()) renderDare(hashDare()); }
 // a room link opened while the page is already showing: go to the join screen with the number filled in
 window.addEventListener('hashchange', () => {
   const code = hashRoom();
