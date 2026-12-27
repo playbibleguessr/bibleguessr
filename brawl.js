@@ -333,6 +333,12 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
   // ---------- 结算：只动数字，不碰网络。返回要发给页面的那份结果 ----------
   // 落后加成：打的人的血比挨打的人少多少。页面上对手头顶的“+32%”是同一条算式（public/bible/brawl.js 的 upOf）
   const upOf = (g, mine, theirs, full = g.hp || cfg.hp) => 1 + (cfg.behindBonus || 0) * clamp((theirs - mine) / full, 0, 1);
+  // 平均用时（秒，一位小数；没有算得上的回合是 null）：自己按下出拳的回合，从经文出现到出拳的平均。
+  // 每日挑战里，时间到了自动出的拳也算，算整个回合（2026-12-27 用户定的）；别的玩法和个人主页不算
+  const secOf = (g, s) => {
+    const n = s.tn + (g.daily ? s.ltn : 0), t = s.ms + (g.daily ? s.lms : 0);
+    return n ? Math.round(t / n / 100) / 10 : null;
+  };
   function settle(g) {
     const { ref, r } = g;
     const mode = g.mode || 'ffa';
@@ -480,7 +486,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         p.stats.pay += p.round.pay;
         // 用时只算出了拳的回合：从经文出来到按下出拳（2026-12-19 用户定的）。没出拳的回合没有用时，只在准确率里算 0
         // 时间到了自动出的拳不算用时（tn 是算了用时的回合数，2026-12-24）
-        if (p.ans) { p.stats.said += 1; if (!p.ans.late) { p.stats.tn += 1; p.stats.ms += p.round.used; } }
+        // 自动出的拳另外记在 ltn 里（几回合）、lms 里（每回合按整个回合的长短算）：只有每日挑战的平均用时把它们算上（2026-12-27 用户定的，见 secOf）
+        if (p.ans) { p.stats.said += 1; if (!p.ans.late) { p.stats.tn += 1; p.stats.ms += p.round.used; } else { p.stats.ltn += 1; p.stats.lms += ms; } }
         if (rankOf(p.round.tier) >= rankOf('hit')) p.stats.book += 1;      // 书卷对了（普攻或重击）
       }
     }
@@ -510,7 +517,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         // （书卷对了就算，章和节也对的当然也算，用铁拳猜对的也算）、exact 正好猜中那一节的回合数（铁拳猜对书卷按游戏规则是满分，也算）。
         // dmg 和 best（总伤害、最强一击）页面现在不显示了，数还留着
         id: p.id, place: p.place, out: p.out, exact: p.stats.exact, book: p.stats.book, dmg: p.stats.dmg, best: p.stats.best,
-        acc: accPct(p.stats), sec: p.stats.tn ? Math.round(p.stats.ms / p.stats.tn / 100) / 10 : null,
+        acc: accPct(p.stats), sec: secOf(g, p.stats),
         ...(g.teams ? { tm: p.team } : {}),
         ...(g.daily ? { sc: p.stats.pts + (p.stats.bonus || 0), bonus: p.stats.bonus || 0 } : {}),
       })) : null,
@@ -814,7 +821,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (g.daily) {
         const d = g.daily;
         if (d.run) d.run.over = true;
-        const entry = { day: d.day, sc: p.stats.pts + (p.stats.bonus || 0), acc: accPct(p.stats), sec: p.stats.tn ? Math.round(p.stats.ms / p.stats.tn / 100) / 10 : null, book: p.stats.book, exact: p.stats.exact, win: p.place === 1 };
+        const entry = { day: d.day, sc: p.stats.pts + (p.stats.bonus || 0), acc: accPct(p.stats), sec: secOf(g, p.stats), book: p.stats.book, exact: p.stats.exact, win: p.place === 1 };
         const tell = (out) => { g.dailyOut = out && typeof out === 'object' ? out : {}; if (games.get(g.room) === g) send(g, { k: 'daily', ...g.dailyOut }); };
         if (!onDaily) { tell(null); continue; }
         Promise.resolve().then(() => onDaily(d.ranked ? d.uid : null, { ...e, t: t + (d.run ? d.run.tBase || 0 : 0), daily: entry, ranked: !!d.ranked, official: d.ranked ? true : !!d.first }))
@@ -826,7 +833,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     }
   }
   // 每日挑战打到一半：记下打到哪了（见 dailyRuns）
-  const blankStats = () => ({ exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, tn: 0, acc: 0, pay: 0, ms: 0, book: 0, pts: 0, bonus: 0 });
+  const blankStats = () => ({ exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, tn: 0, ltn: 0, acc: 0, pay: 0, ms: 0, lms: 0, book: 0, pts: 0, bonus: 0 });
   function saveRun(g) {
     const run = g.daily.run;
     const me = [...g.players.values()].find((p) => !p.bot), bot = [...g.players.values()].find((p) => p.bot);
