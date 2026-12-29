@@ -23,8 +23,8 @@ body > .shell { position: relative; z-index: 1; }
 }
 @keyframes invite-in { from { translate: 0 -100%; } }
 .bar-invite .tb-face { display: block; flex: none; --f: calc(var(--px) * 0.36); }
-.bar-invite .tb-face .fighter, .bar .tb-acct .tb-face .fighter { animation: none; }
-.bar-invite .tb-face .fighter img, .bar .tb-acct .tb-face .fighter img { animation: none; }
+.bar-invite .tb-face .fighter, .bar .tb-shop .tb-face .fighter { animation: none; }
+.bar-invite .tb-face .fighter img, .bar .tb-shop .tb-face .fighter img { animation: none; }
 .bar-invite p { display: flex; align-items: baseline; gap: calc(var(--px) * 2); min-width: 0; margin: 0; font-size: var(--t-m); line-height: 1.1; white-space: nowrap; }
 .bar-invite p b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: #F6DC93; }
 .bar-invite p span { flex: none; }
@@ -60,13 +60,15 @@ body[data-view="play"] .bar .tb-reach { display: none; }
   .bar .tb-reach > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* the account's key (account.js; app.js: paintAccount), first of the three. Signed out it is the one word 登录, which
-   has no picture and so is never folded away; signed in it is my animal and, where there is room, my name. */
+   has no picture and so is never folded away; signed in it is a little figure and, where there is room, my name. */
 .bar .tb-acct[hidden] { display: none; }
 .bar .tb-acct:not(.in) { width: auto; padding: 0 calc(var(--px) * 1.5); color: #F0C04A; }
 .bar .tb-acct:not(.in) span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-.bar .tb-acct .tb-face { display: block; flex: none; --f: calc(var(--px) * 0.32); }      /* my animal, in what it wears */
+/* my animal, in what it wears, stands by the coins: the two together are the way into the shop, where both are
+   changed (2026-12-28, the user: a hand went to the animal, not to the coins) */
+.bar .tb-shop .tb-face { display: block; flex: none; --f: calc(var(--px) * 0.32); }
 /* on a phone the key is the animal alone: as large as the key will hold (the tallest animal is 272 / 12 lengths) */
-@media (max-width: 599px) { .bar .tb-acct .tb-face { --f: calc(var(--px) * 0.38); } }
+@media (max-width: 599px) { .bar .tb-shop .tb-face { --f: calc(var(--px) * 0.38); } }
 .bar .tb-acct.in > span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
 /* a friend request is waiting: a red square at the key's corner */
 .bar .tb-acct { position: relative; }
@@ -87,7 +89,8 @@ body[data-view="play"] .bar .tb-reach { display: none; }
 }
 @media (max-width: 349px) {
   body:not([data-view="play"]) .bar { padding-inline: var(--px); gap: 0; }
-  .bar .tb-shop.tb-shop span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* a guest's shop key: the coin alone, the word has no room */
+  .bar .tb-shop.tb-shop > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* a guest's shop key: the coin alone, the word has no room */
+  .bar .tb-shop .tb-face + .sico { display: none; }      /* signed in: my animal and the gold number, no room for the coin between them */
   body:not([data-view="play"]) .bar-left, body:not([data-view="play"]) .bar-tools { gap: var(--px); }
 }
 

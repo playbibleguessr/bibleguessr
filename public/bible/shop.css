@@ -18,7 +18,7 @@
 .bar .tb-shop[hidden] { display: none; }
 .bar .tb-shop .sico { width: calc(var(--px) * 6); height: calc(var(--px) * 6); vertical-align: 0; }
 .bar .tb-shop b { font-weight: 400; font-size: var(--t-m); line-height: 1; }
-.bar .tb-shop span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.bar .tb-shop > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 body[data-view="play"] .bar .tb-shop { display: none; }
 
 /* ---------- both rooms ---------- */
@@ -145,6 +145,22 @@ body[data-view="play"] .bar .tb-shop { display: none; }
 .shop-act { flex: none; gap: 6px; }
 .shop-act .sico { width: 22px; height: 22px; }
 .shop-act b { font-weight: 400; font-size: 1.25em; line-height: 0.8; }
+
+/* the small window that asks before coins are spent (shop.js: offer; 2026-12-28), on the same framed board */
+.shop-ask {
+  box-sizing: border-box; width: min(340px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 20px); margin: auto; padding: 0;
+  border: 34px solid transparent; border-image: url("/img/shop-board.png?v=1") 44 fill / 34px stretch; background: none; color: var(--ink); image-rendering: pixelated; overflow: visible;
+}
+.shop-ask::backdrop { background: rgba(23, 19, 28, 0.6); }
+.shop-ask-in { display: grid; justify-items: center; gap: 12px; padding: 2px 0 4px; }
+.shop-ask .shop-pic { width: 150px; height: min(190px, 34dvh); background-position: 50% 100%; image-rendering: auto; }
+.shop-ask-h { margin: 0; font-family: var(--disp); font-size: var(--t-m); line-height: 1.2; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.shop-ask-keys { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 12px; }
+.shop-pay { gap: 6px; }
+.shop-pay .sico { width: 22px; height: 22px; }
+.shop-pay b { font-weight: 400; font-size: 1.25em; line-height: 0.8; }
+.shop-ask[open] { animation: shop-drop 160ms linear; }
+@media (prefers-reduced-motion: reduce) { .shop-ask[open] { animation: none; } }
 
 /* the invite series' leaf (围炉系列, 2026-12-24): my code and the key that copies its link across the top, written
    straight on the board (no box), then each tier under a ruled line: how many friends it asks for, how far I am */

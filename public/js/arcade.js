@@ -205,8 +205,11 @@ export function countTo(el, to, { from = null, ms = 600, tick = true, fmt = (n) 
 export function toast(text, ms = 2200) {
   let host = document.querySelector('.toasts');
   if (!host) { host = document.createElement('div'); host.className = 'toasts'; host.setAttribute('role', 'status'); document.body.appendChild(host); }
+  // over everything, an open <dialog> too (the shop, the profile): there it used to be said behind the dialog, unseen
+  if (host.showPopover) { host.popover = 'manual'; if (host.matches(':popover-open')) host.hidePopover(); host.showPopover(); }
   // in a fight it stands just over the desk, not on it: the keys and the slider are in use while the clock runs
-  const desk = document.querySelector('.bw-deck');
+  // (in the shop, over the plank: it says what I wear and carries the key that takes it off)
+  const desk = document.querySelector('.shop-plank') || document.querySelector('.bw-deck');
   const up = desk && desk.offsetParent ? innerHeight - desk.getBoundingClientRect().top + 8 : 0;
   host.style.bottom = up > 0 && up < innerHeight * 0.75 ? `${Math.round(up)}px` : '';
   const el = document.createElement('p');
@@ -214,7 +217,7 @@ export function toast(text, ms = 2200) {
   el.textContent = text;
   host.appendChild(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('in')));
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 200); }, ms);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); if (!host.children.length && host.hidePopover && host.matches(':popover-open')) host.hidePopover(); }, 200); }, ms);
 }
 
 // ---------- the bar's two controls ----------

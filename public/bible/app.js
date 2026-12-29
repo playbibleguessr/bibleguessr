@@ -367,7 +367,7 @@ function pickFighter(k) {
   fighter = k;
   store.set('clack-bible-fighter', fighter);
   if (S.view !== 'play' && S.view !== 'final') soloFighter = fighter;
-  if (account) { account.sync(); paintAccount(); }
+  if (account) { account.sync(); paintShopKey(); }
   gym.refresh();
   if (S.room) { S.room.presence({ an: fighter }); if (S.isHost) hostPeers(); }
   if (S.view === 'menu' || S.view === 'setup' || S.view === 'rooms' || S.view === 'lobby' || S.view === 'door') render();
@@ -729,7 +729,7 @@ function paintReach() {
 for (const b of document.querySelectorAll('.tb-reach[data-paper]')) b.addEventListener('click', () => papers.show(b.dataset.paper));
 paintReach();
 // ---------- the account (account.js): one more key in the bar, first of the three ----------
-// Signed out it says 登录; signed in it is my animal and my name. It is shown only when the server offers a way to
+// Signed out it says 登录; signed in it is a little figure and my name (my animal stands by the coins). It is shown only when the server offers a way to
 // sign in. What the account holds (name, animal) is taken over what this browser remembers.
 function paintAccount() {
   const b = $('#tb-acct');
@@ -741,7 +741,7 @@ function paintAccount() {
   if (u) {
     const f = FIGHTERS[fighter];
     const name = me.name || t('an_' + f.key);
-    b.innerHTML = `<i class="tb-face">${fighterHTML(fighter, '', false, myWear())}</i><span translate="no">${esc(name)}</span>`;
+    b.innerHTML = `${icon('user', 20)}<span translate="no">${esc(name)}</span>`;
     b.setAttribute('aria-label', `${account.words('me')}: ${name}`);
     b.title = account.words('me');
   } else {
@@ -750,14 +750,14 @@ function paintAccount() {
     b.removeAttribute('title');
   }
 }
-// The shop's key, beside it: the coin and my purse (a guest sees the coin and the word). There whenever the
+// The shop's key, beside it: my animal in what it wears, the coin and my purse (a guest sees the coin and the word). There whenever the
 // account key is.
 function paintShopKey() {
   const b = $('#tb-shop');
   if (!b || !account || !shop) return;
   b.hidden = !account.offered();
   const c = account.coins();
-  b.innerHTML = `${shopIcon('coin')}${c === null ? `<span>${esc(shop.words('shop'))}</span>` : `<b class="num">${fmt(c)}</b>`}`;
+  b.innerHTML = `${c === null ? '' : `<i class="tb-face">${fighterHTML(fighter, '', false, myWear())}</i>`}${shopIcon('coin')}${c === null ? `<span>${esc(shop.words('shop'))}</span>` : `<b class="num">${fmt(c)}</b>`}`;
   b.setAttribute('aria-label', c === null ? shop.words('shop') : `${shop.words('shop')}: ${fmt(c)} ${shop.words('coins')}`);
   b.title = shop.words('shop');
   placeNudge();      // the coin count's width moves the key: the bubble under it follows
