@@ -38,7 +38,7 @@
 <link rel="apple-touch-icon" href="/img/icon-180.png?v=3">
 <script src="/js/theme.js"></script>
 <!-- English or Chinese, as chosen here or in any other game. Set before anything is drawn. -->
-<script>try { var l = localStorage.getItem('clack-language'); if (l === 'zh' || (l !== 'en' && /^zh\b/i.test(navigator.language || ''))) document.documentElement.lang = 'zh-Hans'; } catch (e) {}</script>
+<script>try { var l = localStorage.getItem('clack-language'); if (l === 'zh' || (l !== 'en' && /^(zh|yue|cmn)(?![a-z])/i.test(navigator.language || ''))) document.documentElement.lang = 'zh-Hans'; } catch (e) {}</script>
 <!-- Two pixel faces: Jersey 10 for names and numbers, Fusion Pixel for everything else, Chinese included -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

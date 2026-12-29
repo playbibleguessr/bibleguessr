@@ -74,4 +74,4 @@ There is one `keydown` listener for the game, in `app.js`. It is added once when
 
 ## Tests
 
-The rule tests run the server's own match code with a clock of their own, without a network. One more test (`test_rooms.js`) starts the real server and plays through several connections at once: duplicate and late answers, dropped connections, a host who leaves, a rematch. They live outside this repository at the moment. Before a deploy, the packing script installs a clean copy, starts it and requests every page and file the game needs.
+The rule tests run the server's own match code with a clock of their own, without a network. `test_invite.js` checks that a shared Daily Duel link counts as an invitation, and the first-visit language rule. One more test (`test_rooms.js`) starts the real server and plays through several connections at once: duplicate and late answers, dropped connections, a host who leaves, a rematch. They live outside this repository at the moment. Before a deploy, the packing script installs a clean copy, starts it and requests every page and file the game needs.

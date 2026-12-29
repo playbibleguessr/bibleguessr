@@ -9,8 +9,9 @@
 //   微信 and Instagram had keys of their own from 2026-12-17 to 2026-12-25: neither takes a picture or words from a
 //   web address, so the keys could only save the picture, and the user had them taken away. 分享 (the phone's own
 //   share sheet) and 保存图片 still reach both. 微博 is the last of the places (the user's order).
-// What goes out: the result (a score, a place, the four numbers) and the game's address. Never the player's name,
-// and nothing leaves until the player presses one of the keys.
+// What goes out: the result (a score, a place, the four numbers) and the game's address. A signed-in player's address
+// carries their invite code (/?i=<code>, 2026-12-28, the user's wish), so whoever opens it is told who sent it and
+// counts as invited once they sign up and have played. Nothing leaves until the player presses one of the keys.
 // The picture is put together here from pictures the game already has (the square, the ring, the big screen, the
 // emblem, the player's own animal in what it wears), with the numbers set on the big screen's glass.
 
@@ -66,7 +67,8 @@ const load = (src) => new Promise((done, fail) => { const im = new Image(); im.d
 // d: { mode: 'solo', an, wear, score, max, n, rank (words) } | { mode: 'brawl', an, wear, place, of, acc, sec, book, exact }
 // picture(an, wear): resolves to { url, x, tall } : the animal's standing picture, where its middle is across, and how
 // tall the animal itself is in it (both in the picture's own pixels; a dressed picture has room around the animal)
-export function createShare({ host, lang, icon, sound = () => {}, toast = () => {}, fmt = (n) => String(n), picture }) {
+export function createShare({ host, lang, icon, sound = () => {}, toast = () => {}, fmt = (n) => String(n), code = () => '', picture }) {
+  const link = () => { const c = code(); return /^[A-HJKMNP-Z2-9]{8}$/.test(c) ? `${SITE}/?i=${c}` : SITE; };
   const w = (k, vars) => { let s = (WORDS[lang()] || WORDS.en)[k] ?? WORDS.en[k]; if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace(`{${a}}`, String(b)); return s; };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (sel, root) => root.querySelector(sel);
@@ -174,14 +176,14 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
   function paint() {
     if (!dlg || !data) return;
     const text = textOf(data);
-    const t = encodeURIComponent(text), u = encodeURIComponent(SITE);
+    const t = encodeURIComponent(text), u = encodeURIComponent(link());
     const places = PLACES;
     $('.paper-title', dlg).textContent = w('title');
     $('.paper-x', dlg).setAttribute('aria-label', w('close'));
     $('.paper-body', dlg).innerHTML = `
       <div class="share">
         <div class="share-pic${pic ? '' : ' wait'}">${pic ? `<img src="${pic.url}" width="${W}" height="${H}" alt="${esc(w('alt'))}" draggable="false">` : `<span>${esc(w(pic === false ? 'failed' : 'making'))}</span>`}</div>
-        <p class="share-text" id="share-text">${esc(text)} <span translate="no">${SITE}</span></p>
+        <p class="share-text" id="share-text">${esc(text)} <span translate="no">${link()}</span></p>
         <div class="share-keys">
           ${navigator.share ? `<button class="btn small gold" type="button" data-do="send">${esc(w('send'))}</button>` : ''}
           ${pic ? `<a class="btn small" data-do="save" href="${pic.url}" download="bible-guessr.png">${esc(w('save'))}</a>` : ''}
@@ -191,7 +193,7 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
       </div>`;
     const send = $('[data-do="send"]', dlg);
     if (send) send.addEventListener('click', async () => {
-      const out = { text, url: SITE };
+      const out = { text, url: link() };
       try {
         if (pic && pic.blob && typeof File === 'function') {
           const files = [new File([pic.blob], 'bible-guessr.png', { type: 'image/png' })];
@@ -202,7 +204,7 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
     });
     $('[data-do="copy"]', dlg).addEventListener('click', async (e) => {
       const b = e.currentTarget;
-      try { await navigator.clipboard.writeText(`${text} ${SITE}`); sound('select'); $('span', b).textContent = w('copied'); toast(w('copied')); }
+      try { await navigator.clipboard.writeText(`${text} ${link()}`); sound('select'); $('span', b).textContent = w('copied'); toast(w('copied')); }
       catch { const r = document.createRange(); r.selectNodeContents($('#share-text', dlg)); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }      // the clipboard is not allowed here: the words are marked, to be copied by hand
     });
   }
@@ -247,6 +249,6 @@ export function createShare({ host, lang, icon, sound = () => {}, toast = () => 
       paint();
       make(d).then((p) => { if (turn === mine) { pic = p; paint(); } else URL.revokeObjectURL(p.url); }, () => { if (turn === mine) { pic = false; paint(); } });
     },
-    _test: { textOf, PLACES, SITE },
+    _test: { textOf, PLACES, SITE, link },
   };
 }

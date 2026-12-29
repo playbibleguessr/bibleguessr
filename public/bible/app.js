@@ -56,8 +56,14 @@ const store = {
 // /?i=<code> is a friend's invitation (their friend code). The code is kept in this browser for two weeks and handed
 // to the server once I am signed in (sendRef, from the sign-in's onChange); the server counts it only for a new
 // account, and only once that account has finished a game (site/accounts.js: inviteDo, SERIES). The address loses
-// the code at once, so it is not shared on by mistake.
+// the code at once, so it is not shared on by mistake. Since 2026-12-28 the address on a shared result carries it too
+// (share.js), and the strip that says who invited me shows only in the tab that opened such a link (REF_TAB): a code
+// remembered from an earlier link still counts when I sign up, but it no longer puts that friend's name over a page
+// somebody else sent me to (the user opened a shared daily duel and read the name of an older inviter).
 const REF_KEY = 'clack-bible-ref';
+const REF_TAB = 'clack-bible-ref-tab';
+let refHere = '';      // the code of the link this tab was opened by
+try { refHere = sessionStorage.getItem(REF_TAB) || ''; } catch { /* no storage */ }
 const REF_VIEWS = ['menu', 'setup', 'rooms'];
 const NUDGE_KEY = 'clack-bible-nudge-off';      // the accounts that shut the menu's invite bubble on this browser
 let nudgeEl = null;      // where the link's strip may show (refCall)
@@ -66,7 +72,7 @@ let refEl = null, refWho = null, refAsking = false;
   const q = new URLSearchParams(location.search);
   if (q.has('i')) {
     const c = String(q.get('i') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (/^[A-HJKMNP-Z2-9]{8}$/.test(c)) store.set(REF_KEY, { c, t: Date.now() });
+    if (/^[A-HJKMNP-Z2-9]{8}$/.test(c)) { store.set(REF_KEY, { c, t: Date.now() }); refHere = c; try { sessionStorage.setItem(REF_TAB, c); } catch { /* no storage */ } }
     q.delete('i');
     history.replaceState(history.state, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
   }
@@ -212,6 +218,7 @@ const T = {
     askIn: 'Invite friends', ask: 'Invite', asked: 'Invited', offline: 'Offline', askNone: 'No friends yet. Add one with a friend code on your profile.',
     askSent: 'Invite sent to {name}', askOff: '{name} is offline', askHere: '{name} is already here', askFail: "Couldn't send the invite. Try again.",
     inviteYou: 'invites you to play', inviteGo: 'Join', inviteNo: 'Not now',
+    refDone: 'You and {name} are now friends.',
     refIn: '{name} invited you. Finish one match to count toward their invite rewards.', refPal: 'You and {name} are now friends. Finish one match to count toward their invite rewards.',
     refYou: 'invited you to BibleGuessr', refWhy: 'Sign up and finish one match to help them unlock an outfit.', refGo: 'Sign up', refNo: 'Not now', nudgeSay: 'Invite new players,\nunlock exclusive outfits', nudgeNo: "Don't show again", friendWord: 'your friend', guide: "Abilities", guideFail: "Can't reach the server. Try again.", chat: 'Chat', chatPh: 'Say something', chatSend: 'Send', chatEmo: 'Send an emoji', chatEmoShut: 'Close', mutedEver: 'You have been muted', mutedTill: 'You are muted until {d}', nameTaken: 'That name is taken', nameAnimal: 'Animal names are reserved for guests. Choose another name.', leafIn: 'Sign in to collect coins from the leaves', leafDone: "You've collected today's leaf coins. Come back tomorrow.",
     room: 'Room', roomOf: "{n}'s room", rnEdit: 'Rename room', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'Host', me: 'You',
@@ -267,6 +274,7 @@ const T = {
     askIn: '邀请好友', ask: '邀请', asked: '已邀请', offline: '不在线', askNone: '暂无好友。可在个人主页的「好友」中通过好友码添加。',
     askSent: '已向 {name} 发出邀请', askOff: '{name} 不在线', askHere: '{name} 已在房间中', askFail: '邀请发送失败，请重试',
     inviteYou: '邀请你一起玩', inviteGo: '加入', inviteNo: '暂不',
+    refDone: '你和 {name} 已成为好友',
     refIn: '{name} 邀请了你。完成一局对战，即可为对方累计一次邀请', refPal: '你和 {name} 已成为好友。完成一局对战，即可为对方累计一次邀请',
     refYou: '邀请你来玩 BibleGuessr', refWhy: '注册并完成一局对战，助对方解锁限定套装', refGo: '注册', refNo: '暂不', nudgeSay: '邀请新玩家，解锁限定套装', nudgeNo: '不再显示', friendWord: '邀请你的朋友', guide: "技能", guideFail: '无法连接服务器，请重试', chat: '聊天', chatPh: '说点什么', chatSend: '发送', chatEmo: '发表情', chatEmoShut: '关闭', mutedEver: '你已被禁言', mutedTill: '你已被禁言至 {d}', nameTaken: '该昵称已被使用', nameAnimal: '动物名称仅供未登录的玩家使用，请换一个昵称', leafIn: '登录后点击落叶可拾取金币', leafDone: '今日的落叶金币已拾取完，明天再来',
     room: '房间号', roomOf: '{n}的房间', rnEdit: '修改房间名', copy: '复制链接', copied: '已复制', players: '玩家', host: '房主', me: '我',
@@ -696,6 +704,7 @@ const brawl = createBrawl({
 // the sheet that passes a result on (share.js); the picture on it shows my own animal in what it wears
 const share = createShare({
   host: () => $('#shell') || document.body, lang: () => lang, icon, sound: (k) => sound.play(k), toast, fmt,
+  code: () => (account && signedIn() ? account.code() : ''),
   picture: async (an, wear) => {
     const f = FIGHTERS[an] || FIGHTERS[0];
     const key = wearKey(wear);
@@ -830,13 +839,14 @@ async function sendRef() {
   if (!r || !signedIn() || refSending) return;
   if (typeof r.c !== 'string' || !(Date.now() - Number(r.t) < 14 * 86400000)) { store.set(REF_KEY, null); return; }
   refSending = true;
+  const played = daily.hasTicket();      // the daily duel I played as a guest is being handed in with this (daily.claim): it is my first game
   try {
     const res = await fetch('/auth/invite', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ code: r.c }) });
     if (res.status === 401 || res.status === 429 || res.status >= 500) return;
     const d = await res.json().catch(() => ({}));
     store.set(REF_KEY, null);
     dropRefCall();
-    if (res.ok) toast(t(d.friends ? 'refPal' : 'refIn', { name: (typeof d.name === 'string' && d.name.slice(0, 14)) || t('friendWord') }), 4200);
+    if (res.ok && (d.friends || !played)) toast(t(played ? 'refDone' : d.friends ? 'refPal' : 'refIn', { name: (typeof d.name === 'string' && d.name.slice(0, 14)) || t('friendWord') }), 4200);
   } catch { /* the next sign-in tries again */ } finally { refSending = false; }
 }
 // Someone who came by an invite link and is not signed in: a strip over the bar says who invited them and what
@@ -847,7 +857,7 @@ function dropRefCall() { if (refEl) { refEl.remove(); refEl = null; } }
 async function refCall() {
   const r = store.get(REF_KEY, null);
   if (signedIn()) { dropRefCall(); return; }
-  if (!r || typeof r.c !== 'string' || r.no || refEl || inviteEl || !account || !account.offered() || !REF_VIEWS.includes(S.view)) return;
+  if (!r || typeof r.c !== 'string' || r.no || r.c !== refHere || refEl || inviteEl || !account || !account.offered() || !REF_VIEWS.includes(S.view)) return;
   if (!(Date.now() - Number(r.t) < 14 * 86400000)) { store.set(REF_KEY, null); return; }
   if (!refWho || refWho.c !== r.c) {
     if (refAsking) return;
@@ -1233,7 +1243,8 @@ function warmFight() {
 // A player's first daily duel (2026-12-26, the user's choice): the fight's screen comes up as always, and over it a
 // board introduces the three skills. The first verse waits for the board to be closed (its key, its cross, Escape
 // or a press beside it): the server holds it (bw:start { hold }, then bw:go; site/brawl.js), and starts by itself
-// if no word comes for a long while. Once per browser (BRIEF_KEY); never for a duel left in the middle.
+// if no word comes for a long while. Once per browser for the signed-in (BRIEF_KEY),
+// every time the key is pressed for a guest (the user, 2026-12-28); never for a duel left in the middle.
 const BRIEF_KEY = 'clack-bible-daily-brief';
 let briefEl = null, briefRoom = null;
 function closeBrief(go = true) {
@@ -1272,6 +1283,7 @@ const daily = createDaily({
   coin: shopIcon('coin'),
   me: () => ({ an: fighter, wear: myWear(), name: me.name }),
   animal: (an) => t('an_' + FIGHTERS[((an % FIGHTERS.length) + FIGHTERS.length) % FIGHTERS.length].key),
+  ref: () => { const r = store.get(REF_KEY, null); return r && typeof r.c === 'string' && Date.now() - Number(r.t) < 14 * 86400000 ? r.c : ''; },
   signedIn: () => signedIn(), canSignIn: () => needSignIn(),
   signIn: () => { sound.play('select'); account.show('daily'); },
   card: (d) => account.peek(d),
@@ -1366,8 +1378,8 @@ async function dailyGo() {
   sound.play('select');
   // today's is played (an account plays it once a day): the key leads to the day's board
   if (signedIn() && daily.done()) { daily.board(); return; }
-  // (a first daily duel in this browser: the first verse waits for the skills' introduction to be closed)
-  const hold = !store.get(BRIEF_KEY, false) && !daily.keyState().run;
+  // (a guest, or an account's first daily duel in this browser: the first verse waits for the skills' introduction to be closed)
+  const hold = (!signedIn() || !store.get(BRIEF_KEY, false)) && !daily.keyState().run;
   const r = await duelStart('daily', hold ? { daily: 1, hold: true } : { daily: 1 });
   if (!r) return;
   if (r === 'done') { await daily.learn(true); if (S.view === 'menu') daily.board(); return; }

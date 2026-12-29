@@ -9,9 +9,9 @@ const read = (k) => { try { return localStorage.getItem(k); } catch { return nul
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 // The language a visitor picked (EN / 中文 in the bar) is kept and always wins. Until they pick one, the page
 // follows the language their browser is set to, which is the system's unless they changed it: Chinese of any
-// kind (zh, zh-CN, zh-TW, zh-Hant-HK ...) gives Chinese, anything else English. Only the first language on the
+// kind (zh, zh-CN, zh_CN, zh-TW, zh-Hant-HK, yue for Cantonese ...) gives Chinese, anything else English. Only the first language on the
 // browser's list counts: someone who reads English first and Chinese second gets English.
-const systemLang = () => { try { return /^zh\b/i.test(String(navigator.language || '')) ? 'zh' : 'en'; } catch { return 'en'; } };
+const systemLang = () => { try { return /^(zh|yue|cmn)(?![a-z])/i.test(String(navigator.language || '')) ? 'zh' : 'en'; } catch { return 'en'; } };
 export const getLang = () => { const saved = read('clack-language'); return saved === 'zh' || saved === 'en' ? saved : systemLang(); };
 export function setLang(l) {
   write('clack-language', l === 'zh' ? 'zh' : 'en');

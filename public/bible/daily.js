@@ -97,7 +97,8 @@ export function createDaily(env) {
     const k = ticket();
     if (!k || !env.signedIn()) return false;
     env.store.set(TK, null);
-    const d = await fetch('/auth/daily/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ tk: k.tk }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const ref = env.ref();      // who invited me: the server must know before this game is written up, or it is too late to count (accounts.js: takeRef)
+    const d = await fetch('/auth/daily/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ tk: k.tk, ...(ref ? { i: ref } : {}) }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     await learn(true);
     if (d && d.ok && d.daily) {
       if (last && !last.out) last.out = { ...d.daily, purse: d.purse };
@@ -202,6 +203,7 @@ export function createDaily(env) {
 
   return {
     learn, keyState, claim, close,
+    hasTicket: () => !!ticket(),
     title: () => t('title'),
     isOpen: () => up,
     done: () => !!mine(),
@@ -214,7 +216,9 @@ export function createDaily(env) {
     },
     // what the server wrote up: for an account, its place on the board and what it gained; for a guest, a ticket
     out(d) {
-      if (d && typeof d.tk === 'string') env.store.set(TK, { tk: d.tk, day: today() });
+      // (d.ref: a game played over again. Its ticket only tells that I have played, for whoever invited me, and never
+      // takes the place of the first game's, which carries the score)
+      if (d && typeof d.tk === 'string' && !(d.ref && ticket())) env.store.set(TK, { tk: d.tk, day: today() });
       if (last && up) { last.out = d; render(); learn(true).then(() => { if (up) render(); }); } else pending = d;
       if (d && d.ranked) env.purse();
     },

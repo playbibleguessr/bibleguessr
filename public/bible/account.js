@@ -98,6 +98,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   let sayGood = false;      // the line under the friend-code field is good news, not a refusal
   let coins = null;         // my purse (null: a guest, or not known yet)
   let champ = false;        // have I beaten the whole Champion's Road (the badge beside my name)
+  let mycode = '';          // my friend code, which is my invite code too (the address on a shared result carries it)
   let nudge = false;        // should the menu's bubble under my coins ask me to invite players (the server decides: played once, series not all mine)
   let wear = {};            // what I have on: { fit: 'fit3' }, an outfit (the shop, wardrobe.js)
 
@@ -165,8 +166,8 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   function settle(u, waiting = 0, purse = null) {
     const was = user ? user.id : '';
     user = u && typeof u.id === 'string' ? u : null;
-    if (!user) { coins = null; wear = {}; champ = false; nudge = false; }
-    else if (purse) { coins = Number.isFinite(purse.coins) ? purse.coins : coins; wear = purse.wear && typeof purse.wear === 'object' ? { ...purse.wear } : wear; if (typeof purse.champ === 'boolean') champ = purse.champ; if (typeof purse.nudge === 'boolean') nudge = purse.nudge; }
+    if (!user) { coins = null; wear = {}; champ = false; nudge = false; mycode = ''; }
+    else if (purse) { coins = Number.isFinite(purse.coins) ? purse.coins : coins; wear = purse.wear && typeof purse.wear === 'object' ? { ...purse.wear } : wear; if (typeof purse.champ === 'boolean') champ = purse.champ; if (typeof purse.nudge === 'boolean') nudge = purse.nudge; if (typeof purse.code === 'string') mycode = purse.code; }
     if ((user ? user.id : '') !== was) { stats = null; book = null; card = null; tab = 'me'; }
     asks = user ? Math.max(0, Number(waiting) || 0) : 0;
     lap();
@@ -600,6 +601,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       coins = Number.isFinite(d.coins) ? d.coins : coins;
       wear = d.wear && typeof d.wear === 'object' ? { ...d.wear } : wear;
       if (typeof d.nudge === 'boolean') nudge = d.nudge;
+      if (typeof d.code === 'string') mycode = d.code;
       if (say && before !== null && coins > before) toast(w('earned', { n: fmt(coins - before) }), 2600);
       onChange();
     }).catch(() => {});
@@ -660,6 +662,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
     wear: () => wear,
     champ: () => !!user && champ,
     nudge: () => !!user && nudge,
+    code: () => (user ? mycode : ''),
     id: () => (user ? user.id : ''),
     // just my coins changed (a leaf caught on the menu): nothing else is read again or told
     coinsAre(n) { if (user && Number.isFinite(n)) { coins = n; if (dlg && tab === 'me') paint(); } },

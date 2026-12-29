@@ -572,7 +572,8 @@ function createAccounts({
     let again = null;
     if (w.renew) { await kv.set(`bg:s:${sha(w.token)}`, JSON.stringify({ id: w.acct.id, t: now() }), SESSION_DAYS * 86400); again = cookie(req, COOKIE, w.token, SESSION_DAYS * 86400); }
     const st = await loadStats(w.acct.id).catch(() => null);
-    return json(res, 200, { user: view(w.acct), asks: await asksOf(w.acct.id).catch(() => 0), coins: st ? st.c : 0, wear: st ? st.on : {}, champ: !!st && st.rd >= ROAD.stages, nudge: !!st && nudgeOf(st) }, again);
+    return json(res, 200, { user: view(w.acct), asks: await asksOf(w.acct.id).catch(() => 0), coins: st ? st.c : 0, wear: st ? st.on : {}, champ: !!st && st.rd >= ROAD.stages, nudge: !!st && nudgeOf(st),
+      code: (await myBook(w.acct.id).catch(() => null) || {}).code || '' }, again);      // 我的好友码，也是邀请码：分享战绩的网址带着它
   }
   async function update(req, res, body) {
     const w = await who(req);
@@ -975,14 +976,17 @@ function createAccounts({
   const claims = new Map();
   const CLAIMS_MAX = 5000;
   function dailyKeep(e) {
-    if (!e || !e.daily || e.official !== true || e.daily.day !== dayNow()) return {};
+    if (!e || !e.daily || e.daily.day !== dayNow()) return {};
+    // 不是当天第一局的（比如中途退出过、又从头打完）：成绩不能认领，但这个人确实打完了一局，所以留一张只算邀请的条子（ref，2026-12-28）
+    const ref = e.official !== true;
+    if (ref && !(num(e.said, 200) >= INVITE_SAID && claims.size < CLAIMS_MAX / 2)) return {};
     if (claims.size >= CLAIMS_MAX) { const day = dayNow(); for (const [k, v] of claims) if (v.day !== day) claims.delete(k); }
     if (claims.size >= CLAIMS_MAX) return {};
     const tk = crypto.randomBytes(16).toString('hex');
-    claims.set(tk, { day: e.daily.day, e });
-    return { tk };
+    claims.set(tk, { day: e.daily.day, e, ref });
+    return ref ? { tk, ref: 1 } : { tk };
   }
-  // POST /auth/daily/claim { tk }：刚登录的人把没登录时打的那一场认到账号上
+  // POST /auth/daily/claim { tk, i 邀请我来的人的邀请码（有的话） }：刚登录的人把没登录时打的那一场认到账号上
   async function dailyClaim(req, res, body) {
     const w = await who(req);
     if (!w) return json(res, 401, { error: 'signin' });
@@ -991,11 +995,23 @@ function createAccounts({
     const c = tk ? claims.get(tk) : null;
     if (!c || c.day !== dayNow()) return json(res, 404, { error: 'none' });
     claims.delete(tk);
+    if (body.i) await takeRef(w.acct, body.i).catch((err) => log(`账号：邀请没记上：${String(err && err.message).slice(0, 120)}`));
+    if (c.ref) { await playedRef(w.acct.id); return json(res, 200, { ok: true, ref: true }); }
     const out = await record(w.acct.id, 'daily', { ...c.e, ranked: true });
     if (!out) return json(res, 401, { error: 'signin' });
     return json(res, 200, { ok: true, daily: out.daily || null, coins: out.coins, purse: out.purse, up: out.up, stats: out.stats });
   }
 
+  // 没登录时打完过一局的人注册了：不记成绩，只把邀请算上
+  function playedRef(id) {
+    return inTurn(id, async () => {
+      const st = await loadStats(id);
+      if (!st.by || st.byok) return;
+      st.byok = true;
+      await saveStats(id, st);
+      creditInvite(st.by).catch((err) => log(`账号：邀请没记上：${String(err && err.message).slice(0, 120)}`));
+    });
+  }
   function creditInvite(id) {
     return inTurn(id, async () => {
       if (!(await load(id))) return;      // 邀请人的账号已经删了
@@ -1011,14 +1027,20 @@ function createAccounts({
     const w = await who(req);
     if (!w) return json(res, 401, { error: 'signin' });
     if (!invitePerAcct(w.acct.id) || !writePerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
-    const code = tidyCode(body && body.code);
+    const out = await takeRef(w.acct, body && body.code);
+    return json(res, out.error === 'none' ? 404 : out.error ? 409 : 200, out);
+  }
+  // 把「谁邀请的我」记到新账号上。/auth/invite 用；认领没登录时打的每日挑战时也先走这一步（dailyClaim），因为那一场就是他的第一局，
+  // 先记了成绩就不算新账号了
+  async function takeRef(acct, raw) {
+    const code = tidyCode(raw);
     const from = code ? await kv.get(`bg:fc:${code}`) : null;
     const host = from ? await load(from) : null;
-    if (!host) return json(res, 404, { error: 'none' });
-    const id = w.acct.id;
-    if (from === id) return json(res, 409, { error: 'self' });
-    const born = Date.parse(w.acct.at);
-    if (!(born > 0) || now() - born > INVITE_DAYS * 86400000) return json(res, 409, { error: 'old' });
+    if (!host) return { error: 'none' };
+    const id = acct.id;
+    if (from === id) return { error: 'self' };
+    const born = Date.parse(acct.at);
+    if (!(born > 0) || now() - born > INVITE_DAYS * 86400000) return { error: 'old' };
     const out = await inTurn(id, async () => {
       const st = await loadStats(id);
       if (st.by) return st.by === from ? { ok: true } : { error: 'taken' };
@@ -1028,10 +1050,10 @@ function createAccounts({
       await saveStats(id, st);
       return { ok: true };
     });
-    if (out.error) return json(res, 409, out);
+    if (out.error) return out;
     // 被邀请的人和邀请他的人自动成为好友（2026-12-24 用户要的）；谁的好友满了就不加，邀请照样算
     const friends = await befriend(id, from).catch((err) => { log(`账号：邀请后加好友没成：${String(err && err.message).slice(0, 120)}`); return false; });
-    return json(res, 200, { ok: true, name: host.name || '', friends });
+    return { ok: true, name: host.name || '', friends };
   }
   // 两个人直接成为好友（不用发请求）：已经是好友就什么也不做；任何一边满了就不加，回 false
   async function befriend(a, b) {

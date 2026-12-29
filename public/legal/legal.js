@@ -4,7 +4,7 @@
   var pick = 'en';
   try {
     var l = localStorage.getItem('clack-language');
-    if (l === 'zh' || (l !== 'en' && /^zh\b/i.test(navigator.language || ''))) pick = 'zh';
+    if (l === 'zh' || (l !== 'en' && /^(zh|yue|cmn)(?![a-z])/i.test(navigator.language || ''))) pick = 'zh';
   } catch (e) {}
   function show(k) {
     root.setAttribute('data-show', k);
