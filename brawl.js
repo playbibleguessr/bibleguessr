@@ -474,8 +474,9 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
 
     // 回蓝：答题的（答得越近越多）+ 挨打的（这回合被打掉的血越多越多；回合倍率不算在里面，所以前后期攒得一样快）。
     // 幽灵不挨打，只有答题那一份
+    const perDamage = g.daily && Number.isFinite(DAILY.mpPerDamage) ? DAILY.mpPerDamage : cfg.mpPerDamage;      // 每日挑战挨打回得少
     for (const p of pl) {
-      p.mp = Math.min(cfg.mp, p.mp + p.round.mp + Math.round((p.round.taken / mult) * cfg.mpPerDamage));
+      p.mp = Math.min(cfg.mp, p.mp + p.round.mp + Math.round((p.round.taken / mult) * perDamage));
       p.stats.rounds += 1;
       p.stats.pts += p.round.pts;
       if (rankOf(p.round.tier) >= 1) p.stats.hits += 1;
