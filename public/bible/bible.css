@@ -90,7 +90,7 @@ body[data-view="play"] .bar .tb-reach { display: none; }
 @media (max-width: 349px) {
   body:not([data-view="play"]) .bar { padding-inline: var(--px); gap: 0; }
   .bar .tb-shop.tb-shop > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* a guest's shop key: the coin alone, the word has no room */
-  .bar .tb-shop .tb-face + .sico { display: none; }      /* signed in: my animal and the gold number, no room for the coin between them */
+  .bar .tb-shop .tb-face ~ .sico { display: none; }      /* signed in: my animal and the gold number, no room for the coin after them */
   body:not([data-view="play"]) .bar-left, body:not([data-view="play"]) .bar-tools { gap: var(--px); }
 }
 

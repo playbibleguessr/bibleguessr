@@ -6,8 +6,9 @@ html { background: var(--navy); }
 body { margin: 0; padding: 24px 16px 64px; font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; color: var(--ink); }
 .sheet { max-width: 720px; margin: 0 auto; padding: 32px 36px 40px; background: var(--paper); box-shadow: 0 0 0 4px var(--paper-lo), 0 0 0 8px var(--rim), 8px 12px 0 8px rgba(0, 0, 0, 0.35); }
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: 720px; margin: 0 auto 20px; }
-.top a.home { color: #F3E3B8; font-family: "Jersey 10", system-ui, sans-serif; font-size: 24px; text-decoration: none; letter-spacing: 0.02em; }
-.top a.home:hover { color: #FFF6DC; }
+.top a.home { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px 3px 10px; background: var(--teal); box-shadow: inset 0 2px 0 #62999A, inset 0 -3px 0 rgba(0, 0, 0, 0.3), 0 0 0 2px var(--rim); color: #FFF6DC; font-family: "Jersey 10", system-ui, sans-serif; font-size: 24px; text-decoration: none; letter-spacing: 0.02em; }
+.top a.home:hover { filter: brightness(1.12); }
+.top a.home:active { transform: translateY(2px); }
 .langs { display: flex; gap: 6px; }
 .langs button { min-height: 36px; padding: 0 12px; border: 0; background: #3A4D60; color: #F3E3B8; font: inherit; font-size: 14px; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3); }
 .langs button[aria-pressed="true"] { background: #F0C04A; color: var(--ink); }

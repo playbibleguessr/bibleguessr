@@ -144,7 +144,7 @@ export function createShop({ host, lang, icon, sound = () => {}, toast: tell = (
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(link); sound('select'); toast(w('refCopied'), 3600); } catch { toast(w('refHand', { link }), 6000); }
   }
-  const purseHTML = () => (coins === null ? '' : `${shopIcon('coins')}<b class="num">${fmt(coins)}</b><span class="sr">${esc(w('coins'))}</span>`);
+  const purseHTML = () => (coins === null ? '' : `<b class="num">${fmt(coins)}</b>${shopIcon('coins')}<span class="sr">${esc(w('coins'))}</span>`);
   const meHTML = () => figure(tryAn, trying);
 
   function paintGrid() {

@@ -750,14 +750,14 @@ function paintAccount() {
     b.removeAttribute('title');
   }
 }
-// The shop's key, beside it: my animal in what it wears, the coin and my purse (a guest sees the coin and the word). There whenever the
+// The shop's key, beside it: my animal in what it wears, my purse and the coin after it (a guest sees the coin and the word). There whenever the
 // account key is.
 function paintShopKey() {
   const b = $('#tb-shop');
   if (!b || !account || !shop) return;
   b.hidden = !account.offered();
   const c = account.coins();
-  b.innerHTML = `${c === null ? '' : `<i class="tb-face">${fighterHTML(fighter, '', false, myWear())}</i>`}${shopIcon('coin')}${c === null ? `<span>${esc(shop.words('shop'))}</span>` : `<b class="num">${fmt(c)}</b>`}`;
+  b.innerHTML = `${c === null ? '' : `<i class="tb-face">${fighterHTML(fighter, '', false, myWear())}</i>`}${c === null ? `${shopIcon('coin')}<span>${esc(shop.words('shop'))}</span>` : `<b class="num">${fmt(c)}</b>${shopIcon('coin')}`}`;
   b.setAttribute('aria-label', c === null ? shop.words('shop') : `${shop.words('shop')}: ${fmt(c)} ${shop.words('coins')}`);
   b.title = shop.words('shop');
   placeNudge();      // the coin count's width moves the key: the bubble under it follows

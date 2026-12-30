@@ -87,15 +87,37 @@ body::after {
 
 /* the desk before a game: the same boards, the same enamel */
 .rig-back { color: #E0CFA6; }
-/* the way back is a key like the others (2026-12-14, the user's wish): a walnut plate, quieter than the vermilion
-   one that starts */
+/* the way back is a key like the others (2026-12-14, the user's wish). It was a walnut plate, which could hardly be
+   seen on the desk's own walnut: since 2026-12-29 it is teal, like every other way back (below) */
 .night .rig-back {
   justify-content: center; min-height: 48px; margin: 3px 6px 6px 3px; padding: 0 calc(var(--px) * 4) calc(var(--ln)) calc(var(--px) * 3);      /* the margin is .btn's: room for the drop shadow, and level with the key that starts */
   border: 0 solid transparent; background: none;
-  border-image: url("/img/plate-wood.png?v=1") 34 fill / 10px stretch;
+  border-image: url("/img/plate-teal.png?v=1") 34 fill / 10px stretch;
   box-shadow: var(--ln) calc(var(--ln) * 2) 0 0 rgba(40, 44, 78, 0.5), calc(var(--ln) * 2) var(--ln) 0 0 rgba(40, 44, 78, 0.5);
-  color: #F3E3B8; text-shadow: 0 var(--ln) 0 rgba(26, 20, 17, 0.7);
+  color: #FFF6DC; text-shadow: 0 var(--ln) 0 #1E3F48;
 }
+/* Every way back is one and the same key (2026-12-29, the user: they were words, hard to see): a teal plate with
+   the arrow and the word. .back on the results, at a room's door and where a game would not start; .bar-home in the
+   bar during a game or in a room (a phone: the arrow alone); .shop-back in the shop and on the Champion's Road;
+   .fr-back on a friend's card. */
+.night .back, .bar .bar-home, .night .shop-back, .night .acct-link.fr-back {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 16px 3px 12px;
+  border: 0 solid transparent; border-image: url("/img/plate-teal.png?v=1") 34 fill / 10px stretch; border-radius: 0; background: none;
+  box-shadow: 2px 4px 0 0 rgba(26, 20, 17, 0.45);
+  color: #FFF6DC; text-shadow: 0 var(--ln) 0 #1E3F48; font: inherit; font-size: var(--t-s); line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.night .back:active, .bar .bar-home:active, .night .shop-back:active, .night .acct-link.fr-back:active { transform: none; translate: 1px 2px; box-shadow: none; }
+.night .back:focus-visible, .bar .bar-home:focus-visible, .night .shop-back:focus-visible { outline: var(--ln) solid #F0C04A; outline-offset: 2px; }
+.bar .bar-home { min-height: 38px; padding: 0 12px 3px 8px; box-shadow: none; }
+.bar .bar-home svg { width: 18px; height: 18px; flex: none; }
+.bar .bar-home[hidden] { display: none; }
+.night .acct-link.fr-back { min-height: 36px; padding: 0 12px 3px 8px; font-size: 16px; }
+@media (max-width: 599px) { .bar .bar-home { min-height: 34px; padding: 0 8px 2px 6px; } }
+/* a small phone in a room or on the results: the bar holds one key more, so with a big purse the coin (then, on the smallest, the heart)
+   makes room for it */
+@media (max-width: 419px) { .bar:has(.bar-home:not([hidden])) .tb-shop .tb-face ~ .sico { display: none; } }
+@media (max-width: 374px) { .bar .bar-home:not([hidden]) ~ #tb-give.tb-reach { display: none; } }
+@media (hover: hover) and (pointer: fine) { .night .back:hover, .bar .bar-home:hover, .night .shop-back:hover, .night .acct-link.fr-back:hover { filter: brightness(1.12); color: #FFF6DC; } }
 .night .rig-back:active { translate: var(--ln) var(--ln); box-shadow: none; }
 /* a phone: the key stays as tall as its row,
    but its plate is only as tall as the key beside it (--kh), not as tall as that key and the note under it */
@@ -108,7 +130,7 @@ body::after {
   }
   .night .rig-back::before {
     content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: -1; height: var(--kh); box-sizing: border-box;
-    border: 0 solid transparent; border-image: url("/img/plate-wood.png?v=1") 34 fill / 10px stretch;
+    border: 0 solid transparent; border-image: url("/img/plate-teal.png?v=1") 34 fill / 10px stretch;
     box-shadow: var(--ln) calc(var(--ln) * 2) 0 0 rgba(40, 44, 78, 0.5), calc(var(--ln) * 2) var(--ln) 0 0 rgba(40, 44, 78, 0.5);
   }
   .night .rig-back:active::before { box-shadow: none; }
@@ -443,7 +465,7 @@ body[data-view="play"]:not([data-bout="road"]) .jumbo-rig::before, body[data-vie
   border-image: url("/img/counter.png?v=2") 62 / 18px / 6px stretch;
   box-shadow: 0 0 0 8px #1A1411, 6px 12px 0 8px rgba(40, 44, 78, 0.38);
 }
-.night .col.final h3, .night .col.final .back, .night .col.final .waiting { color: #F3E3BC; }
+.night .col.final h3, .night .col.final .waiting { color: #F3E3BC; }
 .night .col.final .board li { box-shadow: inset 0 0 0 var(--ln) rgba(255, 246, 214, 0.14), 0 0 0 var(--ln) #1A1411, 0 calc(var(--ln) * 2) 0 0 rgba(255, 226, 170, 0.14); }
 .night .col.final .board li.me { box-shadow: inset 0 0 0 var(--ln) rgba(255, 246, 214, 0.4), 0 0 0 var(--ln) #1A1411; }
 
