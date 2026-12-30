@@ -6,11 +6,11 @@
 //
 // One room over the whole screen. On the floor the tortoise stands at his counter, the mirror beside him, and my
 // animal on the fitting stage, trying things on; on the wall hangs the board with what there is; under it the plank
-// names what I have on and carries the key that takes it off. The purse is at the top.
+// names what I have on, or am trying on, and carries the key that takes it off or buys it. The purse is at the top.
 //
-// One press does it (2026-12-28, the user's wish): an animal or an outfit of mine is on at once; an outfit I could buy
-// opens a small window that asks; one I cannot pay for, or that is never sold, is only tried on, and a line at the
-// foot of the screen says what is missing. Coins come from playing only (site/accounts.js): nothing here is sold for money. Everything is
+// One press does it (2026-12-28, the user's wish): an animal or an outfit of mine is on at once. An outfit that is not
+// mine is only tried on: the animal on the stage has it, and the plank's key buys it (2026-12-29, the user's wish; for
+// a day a small window had asked instead). With too few coins that key says how many are missing. Coins come from playing only (site/accounts.js): nothing here is sold for money. Everything is
 // a look and changes nothing in a game.
 //
 // The board's first leaf is the animals (2026-12-16, the user's wish): which of the sixteen I am, everywhere, once I
@@ -23,15 +23,15 @@ import { KINDS, NAMES, isItem, iconOf } from '/bible/wardrobe.js';
 const WORDS = {
   zh: {
     shop: '商店', back: '返回', animal: '动物', fit: '套装',
-    buy: '购买', no: '取消', ask: '购买「{name}」？', off: '脱下', signin: '登录后购买', short: '还差 {n}', coins: '金币', signin2: '登录后选择',
-    bought: '已购买：{name}', e_poor: '金币不足', e_short: '金币不足，还差 {n}', e_more: '再邀请 {n} 人即可解锁', e_prize: '通关冠军之路即可获得', e_busy: '操作过快，请稍后再试', e_net: '连接失败，请重试', owned: '已拥有', wearing: '穿戴中', prize: '冠军之路奖励',
+    buy: '购买', off: '脱下', signin: '登录后购买', coins: '金币', signin2: '登录后选择',
+    bought: '已购买：{name}', e_poor: '金币不足', e_short: '金币不足，还差 {n}', e_busy: '操作过快，请稍后再试', e_net: '连接失败，请重试', owned: '已拥有', wearing: '穿戴中', prize: '冠军之路奖励',
     series: '围炉系列', refHow: '邀请新玩家即可解锁这些套装：朋友通过你的链接注册并完成一局对战，即计为邀请 1 人。', refCode: '邀请码', refCount: '已邀请人数：', refCopy: '复制邀请链接', refCopied: '已复制。朋友通过此链接登录并完成一局对战，即计为邀请 1 人', refHand: '无法自动复制，请手动复制：{link}',
     tier: '邀请 {n} 人', tierOpen: '已解锁', tierLeft: '{have}/{n}', needN: '{n} 人', more: '再邀请 {n} 人',
   },
   en: {
     shop: 'Shop', back: 'Back', animal: 'Animals', fit: 'Outfits',
-    buy: 'Buy', no: 'Cancel', ask: 'Buy {name}?', off: 'Take off', signin: 'Sign in to buy', short: 'Need {n} more', coins: 'coins', signin2: 'Sign in to choose',
-    bought: 'Bought: {name}', e_poor: 'Not enough coins', e_short: 'Not enough coins. You need {n} more.', e_more: 'Invite {n} more to unlock', e_prize: "Complete Champion's Road to unlock", e_busy: 'Too fast. Try again in a moment.', e_net: 'No connection. Try again.', owned: 'Owned', wearing: 'Wearing', prize: "Champion's Road prize",
+    buy: 'Buy', off: 'Take off', signin: 'Sign in to buy', coins: 'coins', signin2: 'Sign in to choose',
+    bought: 'Bought: {name}', e_poor: 'Not enough coins', e_short: 'You need {n} more coins', e_busy: 'Too fast. Try again in a moment.', e_net: 'No connection. Try again.', owned: 'Owned', wearing: 'Wearing', prize: "Champion's Road prize",
     series: 'Hearthside Series', refHow: 'Invite new players to unlock these outfits. A friend counts once they sign up through your link and finish a match.', refCode: 'Invite code', refCount: 'Players invited: ', refCopy: 'Copy invite link', refCopied: 'Copied. A friend counts once they sign in through this link and finish one match.', refHand: "Couldn't copy automatically. Copy it manually: {link}",
     tier: 'Invite {n}', tierOpen: 'Unlocked', tierLeft: '{have}/{n}', needN: '{n}', more: 'Invite {n} more',
   },
@@ -65,7 +65,8 @@ export function createShop({ host, lang, icon, sound = () => {}, toast: tell = (
   let tryAn = 0;             // and which animal it is
   let kind = 'animal';
   let pick = '';             // what the plank is about: a piece's id, or 'an:<k>' for an animal
-  let ask = null;            // the small window that asks before buying
+  let triedAt = 0;           // when the outfit being tried on was pressed
+  let boughtAt = -1e9;       // and when one was last bought
   let buying = false;
   let line = Promise.resolve();      // what the server is told goes one after another, so the last press wins
   let turns = 0;             // counts the changes of clothes: one overtaken by a later press is not sent
@@ -116,13 +117,13 @@ export function createShop({ host, lang, icon, sound = () => {}, toast: tell = (
     let key = '';
     if (coins === null) key = `<button class="btn small gold shop-act" type="button" data-do="signin">${esc(w(it ? 'signin' : 'signin2'))}</button>`;
     else if (it) {
-      const { mine, worn, dear, prize } = stateOf(it);
+      const { mine, worn, prize } = stateOf(it);
       const lacks = (word) => `<button class="btn small shop-act" type="button" disabled>${esc(word)}</button>`;
       if (worn) key = `<button class="btn small alt shop-act" type="button" data-do="off">${esc(w('off'))}</button>`;
       else if (mine) key = '';
       else if (it.series) key = lacks(w('more', { n: moreOf(it) }));
       else if (prize) key = lacks(w('prize'));
-      else if (dear) key = lacks(w('short', { n: fmt(it.price - coins) }));
+      else key = `<button class="btn small gold shop-act" type="button" data-do="buy"${buying ? ' disabled' : ''}>${esc(w('buy'))}${shopIcon('coin')}<b class="num">${fmt(it.price)}</b></button>`;
     }
     return `<p class="shop-name">${esc(it ? nameOf(it.id) : animalName(k))}</p>${key}`;
   }
@@ -193,6 +194,7 @@ export function createShop({ host, lang, icon, sound = () => {}, toast: tell = (
     tryAn = fighter();
     pick = kind === 'animal' ? `an:${tryAn}` : on[FIT] || '';
   }
+  const testing = () => (trying[FIT] || '') !== (on[FIT] || '');      // the stage shows something I do not wear
   const showNow = (move) => { mark(); paintMe(); if (dlg) again($('.shop-me', dlg), move); };
 
   async function post(body) {
@@ -224,48 +226,22 @@ export function createShop({ host, lang, icon, sound = () => {}, toast: tell = (
     line = line.then(async () => {
       if (turn !== turns) return;      // something else was pressed since: only the last one is sent
       const d = await post(id ? { do: 'wear', id } : { do: 'off', kind: FIT });
-      const keep = turn !== turns;
-      if (!settle(d, keep) && !keep && dlg && !ask) { rest(); showNow('pop'); }
+      const keep = turn !== turns, other = testing();
+      if (!settle(d, keep) && !keep && dlg && !other) { rest(); showNow('pop'); }
     }).catch(() => {});
   }
   function buy(it) {
+    if (buying) return;
+    if (coins < it.price) { sound('wrong'); toast(w('e_short', { n: fmt(it.price - coins) }), 2600); return; }
     buying = true;
+    mark();
     const turn = ++turns;
     line = line.then(async () => {
       const ok = settle(await post({ do: 'buy', id: it.id }), turn !== turns);
       buying = false;
-      if (ok) { sound('win'); toast(w('bought', { name: nameOf(it.id) }), 2200); }
+      if (ok) { boughtAt = performance.now(); sound('win'); toast(w('bought', { name: nameOf(it.id) }), 2200); }
       if (dlg) { rest(); showNow(ok ? 'cheer' : 'pop'); }
     }).catch(() => { buying = false; });
-  }
-  // The small window that asks before coins are spent: my animal in the outfit, its name, and two keys. It lies over
-  // the shop; Esc, a press beside it, or 取消 puts it away and nothing is bought.
-  function offer(it) {
-    const box = document.createElement('dialog');
-    const at = performance.now();
-    const early = () => performance.now() - at < 350;      // the second half of a double press must not buy, nor shut it
-    box.className = 'shop-ask';
-    box.setAttribute('aria-labelledby', 'shop-ask-h');
-    box.innerHTML = `<div class="shop-ask-in"><span class="shop-pic"></span><p class="shop-ask-h" id="shop-ask-h">${esc(w('ask', { name: nameOf(it.id) }))}</p><div class="shop-ask-keys"><button class="btn small alt" type="button" data-no>${esc(w('no'))}</button><button class="btn small gold shop-pay" type="button" data-yes>${esc(w('buy'))}${shopIcon('coin')}<b class="num">${fmt(it.price)}</b></button></div></div>`;
-    iconOf(it.id, tryAn).then((url) => { if (url) $('.shop-pic', box).style.backgroundImage = `url("${url}")`; });
-    let yes = false;
-    box.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (early()) return;
-      if (e.target.closest('[data-yes]')) { yes = true; box.close(); }
-      else if (e.target === box || e.target.closest('[data-no]')) { sound('back'); box.close(); }
-    });
-    // Esc shuts this window only: a browser may otherwise put the shop away along with it
-    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); sound('back'); box.close(); } });
-    box.addEventListener('close', () => {
-      if (ask === box) ask = null;
-      box.remove();
-      if (yes) buy(it); else if (dlg) { rest(); showNow('pop'); }
-    });
-    ask = box;
-    dlg.append(box);
-    box.showModal();
-    $('[data-yes]', box).focus();
   }
   // a tile was pressed
   function press(id) {
@@ -284,18 +260,20 @@ export function createShop({ host, lang, icon, sound = () => {}, toast: tell = (
     if (!it) return;
     if (on[FIT] === id) { rest(); sound('tick'); showNow('pop'); return; }
     if (own.has(id)) { dress(id); return; }
-    // not mine: it is tried on, and I am asked, or told what is missing
+    // not mine: it is tried on, and the plank's key buys it. Pressed again, it comes off (not at a double press).
+    if (pick === id && testing()) { if (performance.now() - triedAt > 400) { rest(); sound('tick'); showNow('pop'); } return; }
+    triedAt = performance.now();
     pick = id;
     trying = { ...on, [FIT]: id };
+    sound('tick');
     showNow('pop');
-    if (it.price !== null && coins >= it.price) { sound('tick'); offer(it); return; }
-    sound('wrong');
-    toast(it.series ? w('e_more', { n: moreOf(it) }) : it.price === null ? w('e_prize') : w('e_short', { n: fmt(it.price - coins) }), 2600);
   }
   function act(what) {
     if (what === 'signin') { close(true); account.show(); return; }
     if (what === 'copyref') { copyRef(); return; }
-    if (what === 'off' && !buying) dress('');
+    // the key that takes it off comes up where the one that bought it was: a double press must not take it off again
+    if (what === 'off' && !buying && performance.now() - boughtAt > 700) dress('');
+    if (what === 'buy') { const it = items.find((x) => x.id === pick); if (it && it.price !== null && !own.has(it.id)) buy(it); }
   }
 
   // now: at once (the dialog was shut by Esc, or something else is about to take the screen)
@@ -303,7 +281,6 @@ export function createShop({ host, lang, icon, sound = () => {}, toast: tell = (
     if (!dlg) return;
     const d = dlg;
     dlg = null;
-    if (ask) { const a = ask; ask = null; a.close(); }
     const done = () => { if (d.open) d.close(); d.remove(); };
     if (now || reduced.matches || !d.open) { done(); return; }
     d.classList.add('leaving');
@@ -365,8 +342,9 @@ export function createShop({ host, lang, icon, sound = () => {}, toast: tell = (
       const res = await fetch('/auth/shop', { cache: 'no-store', credentials: 'same-origin' });
       const d = await res.json();
       if (dlg !== mine) return;
+      const other = testing();
       take(d, turns !== was);      // something was put on while this was on its way: that stays
-      if (!ask) rest();
+      if (!other || own.has(pick)) rest();
       paint();
     } catch { if (dlg === mine) toast(w('e_net'), 2600); }
   }
