@@ -19,7 +19,7 @@ const WORDS = {
     lv: 'Level', time: 'Play time', solo: 'Solo', brawl: 'Multi', acc: 'Accuracy', sec: 'Avg. time', book: 'Correct books', exact: 'Correct verses',
     solo_sub: "Solo + Champion's Road", brawl_sub: 'Brawl + Team Duel + Battle Royale', road: "Champion's Road",
     games: 'Games', wins: 'Wins', t_h: '{h} h {m} min', t_m: '{m} min', s: 's', up: 'Level {n} reached', earned: '+{n} coins',
-    tab_me: 'Stats', tab_fr: 'Friends', mycode: 'My friend code', copy: 'Copy', copied: 'Copied', code_ph: 'Friend code or name', add: 'Add',
+    tab_me: 'Stats', tab_fr: 'Friends', my_fr: 'My friends', mycode: 'My friend code', copy: 'Copy', copied: 'Copied', code_ph: 'Friend code or name', add: 'Add',
     asks: 'Requests', accept: 'Accept', decline: 'Decline', sent: 'Request pending', cancel: 'Cancel', none_fr: 'No friends yet', lvn: 'Level {n}',
     unfriend: 'Remove friend', unfriend2: 'Press again to remove', add_fr: 'Add friend', acc_fr: 'Accept request', is_fr: 'Friends', f_sent: 'Request sent', f_friends: 'You are now friends', f_self: "That's you",
     f_none: 'No player found with that friend code or name', f_code: 'Enter a friend code or name', f_full: 'Your friends list is full', f_theirs: 'Their friends list is full', f_gone: 'That request is no longer available',
@@ -41,7 +41,7 @@ const WORDS = {
     lv: '等级', time: '游戏时长', solo: '单人', brawl: '多人', acc: '准确率', sec: '平均用时', book: '猜对书卷', exact: '猜对经文',
     solo_sub: '单人模式 + 冠军之路', brawl_sub: '大乱斗 + 队伍对决 + 大逃杀', road: '冠军之路',
     games: '局数', wins: '胜场', t_h: '{h} 小时 {m} 分', t_m: '{m} 分钟', s: '秒', up: '升至 {n} 级', earned: '+{n} 金币',
-    tab_me: '数据', tab_fr: '好友', mycode: '我的好友码', copy: '复制', copied: '已复制', code_ph: '好友码或昵称', add: '添加',
+    tab_me: '数据', tab_fr: '好友', my_fr: '我的好友', mycode: '我的好友码', copy: '复制', copied: '已复制', code_ph: '好友码或昵称', add: '添加',
     asks: '好友请求', accept: '接受', decline: '拒绝', sent: '等待对方回应', cancel: '撤回', none_fr: '暂无好友', lvn: '等级 {n}',
     unfriend: '删除好友', unfriend2: '再点一次确认删除', add_fr: '加好友', acc_fr: '接受好友请求', is_fr: '已是好友', f_sent: '请求已发送', f_friends: '你们已成为好友', f_self: '这是你自己',
     f_none: '未找到该好友码或昵称', f_code: '请输入好友码或昵称', f_full: '你的好友已满', f_theirs: '对方的好友已满', f_gone: '该请求已失效',
@@ -93,7 +93,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   let naming = false;       // my name on my card is a field just now
   let nameNote = '';        // why the name just typed was not taken ('taken' or 'reserved'), said under it
   let book = null;          // my friends, as GET /auth/friends last gave them: { code, friends, asks, sent, max }
-  let card = null;          // the friend whose card is up: { who, stats }
+  let card = null;          // somebody else's page is up: { who, stats, leaf: 'me' (their numbers) | 'friends' (theirs, not mine), pals: that list once it is in }
   let asks = 0;             // how many friend requests wait for my answer (the dot on the bar's key)
   let sayGood = false;      // the line under the friend-code field is good news, not a refusal
   let coins = null;         // my purse (null: a guest, or not known yet)
@@ -132,7 +132,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       .then((d) => {
         if (!d || !Number.isFinite(d.time) || !stats) return;
         stats.time = d.time;
-        const el = dlg && tab === 'me' && dlg.querySelector('.acct-time b');
+        const el = dlg && tab === 'me' && !card && dlg.querySelector('.acct-time b');
         if (el) el.textContent = timeText(d.time);
       })
       .catch(() => {});
@@ -259,10 +259,25 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   // a friend is their animal as it is dressed now, with the name under it (2026-12-18, the user's wish: no lockers;
   // a friend is added from the field above)
   const rowIn = (who) => `<span class="fr-an">${standHTML(who.an, who.wear || null, 'mini')}</span><span class="fr-name" translate="no">${esc(nameOf(who))}</span><span class="fr-lv">${esc(w('lvn', { n: String(who.level) }))}</span>`;
+  // the friends of whoever's page is up (the user's wish, 2026-12-31: that leaf used to show mine). Only to be looked at:
+  // the server gives no friend codes with them, so none of them opens a page of its own
+  function theirsHTML() {
+    const list = card.pals;
+    return `<h3 class="fr-h">${esc(w('tab_fr'))}${list ? `<span class="num">${list.length}</span>` : ''}</h3>
+        ${list && list.length ? `<ul class="fr-list">${list.map((who) => `<li class="fr-row">${rowIn(who)}</li>`).join('')}</ul>` : `<p class="fr-none">${list ? esc(w('none_fr')) : '&nbsp;'}</p>`}`;
+  }
+  async function loadTheirs() {
+    const seen = card, id = user.id;
+    const d = await fetch(`/auth/friend/pals?c=${encodeURIComponent(seen.who.c || '')}`, { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!dlg || !user || user.id !== id || card !== seen) return;
+    if (!d || !Array.isArray(d.friends)) { if (!seen.pals) { sound('wrong'); toast(w('e_fail'), 3200); } return; }
+    seen.pals = d.friends;
+    if (seen.leaf === 'friends') paint(`.acct-tabs [data-tab="friends"]`);
+  }
   function friendsHTML() {
     if (card) {
-      return `<div class="acct-foot"><button class="acct-link fr-back" type="button" id="fr-back">${icon('back', 14)}<span>${esc(w('tab_fr'))}</span></button><button class="acct-link acct-del" type="button" id="fr-remove">${esc(w(armed ? 'unfriend2' : 'unfriend'))}</button></div>
-        ${cardHTML(nameOf(card.who), card.who.an, card.stats, (card.stats && card.stats.wear) || null)}`;
+      return `<div class="acct-foot"><button class="acct-link fr-back" type="button" id="fr-back">${icon('back', 14)}<span>${esc(w('my_fr'))}</span></button><button class="acct-link acct-del" type="button" id="fr-remove">${esc(w(armed ? 'unfriend2' : 'unfriend'))}</button></div>
+        ${card.leaf === 'friends' ? theirsHTML() : cardHTML(nameOf(card.who), card.who.an, card.stats, (card.stats && card.stats.wear) || null)}`;
     }
     const b = book;
     const list = (people, tail, first = '') => `<ul class="fr-list">${first}${people.map((who) => `<li class="fr-row">${tail(who)}</li>`).join('')}</ul>`;
@@ -278,6 +293,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   // card stands (the user's wish, 2026-12-26), and by the name is the way to ask them to be a friend: a key, or,
   // once asked or already friends, the words for that. (My own row on the board has neither.)
   function peekHTML() {
+    if (card.leaf === 'friends') return `<div class="fr">${theirsHTML()}</div>`;
     const rel = card.rel;
     const after = rel === 'friends' ? `<small class="pk-state">${esc(w('is_fr'))}</small>`
       : rel === 'sent' ? `<small class="pk-state">${esc(w('f_sent'))}</small>`
@@ -301,7 +317,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
   }
   function meHTML() {
     const how = user.methods.map((m) => (m === 'email' && user.mail ? `${w('w_email')} ${user.mail}` : w('w_' + m))).join(lang() === 'zh' ? '、' : ', ');
-    const tabs = [['me', 'tab_me'], ['friends', 'tab_fr']].map(([k, word]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${tab === k}">${esc(w(word))}${k === 'friends' && asks ? `<b class="acct-n num">${asks}</b>` : ''}</button>`).join('');
+    const tabs = [['me', 'tab_me'], ['friends', 'tab_fr']].map(([k, word]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${(card ? card.leaf : tab) === k}">${esc(w(word))}${k === 'friends' && asks && !card ? `<b class="acct-n num">${asks}</b>` : ''}</button>`).join('');
     // (own: my own page, the data leaf. Its foot, how I signed in with sign out and delete under it, stays in view
     // and the numbers scroll above it: on a low window the foot used to be cut off by the frame, and the user could
     // not find sign out, 2026-12-26.)
@@ -434,6 +450,15 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
 
   function wireMe() {
     for (const b of dlg.querySelectorAll('.acct-tabs [data-tab]')) b.addEventListener('click', () => {
+      // on somebody else's page the two leaves are theirs (my own row on the daily's board is me: mine)
+      if (card && card.rel !== 'self') {
+        if (card.leaf === b.dataset.tab) return;
+        card.leaf = b.dataset.tab; clearTimeout(armed); armed = 0;
+        sound('select');
+        paint(`.acct-tabs [data-tab="${card.leaf}"]`);
+        if (card.leaf === 'friends') loadTheirs();
+        return;
+      }
       if (tab === b.dataset.tab && !card) return;
       tab = b.dataset.tab; card = null; say = ''; clearTimeout(armed); armed = 0;
       sound('select');
@@ -552,7 +577,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       const d = await fetch(`/auth/friend?c=${encodeURIComponent(code)}`, { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (!dlg || !user || user.id !== id || tab !== 'friends') return;
       if (!d || !d.who) { loadBook(); return; }      // no longer a friend: the list is read again
-      card = d; say = '';
+      card = { who: d.who, stats: d.stats || null, leaf: 'me', pals: null }; say = '';
       sound('select');
       paint('#fr-back');
     });
@@ -644,7 +669,7 @@ export function createAccount({ host, lang, icon, sound = () => {}, toast = () =
       if (dlg) close();
       show();
       if (!dlg) return;
-      tab = 'me'; card = { who: d.who, stats: d.stats || null, peek: true, rel: typeof d.rel === 'string' ? d.rel : 'self' };
+      tab = 'me'; card = { who: d.who, stats: d.stats || null, leaf: 'me', pals: null, peek: true, rel: typeof d.rel === 'string' ? d.rel : 'self' };
       paint();
     },
     user: () => user,

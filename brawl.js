@@ -520,7 +520,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
         id: p.id, place: p.place, out: p.out, exact: p.stats.exact, book: p.stats.book, dmg: p.stats.dmg, best: p.stats.best,
         acc: accPct(p.stats), sec: secOf(g, p.stats),
         ...(g.teams ? { tm: p.team } : {}),
-        ...(g.daily ? { sc: p.stats.pts + (p.stats.bonus || 0), bonus: p.stats.bonus || 0 } : {}),
+        ...(g.daily ? { sc: p.stats.pts + (p.stats.bonus || 0), bonus: p.stats.bonus || 0, cast: castOf(p.stats) } : {}),
       })) : null,
     };
   }
@@ -694,6 +694,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (p.alive && def.cd > 0) { p.cd[kind] = g.r + def.cd; out.cd = p.cd[kind]; }      // 冷却：到这一回合为止不能再放
     }
     p.mp -= def.cost;
+    p.stats.cast += 1;      // 放出来了才算一次（没扣蓝的不算）；寻迹一回合放几次就是几次。每日挑战的结算界面和排行榜上有这个数（2026-12-31 用户要的）
     fx.mp = p.mp;
     out.mp = p.mp;
     send(g, fx);
@@ -822,7 +823,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
       if (g.daily) {
         const d = g.daily;
         if (d.run) d.run.over = true;
-        const entry = { day: d.day, sc: p.stats.pts + (p.stats.bonus || 0), acc: accPct(p.stats), sec: secOf(g, p.stats), book: p.stats.book, exact: p.stats.exact, win: p.place === 1 };
+        const entry = { day: d.day, sc: p.stats.pts + (p.stats.bonus || 0), acc: accPct(p.stats), sec: secOf(g, p.stats), book: p.stats.book, exact: p.stats.exact, cast: castOf(p.stats), win: p.place === 1 };
         const tell = (out) => { g.dailyOut = out && typeof out === 'object' ? out : {}; if (games.get(g.room) === g) send(g, { k: 'daily', ...g.dailyOut }); };
         if (!onDaily) { tell(null); continue; }
         Promise.resolve().then(() => onDaily(d.ranked ? d.uid : null, { ...e, t: t + (d.run ? d.run.tBase || 0 : 0), daily: entry, ranked: !!d.ranked, official: d.ranked ? true : !!d.first }))
@@ -834,7 +835,8 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     }
   }
   // 每日挑战打到一半：记下打到哪了（见 dailyRuns）
-  const blankStats = () => ({ exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, tn: 0, ltn: 0, acc: 0, pay: 0, ms: 0, lms: 0, book: 0, pts: 0, bonus: 0 });
+  const castOf = (s) => (Number.isFinite(s.cast) ? s.cast : null);      // 一共用了几次技能；不知道是 null
+  const blankStats = () => ({ exact: 0, dmg: 0, best: 0, hits: 0, rounds: 0, n: 0, said: 0, tn: 0, ltn: 0, acc: 0, pay: 0, ms: 0, lms: 0, book: 0, pts: 0, bonus: 0, cast: 0 });
   function saveRun(g) {
     const run = g.daily.run;
     const me = [...g.players.values()].find((p) => !p.bot), bot = [...g.players.values()].find((p) => p.bot);
@@ -852,6 +854,7 @@ function createBrawl({ io, rooms, text, dataFile, levelsFile, cfg, log = console
     if (!hp || !mp || hp[0] <= 0 || hp[1] <= 0) return null;
     const stats = blankStats();
     for (const k of Object.keys(stats)) if (raw.stats && Number.isFinite(raw.stats[k]) && raw.stats[k] >= 0) stats[k] = raw.stats[k];
+    if (!(raw.stats && Number.isFinite(raw.stats.cast))) stats.cast = NaN;      // 还没开始记技能次数时存下的进度：前面几节用了几次不知道，这一局就不写这个数
     const cdOf = (o) => { const out = {}; if (o && typeof o === 'object') for (const k of Object.keys(cfg.skills)) if (Number.isInteger(o[k]) && o[k] > 0 && o[k] < 99) out[k] = o[k]; return out; };
     const cd = Array.isArray(raw.cd) ? [cdOf(raw.cd[0]), cdOf(raw.cd[1])] : [{}, {}];
     return { day, done, hp, mp, stats, cd, an: Number.isInteger(raw.an) && raw.an >= 0 && raw.an < cfg.animals ? raw.an : -1, t0: Number.isFinite(raw.t0) && raw.t0 > 0 ? Math.min(raw.t0, 864e5) : 0, tBase: 0, over: false };

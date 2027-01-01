@@ -5,7 +5,7 @@
 // zoom.js). This file has what is only the daily's:
 //   keyState()   what the key on the menu says: its name, today's score and place once played, days in a row
 //   final(d)     the fight is over: my score, and under it the day's ten best (each with accuracy, average time,
-//                right books and right verses; a name or an animal pressed opens that player's card).
+//                right books, right verses and abilities used; a name or an animal pressed opens that player's card).
 //                A guest sees one key instead of the board, "sign in to see the leaderboard" (the three chips of
 //                what signing in gives and the count of the day's players were taken off at the user's wish,
 //                2026-12-25 late); and may play again (the same five, from the first: a guest's game
@@ -25,7 +25,7 @@ const T = {
     title: 'Daily Duel', keySub: "Today's 5 verses", keyDone: '{sc} · Leaderboard #{r}', keyOn: 'Resume · verse {n} of 5', streak: '{n}-day streak',
     won: 'Won', lost: 'Lost', rank: '#{a} of {n}', coins: '+{n}', practice: 'Practice',
     board: "Today's top 10", resets: 'New verses in {t}', none: 'No scores yet today',
-    f_acc: 'Accuracy', f_sec: 'Avg. time', f_book: 'Correct books', f_exact: 'Correct verses', f_s: 's', sc: 'Score',
+    f_acc: 'Accuracy', f_sec: 'Avg. time', f_book: 'Correct books', f_exact: 'Correct verses', f_cast: 'Abilities used', f_s: 's', sc: 'Score',
     signIn: 'Sign in to see the leaderboard',
     replay: 'Play again', share: 'Share result', back: 'Back', solo: 'Play Solo',
     claimed: "Today's score is on the leaderboard", cardFail: "Couldn't load this profile", you: 'You', outOf: '/ {n}',
@@ -34,7 +34,7 @@ const T = {
     title: '每日挑战', keySub: '今日 5 节经文', keyDone: '{sc} 分 · 排行榜第 {r} 名', keyOn: '继续 · 第 {n} / 5 节', streak: '连续 {n} 天',
     won: '胜利', lost: '失败', rank: '第 {a} 名 / 共 {n} 人', coins: '+{n}', practice: '练习',
     board: '今日排行榜', resets: '{t} 后刷新', none: '今日暂无上榜成绩',
-    f_acc: '准确率', f_sec: '平均用时', f_book: '猜对书卷', f_exact: '猜对经文', f_s: '秒', sc: '得分',
+    f_acc: '准确率', f_sec: '平均用时', f_book: '猜对书卷', f_exact: '猜对经文', f_cast: '使用技能', f_s: '秒', sc: '得分',
     signIn: '登录查看排行榜',
     replay: '再玩一次', share: '分享战绩', back: '返回', solo: '前往单人模式',
     claimed: '今日成绩已上榜', cardFail: '玩家资料加载失败', you: '我', outOf: '/ {n}',
@@ -112,7 +112,7 @@ export function createDaily(env) {
   // ---------- the screen ----------
   const stat = (label, value) => `<span class="st"><small>${label}</small><b class="num">${value}</b></span>`;
   const secs = (n) => (Number.isFinite(n) ? `${n.toFixed(1)}<i class="u">${t('f_s')}</i>` : '–');
-  const four = (f) => `${stat(t('f_acc'), `${f.acc ?? 0}%`)}${stat(t('f_sec'), secs(f.sec))}${stat(t('f_book'), f.book ?? 0)}${stat(t('f_exact'), f.exact ?? 0)}`;
+  const nums = (f) => `${stat(t('f_acc'), `${f.acc ?? 0}%`)}${stat(t('f_sec'), secs(f.sec))}${stat(t('f_book'), f.book ?? 0)}${stat(t('f_exact'), f.exact ?? 0)}${stat(t('f_cast'), f.cast ?? '–')}`;      // (a result from before 2026-12-31 has no count of abilities)
   const dayText = (day) => { const d = new Date(`${day}T00:00:00Z`); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(lang() === 'zh' ? 'zh-CN' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
 
   function render() {
@@ -123,7 +123,7 @@ export function createDaily(env) {
     const row = last ? last.row : null;    // the fight just fought
     const out = last ? last.out : null;
     // what the card says: the fight just fought, or (opened from the menu) today's result
-    const show = row ? { sc: row.sc ?? 0, acc: row.acc, sec: row.sec, book: row.book, exact: row.exact, win: !!last.win } : res;
+    const show = row ? { sc: row.sc ?? 0, acc: row.acc, sec: row.sec, book: row.book, exact: row.exact, cast: row.cast, win: !!last.win } : res;
     const official = last ? !!last.cfg.official : true;
     const max = (last ? last.cfg.n * last.cfg.top : 15000);
     const rank = out && out.rank ? out.rank : res ? res.rank : 0;
@@ -141,7 +141,7 @@ export function createDaily(env) {
         <span class="who"><span class="chip gold">${t('title')}</span>${info ? `<span class="chip game">${esc(dayText(info.day))}</span>` : ''}</span>
         <div class="bw-champ">${env.fighterHTML(me.an, show && show.win ? 'win' : '', false, me.wear)}</div>
         ${show ? `<p class="dd-score"><b class="final-num num">${fmt(show.sc)}</b><small class="num">${t('outOf', { n: fmt(max) })}</small></p>
-        <p class="dd-four">${four(show)}</p>` : ''}
+        <p class="dd-four">${nums(show)}</p>` : ''}
         <p class="final-sub">${chips}</p>
       </article>`;
     const top = signed && info && Array.isArray(info.top) ? info.top : null;
@@ -152,7 +152,7 @@ export function createDaily(env) {
             <li class="${f.me ? 'me' : ''}"><span class="rank">${medal(f.rank)}</span>
               <button class="who dd-who" type="button" data-r="${f.rank}">${env.fighterHTML(f.an, 'mini', false, f.wear || null)}<span class="nm" translate="no">${esc(f.name || env.animal(f.an))}</span>${f.ch ? champBadge(true) : ''}</button>
               <b class="dd-sc num">${fmt(f.sc)}</b>
-              <span class="sts">${four(f)}</span></li>`).join('')}</ol>` : `<p class="dd-none">${t('none')}</p>`}
+              <span class="sts">${nums(f)}</span></li>`).join('')}</ol>` : `<p class="dd-none">${t('none')}</p>`}
         </section>` : '';
     const pitch = !signed && env.canSignIn() ? `
         <section class="dd-pitch">

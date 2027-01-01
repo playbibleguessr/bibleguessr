@@ -691,6 +691,8 @@ function createAccounts({
     const flat = (o, max) => { const out = {}; if (o && typeof o === 'object') for (const k of Object.keys(o).slice(0, 24)) if (/^[a-z]{1,12}$/.test(k)) out[k] = num(o[k], max); return out; };
     return { day: r.day, done: Math.floor(num(r.done, 99)), hp: two(r.hp, 1e6), mp: two(r.mp, 1e4), stats: flat(r.stats, 1e9), cd: Array.isArray(r.cd) ? [flat(r.cd[0], 99), flat(r.cd[1], 99)] : [{}, {}], an: Number.isInteger(r.an) ? r.an : -1, t0: Math.floor(num(r.t0, 864e5)) };
   };
+  // 每日挑战一共用了几次技能（2026-12-31 起才记）：以前的成绩没有这个数，是 null，页面上写「–」，不当成 0 次
+  const castNum = (v) => (Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), 999) : null);
   const tidyStats = (raw) => {
     // rd：冠军之路打到第几关了（打赢了几位，0 到 ROAD_STAGES）
     // lf：今天在主菜单上捡了几片叶子（d 哪一天，UTC；n 几片）
@@ -701,7 +703,7 @@ function createAccounts({
     if (raw.dr && typeof raw.dr === 'object' && typeof raw.dr.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.dr.day) && Number.isInteger(raw.dr.done)) st.dr = tidyRun(raw.dr);
     // dy：最近一次算数的每日挑战（d 哪一天，UTC；sc 得分；acc、sec、book、exact 结算的四个数；win 赢了没有）；dk：连着打了几天
     if (raw.dy && typeof raw.dy === 'object' && typeof raw.dy.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.dy.d)) {
-      st.dy = { d: raw.dy.d, sc: Math.floor(num(raw.dy.sc, 1e6)), acc: Math.floor(num(raw.dy.acc, 100)), sec: Number.isFinite(raw.dy.sec) && raw.dy.sec > 0 ? Math.min(raw.dy.sec, 999) : null, book: Math.floor(num(raw.dy.book, 99)), exact: Math.floor(num(raw.dy.exact, 99)), win: raw.dy.win === true, at: Math.floor(num(raw.dy.at, 1e14)) };
+      st.dy = { d: raw.dy.d, sc: Math.floor(num(raw.dy.sc, 1e6)), acc: Math.floor(num(raw.dy.acc, 100)), sec: Number.isFinite(raw.dy.sec) && raw.dy.sec > 0 ? Math.min(raw.dy.sec, 999) : null, book: Math.floor(num(raw.dy.book, 99)), exact: Math.floor(num(raw.dy.exact, 99)), cast: castNum(raw.dy.cast), win: raw.dy.win === true, at: Math.floor(num(raw.dy.at, 1e14)) };
       st.dk = Math.max(1, Math.floor(num(raw.dk, 100000)));
       // 2026-12-25 下午有几个小时按 UTC 算日期：那时候打完的成绩记成了「12-26」，其实是太平洋时间 12-25 打的。
       // 一份成绩记的日期比它打完的那一刻还晚，就按打完的那一刻算（不然这个人 12-26 当天打不了，榜上也留着旧成绩）
@@ -839,7 +841,7 @@ function createAccounts({
   const dayNow = (t = now()) => FIGHT.dailyDate(t);
   const dayBefore = (d) => new Date(Date.parse(`${d}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
   const untilNext = () => FIGHT.dailyLeft(now());
-  const tidyEntry = (d) => ({ sc: Math.floor(num(d && d.sc, 1e6)), acc: Math.floor(num(d && d.acc, 100)), sec: d && Number.isFinite(d.sec) && d.sec > 0 ? Math.min(d.sec, 999) : null, book: Math.floor(num(d && d.book, 99)), exact: Math.floor(num(d && d.exact, 99)), win: !!(d && d.win === true) });
+  const tidyEntry = (d) => ({ sc: Math.floor(num(d && d.sc, 1e6)), acc: Math.floor(num(d && d.acc, 100)), sec: d && Number.isFinite(d.sec) && d.sec > 0 ? Math.min(d.sec, 999) : null, book: Math.floor(num(d && d.book, 99)), exact: Math.floor(num(d && d.exact, 99)), cast: castNum(d && d.cast), win: !!(d && d.win === true) });
   // 记到这个账号的数据上（还没存）。今天已经有成绩了就不算，回 null
   function takeDaily(st, d) {
     const day = dayNow();
@@ -873,7 +875,7 @@ function createAccounts({
       const b = await boardRead(dy.d);
       const first = !b.top.length && !b.all.length;
       if (!b.top.some((x) => x.u === id)) {
-        b.top.push({ u: id, sc: dy.sc, acc: dy.acc, sec: dy.sec, book: dy.book, exact: dy.exact, win: dy.win, at: dy.at });
+        b.top.push({ u: id, sc: dy.sc, acc: dy.acc, sec: dy.sec, book: dy.book, exact: dy.exact, cast: dy.cast, win: dy.win, at: dy.at });
         b.top.sort(boardOrder);
         b.top.length = Math.min(b.top.length, BOARD_KEEP);
         if (b.all.length < BOARD_ALL) b.all.push(dy.sc);
@@ -914,12 +916,12 @@ function createAccounts({
       const a = parse(accts[k]);
       if (!a || banOf(a)) return;      // 账号没了，或者被封了：不上榜
       const st = tidyStats(parse(stats[k]));
-      rows.push({ u: x.u, rank: rows.length + 1, name: a.name || '', an: Number.isInteger(a.an) ? a.an : 0, level: levelOf(st.xp), wear: { ...st.on }, ch: st.rd >= ROAD.stages ? 1 : 0, sc: x.sc, acc: x.acc, sec: x.sec, book: x.book, exact: x.exact });
+      rows.push({ u: x.u, rank: rows.length + 1, name: a.name || '', an: Number.isInteger(a.an) ? a.an : 0, level: levelOf(st.xp), wear: { ...st.on }, ch: st.rd >= ROAD.stages ? 1 : 0, sc: x.sc, acc: x.acc, sec: x.sec, book: x.book, exact: x.exact, cast: x.cast });
     });
     boardView = { day, at: now(), rows, n: b.all.length, all: b.all };
     return boardView;
   }
-  const rowOut = (r) => ({ rank: r.rank, name: r.name, an: r.an, level: r.level, wear: r.wear, ch: r.ch, sc: r.sc, acc: r.acc, sec: r.sec, book: r.book, exact: r.exact });
+  const rowOut = (r) => ({ rank: r.rank, name: r.name, an: r.an, level: r.level, wear: r.wear, ch: r.ch, sc: r.sc, acc: r.acc, sec: r.sec, book: r.book, exact: r.exact, cast: r.cast });
   // GET /auth/daily：今天是哪一天、还有多久换题、今天多少人上了榜；登录了的再加：我的成绩和名次、连续几天、前十名。
   // 游客看不到榜（用户定的：登录才能看排行榜）
   async function dailyGet(req, res) {
@@ -944,7 +946,7 @@ function createAccounts({
       }
       if (mine) {
         const at = v.rows.findIndex((r) => r.u === w.acct.id);
-        out.me = { sc: mine.sc, acc: mine.acc, sec: mine.sec, book: mine.book, exact: mine.exact, win: mine.win, rank: at >= 0 ? at + 1 : v.all.filter((n) => n > mine.sc).length + 1 };
+        out.me = { sc: mine.sc, acc: mine.acc, sec: mine.sec, book: mine.book, exact: mine.exact, cast: mine.cast, win: mine.win, rank: at >= 0 ? at + 1 : v.all.filter((n) => n > mine.sc).length + 1 };
       }
     }
     return json(res, 200, out);
@@ -1324,6 +1326,21 @@ function createAccounts({
     if (!them) return json(res, 404, { error: 'none' });
     return json(res, 200, { who: them, stats: statsView(await loadStats(fid)) });
   }
+  // GET /auth/friend/pals?c=：别人主页上的「好友」那一页（2026-12-31 用户要的）。看得到他主页的人才看得到：互为好友，
+  // 或者他在今天每日挑战的榜上。只给名字、小动物和穿着、等级，不给好友码：从这里点不进主页，也发不了请求
+  async function friendPals(req, res, url) {
+    const w = await who(req);
+    if (!w) return json(res, 401, { error: 'signin' });
+    if (!friendPerIp(clientIp(req))) return json(res, 429, { error: 'busy' });
+    const code = tidyCode(url.searchParams.get('c'));
+    const fid = code ? await kv.get(`bg:fc:${code}`) : null;
+    if (!fid) return json(res, 404, { error: 'none' });
+    const may = fid === w.acct.id || (await loadBook(w.acct.id)).fr.includes(fid) || (await boardRows(dayNow())).rows.some((r) => r.u === fid);
+    const a = may ? parse(await kv.get(`bg:a:${fid}`)) : null;
+    if (!a || banOf(a)) return json(res, 404, { error: 'none' });
+    const list = await people((await loadBook(fid)).fr);
+    return json(res, 200, { friends: list.map(({ c, ...rest }) => rest) });
+  }
   // { do: 'add' | 'accept' | 'decline' | 'cancel' | 'remove', code }。回：{ ok, state, …最新的好友那一页 }
   // 'add' 也可以给 name（对方的名字，不分大小写）：先按好友码找，找不到再按名字找。
   async function friendDo(req, res, body) {
@@ -1651,6 +1668,7 @@ function createAccounts({
         if (p === '/auth/friends') return await friends(req, res);
         if (p === '/auth/shop') return await shop(req, res);
         if (p === '/auth/friend') return await friendCard(req, res, url);
+        if (p === '/auth/friend/pals') return await friendPals(req, res, url);
         if (p === '/auth/daily') return await dailyGet(req, res);
         if (p === '/auth/daily/card') return await dailyCard(req, res, url);
         if (p === '/auth/invite') return await inviteWho(req, res, url);

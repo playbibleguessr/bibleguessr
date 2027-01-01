@@ -1051,9 +1051,9 @@ body[data-hall][data-view="play"] .hud[data-teams] { row-gap: calc(var(--px) * 1
 .dd-score { display: flex; align-items: baseline; justify-content: center; gap: calc(var(--px) * 2); margin: 0; }
 .dd-score .final-num { color: #F0C04A; }
 .dd-score small { font-size: 30px; line-height: 0.8; opacity: 0.7; }
-.dd-four { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: calc(var(--px) * 2) calc(var(--px) * 6); margin: 0; }
-.dd-four .st { display: grid; gap: var(--px); justify-items: center; min-width: 0; }
-.dd-four .st small { font-size: var(--t-xs); line-height: 1.1; opacity: 0.75; }
+.dd-four { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; gap: calc(var(--px) * 2) calc(var(--px) * 6); margin: 0; }
+.dd-four .st { display: grid; grid-template-rows: 1fr auto; gap: var(--px); justify-items: center; min-width: 0; }
+.dd-four .st small { align-self: end; font-size: var(--t-xs); line-height: 1.1; opacity: 0.75; }
 .dd-four .st .num { font-size: 26px; line-height: 0.8; text-shadow: none; }
 .dd-four .st .num .u { margin-left: 3px; font-family: var(--body); font-style: normal; font-size: var(--t-s); line-height: 1; opacity: 0.8; }
 .dd-coins { gap: var(--px); }
@@ -1068,6 +1068,8 @@ body[data-hall][data-view="play"] .hud[data-teams] { row-gap: calc(var(--px) * 1
 .dd-h { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--px) * 3); margin: 0 0 calc(var(--px) * 2); font-size: var(--t-m); line-height: 1.1; font-weight: 400; }
 .dd-h small { font-size: var(--t-s); opacity: 0.75; white-space: nowrap; }
 .dd-board li { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+/* (five numbers in the daily: abilities used is the fifth, 2026-12-31) */
+.dd-board .sts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .dd-who { display: flex; align-items: center; gap: calc(var(--px) * 2); min-width: 0; margin: 0; padding: 0; border: 0; font: inherit; color: inherit; text-align: left; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .dd-who .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) { .dd-who:hover .nm { text-decoration: underline; text-underline-offset: 3px; } }
